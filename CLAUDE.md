@@ -37,8 +37,8 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
   - Memory and context: gpu-util 0.71 (`GPU_UTIL_SWIFT15`), `--disable-extensible-kv-cache`,
     **KV 793,516 tokens**, 262,144 context.
   - Batching: batch 8192, `max-num-seqs 48`.
-  - `--long-prefill-token-threshold 2048` (Q90, applied 2026-12-06, H:18). Its effect is being
-    measured; rollback is `LONG_PREFILL_THRESHOLD_SWIFT15=0` plus a recreate. Record:
+  - No `--long-prefill-token-threshold`: Q90 applied it on 2026-12-06 and removed it the same
+    evening (aggregate decode −22 %, starved samples 24.5 → 39.8 %). Record:
     `myia_vllm/_iteration_log/decode_starvation_long_prefill/NOTES.md`.
   - Prefix cache: prefix caching with `sha256` hashing, `--prefix-match-unit 16` and
     `--mamba-ssm-cache-dtype float16` (PR #37, H:734). `--enable-prompt-tokens-details` makes
