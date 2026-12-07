@@ -192,3 +192,60 @@ ni l'autre n'est un défaut de la PR**.
 - Le marqueur de lane est dans la ligne d'en-tête du grain : `Grain: MED/notebook-python -- lane myia-ai-01:vllm` (lu sur #31013). Le harnais retrouve les grains d'une lane par cette ligne (`nb_coder_driver.py:8330`, expression régulière `Grain: … lane (\S+)` ; `:8350`, recherche `in:body "lane <lane>"` ; arbre `04778b1`). Un grain créé sans elle n'est pas attribuable à la lane.
 - Les deux `verify-error` du jour ont la même forme : un grain qui passe ses portes, puis un appel de critique à environ 311 s qui rend `529`. Ce n'est pas un défaut du carnet ; le carnet construit est conservé dans le dossier du run (`nb_<issue>_built.ipynb`). **Non établi** : le modèle du critique (non relevé dans la trace) et le plafond de temps de l'appel.
 - Sur #31013, un appel de construction a rendu « empty model response » à 400,7 s, puis est passé à la tentative suivante.
+
+## 2026-12-07, soir (cycle 13:46Z → 18:28Z) : lot 4 de dix grains, et la PR du grain #31014 corrigée
+
+**Lot 4 — dix grains C# mis en file (issues #31070–#31079, 16:35:36Z).** Chaîne
+`sélecteur → blank_spec → création REST idempotente → feeder`, dix corps déposés à blanc depuis
+`origin/main 656d720dc3` et vérifiés octet pour octet après dépôt. Ordre de file : ICT-18b
+(#31072), ICT-27 (#31073), ICT-01 (#31074), ICT-36d (#31077), ICT-14 (#31078), App-23 (#31079),
+PyMC-16 (#31076), PyMC-17 (#31075), DecPyMC-08 (#31070), 05-Boucle-Revisable (#31071).
+
+- **Premier poll du feeder à 16:40:12Z** : `fed 31072, 31073, 31074, 31077, 31078`
+  (16:40:14→16:40:21Z, cap 5, `inflight was 0→4`). Les cinq autres attendent une place ; aucun
+  rejet. Tâche de fond `bt4bwsvnz`, borne 24 h.
+- **Le feeder doit tourner depuis l'arbre du correctif `leaf_check`** (`D:/vllm/.tmp/mcps-leaf`,
+  PR mcp #2101 fusionnée le 06/12 à 16:42:15Z). Mesure : sur ce lot, le `leaf_check` épinglé du
+  scheduler (`04778b1`) rend `source-absent` pour les **trois sources sans suffixe** (#31076
+  PyMC-16, #31075 PyMC-17, #31070 DecPyMC-08) — il dérive `<cible>-Python`. Le scheduler, lui,
+  reçoit `source_nb` de la ligne de file (`--source-nb`) : lancer depuis l'épinglé reste correct.
+- **`meta_from` seulement quand le dossier cible n'a aucun jumeau C#** : 4 des 10 cibles sont le
+  premier C# de leur dossier et héritent du kernelspec d'un donneur (`Infer-07b-TrueSkill`,
+  `Actuariat-01-Prime-Pure-Chargement`, `Reseau-Electrique-Intelligent`) ; les 6 autres ont un
+  frère `*-CSharp.ipynb` dans leur dossier.
+
+**Garde de claim : 12 passes en `HTTP 502` avant de voir la cause (instrument, pas panne).** Le
+garde était lancé depuis `d:llm\…` sans `GH_REPO` : il infère le dépôt du remote `origin` du
+cwd et interrogeait donc `vllm-project/vllm` (des milliers de PR ouvertes) au lieu de
+`jsboige/CoursIA`. Remède mesuré : `cwd=D:/CoursIA` **et** `GH_REPO=jsboige/CoursIA` →
+`CLEAR` en 36 s sur les 10 chemins (16:34:50Z). Un `CLEAR` rendu hors de ces deux réglages n'est
+pas un verdict ; celui de ~15:2xZ le même jour est déclaré nul.
+
+**#31020 (jumeau du grain #31014, PR ouverte à 10:58Z) — revue du coordinateur puis reprise.**
+Revue `CHANGES_REQUESTED` à 14:36:15Z sur la tête `f430a3cec124`, deux points : une puce de la
+cellule 6 contredite par les sorties (l'equal-split est à 97,19 % de `g_joint*`, c'est
+Kelly-1/shrink-2 qui est la plus éloignée à 84,63 %), et le bloc « Acceptance #19516 (carnet 3) »
+de la cellule 8 qui raconte la livraison au lieu d'enseigner. Les deux corrections sont portées
+dans les deux jumeaux ; la mention « par ordre de gravite » de la puce précédente tombe aussi.
+
+La PR portait par ailleurs un rouge bloquant : **« No SVG empty-display defect »**, et `PR gate`,
+la fast-lane et la validation statique en héritaient. Cause mesurée : la cellule 1 du jumeau C#
+(enregistrement du formateur `PlotSvg`, idiome exigé) s'exécutait **sans aucune sortie** ; le
+détecteur flague toute cellule exécutée, muette et dont la source porte `PlotSvg`, et les **42**
+cellules d'enregistrement des carnets `PlotSvg` de `main` émettent toutes une sortie. Remède :
+**ré-exécution réelle** par le serveur papermill MCP (kernel `.net-csharp`, **4/4 cellules,
+0 erreur, 18:03:20Z**), la cellule 1 épinglant en plus la culture invariante (idiome des deux
+jumeaux Kelly voisins ; 40/61 des carnets `PlotSvg` de `main` ; correctif canonique documenté du
+garde `svg-decimal-comma`). Les sorties passent donc en points décimaux — **valeurs numériques
+identiques** (0.027576 / 0.021279 / 0.026295 / 0.024437) — et le libellé SVG suit. Les scories
+d'exécution sont retirées par les outils du dépôt (`_papermill_meta.strip_stale_papermill_metadata`,
+bannière `.NET` : 1 sortie de 4 075 caractères). Contrôles locaux : `detect_svg_empty_display
+--check` 0, `detect_svg_decimal_commas --check` 0, `validate_pr_notebooks.py origin/main` rc 0,
+`nbformat.validate` OK, bannière 0. Paire rescellée **en dernier** (`0003-2026-12-07-myia-ai-01-vllm.yaml`),
+gate orphelines rc 0 (0 bloquante, 4 avertissements sur les attestations intermédiaires), squash
+gate `OK`. Base rafraîchie par fusion de `origin/main 5aacc2c0c9b0` (merge `f9ea3a898162`).
+
+**Deux PR de la lane à ne pas fusionner.** **#29867** est un **brouillon** : le coordinateur y a
+posé une approbation le 07/12 à 14:36:37Z (« la fusion attend les checks ») puis l'a **révoquée
+lui-même à 16:25:44Z** — sa décision du 05/12 (« ne sera pas fusionnée en l'état », épaississement
+en #30635) tient. **#31043** a été fusionnée à 17:12:22Z (125 contrôles verts).
