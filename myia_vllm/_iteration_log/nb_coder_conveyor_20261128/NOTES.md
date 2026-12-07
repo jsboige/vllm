@@ -174,3 +174,21 @@ planificateur sur `main`) — **rien de fusionné**, donc rien à re-mesurer che
 `PR gate` de notre #28991 a conclu `INCONCLUSIVE` (quota d'installation GitHub App épuisé,
 exit 3) puis `STARVED` (constituants en file sans runner, exit anticipé #13363) : **ni l'un
 ni l'autre n'est un défaut de la PR**.
+
+## 2026-12-07, matin (cycle 09:42Z → 11:40Z) : un lot de quatre grains depuis le rapport du sélecteur
+
+**Ce qui est entré.** Le feeder (tâche de fond `bpqrynjwg`, borne 24 h) a mis en file #31014 à 10:08:41Z, puis #31013, #31015 et #31016 à 10:10:32–35Z. Le scheduler (cap 2) a lancé #31014 à 10:09:35Z, #31013 à 10:14:37Z, #31015 à 10:58:44Z (une place libérée) et #31016 à 11:16:23Z.
+
+**Ce qui est sorti.**
+
+- #31014 (`Kelly_companion-Multi-Issue-CSharp`) : `pr-created` à 10:58:27Z, 2 932 s.
+- #31013 (`Complexity-03m-Stoquastique-CSharp`) : `verify-error` à 11:16:22Z. Le carnet est construit : 13 portes, verdict de contenu `gates-ok`, 6 cellules exécutées. L'appel du critique échoue au bout de 313,6 s sur `Error code: 529` du service `OpenAIChatCompletion` (message tronqué dans la trace). Le scheduler garde le worktree `wt-31013-29f664df` pour une reprise « vérification seule » (`recovery: 1`, `retry_in_s: 60`). Temps par étape : 156,0 / 201,1 / 1 267,8 / 1 740,2 / 313,6 s. Coût moteur du grain : 25,55 M jetons d'invite, 409 515 jetons générés.
+- #31015 (`Compression-06c-Prior-Universel-Melange-Bayesien-CSharp`) et #31016 (`Jauge-03b-Transition-U1-Compact-CSharp`) : en cours à 11:16Z.
+
+**Verdicts des 12 runs démarrés le 07/12** (dossier `live/runs`, lu à 11:33Z) : 1 `pr-created`, 3 `verify-reject`, 2 `verify-error` (tous deux sur `529`, à 311,4 s et 313,6 s : #30874 à 00:48Z, #31013 à 10:14Z), 5 `refused-claim-held-by-another-lane` (#30967 à #30971, 06:08–06:31Z), 1 `refused-claim-check-not-scoped`.
+
+**À retenir.**
+
+- Le marqueur de lane est dans la ligne d'en-tête du grain : `Grain: MED/notebook-python -- lane myia-ai-01:vllm` (lu sur #31013). Le harnais retrouve les grains d'une lane par cette ligne (`nb_coder_driver.py:8330`, expression régulière `Grain: … lane (\S+)` ; `:8350`, recherche `in:body "lane <lane>"` ; arbre `04778b1`). Un grain créé sans elle n'est pas attribuable à la lane.
+- Les deux `verify-error` du jour ont la même forme : un grain qui passe ses portes, puis un appel de critique à environ 311 s qui rend `529`. Ce n'est pas un défaut du carnet ; le carnet construit est conservé dans le dossier du run (`nb_<issue>_built.ipynb`). **Non établi** : le modèle du critique (non relevé dans la trace) et le plafond de temps de l'appel.
+- Sur #31013, un appel de construction a rendu « empty model response » à 400,7 s, puis est passé à la tentative suivante.
