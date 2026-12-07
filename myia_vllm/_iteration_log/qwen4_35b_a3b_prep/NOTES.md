@@ -378,3 +378,96 @@ Next cheap reads, no window: whether `VLLM_WSL2_ENABLE_PIN_MEMORY` changes the f
 path (it only toggles `pin_memory` on the host buffers — read the file first), and
 whether upstream has a report of `stage_host_rows` / `cuMemcpyDtoHAsync_v2` illegal
 address on `qwen4_exp`.
+
+## 15. Window-2 preparation (2026-12-07 08:0xZ): the PLE hypothesis narrowing, measured in the pinned image
+
+No GPU used, no download. Everything below is read from
+`vllm/vllm-openai@sha256:63a160daa7b2…` (our pinned digest) and from upstream `main`
+(`raw.githubusercontent.com`, 2026-12-07 08:09Z).
+
+### 15.1 The pinned-memory hypothesis of §14 is FALSIFIED as the cause
+
+`host_staged_embedding.py:54-55` sets `_pin_memory = device.type == "cuda" and
+current_platform.is_pin_memory_available()`. Our profile sets
+`VLLM_WSL2_ENABLE_PIN_MEMORY=0`, and under WSL2 `is_pin_memory_available()` **is** that env
+var (`platforms/cuda.py:346-365`, read in the image). So `_pin_memory` was **False** and the
+crashing call already took the **pageable** branch (`:82-85`, synchronous `dst.copy_(src)`).
+Toggling the pin flag does not change the branch that failed.
+
+### 15.2 The offload-option matrix: on this host every option lands in the crashing class
+
+`ngram_embedding.py:441-465` selects the PLE implementation:
+
+| `engram_config` | class selected | avoids `stage_host_rows`? |
+|---|---|---|
+| `disk_offload: true` (what Window 1 ran) | `Qwen4ExpPLEDiskOffloadEmbedding` | **no** — extends `Qwen4ExpPLEHostStagedEmbedding` |
+| `cpu_offload: true` **and** UVA available | `Qwen4ExpPLEPinnedHostEmbedding` | **yes** — not a `HostStaged` subclass, so `model_state.py` never lists it in `host_staged_modules` |
+| `cpu_offload: true` **and no UVA** | swapped to `Qwen4ExpPLEHostMemoryEmbedding` | **no** — same `HostStaged` base |
+| neither | `Qwen4ExpPLEDeviceEmbedding` | yes, but the table must fit in VRAM (+20.5 GB — impossible at TP=2) |
+
+And `is_uva_available()` (`utils/platform_utils.py:51-61`) is
+`is_pin_memory_available() and not is_confidential_compute()`, i.e. under WSL2 it is exactly
+`VLLM_WSL2_ENABLE_PIN_MEMORY`. **We set it to 0**, so UVA is unavailable, so `cpu_offload`
+falls back to the staging class. **The only configuration that never enters `stage_host_rows`
+on this host is `VLLM_WSL2_ENABLE_PIN_MEMORY=1` + `cpu_offload`** — and that is the very
+setting falsified twice on this host for the KV offload tier (`cudaHostRegister` under WSL2,
+CLAUDE.md). It also costs ~20.5 GB of host commit, against a floor already at 82 %.
+
+⇒ Qwen4 is blocked on this host **by the PLE offload implementation under WSL2**, not by the
+weights. Stated as a deduction from the code (measured: the class selection is literal), not
+yet as an observed crash for the `cpu_offload` branch.
+
+### 15.3 Nothing to wait for upstream: the kernel is byte-identical to `main`
+
+Diffed our image against `main` today: `common/ops/ple.py` **22242 B both sides**,
+`nvidia/host_staged_embedding.py` **6545 B both sides**, `nvidia/model_state.py` **5612 B both
+sides**; `nvidia/ngram_embedding.py` differs by one 43-byte hunk (upstream drops the unrelated
+`Qwen4ExpPLESharedHostEmbedding` from a tuple). **Upstream has not touched the failing path**,
+so this is a new report, not a fix we are waiting on.
+
+### 15.4 Where the fault actually starts (static, not yet observed)
+
+`stage_host_rows` (`nvidia/ngram_embedding.py:772-790`) does, in order:
+`compute_ngram_ids` (a **Triton kernel**, `common/ops/ple.py:24-149`) → `copy_ids_to_host`
+(D2H) → stream sync → `stage_rows`. The D2H copy is the **first synchronising op after the
+kernel**, and the driver message itself says the error may be asynchronous ⇒ the prime suspect
+is `_ple_ngram_ids_kernel`, not the copy. Bounds checked by hand and found safe for valid
+inputs: `req ≤ num_reqs-1` (binary search over `[1, num_reqs+1]`, `mid` masked at
+`mid <= num_reqs`), `0 ≤ ctx_col < NGRAM_CONTEXT_LEN`, `token_offsets < num_tokens` under
+`token_mask`, `shift ≤ NGRAM_CONTEXT_LEN = ngram_size-1` = last valid `layer_multipliers`
+index. **PDL is not involved**: `is_arch_support_pdl()` is `major >= 9` and SM89 is 8, so
+`launch_pdl=False` and the `gdc_wait`/`gdc_launch_dependents` branches never compile in.
+
+Remaining unverified inputs, in decreasing order of suspicion: `sizes[h] == 0` for a real head
+(`mixed % sizes` → division by zero, values only, cannot fault); `context_end > max_model_len`
+in `_prepare_ngram_context` (`all_token_ids.gpu` is indexed with **no upper-bound mask**,
+`model_state.py:84-91` — that one *can* fault); `ngram_context.shape[0] < num_reqs` (bounded
+equal by construction: `max_num_reqs` both sides).
+
+### 15.5 Window-2 plan (08/12 01:00Z→02:30Z) — cheap tests first, no download
+
+`Twu31/Qwen4-35B-A3B-INT4-W4A16-LowLatency` was **dropped**: its PLE n-gram table is
+`F8_E4M3` too (measured 2026-12-07 on `fp8-ple-00001-of-00011.safetensors`: 12 x `F8_E4M3`
+[1250028,128] + 1 BF16 scale), i.e. the exact dtype of the candidate that crashed. The
+"BF16 PLE" reading of the morning was the small `ple.key_proj`/`layer_multipliers` tensors,
+not the n-gram shards. 44.7 GB of download would have bought nothing.
+
+Order, each step gated on the previous:
+
+1. **T1 — Triton kernel standalone** (seconds, no VRAM). A 30-line script in the pinned image
+   on GPU 2 with the real `ngram_size`/`heads_per_ngram`/`ngram_context_len` from the config,
+   `num_tokens=16`, `query_start_loc` of `max_num_reqs+1` entries with trailing repeats, and
+   EOS-padded context. `_ple_ngram_ids_kernel` faults ⇒ root cause proven, report upstream.
+   It passes ⇒ the fault is in the surrounding allocation (see 15.4, `all_token_ids`).
+2. **T2 — UVA escape probe** (seconds, ~20.5 GB host commit). `torch.empty(N, pin_memory=True)`
+   with N = the PLE table size. It raises ⇒ the `cpu_offload` + pin=1 escape is closed and
+   Qwen4 is definitively blocked here. It passes ⇒ T3 is worth the boot.
+3. **T3 — boot with `VLLM_WSL2_ENABLE_PIN_MEMORY=1` + `--engram-config.disk_offload false`**,
+   only if T2 passes **and** the host commit allows. Watch it for the falsified
+   `cudaHostRegister` signature.
+4. **T4 — `MAXLEN_QWEN4=32768`** on the unchanged Window-1 config. Cheapest way to rule
+   capacity in or out if T1-T3 are inconclusive; it does **not** test the PLE path, so it is
+   not a substitute for T1.
+
+If T1 and T2 both close the doors, the window is better spent returning the card to CoursIA-2
+early and reporting the block, than on a fourth boot of a configuration we can now predict.
