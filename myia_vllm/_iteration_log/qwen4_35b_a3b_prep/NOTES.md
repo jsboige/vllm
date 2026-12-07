@@ -378,3 +378,54 @@ Next cheap reads, no window: whether `VLLM_WSL2_ENABLE_PIN_MEMORY` changes the f
 path (it only toggles `pin_memory` on the host buffers — read the file first), and
 whether upstream has a report of `stage_host_rows` / `cuMemcpyDtoHAsync_v2` illegal
 address on `qwen4_exp`.
+
+## 17. Upstream day-0 blog read in full (2026-12-07 23:5xZ)
+
+Source verified: `vllm.ai/blog/2026-12-04-qwen4-35b-a3b`, including its reference
+launch command and benchmark table. Numbered after the Window-2 probe sections
+prepared separately, to avoid renumbering them.
+
+What is genuinely new for this host:
+
+- **Native NVFP4 QSA is explicitly supported on SM89** through FlashInfer sparse
+  paged attention, with the indexer in FP8. The blog sizes the ten QSA layers at
+  **8 GiB of KV per 1M tokens**, against roughly 80 GiB for BF16 full attention over
+  all 40 layers. This validates the cache format, not the official FP8/BF16 weight
+  footprints: the local 4-bit requirement is unchanged.
+- The recommended PLE path keeps the 20B N-gram table in **pinned host memory** and
+  gathers the few rows needed by each token over a side stream while the preceding
+  layer runs. This is materially different from Window 1's pageable host-staged
+  fallback. It supplies a reason to keep the isolated `disk_offload=false` +
+  `PIN_MEMORY_QWEN4=1` eval hypothesis, not to enable pinning on prod's KV tier.
+- The small-MoE overhead work is concrete: shared indexer selection and in-place GPU
+  metadata for MTP draft steps 2/3 (#58449), exact parallel top-k/top-p masks (#66792),
+  and PDL on the GDN/gated-residual chains. The only measurements are **one B300**,
+  FP8, MTP k=3: 514 output tok/s at concurrency 1 and 336 at concurrency 4, with 2.25
+  accepted tokens per draft step at c=1. There is no 4090/TP=2 or aggregate-under-our-
+  load result. MTP therefore remains a possible second-phase A/B, not an adoption.
+
+The article offers **no new 4-bit route, no Qwen4-27B announcement and no model-quality
+table**. Its `VLLM_USE_RUST_FRONTEND=1` remains deliberately untaken because it would
+bypass the Python ASGI middleware. The batch-invariant RL result (0/682,536 rollout /
+trainer bit mismatches on GB200) costs 7.3-20.6 % throughput depending on workload; it
+is relevant to training, not a prod serving default.
+
+Consequence: **no production change**. The next eval still needs its own announced
+window and must pass a real completion before any benchmark or comparison with Swift.
+
+## 18. GPU 2 window of 08/12 01:00Z — returned unconsumed (2026-12-07 23:48Z)
+
+CoursIA-2 had granted the card without the `tts-qwen` co-tenant, and confirmed they
+would stop it themselves at 01:00Z. The precondition recorded in the preparation was
+"candidate started before 00:30Z, otherwise the card is returned". At 23:48Z it was not
+met, and the host forbids meeting it cleanly:
+
+- no Qwen4 eval container had been launched;
+- host commit **358.1 / 383.5 GB = 93.4 %**, above the 85 % guard for heavy work;
+- C: **10.54 % free**, below the 12 % reserve that also drives the fs-tier cap;
+- GPU 2 at 8,906 / 24,564 MiB, `tts-qwen` healthy, up 4 days.
+
+Starting the eval image would add a compile and a model load on an already-guarded
+host. The card was returned in the message thread and CoursIA-2 was told **not** to
+stop `tts-qwen`; the window is unconsumed. Request a new slot only once commit and C:
+are back under their thresholds. This is a deferral, not a failed candidate.

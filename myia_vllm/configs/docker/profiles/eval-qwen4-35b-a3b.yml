@@ -25,10 +25,10 @@
 #     684,195 tokens at util 0.94. Not measured here yet: 4090 + WSL2 DXG tax.
 #   - the architecture Qwen4MoeForConditionalGeneration is carried by the
 #     dedicated image vllm/vllm-openai:qwen4 (built 2026-12-04T02:02:47Z) and by
-#     vLLM PR #71659 "[Model] Add Qwen4 MoE" (open, two APPROVED reviews on
-#     2026-12-04, merge blocked, 95 files +5437/-836). It is NOT in v0.34.0.
-#     => once a release > v0.34.0 carries #71659, point VLLM_IMAGE_QWEN4 at that
-#        release's digest and drop the pinned qwen4 build.
+#     vLLM PR #71659 "[Model] Add Qwen4 MoE", MERGED 2026-12-04 17:23:16Z. It is
+#     NOT in v0.34.0, and no later release existed at the 2026-12-07 check.
+#     => once a release carries #71659, point VLLM_IMAGE_QWEN4 at that release's
+#        digest and drop the pinned qwen4 build.
 #
 # RUNBOOK — the prod stack must be DOWN first (same GPUs 0/1):
 #   1. announce the window on `global` (standing rule: any engine restart)
@@ -52,10 +52,12 @@
 #                              carries the desktop: if refused, lower to 0.85
 #   MAXLEN_QWEN4       131072 — raise to 262144 (prod's window) once the boot log
 #                              shows a KV pool of at least ~2x that
-#   KV_DTYPE_QWEN4      fp8 — nvfp4 is refused by the QSA path on anything but
-#                       Qwen4MoeForConditionalGeneration (measured 04/12:
-#                       "QSA QAT NVFP4 KV cache requires Qwen4MoeForConditionalGeneration"),
-#                       and the GGUF route loads a different class.
+#   KV_DTYPE_QWEN4      fp8 — the 04/12 GGUF experiment mapped the model onto
+#                       Qwen4ExpForCausalLM, whose QSA path refused nvfp4
+#                       ("requires Qwen4MoeForConditionalGeneration"). The native
+#                       Qwen4Moe class does support NVFP4 on SM89 (upstream day-0
+#                       blog, 04/12), but no local 4-bit candidate has booted with
+#                       it; fp8 remains the measured baseline (KV 1,236,560).
 #   VLLM_SPEC_CONFIG_QWEN4    null — the recipe proposes MTP k=3; the spec-dec
 #                              family is 0/5 here, so it stays OFF by default.
 #                              Second phase only, after the spec-off baseline:
