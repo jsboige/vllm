@@ -8,14 +8,14 @@ self-hosts LLMs on **3× RTX 4090** (ai-01, WSL2 + Docker Desktop), served behin
 
 This file is loaded on **every request** of every session in this repo. Until 2026-12-06 it
 had grown to 145 KB (~36k tokens re-read per request). The full text up to that date is
-preserved verbatim, blob `85ba83b6`, in
+preserved verbatim, blob `f19c0e89`, in
 [`myia_vllm/docs/history/CLAUDE-md-until-20261206.md`](myia_vllm/docs/history/CLAUDE-md-until-20261206.md)
 (cited below as **H:line**).
 
 - **Here:** decisions in force, the current deployment, rules that prevent known failures, and
   one-line pointers. Target under 20 KB.
 - **Elsewhere:** measurements, incident narratives, benchmarks and window logs. They go to
-  `myia_vllm/_iteration_log/<topic>/NOTES.md`, to `myia_vllm/docs/`, or to the seat memory.
+  `myia_vllm/_iteration_log/<topic>/NOTES.md` or `myia_vllm/docs/`, so every seat can read them.
 - **When something changes:** replace the line it supersedes. Never stack dated layers.
 
 ## Current production (ai-01)
@@ -44,7 +44,8 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
     `--mamba-ssm-cache-dtype float16` (PR #37, H:734). `--enable-prompt-tokens-details` makes
     cache reads visible to clients (H:697).
   - Parsing and defaults: `qwen3_coder` tool parser, `qwen3` reasoning parser,
-    `preserve_thinking` on by default, vision with 4 images, middleware `error_source_capture`.
+    `preserve_thinking` and `reasoning_effort: medium` on by default, vision with 4 images,
+    middleware `error_source_capture`.
 - **KV tiers**
   - RAM tier: `KV_OFFLOAD_GB_FSTIER=32`, set in `.env`; the profile default is 24.
   - fs tier on WSL ext4, pruned by the systemd timer `fstier-prune.timer` **inside** the
@@ -76,6 +77,8 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
 - **Keep the scheduler default `scheduler_reserve_full_isl=True`.** Disabling it admits
   200K-token prompts chunk by chunk and regulates by preemption (H:328).
 - **Never `--enforce-eager`.** It costs 3-4× on every metric.
+- **Keep `VLLM_MAX_REQUEST_BODY_BYTES=0`.** The 512 KB 413 guard turned a fallback overflow into
+  a cluster-wide cascade outage (H:833).
 - **Keep `VLLM_USE_FLASHINFER_SAMPLER=0` and `--no-enable-flashinfer-autotune`.** FlashInfer
   JIT paths corrupted CPython lock descriptors under load and deadlocked the engine (H:79-85).
 - **Watchdog v6.2** declares a WEDGE only when the counters are frozen, and never restarts an
@@ -113,7 +116,7 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
   `-e CUDA_DEVICE_ORDER=PCI_BUS_ID -e CUDA_VISIBLE_DEVICES=2`.
   - The DXG tax is ~2 GiB per card, which caps gpu-util at about 0.91.
   - Never use `expandable_segments` there.
-  - Details: H:851-858 (GPU-2 container facts).
+  - Details: H:851-857 (GPU-2 container facts).
 - **`hf download`:**
   - Through the `\\wsl.localhost` 9p bind with Xet, it can leave a ~0-byte stub. Use
     `HF_HUB_DISABLE_XET=1` and verify with `du -sb` inside WSL.
@@ -124,8 +127,7 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
   prints **local** time with a `Z` suffix. Take UTC from `date -u` or
   `[DateTimeOffset]::UtcNow`.
 - **Secrets:** never print a key. Publish `sha256(value)[:12]` fingerprints only. Rotating a key
-  needs a compose **recreate**, not `docker restart`. Rotation records live in seat memory
-  (`project_vllm_api_key_rotation_*`).
+  needs a compose **recreate**, not `docker restart`.
 - **Old HF token:** the local branch `feature/secure-configs` holds 13 unpushed commits that
   contain an old HF token, fingerprint `04368a99`, whose revocation is pending with the user.
   Never push that branch, and purge it once the token is revoked. The served token is
@@ -151,7 +153,8 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
 - **Model candidates**
   - **Qwen4-35B-A3B (MoE).** Eval profile `eval-qwen4-35b-a3b.yml` (PR #731). The quant is
     Tech2wild W4A16-FP8PLE with `--engram-config.disk_offload` (the PLE table stays on disk).
-    The window waits on registry Q87. Prep notes: seat memory `project_qwen4_prep`.
+    The user gave the GO (Q87) and the trial window is announced for 2026-12-07 05:35Z→06:20Z,
+    preflight at 05:05Z. Prep notes: `myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md`.
   - **Inkling 2 Mini.** Paired bench not conclusive, tools 81 vs 100 % (2026-11-29), so no
     migration (`myia_vllm/_iteration_log/inkling_sm89_gpu2/NOTES.md`).
   - **Closed or parked:**
@@ -159,7 +162,7 @@ GPUs 0/1, TP=2. GPU 2 belongs to CoursIA (training or eval). A loaded GPU 2 is n
     - K2-Horizon is parked until CUDA supports its quantized `v_experts`.
     - Rejected models are listed at H:870 ("Models rejected").
 - **GGUF:** the vllm-gguf-plugin integration (PR #169, draft) and the GPU-2 benches against
-  llama.cpp are tracked in seat memory `project-gguf-plugin-integration`.
+  llama.cpp are recorded in `myia_vllm/_iteration_log/gguf_plugin_recon/NOTES.md`.
 - **The May 2026 performance figures are historical.** The machine itself lost ~45 % since then,
   so compare only same-night A/Bs (H:75).
 
@@ -175,8 +178,10 @@ here is frozen at `7a09e1ca`.
 
 ## Other seats and services
 
-- **Embeddings:** Qwen3-Embedding-4B on po-2023 GPU 0, port 8005, public through
-  `embeddings.myia.io`. Runbook `myia_vllm/docs/embeddings-po2026-runbook.md`, seat doc
+- **Embeddings:** Qwen3-Embedding-4B on po-2023 GPU 0. The engine publishes `:8005` (engine key
+  only on `/v1/*`; `/metrics` is served there without a key, #657 item 3, open), the fleet goes
+  through the relay on `:8004`, and the public name is `https://embeddings.myia.io`. Runbook
+  `myia_vllm/docs/embeddings-po2026-runbook.md`, seat doc
   `myia_vllm/docs/seats/po2023-embeddings.md`.
 - **Seat documents** (FrogNano po-2025, po-2028 vllm, po-2026 local model) are listed in
   [`myia_vllm/CLAUDE.md`](myia_vllm/CLAUDE.md).
@@ -210,8 +215,9 @@ myia_vllm/
 └── archives/                  # retired profiles and Dockerfiles
 ```
 
-`myia_vllm/.env` is untracked; start from `.env.example`. The `.gitignore` pattern `models/`
-shadows nested overlay paths, so add them with `git add -f`.
+`myia_vllm/.env` is untracked and cannot be derived from `.env.example` (no `*_SWIFT15` key
+there); without it the profile runs on its defaults (RAM tier 24 GiB). The `.gitignore` pattern
+`models/` shadows nested overlay paths, so add them with `git add -f`.
 
 ## Legacy content
 
