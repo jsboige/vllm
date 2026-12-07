@@ -61,6 +61,23 @@
 #                              Second phase only, after the spec-off baseline:
 #                              '{"method":"mtp","num_speculative_tokens":1,"index_share_for_mtp_iteration":true}'
 #                              (fastest on 2x3090 single stream: 151 vs 113 tok/s)
+#   ENGRAM_DISK_OFFLOAD_QWEN4 true — Window 1 ran `true` and died at
+#                              `stage_host_rows` (NOTES §14). Read in the image
+#                              (`nvidia/ngram_embedding.py:441-465`), EVERY offload
+#                              option lands in `Qwen4ExpPLEHostStagedEmbedding` on
+#                              this host: `disk_offload` unconditionally, and
+#                              `cpu_offload` whenever `is_uva_available()` is false —
+#                              which under WSL2 is exactly VLLM_WSL2_ENABLE_PIN_MEMORY.
+#                              The only class that never stages is
+#                              `Qwen4ExpPLEPinnedHostEmbedding`, behind UVA: hence
+#                                ENGRAM_DISK_OFFLOAD_QWEN4=false PIN_MEMORY_QWEN4=1
+#                              is the single hypothesis left for Window 2 (NOTES §15.5).
+#                              It costs ~20.5 GB of host commit, so it is NOT the
+#                              default, and the falsified `cudaHostRegister` family of
+#                              this host is the thing to watch for.
+#   PIN_MEMORY_QWEN4          0  — `VLLM_WSL2_ENABLE_PIN_MEMORY`. Never 1 in prod;
+#                              here only for the UVA experiment above. Setting it is
+#                              what flips `is_uva_available()`.
 #
 # NOT TAKEN from the reference command: VLLM_USE_RUST_FRONTEND=1 (would bypass
 # the Python ASGI stack that carries our error_source_capture middleware).
@@ -146,7 +163,7 @@ services:
           --served-model-name qwen4-35b-a3b \
           --tensor-parallel-size 2 \
           --disable-custom-all-reduce \
-          --engram-config.disk_offload true \
+          --engram-config.disk_offload ${ENGRAM_DISK_OFFLOAD_QWEN4:-true} \
           --trust-remote-code \
           --limit-mm-per-prompt '{"image":4,"video":0}' \
           --dtype auto \
@@ -195,7 +212,7 @@ services:
       - VLLM_FLOAT32_MATMUL_PRECISION=high
       - VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
       - VLLM_USE_FLASHINFER_SAMPLER=0
-      - VLLM_WSL2_ENABLE_PIN_MEMORY=0
+      - VLLM_WSL2_ENABLE_PIN_MEMORY=${PIN_MEMORY_QWEN4:-0}
     volumes:
       - ${VLLM_MODELS_PATH:-./models}:/models:ro
       - type: bind

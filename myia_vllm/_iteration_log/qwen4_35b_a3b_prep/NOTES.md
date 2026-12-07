@@ -471,3 +471,68 @@ Order, each step gated on the previous:
 
 If T1 and T2 both close the doors, the window is better spent returning the card to CoursIA-2
 early and reporting the block, than on a fourth boot of a configuration we can now predict.
+
+## 16. Probe run on GPU 2 (2026-12-07 08:2xZ, in the CourSIA-2 "1,5 B" slot, no model loaded)
+
+Two standalone probes in the pinned image, on GPU 2 only
+(`--gpus device=2` **plus** `CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2` — the
+flag alone no longer isolates under WSL2), `VLLM_WSL2_ENABLE_PIN_MEMORY=0`, no `ipc: host`
+(so prod's `/dev/shm` tier was never in reach). Scripts: `.tmp/qwen4_w2/probe_kernel.py`,
+`probe_copy.py`, `probe_d2h.py`. No weights, no engine, a few hundred MB of VRAM.
+Real config values (cached `config.json`): `ngram_size 3`, `heads_per_ngram 8` ⇒
+`NGRAM_HEADS 16`, `ple_embed_dim 2048` ⇒ `head_dim 128`, `ngram_vocab_size_base 10 000 000`,
+`eos 248044`, layout computed by vLLM's own classmethods ⇒ **`total_rows 160 007 854`**,
+`size[0..2] = [10000349, 10000357, 10000363]`, multipliers
+`[3352040966061, 19752442147475, 10742103100073]`.
+
+### 16.1 `_ple_ngram_ids_kernel` is CLEAN — the prime suspect is cleared
+
+8 shapes, each followed by an explicit `torch.cuda.synchronize()`, all OK with every id
+inside `[0, total_rows)`:
+
+| shape | ids range |
+|---|---|
+| 1 request × 16 tokens, ctx=EOS, ids int32 | [163358, 156772735] |
+| 1 request × 16 tokens, ctx=EOS, ids int64 | [843990, 159770386] |
+| 1 request × 16 tokens, ctx=**random in-vocab ids** | [591845, 159798247] |
+| 4 requests × 1 token | [396578, 158744988] |
+| 32 requests × 1 token (every slot) | [58468, 159895872] |
+| 1 request × 8192 tokens | [22, 160005858] |
+| 1 request × 1 token | [812785, 156171677] |
+| 2 requests × 8+8 tokens | [806960, 159288530] |
+
+The random-context case matters: it proves garbage **content** cannot fault the kernel —
+only pointer arithmetic could, and the arithmetic is bounded (see §15.4). A `num_tokens=0`
+step returns an empty tensor without launching (grid `cdiv(0,8)=0`); my probe's own
+`.min()` on that empty tensor raised, which the script's summary mislabelled as a kernel
+fault — **that was the probe, not vLLM**.
+
+### 16.2 The D2H copy of `host_staged_embedding.py:85` is CLEAN
+
+Pageable and pinned, `n = 1, 2, 16, 33, 512, 8192`, on the default stream and on a side
+stream, plus the D2H→H2D round trip that `stage_rows` performs: **every case OK**.
+
+### 16.3 The one fault observed, and why it is probably NOT Window 1's
+
+The `_prepare_ngram_context` gather (`all_token_ids.gpu[idx[:, None], token_indices]`,
+`model_state.py:84-91`, **no upper-bound mask**) does fault when `context_end` exceeds the
+row length — but it raises **710 `CUDA_ERROR_ASSERT`** (`device-side assert triggered`,
+sticky: it poisoned the context and every later call in the process inherited it), **not the
+700 `CUDA_ERROR_ILLEGAL_ADDRESS` of Window 1**. Different signal ⇒ not the same path as
+written. Values that occur in production (`context_end = 0` on a first prefill, negatives
+clamped; `context_end = max_model_len-1`) are both OK.
+
+### 16.4 What this leaves
+
+Every CUDA operation the staging path performs is clean in isolation: the hash kernel, the
+D2H of ids, the H2D of the staged rows. The disk-offload gather is **entirely host-side**
+(`ids` come from `_host_ids`, a CPU tensor, so `unique`/`index_select`/`unique_inverse` and
+`os.preadv` never touch the device). ⇒ the fault needs **engine state**, and the leading
+suspect is now buffer reuse across steps around CUDA graphs: `host_staged_embedding.py:61`
+comments that "the step sync completes the previous H2D before we reuse these buffers", so a
+missing or reordered sync on the first steps would surface exactly where Window 1 saw it —
+at the **next** step's first synchronising copy, one step after the real fault.
+
+Consequence for the window: T1 and T2 of §15.5 are **done**, and they do not close the door.
+The window should now test the engine path, and `cpu_offload` + `VLLM_WSL2_ENABLE_PIN_MEMORY=1`
+(the UVA class, which never enters `stage_host_rows`) is the strongest single hypothesis left.
