@@ -378,3 +378,42 @@ Next cheap reads, no window: whether `VLLM_WSL2_ENABLE_PIN_MEMORY` changes the f
 path (it only toggles `pin_memory` on the host buffers — read the file first), and
 whether upstream has a report of `stage_host_rows` / `cuMemcpyDtoHAsync_v2` illegal
 address on `qwen4_exp`.
+
+## 2026-12-08 — the architecture is merged, and the 4-bit family arrived
+
+Two upstream facts, both read in REST, change the picture the prep was built on.
+
+**1. The architecture PR merged on 2026-12-04.** `vllm-project/vllm#71659` is
+`state=closed, merged_at=2026-12-04T17:23:16Z`. So Qwen4 support lives in `main`
+— but the latest release is still `v0.34.0` (2026-11-16T23:22:00Z), which
+predates it. Until a release carries #71659, the pinned `vllm/vllm-openai:qwen4`
+image remains the only serve path, exactly as §2 recorded.
+
+**2. The 4-bit family exists, and one card documents its calibration.** The Hub
+list `filter=base_model:quantized:Qwen/Qwen4-35B-A3B` returned **100** models on
+2026-12-08; the AWQ / W4A16 / compressed subset, read on that date:
+
+| id | created | downloads | what the card says |
+|---|---|---|---|
+| `Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16` | 2026-12-04 | 204 | tags `awq`, `w4a16`; 3 shards; self-reported HumanEval+ / LiveCodeBench eval table |
+| `cyankiwi/Qwen4-35B-A3B-QAT-HAWQ` | 2026-12-08 | 0 | **Quantization-aware training**, calibration documented as `cyankiwi/calibration-medium`, own community licence |
+| `Twu31/Qwen4-35B-A3B-INT4-W4A16-LowLatency` | 2026-12-08 | 510 | W4A16, “low latency” |
+| `ldd19/Qwen4-35B-A3B-W4A16-RTN` | 2026-12-08 | 209 | RTN, no calibration claimed |
+| `jakejb53/Qwen4-35B-A3B-W4A16-G32-asym-AutoRound` | 2026-12-08 | 93 | AutoRound, group 32, asymmetric |
+| `lewismac/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE` | 2026-12-08 | 116 | uncensored finetune, **FP8PLE** |
+| `Minachist/Qwen4-35B-A3B-W4A16-EfficientQAT` | 2026-12-08 | 0 | EfficientQAT |
+| `Mochgolf/Qwen4-35B-A3B-W4A16-AutoRound-G128-INT8PLE-BF16MTP-SGLang` | 2026-12-08 | 0 | AutoRound, SGLang-oriented, MTP kept |
+
+Two readings that matter for the next window:
+
+- The **“no 4-bit checkpoint with a documented recipe”** half of the old gate is
+  now false: `cyankiwi/…-QAT-HAWQ` names its calibration dataset, and `cyankiwi`
+  is the publisher of the W4A16 checkpoints this deployment already serves.
+- The **PLE crash of §13 is not addressed by any of them**: every `…FP8PLE` id
+  shares the host-staging path that died at `stage_host_rows` /
+  `cuMemcpyDtoHAsync_v2`. A candidate is chosen on the plain W4A16 ones, not on
+  an FP8PLE variant.
+
+Nothing was downloaded and no bench was run: the GPU 2 window was returned
+unconsumed on 07/12 and no new window is granted. The read cost two Hub API calls
+and fourteen REST calls.
