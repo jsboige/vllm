@@ -417,3 +417,23 @@ Two readings that matter for the next window:
 Nothing was downloaded and no bench was run: the GPU 2 window was returned
 unconsumed on 07/12 and no new window is granted. The read cost two Hub API calls
 and fourteen REST calls.
+
+**The first release after the merge does not carry it (measured 2026-12-08 12:13Z).**
+vLLM `v0.35.0` was published at 11:07:57Z (tag commit `4cc0dd4cb9…`). Two REST
+checks say the release predates both merges:
+
+- `#71659` "[Model] Add Qwen4 MoE" merged 2026-12-04T17:23:16Z (`937ab3837e9b`):
+  all 11 files it adds are **404 at the tag** (`vllm/renderers/qwen4.py`,
+  `vllm/parser/qwen4.py`, `vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py`, …).
+- `#71363` merged 2026-12-07T16:56:24Z (`025fef082a77`): `compare/<sha>...v0.35.0`
+  returns `diverged`, and the tag is main as of 2026-12-04 ~13:30Z plus 23
+  release-branch commits, none of which is a backport of either (titles read;
+  the latest is `#72261`, 2026-12-07T07:29:15Z).
+
+⇒ the pinned `vllm/vllm-openai:qwen4` image (last updated 2026-12-04T02:03:18Z)
+remains the only stock serve path for Qwen4-35B-A3B, and the `tierpin`/`fsadmit`
+overlay stays. The Docker tag `v0.35.0` exists (11.49 GB compressed, pushed
+07:25:22Z); **not pulled** — C: was at 7.8 % free. New 4-bit ids since the census
+above: `asf0/Qwen4-35B-A3B-GPTQ-Int4` (08:47Z) and
+`chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4` (11:24Z), both 0 download, configs not
+read; the official org still publishes only `Qwen4-35B-A3B` and its `-FP8`.
