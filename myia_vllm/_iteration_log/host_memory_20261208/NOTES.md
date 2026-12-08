@@ -61,3 +61,31 @@ Lu dans `docker system df -v` à 13:5xZ et 14:1xZ. Les chaînes ne se recouvrent
 ## Instruments
 
 Poste ai-01, hors dépôt : `.tmp/vm_mem_20261208.sh` (composition de la mémoire de l'invité, lecture seule), `.tmp/docker_layers_20261208.py` et `.tmp/docker_layers2_20261208.py` (chaînes, recouvrements ; leurs totaux absolus ne sont pas citables, voir le piège ci-dessus), `.tmp/docker_df_v_20261208.txt`, `.tmp/docker_images_20261208.txt`.
+
+## 4. Complément du 17:45Z — le commit sort du plateau, et ce n'est pas la VM
+
+Relevé en lecture seule entre 17:44Z et 17:46Z, cycle de surveillance suivant, même poste et même méthode. Aucun travail lourd lancé.
+
+**Commit Windows : 98,7 % (382,5 / 387,6 Gio, 5,1 Gio libres).** C'est le plus haut relevé de la journée, au-dessus de la bande 93,4-96,7 % des cycles précédents, et **+11,6 Gio depuis 13:54Z** (370,9 Gio).
+
+| poste | commit privé (17:46Z) | processus |
+|---|---|---|
+| `vmmemWSL` | 175,3 Gio (ensemble de travail 104,3 Gio) | 1 |
+| `Code` | 40,5 Gio | 152 |
+| `claude.exe` | 31,2 Gio | 48 |
+| `node` | 21,5 Gio | 250 |
+| `python` | 16,2 Gio | 181 |
+
+Somme des octets privés de tous les processus de l'hôte : **300,7 Gio pour 1 692 processus**. Les ≈81,8 Gio de commit restants ne sont portés par aucun processus ; leur nature n'est pas mesurée ici.
+
+**Ce que la comparaison avec 13:54Z établit.** `vmmemWSL` est plat (176,0 → 175,3 Gio) et le conteneur moteur aussi (41,85 GiB soit 44,9 Go de part et d'autre). Les quatre familles de processus Windows gagnent 5,0 Gio ensemble (`Code` +1,1, `claude.exe` +1,2, `node` +1,4, `python` +1,3). **La hausse de 11,6 Gio ne vient donc ni du moteur ni de la VM sur cette fenêtre** ; ≈6,6 Gio restent sans attribution.
+
+**Dans la VM (Ubuntu, 17:45Z, `free -m`).** Total 128 810 Mio (125,8 Gio, plafond `memory=128GB`), libre 8 042, partagé 35 252 (le tier KV), buff/cache 72 558, disponible 36 665 ; **swap 26 541 Mio utilisés sur 32 768** (25,9 sur 32,0 Gio, contre 22,3 Gio à 13:57Z). Y tournaient huit processus `python` de 0,74 à 1,30 Gio de RSS âgés de 79 à 202 s, un `pytest` et trois `Runner.Worker` : la CI CoursIA est active dans la distro. Le lien avec la hausse du commit de l'hôte est **SUPPOSÉ** (une corrélation à un instant, et `vmmemWSL` est plat).
+
+**Conteneurs (`docker stats --no-stream` : 55 conteneurs, 72,5 GiB au total).** `myia_vllm-medium-swift15-27b` 41,85 GiB / 48 GiB ; `qdrant_production` 16,6 / 60 ; `tts-qwen` 7,56 / 16 (GPU 2, CoursIA) ; tous les autres ≤ 1,2 GiB.
+
+**Rapporté par roo-extensions le même jour, non rejoué ici.** Le worker d'`ai-01` (PR `roo-extensions#5223`, issue #5222) réfute par l'expérience « l'hôte paie les réservations de l'invité » : 3 puis 4 Gio réservés sans être touchés pendant 15 min font monter le `Committed_AS` de l'invité du montant exact et laissent le commit hôte inchangé. L'écart entre la mémoire vue depuis `Ubuntu` (17 Gio) et depuis `docker-desktop` (199 Gio) est un angle mort d'espace de noms PID. La composition de l'excédent de `vmmemWSL` sur la RAM de la VM (175,3 − 125,8 ≈ 46 Gio) reste non identifiée.
+
+**Ce que la mesure interdit d'affirmer.** Qu'un redémarrage de la VM WSL ferait baisser le commit : `vmmemWSL` n'a pas bougé de la journée alors que le commit a gagné 11,6 Gio ailleurs. Le gain d'un tel geste n'est pas mesuré. Les postes qui ont monté sont côté Windows.
+
+Instruments (poste ai-01, hors dépôt) : `Get-Process` groupé par nom de processus (`PrivateMemorySize64`), `Win32_PerfRawData_PerfOS_Memory`, `wsl.exe -d Ubuntu -u root --exec free -m` et `ps -eo rss,etimes,comm --sort=-rss`, `docker stats --no-stream`.
