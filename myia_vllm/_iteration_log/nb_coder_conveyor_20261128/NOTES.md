@@ -174,3 +174,61 @@ planificateur sur `main`) — **rien de fusionné**, donc rien à re-mesurer che
 `PR gate` de notre #28991 a conclu `INCONCLUSIVE` (quota d'installation GitHub App épuisé,
 exit 3) puis `STARVED` (constituants en file sans runner, exit anticipé #13363) : **ni l'un
 ni l'autre n'est un défaut de la PR**.
+
+## 2026-12-08 03:43→05:4xZ — mesure des stades sur traces reelles (jalon 0 de #506)
+
+Source : `ledger.jsonl` des runs conserves, 8 runs / 442 enregistrements / 170 grains.
+
+| Stade | n | mediane (s) | p90 (s) | max (s) |
+|---|---|---|---|---|
+| 0 — selection/claim | 296 | 126 | 238 | — |
+| 1 — spec | 184 | 235 | 662 | — |
+| **2 — build** | **181** | **1 802** | **4 391** | **9 713** |
+| 4 — verification | 142 | 186 | — | — |
+| 5 — revue/PR | 49 | 333 | — | — |
+
+Run du 03/12 seul : 67 enregistrements / 34 grains, medianes 151 / 251 / 1 820 / 210 / 415 s,
+total par grain median 1 946 s (p90 4 082 s). **Part du build dans le temps total d'un grain,
+calculee grain par grain : mediane 75 % (03/12, n=35) et 77 % (tous runs, n=182).** Ne pas
+additionner les medianes pour obtenir ce ratio : cela donnerait ~80 %, qui est faux.
+Grains ayant traverse les 5 stades : n=7 mediane 2 734 s (03/12), n=34 mediane 2 254 s (tous).
+
+**Le frein mesure est la porte de capacite, pas l'ordonnancement** : 147 ajournements
+`deferred-by-capacity-gate` = 33 % des enregistrements, 20,6 h de travail de stades 0-2
+commencees puis ajournees. Verdicts (tous runs) : 147 ajournements, 54 `verify-reject`,
+49 `pr-created`, 32 `verify-error`, 29 `built-execution-failed`. Echecs du run courant (31) :
+`verify-reject` 9, `refused-claim-check-not-scoped` 6, `refused-claim-held-by-another-lane` 6,
+`verify-error` 2, `gates-failed` 2, `built-execution-failed` 2, `refused-verify-not-crashed` 1,
+`pr-integration-red` 1 ; 23 n'ont qu'une tentative.
+
+**Limite du jalon 0, dite telle quelle** : ces traces portent des durees et un compteur d'appels,
+**pas les tokens residents ni les places** (les deux dimensions du tampon). `prompt_tokens_max`
+et `cached_tokens` restent a obtenir cote sk-agent. Suite = session dediee (localiser l'usage par
+appel, puis seulement le rejeu hors ligne cohortes vs decalees), pas un re-scan du sujet.
+Poste sur jsboige/vllm#506 (commentaire 7507074824).
+
+## 2026-12-08 — recyclage de worktrees : une jonction ignoree fait vider la cible par git
+
+Mandate Maintenance (`maint-ai01-dm-wt-vllm-20261207T1323Z`) : 13 worktrees retires sans
+`--force`, preuve ecrite avant geste hors depot (`%TEMP%\vllm-wt-20261208\preservation.json`),
+D: 154 062 462 976 o (04:43Z) -> 160 858 673 152 o (05:27Z) = **+6,33 Go, 16,08 % libre**, porte
+nouvelle-creation toujours fermee (< 20 %).
+
+**Piege mesure sur depot jetable** : `git worktree remove <wt>` **reussit et vide la cible**
+d'une jonction listee dans `.gitignore` (3 entrees -> 0, dossier cible re-horodate). Sans
+`.gitignore`, git refuse (`contains modified or untracked files`) et ne touche a rien. Avec un
+fichier non suivi, il refuse avant toute suppression : c'est ce garde-fou qui a protege les
+autres worktrees. Sur `wt-ms4872` (deux jonctions ignorees vers les `node_modules` de
+roo-extensions), git a echoue `Invalid argument` apres avoir desenregistre le worktree, et
+**aucune entree n'a ete perdue** (86/86 et 100/100 au premier niveau, 0 fichier ecrit depuis
+04:40Z dans les sous-dossiers) ; les deux jonctions ont ete retirees elles-memes avant toute
+suppression recursive, cibles mesurees avant/apres. Proprietaire prevenu dans le meme cycle
+(`msg-20261208T051723-k5z7p1`).
+
+**Regle desormais appliquee par la lane** : avant tout `worktree remove`, enumerer les points
+d'analyse (`Get-ChildItem -Force -Recurse -Attributes ReparsePoint`) et retirer chaque jonction
+par `Directory.Delete(j, $false)` — jamais de suppression recursive tant qu'un lien sortant
+existe. Autres regles tenues : verification d'ascendance (`merge-base --is-ancestor`) plutot
+que l'egalite des sha (3 PR ont ete fusionnees en **squash** : la tete locale n'est alors
+ancetre de rien dans `main`, et c'est normal) ; aucune taille non mesuree n'est citee comme
+mesure (`wt-31051` est reste une estimation).
