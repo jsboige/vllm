@@ -232,3 +232,34 @@ existe. Autres regles tenues : verification d'ascendance (`merge-base --is-ances
 que l'egalite des sha (3 PR ont ete fusionnees en **squash** : la tete locale n'est alors
 ancetre de rien dans `main`, et c'est normal) ; aucune taille non mesuree n'est citee comme
 mesure (`wt-31051` est reste une estimation).
+
+## 2026-12-08 05:47→06:3xZ — usage par appel : ou sont les tokens residents (jalon 0 de #506)
+
+Source : enregistrements de grain (`live/runs/*/issue-*.json`) du run en cours, 42 grains /
+608 appels.
+
+* **333 appels portent un `usage`**, tous avec exactement les deux cles `prompt_tokens` /
+  `completion_tokens` (somme des completions d'un meme `call_agent`, ms#1790). Les 275 autres
+  n'en portent pas ; le driver les lit comme un appel refuse ou en echec (non verifie appel par
+  appel).
+* **0 `prompt_tokens_max`, 0 `cached_tokens`** : 0 occurrence dans `harness/nb_coder/` de
+  l'arbre epingle. Les 34 `ledger.jsonl` du run ne portent aucun champ de tokens (durees par
+  stade, `calls`, verdicts) : l'usage vit dans l'enregistrement de grain, pas dans le ledger.
+* La demande « portee cote sk-agent » le 20/11 n'avait **aucun artefact** (recherches sur
+  jsboige/jsboige-mcp-servers : `cached_tokens` 0, `prompt_tokens_details` 0, `UsageMeter` 2 =
+  #1790 et #1997). **Tracee : jsboige/jsboige-mcp-servers#2127.**
+* Faisabilite lue dans le venv sk-agent de ai-01 : `openai 1.109.1`,
+  `CompletionUsage.prompt_tokens_details: Optional[PromptTokensDetails]`,
+  `PromptTokensDetails.cached_tokens: Optional[int] = None`.
+
+**Le frein au tick de 06:07:25Z est la seule regle `host-commit`** : `last_gate` = rouge,
+`host_commit_perc 92.08`, `running 5.0`, `waiting 0`, `preemptions 0`, `kv_gpu_perc 0.7209`.
+Le classeur moteur seul rendrait vert (rouge a `running >= 12`, jaune a `waiting > 0` ou
+`running >= 8`). D'apres les drapeaux du lanceur (`--max-active 8`, `--seat-cap 2`,
+`--launch-gap-s 300`), une porte verte laisserait un budget de 3 lancements (derive, non
+joue). **Non mesure** : la part des 3 725 ticks `held gate-red` due a la seule regle hote.
+`scheduler.jsonl` garde le verdict (`"gate": "red"`), pas la raison : il faut rapprocher les
+ticks de la telemetrie 30 s du watchdog. Ticks du run (8 254 lignes depuis le 03/12 00:10Z) :
+held 7 663 (`gate-red` 3 725, `seat-full` 1 676, `gate-yellow` 1 423, `launch-gap` 672,
+`gate-unknown` 158, `capacity-target` 9), `launched` 116, `seat-full` 226, `queued` 55,
+`deferred` 47, `failed` 39, `worktree-released` 28, `completed` 15.
