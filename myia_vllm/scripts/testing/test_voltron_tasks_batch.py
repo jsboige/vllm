@@ -229,7 +229,8 @@ def test_openapi_publie_la_route_sans_toucher_v1_task():
         single = paths["/v1/task"]["post"]["responses"]["200"]["content"][
             "application/json"]["schema"]
         assert single["properties"]["stage"]["enum"] == [
-            "a", "b", "c", "reject", "error", "engine-down", "engine-error"], single
+            "a", "b", "c", "a→hub", "reject", "error", "engine-down",
+            "engine-error"], single
     finally:
         srv.shutdown()
 

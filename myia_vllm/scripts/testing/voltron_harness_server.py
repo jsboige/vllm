@@ -51,6 +51,11 @@ Auto-guérison : si l'engine :5028 est muet, `docker start voltron-harness`
 puis attente santé ≤240 s. Une tâche coupée par une indisponibilité TRANSITOIRE
 de l'engine est attendue puis rejouée (≤2 fois ; 1 h d'attente pour un job en
 fond, 2 min pour un appel synchrone) — elle n'est plus livrée en échec.
+Repli hub (08/12, #663) : si cette attente est ÉPUISÉE et que
+VOLTRON_FALLBACK_MODEL est posé (recommandé `mellum@po2026-mellum-awq`), la
+tâche est rejouée UNE fois par le hub, même contrat, même gate, `stage` =
+"a→hub" ; une réponse fausse du repli reste un échec. Vide (défaut) = pas de
+repli — aucune dépendance nouvelle.
 Bind par défaut 127.0.0.1:5029 (usage local machine, même politique que l'engine d'éval :
 keyless en boucle locale). VOLTRON_BIND hors loopback (hub claudish, 28/11) exige
 VOLTRON_INBOUND_KEY : sans clé le démarrage est REFUSÉ, et les appels distants
@@ -232,6 +237,44 @@ DUO_EXTRA_BODY = {"chat_template_kwargs": {"enable_thinking": False}}
 # défaut ne dit pas quel étage a appelé — le hub attribue ainsi b et c.
 UA_STAGE_B = "voltron-harness/stage-b"
 UA_STAGE_C = "voltron-harness/stage-c"
+
+# --- repli de l'étage a sur coupure de TRANSPORT (08/12, #663) : quand le
+# moteur local reste muet AU-DELÀ du budget d'attente du rejeu (le rejeu attendu
+# couvre 1 min 49 s – 8 min 52 s mesurés ; au-delà il rendait `engine-error` et
+# l'appelant devait re-POSTer), la tâche est rejouée UNE fois par le hub, même
+# contrat, même gate, `stage` = "a→hub". Mesure d'entrée (08/12) : 1 seule tâche
+# `engine-error` en deux semaines sur 6 845 (la veille amont du 07/12 23:41Z),
+# mais c'est exactement la fenêtre que l'attente ne couvre pas. Libellé non
+# ambigu exprès : une réponse qui n'a pas vu le moteur local ne s'appelle pas a.
+# Vide (défaut) = repli absent — la chaîne d'avant, sans dépendance nouvelle.
+# Valeur recommandée (mesurée le 08/12 : 200 en 0,37 s médiane) :
+#   mellum@po2026-mellum-awq
+# L'id NU est refusé par le hub (403) : le routage exige <fournisseur>@<modèle>.
+FALLBACK_MODEL = os.environ.get("VOLTRON_FALLBACK_MODEL", "")
+FALLBACK_MAX_TOKENS = int(os.environ.get("VOLTRON_FALLBACK_MAX_TOKENS", "800"))
+FALLBACK_TIMEOUT_S = float(os.environ.get("VOLTRON_FALLBACK_TIMEOUT_S", "90"))
+# thinking coupé, comme b : mesuré au hub le 08/12 — l'étalon Mellum répond en
+# 0,37 s médiane avec ce corps ; raisonnement allumé, 4/6 réponses vides.
+FALLBACK_EXTRA_BODY = {"chat_template_kwargs": {"enable_thinking": False}}
+UA_STAGE_FALLBACK = "voltron-harness/stage-a-hub"
+# Charge côté hub (08/12). Deux gardes, chacune née d'une contrainte mesurée :
+#  · SLOTS : au hub, Mellum plafonne à 2 requêtes et ce plafond est PARTAGÉ
+#    avec son siège (po-2026) — le repli n'occupe donc qu'UN slot à la fois.
+#    Les autres tâches font la queue (≤ QUEUE_WAIT_S) puis échouent
+#    transitoires : sans cette porte, les 6 threads d'un lot tombaient ensemble
+#    sur le modèle du voisin.
+#  · JOB_CAP : le repli garde une REQUÊTE vivante, il ne délocalise pas un lot
+#    entier sur le modèle d'un autre siège — au plus N tâches PAR job (lot
+#    synchrone ou job en fond) partent au hub ; au-delà, échec transitoire
+#    comme avant (l'appelant re-POSTe une fois le moteur revenu). Ordre de
+#    grandeur (extrapolé, non mesuré à cette échelle) : un job de 5 586 tâches
+#    (taille du lot réel de claudish-cd, 20/11) tiendrait l'unique slot ≈ 4 h à
+#    ≈ 2,5 s par tâche (sonde 2 s + appel ≈ 0,5 s, mesurés le 08/12).
+#    0 = sans plafond.
+FALLBACK_SLOTS = max(1, int(os.environ.get("VOLTRON_FALLBACK_SLOTS", "1")))
+FALLBACK_QUEUE_WAIT_S = float(os.environ.get("VOLTRON_FALLBACK_QUEUE_WAIT_S", "60"))
+FALLBACK_JOB_CAP = int(os.environ.get("VOLTRON_FALLBACK_JOB_CAP", "64"))
+_fallback_gate = threading.Semaphore(FALLBACK_SLOTS)
 
 _jobs_lock = threading.Lock()
 _jobs = {}  # id -> dict(status, name, total, done, results)
@@ -844,7 +887,88 @@ def ask_duo(prompt):
                             user_agent=UA_STAGE_B))
 
 
-def run_classify(t):
+def fallback_ready():
+    return bool(FALLBACK_MODEL and HUB_URL and HUB_KEY)
+
+
+def ask_fallback(prompt):
+    """Repli de l'étage a : prompt SEC (le contrat de l'appelant, jamais un
+    brouillon local), réponse nettoyée ; le gate de l'appelant juge. Lève si le
+    hub échoue — l'appelant rend alors l'échec d'engine d'origine. UN slot de
+    hub à la fois (FALLBACK_SLOTS) : la queue est bornée, au-delà on échoue
+    plutôt que d'empiler des threads sur le modèle d'un autre siège."""
+    if not _fallback_gate.acquire(timeout=FALLBACK_QUEUE_WAIT_S):
+        raise RuntimeError(f"aucun slot libre en {FALLBACK_QUEUE_WAIT_S:g} s d'attente "
+                           f"(plafond {FALLBACK_SLOTS} en vol)")
+    try:
+        return clean_answer(chat(HUB_URL, FALLBACK_MODEL,
+                                 [{"role": "user", "content": prompt}],
+                                 max_tokens=FALLBACK_MAX_TOKENS,
+                                 timeout=FALLBACK_TIMEOUT_S, api_key=HUB_KEY,
+                                 extra_body=FALLBACK_EXTRA_BODY,
+                                 user_agent=UA_STAGE_FALLBACK))
+    finally:
+        _fallback_gate.release()
+
+
+def _fallback_capped_note():
+    return (f" ; repli hub non tenté : plafond de {FALLBACK_JOB_CAP} tâches par "
+            f"job atteint ({FALLBACK_MODEL})")
+
+
+def _fallback_budget(job):
+    """Compteur du plafond de repli PAR job. Vrai = cette tâche peut partir au
+    hub. Le dictionnaire d'un appel synchrone est jetable : le plafond ne lie
+    que le lot synchrone (≤ 32 éléments) et le job en fond."""
+    if not isinstance(job, dict):
+        return True
+    with _jobs_lock:
+        used = job.get("fallback_used", 0)
+        if FALLBACK_JOB_CAP > 0 and used >= FALLBACK_JOB_CAP:
+            return False
+        job["fallback_used"] = used + 1
+    return True
+
+
+def _hub_fallback(contract, prompt, gate, t0, turns, cause):
+    """UNE tentative de repli par le hub après coupure de TRANSPORT de l'étage a.
+    Retourne (résultat|None, note) : le résultat n'est rendu que si le GATE
+    l'accepte — une réponse fausse du repli reste un échec, jamais un `ok` ;
+    la note (chaîne vide ou « ; … ») rejoint le détail de l'échec d'origine.
+    `cause` (étape coupée, type de l'erreur) est rendu dans `detail` du
+    SUCCÈS : le repli n'est jamais silencieux."""
+    if not fallback_ready():
+        return None, ""
+    try:
+        out = ask_fallback(prompt)
+        ok, detail = gate(out)
+    except Exception as exc:
+        return None, f"; repli hub {FALLBACK_MODEL} échoué: {exc!r}"
+    if not ok:
+        return None, f"; repli hub {FALLBACK_MODEL} rejeté par le gate: {detail}"
+    ans = clean_answer(out)
+    if isinstance(contract, dict) and "spec" in contract:
+        # même livraison qu'en a : le JSON parsé, normalisé par le spec
+        objs = rb.extract_json_objs(ans)
+        if objs:
+            obj = {f: _normalize_extract_value(contract["spec"].get(f), value)
+                   for f, value in objs[0].items()}
+            ans = json.dumps(obj, ensure_ascii=False)
+    return {"ok": True, "stage": "a→hub", "answer": ans,
+            "detail": f"étage a injoignable ({cause}) — réponse du repli hub "
+                      f"{FALLBACK_MODEL}, re-gatée par le contrat",
+            "turns": turns, "dt_s": round(time.time() - t0, 2)}, ""
+
+
+def _fallback_or_none(allowed, contract, prompt, gate, t0, turns, cause):
+    """Garde d'appel : le repli n'existe que sur demande explicite (budget
+    d'attente épuisé) — jamais sur le chemin nominal."""
+    if not allowed:
+        return None, ""
+    return _hub_fallback(contract, prompt, gate, t0, turns, cause)
+
+
+def run_classify(t, allow_hub_fallback=False):
     """Classify en DEUX appels préremplis, un champ chacun. Sur un prompt
     combiné, le 1.7B délibère en prose et n'émet jamais le JSON (mesuré 20/11 :
     3/3 escalades en stage c, max_tokens épuisé en raisonnement) ; prérempli,
@@ -874,9 +998,25 @@ def run_classify(t):
                     "detail": f"classify: class_definitions > {MAX_DEFS_CHARS} "
                     "caractères sérialisés", "turns": 0, "dt_s": 0.0}
 
-    ok_engine, msg = ensure_engine()
+    # prompt du repli hub : le prompt COMBINÉ de b/c (classe + preuve en un
+    # JSON, gate inchangé), définitions après la taxonomie — même règle qu'en b
+    # (mesuré 20/11 : une définition au-dessus du Texte fait recopier la
+    # définition, absente de data → gate rejette).
+    p_fb = prompt
+    if defs_ctx:
+        p_fb = prompt.replace(f"{classes}. Renvoie", f"{classes}.\n{defs_ctx}Renvoie", 1)
+
+    if allow_hub_fallback:
+        ok_engine, msg = engine_healthy(), ""  # même règle que run_task : pas de
+    else:                                        # seconde attente de 240 s
+        ok_engine, msg = ensure_engine()
     if not ok_engine:
-        return {"ok": False, "stage": "engine-down", "answer": "", "detail": msg,
+        fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate, t0, 1,
+                                     "moteur muet")
+        if fb is not None:
+            return fb
+        return {"ok": False, "stage": "engine-down", "answer": "",
+                "detail": (msg + note) if msg else note.lstrip("; "),
                 "turns": 0, "dt_s": round(time.time() - t0, 2), "transient": True}
 
     pre_classe = '{"classe": "'
@@ -894,7 +1034,15 @@ def run_classify(t):
         if objs:
             classe = str(objs[0].get("classe", ""))
     except Exception as exc:
-        return _engine_error("étape classe", exc, t0, turns)
+        err = _engine_error("étape classe", exc, t0, turns)
+        if _is_engine_blip(exc):
+            fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+                                         t0, turns + 1,
+                                         f"étape classe: {type(exc).__name__}")
+            if fb is not None:
+                return fb
+            err["detail"] += note
+        return err
 
     def step_b(extra=""):
         p_b = (f"Texte :\n{data}\n\nCe texte relève de la classe {classe}. "
@@ -919,9 +1067,17 @@ def run_classify(t):
     except Exception as exc:
         # Une COUPURE d'engine ne se rabat pas sur « preuve vide » : elle ferait
         # brûler les tours de réparation puis payer le coordinateur hub pour une
-        # indisponibilité de 2 min — on la remonte, le rejeu s'en charge.
+        # indisponibilité de 2 min — on la remonte, le rejeu s'en charge (et le
+        # repli hub, si le budget d'attente est déjà épuisé).
         if _is_engine_blip(exc):
-            return _engine_error("étape preuve", exc, t0, turns)
+            err = _engine_error("étape preuve", exc, t0, turns)
+            fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+                                         t0, turns + 1,
+                                         f"étape preuve: {type(exc).__name__}")
+            if fb is not None:
+                return fb
+            err["detail"] += note
+            return err
         ligne = ""
 
     combined = json.dumps({"classe": classe, "ligne_cle": ligne}, ensure_ascii=False)
@@ -942,7 +1098,14 @@ def run_classify(t):
                 ligne = step_b("\n" + feedback(detail))
         except Exception as exc:
             if _is_engine_blip(exc):
-                return _engine_error("réparation", exc, t0, turns)
+                err = _engine_error("réparation", exc, t0, turns)
+                fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+                                             t0, turns + 1,
+                                             f"réparation: {type(exc).__name__}")
+                if fb is not None:
+                    return fb
+                err["detail"] += note
+                return err
         combined = json.dumps({"classe": classe, "ligne_cle": ligne},
                               ensure_ascii=False)
         ok, detail = gate(combined)
@@ -1002,10 +1165,15 @@ def run_classify(t):
             "dt_s": round(time.time() - t0, 2)}
 
 
-def run_task(t):
-    """Chaîne complète pour UNE tâche. Retourne le dict de réponse du service."""
+def run_task(t, allow_hub_fallback=False):
+    """Chaîne complète pour UNE tâche. Retourne le dict de réponse du service.
+
+    `allow_hub_fallback` : appelée UNIQUEMENT par le rejeu quand son budget
+    d'attente d'engine est épuisé (voir `_run_task_resilient`) — la coupure de
+    transport est alors rejouée une fois par le hub, et `ensure_engine` ne
+    ré-attend pas 240 s un moteur déjà constaté muet."""
     if t.get("type") == "classify":
-        return run_classify(t)
+        return run_classify(t, allow_hub_fallback)
     built = build_contract(t)
     if isinstance(built, tuple) and built[0] is None and len(built) == 2:
         return {"ok": False, "stage": "reject", "answer": "", "detail": built[1],
@@ -1013,9 +1181,17 @@ def run_task(t):
     contract, prompt, gate, feedback, max_tokens = built
     t0 = time.time()
 
-    ok_engine, msg = ensure_engine()
+    if allow_hub_fallback:
+        ok_engine, msg = engine_healthy(), ""
+    else:
+        ok_engine, msg = ensure_engine()
     if not ok_engine:
-        return {"ok": False, "stage": "engine-down", "answer": "", "detail": msg,
+        fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt, gate, t0, 1,
+                                     "moteur muet")
+        if fb is not None:
+            return fb
+        return {"ok": False, "stage": "engine-down", "answer": "",
+                "detail": (msg + note) if msg else note.lstrip("; "),
                 "turns": 0, "dt_s": round(time.time() - t0, 2), "transient": True}
 
     # --- phase A : worker local + réparation dirigée (delta signé, jamais la réponse)
@@ -1028,7 +1204,14 @@ def run_task(t):
         out = clean_answer(chat(ENGINE_URL, ENGINE_MODEL, msgs,
                                 max_tokens=max_tokens, prefill=pre))
     except Exception as exc:
-        return _engine_error("phase A", exc, t0, 0)
+        err = _engine_error("phase A", exc, t0, 0)
+        if _is_engine_blip(exc):
+            fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt, gate,
+                                         t0, 1, f"phase A: {type(exc).__name__}")
+            if fb is not None:
+                return fb
+            err["detail"] += note
+        return err
     ok, detail = gate((pre or "") + out)
     turns = 1
     stage = "a"
@@ -1041,7 +1224,15 @@ def run_task(t):
         except Exception as exc:
             # sans cette garde, l'exception traversait one() : « stage: error »
             # en job, connexion fermée sans réponse en appel synchrone
-            return _engine_error("réparation", exc, t0, turns + 1)
+            err = _engine_error("réparation", exc, t0, turns + 1)
+            if _is_engine_blip(exc):
+                fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt,
+                                             gate, t0, turns + 2,
+                                             f"réparation: {type(exc).__name__}")
+                if fb is not None:
+                    return fb
+                err["detail"] += note
+            return err
         ok, detail = gate((pre or "") + out)
         turns += 1
 
@@ -1123,10 +1314,29 @@ def _run_task_resilient(t, wait_s, job, retries, ctx=""):
     tout le délai) pose `engine_outage` sur le job et le reste du job échoue
     tout de suite (sinon N tâches restantes × wait_s) — les résultats portent
     `transient: true`, l'appelant re-POSTe les tâches en échec une fois le
-    moteur revenu."""
-    res = run_task(t)
+    moteur revenu. Si un repli hub est configuré (VOLTRON_FALLBACK_MODEL), il
+    prend le relais à ce moment-là UNIQUEMENT : le rejeu attendu reste la
+    première réponse, le hub n'est pas payé pour une coupure courte (08/12)."""
+    gave_up = False
+    if fallback_ready() and job.get("engine_outage"):
+        # Une autre tâche du même lot a déjà épuisé l'attente : le moteur est
+        # muet — ni second ensure_engine (auto-guérison : 240 s), ni attente de
+        # rejeu ; le repli tranche tout de suite (même règle qu'un job en fond,
+        # _run_tasks.one). Sans repli configuré, le chemin d'avant est gardé.
+        gave_up = True
+        res = {"ok": False, "stage": "engine-down", "answer": "",
+               "detail": "attente d'engine déjà épuisée par ce lot",
+               "transient": True, "turns": 0, "dt_s": 0.0}
+    else:
+        res = run_task(t)
     for _ in range(retries):
-        if not _is_transient(res) or job.get("engine_outage"):
+        if not _is_transient(res):
+            break
+        if job.get("engine_outage"):
+            # une autre tâche du même lot a déjà épuisé l'attente : le moteur
+            # est muet, ne pas repayer wait_s — le repli hub (s'il existe)
+            # tranche, sinon échec transitoire immédiat comme avant.
+            gave_up = True
             break
         with _jobs_lock:
             job["waiting_engine"] = job.get("waiting_engine", 0) + 1
@@ -1143,9 +1353,20 @@ def _run_task_resilient(t, wait_s, job, retries, ctx=""):
             print(f"[engine] moteur toujours muet après {wait_s} s {ctx}— échec "
                   f"rapide des tâches restantes (transient=true, à re-POSTer)",
                   flush=True)
+            gave_up = True
             break
         print(f"[engine] moteur revenu {ctx}— rejeu de la tâche", flush=True)
         res = run_task(t)
+    if (gave_up or _is_transient(res)) and fallback_ready():
+        # Dernier recours : le hub, même contrat, même gate (voir _hub_fallback).
+        # Un seul essai, et la réponse est étiquetée `a→hub` — jamais confondue
+        # avec une réponse du moteur local.
+        if _fallback_budget(job):
+            print(f"[engine] budget d'attente épuisé {ctx}— repli hub {FALLBACK_MODEL}",
+                  flush=True)
+            res = run_task(t, allow_hub_fallback=True)
+        else:
+            res["detail"] += _fallback_capped_note()
     return res
 
 
@@ -1201,6 +1422,7 @@ def _run_tasks(job_id, idx_tasks, count_usage=True,
 
     def one(i_t):
         i, t = i_t
+        res = None
         try:
             if not isinstance(t, dict):
                 raise ValueError(
@@ -1209,14 +1431,34 @@ def _run_tasks(job_id, idx_tasks, count_usage=True,
                 # attente d'engine ÉPUISÉE par une autre tâche du job : plus
                 # rien ne tourne tant que le moteur est muet (ni run_task, ni
                 # docker start, ni attente) ; moteur revenu → le job reprend
-                if not engine_healthy():
-                    raise EngineOutage()
-                with _jobs_lock:
-                    job.pop("engine_outage", None)
-                print(f"[engine] moteur revenu — le job {job_id} reprend",
-                      flush=True)
-            res = _run_task_resilient(t, wait_s, job, retries,
-                                      ctx=f"job {job_id} tâche {i}: ")
+                if engine_healthy():
+                    with _jobs_lock:
+                        job.pop("engine_outage", None)
+                    print(f"[engine] moteur revenu — le job {job_id} reprend",
+                          flush=True)
+                elif fallback_ready() and _fallback_budget(job):
+                    # Repli hub (`a→hub`) : UN essai, sans ré-attendre les 240 s
+                    # d'ensure_engine ni les wait_s du rejeu — le budget a déjà
+                    # été consommé par la tâche qui a posé engine_outage. Une
+                    # réponse encore transitoire retombe sur l'échec rapide.
+                    print(f"[engine] moteur muet — repli hub {FALLBACK_MODEL} "
+                          f"pour le job {job_id} tâche {i}", flush=True)
+                    res = run_task(t, allow_hub_fallback=True)
+                    if _is_transient(res):
+                        # l'échec du repli reste lisible dans le résultat du job
+                        # (`pos` : jamais `i`, l'index de la tâche sert après)
+                        d = res.get("detail", "")
+                        pos = d.find("repli hub")
+                        raise EngineOutage(("; " + d[pos:]) if pos >= 0 else "")
+                else:
+                    # ni moteur, ni droit au repli (absent, ou plafond du job
+                    # atteint) : la tâche n'est PAS lancée (test « longue
+                    # coupure, échec rapide ») — rien ne tourne tant que le
+                    # moteur est muet.
+                    raise EngineOutage(_fallback_capped_note() if fallback_ready() else "")
+            if res is None:
+                res = _run_task_resilient(t, wait_s, job, retries,
+                                          ctx=f"job {job_id} tâche {i}: ")
         except Exception as exc:  # une tâche ne tue JAMAIS le job — même
             # malformée : elle devient un résultat d'erreur consultable, les
             # autres avancent (mesuré 21/11 : un str dans le lot gelait le
@@ -1225,7 +1467,8 @@ def _run_tasks(job_id, idx_tasks, count_usage=True,
             res = {"ok": False, "stage": "engine-down" if transient else "error",
                    "answer": "", "transient": transient,
                    "detail": (f"tâche {i}: attente d'engine épuisée pour ce job "
-                              f"— re-POSTer quand le moteur est revenu") if transient
+                              f"— re-POSTer quand le moteur est revenu"
+                              + (str(exc) if str(exc) else "")) if transient
                    else f"exécution tâche {i}: {exc!r}",
                    "turns": 0, "dt_s": 0.0}
         res["task"] = i
@@ -1602,7 +1845,10 @@ CAPABILITIES = {
     "service": "harnais voltron — une requête, une réponse déjà gatée",
     "chain": "A worker voltron-1.7B (réparation ≤2 tours, delta signé) → B second lecteur "
              "mini (hub, si VOLTRON_DUO_MODEL) → C coordinateur swift-1.5-27b (hub) ; "
-             "chaque sortie re-gatée par le contrat de l'appelant",
+             "chaque sortie re-gatée par le contrat de l'appelant ; si "
+             "VOLTRON_FALLBACK_MODEL est posé, une coupure de TRANSPORT de l'étage a qui "
+             "survit au budget d'attente du rejeu est rejouée UNE fois par ce modèle hub "
+             "(stage a→hub, même gate)",
     "endpoints": {
         "POST /v1/task": {"type": "extract|classify|numbers|diff", "...": "voir types",
                           "_": "UN texte → UN objet (un data multi-éléments rend un seul "
@@ -1705,13 +1951,18 @@ _RESULT_SCHEMA = {
     "properties": {
         "ok": {"type": "boolean", "description": "Le contrat de l'appelant est tenu."},
         "stage": {"type": "string",
-                  "enum": ["a", "b", "c", "reject", "error", "engine-down", "engine-error"],
+                  "enum": ["a", "b", "c", "a→hub", "reject", "error",
+                           "engine-down", "engine-error"],
                   "description": "a = worker local seul ; b = second lecteur mini (hub) ; "
-                                 "c = coordinateur 27B ; reject = contrat d'entrée invalide ; "
+                                 "c = coordinateur 27B ; a→hub = repli sur le hub après "
+                                 "coupure de transport de l'étage a (VOLTRON_FALLBACK_MODEL) ; "
+                                 "reject = contrat d'entrée invalide ; "
                                  "error = tâche non exécutable (job) ; engine-* = moteur "
                                  "indisponible."},
         "answer": {"type": "string", "description": "Le livrable, déjà gaté (vide si ok=false)."},
-        "detail": {"type": "string", "description": "Pourquoi ok=false — actionnable."},
+        "detail": {"type": "string",
+                   "description": "Pourquoi ok=false — actionnable. Sur un succès a→hub : "
+                                  "le motif du repli (étape coupée, modèle du hub)."},
         "turns": {"type": "integer", "description": "Appels modèle effectués."},
         "dt_s": {"type": "number"},
         "transient": {"type": "boolean",
@@ -2337,6 +2588,7 @@ def main():
     # Boucle interdite : le hub route « voltron-harness » vers CE service —
     # lui demander ce modèle se renverrait la tâche à soi-même (revue #646).
     for _role, _name in (("VOLTRON_DUO_MODEL", DUO_MODEL),
+                         ("VOLTRON_FALLBACK_MODEL", FALLBACK_MODEL),
                          ("VOLTRON_HUB_MODEL", HUB_MODEL)):
         if _name and _name == FACADE_MODEL:
             print(f"REFUS de démarrer: {_role}={_name} est le modèle de CE "
@@ -2347,6 +2599,7 @@ def main():
           f"hub {HUB_URL or '(VOLTRON_HUB_URL absent)'} "
           f"({'clé OK' if HUB_KEY else 'SANS clé → phase C désactivée'}), "
           f"second lecteur {DUO_MODEL or '(VOLTRON_DUO_MODEL vide)'}, "
+          f"repli {FALLBACK_MODEL or '(VOLTRON_FALLBACK_MODEL vide)'}, "
           f"clé entrante {('empreinte ' + _fp) if INBOUND_KEY else 'aucune (loopback)'}",
           flush=True)
     # BIND AVANT REPRISE (complément relecture ai-01) : le bind qui échoue

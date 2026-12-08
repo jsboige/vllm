@@ -25,7 +25,7 @@ et le **gain de temps** (le service gère réparation + escalade tout seul).
 | Endpoints | `GET /health` · `GET /v1/capabilities` · `GET /openapi.json` (24/11 — découverte OpenAPI 3.1, sans `servers` : le chargeur d'outils ne montait pas le service, 404 mesurés 23/11) · `POST /v1/task` · **`POST /v1/tasks` (lot synchrone, 03/12 — §2bis)** · `POST /v1/jobs` + `GET /v1/jobs/<id>` (reprise au restart serveur, 21/11) · `GET /v1/usage` (compteurs durables — l'instrument d'adoption) · **façade OpenAI 26/11** : `GET /v1/models` + `POST /v1/chat/completions` (JSON et SSE — §6c) · `OPTIONS` sur chaque route (204 + `Allow`, **aucun en-tête CORS** : service sans clé qui dépense des tokens hub, une page web ne doit pas pouvoir l'appeler) |
 | Auto-guérison | engine muet → `docker start voltron-harness` (un seul partagé entre threads, puis ≤1/30 s pendant l'attente) + attente ≤240 s (boot mesuré 115-150 s ; un `docker start` bloqué ne fait plus renoncer — la politique de restart du conteneur ramène l'engine pendant l'attente ; `returncode`/`stderr` sont rapportés dans le résultat et journalisés seulement au changement d'erreur) |
 | Démarrage | `pwsh -File myia_vllm/scripts/testing/start_voltron_service.ps1` (résout la clé hub en mémoire depuis `~/.claude.json`) |
-| Config locale | `VOLTRON_HUB_URL` / `VOLTRON_JOBS_DIR` / `VOLTRON_USAGE_PATH` / `VOLTRON_DUO_MODEL` / `VOLTRON_BIND` / `VOLTRON_INBOUND_KEY` (env ; sur po-2028 via `D:\vllm-data\bench\v2_service.env`, hors dépôt — aucune adresse LAN ni chemin machine dans le code). Sans eux : `~/.voltron_harness/`, phase C désactivée ; `VOLTRON_DUO_MODEL` vide = étage `b` absent (§4bis) |
+| Config locale | `VOLTRON_HUB_URL` / `VOLTRON_JOBS_DIR` / `VOLTRON_USAGE_PATH` / `VOLTRON_DUO_MODEL` / `VOLTRON_FALLBACK_MODEL` / `VOLTRON_BIND` / `VOLTRON_INBOUND_KEY` (env ; sur po-2028 via `D:\vllm-data\bench\v2_service.env`, hors dépôt — aucune adresse LAN ni chemin machine dans le code). Sans eux : `~/.voltron_harness/`, phase C désactivée ; `VOLTRON_DUO_MODEL` vide = étage `b` absent (§4bis) ; `VOLTRON_FALLBACK_MODEL` vide = pas de repli hub (§3ter) |
 | Rollback | **arrêter d'abord le process python :5029**, puis `docker stop voltron-harness` — sinon le service relance son moteur ; aucune donnée perdue |
 | Logs | `D:\vllm-data\bench\v2_server.log` (routes d'exécution **attribuées** depuis le 26/11 : `caller=… kind=probe\|adoption ua=…` — §6d) · jobs persistés `D:\vllm-data\bench\v2_jobs\` |
 
@@ -306,6 +306,72 @@ l'engine pendant le lot.
   **48/48 `ok` en 160,1 s** — conteneur relancé par le service seul, rejouées
   sans intervention, compteur d'adoption inchangé (5 723 → 5 723, sonde).
 
+## 3ter. Repli de l'étage `a` sur le hub (08/12, #663) — quand l'attente ne suffit plus
+
+**Mesure d'entrée (08/12)** : une coupure de **transport** de l'étage `a` qui
+survit au budget d'attente du rejeu (§3bis) terminait en `engine-error`
+(`/v1/task`) ou `engine-down` (lot, job), à re-POSTer par l'appelant. Les
+lecteurs du hub (`b`, `c`) ne prenaient le relais qu'après un **refus du gate**,
+jamais après une coupure de transport. Fréquence mesurée : 1 tâche
+`engine-error` en deux semaines sur 6 845 (veille amont du 07/12 23:41Z), une
+coupure absorbée par le rejeu le même soir (23:41:12Z) — rare, mais c'est la
+fenêtre que l'attente ne couvre pas.
+
+**Comportement** (uniquement si `VOLTRON_FALLBACK_MODEL` est posé ; **vide par
+défaut = chaîne d'avant, aucune dépendance nouvelle**) :
+
+- **quand** : budget d'attente épuisé — 240 s d'auto-guérison, puis 120 s
+  (`/v1/task`) ou ≤ 3600 s et 2 rejeux (job). Une coupure courte ne paie jamais
+  le hub ;
+- **quoi** : la tâche est rejouée **UNE fois** par le modèle du hub, **même
+  contrat, même gate** — prompt sec de l'appelant, sans le brouillon local ; un
+  seul essai, pas de second niveau de repli ;
+- **où** : `/v1/task`, lot `/v1/tasks`, jobs en fond. Dans un lot, dès qu'une
+  tâche a épuisé l'attente, les autres partent directement au repli (pas de
+  seconde attente de 240 s) ;
+- **visible** : `stage: "a→hub"`, compteur `by_stage["a→hub"]` dans
+  `/v1/usage`, et le motif dans `detail` du succès — « étage a injoignable
+  (<étape coupée>) — réponse du repli hub <modèle>, re-gatée par le contrat » ;
+- **jamais silencieux** : pas de repli sur `reject` ni sur une erreur de
+  contenu ; une réponse du repli refusée par le gate reste un **échec**
+  (`engine-down`, `transient: true`, `detail` « repli hub … rejeté par le
+  gate: … »), de même qu'un hub qui refuse (« repli hub … échoué: … »).
+
+**Gardes de charge côté voisin** (décisions visibles, réglables) :
+`VOLTRON_FALLBACK_SLOTS` (1) — un seul appel en vol : le hub plafonne Mellum à 2
+requêtes, plafond partagé avec son siège ; les autres tâches font la queue
+(`VOLTRON_FALLBACK_QUEUE_WAIT_S`, 60 s) puis échouent en transitoire.
+`VOLTRON_FALLBACK_JOB_CAP` (64) — au plus N tâches **par job ou par lot
+synchrone** partent au hub ; le compte se lit dans `GET /v1/jobs/<id>`
+(`fallback_used`). Budget de l'appel : `VOLTRON_FALLBACK_MAX_TOKENS` (800),
+`VOLTRON_FALLBACK_TIMEOUT_S` (90). **Routage** : `<fournisseur>@<modèle>`
+(`mellum@po2026-mellum-awq`) — l'id nu est refusé par le hub (403).
+
+**Validé en réel (08/12)** sur une instance à part (`:5031`, moteur sur un port
+mort, hub réel, attentes raccourcies à 4 s) : 20 complétions hub, **1 seul
+appel en vol**, 0 geste Docker, 0 appel à la prod. `extract` et `classify` par
+`/v1/task` → `a→hub` en ≈ 10,6 s ; lot ×2 → 2 `a→hub` ; **lot synchrone ×8 en
+deux vagues : 15,0 s, 8 appels hub, la seconde vague part directement au
+repli** ; job ×8 : `done`, `fallback_used: 8`, index 0-7 intacts ; id nu →
+échec transitoire, la cause du hub dans `detail`.
+
+**Rendement mesuré — à lire avant d'activer** (8 éléments `extract`
+synthétiques, `fields: [modele, date]`, même prompt, même gate) :
+
+| lecteur | accepté par le gate | strictement juste |
+| --- | --- | --- |
+| `voltron-1-mini` (étage `a` nominal) | 8/8 | 8/8 |
+| `mellum@po2026-mellum-awq` (repli) | 4/8 | 3/8 |
+
+Le repli **reformule les dates en ISO** (« 3 décembre 2026 » → `2026-12-03`,
+4 éléments sur 8) : le gate verbatim les refuse, à raison — jamais livrées en
+`ok`. Plus gênant : une réponse acceptée prend le **mauvais champ** de la
+phrase (`modele: "po-2027"` pour « Le siège po-2027 sert le modèle minimax ») —
+la valeur est verbatim, le gate ne voit pas l'erreur. Le rendement du repli
+dépend donc du couple lecteur × contrat ; sur cette sonde `classify` est passé
+3/3. **Non activé en prod au 08/12** : l'activation est un redémarrage du
+service, annoncé à part.
+
 ## 4. Mesures
 
 | Étage | Score (vérité banc 40 tâches réelles) | Appels/tâche |
@@ -366,7 +432,8 @@ porte son `User-Agent` — `voltron-harness/stage-b` pour le mini,
 défaut ne disait rien de l'étage qui appelle. **Garde anti-boucle** : le hub
 route `voltron-harness` vers CE service — le lui demander au hub se
 renverrait la tâche à soi-même ; le serveur refuse de démarrer si
-`VOLTRON_DUO_MODEL` ou `VOLTRON_HUB_MODEL` vaut `voltron-harness`.
+`VOLTRON_DUO_MODEL`, `VOLTRON_FALLBACK_MODEL` ou `VOLTRON_HUB_MODEL` vaut
+`voltron-harness`.
 **Cohérence de la réponse** : le livrable est toujours le brouillon que le
 `detail` raconte en premier (celui de `a` quand c'est celui de `a`, celui de
 `c` quand c'est celui de `c`) ; l'échec de `b` y est nommé **une fois**, et
