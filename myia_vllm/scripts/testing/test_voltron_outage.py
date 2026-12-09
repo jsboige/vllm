@@ -235,6 +235,70 @@ def test_longue_coupure_echec_rapide_puis_reprise():
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def test_coupure_unique_comptee_une_fois_pour_un_job():
+    """#761 : 8 tâches qui attendent en parallèle pendant UNE coupure =>
+    `engine_outages == 1`, pas une par attente épuisée (mesuré 6/8 le 08/12)."""
+    scratch = tempfile.mkdtemp(prefix="vho_one_outage_")
+    calls, waits = [], []
+
+    def fake(t):
+        calls.append(t["text"])
+        return dict(CUT)
+
+    def fake_wait(timeout_s=300):
+        waits.append(timeout_s)
+        time.sleep(0.05)  # toutes les tâches du pool sont DANS l'attente
+        return False
+    try:
+        mod = load_module(scratch, run_task=fake)
+        mod.engine_healthy = lambda timeout=2: False
+        mod._wait_engine = fake_wait
+        tasks = [{"type": "classify", "text": f"t{i}"} for i in range(8)]
+        jid = new_job(mod, tasks)
+        mod._run_tasks(jid, [(i, t) for i, t in enumerate(tasks)])
+        job = mod._jobs[jid]
+        assert job["engine_outage"] is True, job
+        assert job["engine_outages"] == 1, job
+        assert len(calls) == min(8, mod.JOB_CONCURRENCY), calls
+        assert len(waits) == len(calls), waits
+        assert all(r["ok"] is False and r["transient"] is True
+                   for r in job["results"]), job["results"]
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def test_deux_coupures_separees_comptent_deux():
+    """#761 : le drapeau tombe au retour du moteur — une 2e coupure compte 2."""
+    scratch = tempfile.mkdtemp(prefix="vho_two_outages_")
+    healthy = [False]
+
+    def fake(t):
+        return dict(CUT) if t["text"] in ("t0", "t2") else dict(OK)
+    try:
+        mod = load_module(scratch, run_task=fake)
+        mod.engine_healthy = lambda timeout=2: healthy[0]
+        mod._wait_engine = lambda timeout_s=300: False
+        tasks = [{"type": "classify", "text": f"t{i}"} for i in range(3)]
+        jid = new_job(mod, tasks)
+        mod._run_tasks(jid, [(0, tasks[0])])  # coupure 1, attente épuisée
+        job = mod._jobs[jid]
+        assert job["engine_outage"] is True and job["engine_outages"] == 1, job
+
+        healthy[0] = True
+        mod._run_tasks(jid, [(1, tasks[1])])  # moteur revenu : le drapeau tombe
+        job = mod._jobs[jid]
+        assert "engine_outage" not in job, job
+        assert job["engine_outages"] == 1, job
+
+        healthy[0] = False
+        mod._run_tasks(jid, [(2, tasks[2])])  # 2e coupure : comptée à part
+        job = mod._jobs[jid]
+        assert job["engine_outages"] == 2, job
+        assert job["engine_outage"] is True, job
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def test_ensure_engine_survit_au_timeout_docker_start():
     """docker start qui bloque (TimeoutExpired) ne doit PAS faire renoncer :
     la politique de restart du conteneur le ramène, l'attente le voit revenir.

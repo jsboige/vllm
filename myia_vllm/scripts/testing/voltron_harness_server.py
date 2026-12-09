@@ -1137,8 +1137,14 @@ def _run_task_resilient(t, wait_s, job, retries, ctx=""):
         with _jobs_lock:
             job["waiting_engine"] -= 1
             if not back:
+                # #761 : les tâches d'un job attendent en parallèle
+                # (JOB_CONCURRENCY) — une seule coupure vaut autant d'attentes
+                # épuisées. Compter la coupure quand le drapeau PASSE à vrai ;
+                # il tombe au retour du moteur (_run_tasks.one), donc une
+                # seconde coupure compte bien 2.
+                if not job.get("engine_outage"):
+                    job["engine_outages"] = job.get("engine_outages", 0) + 1
                 job["engine_outage"] = True
-                job["engine_outages"] = job.get("engine_outages", 0) + 1
         if not back:
             print(f"[engine] moteur toujours muet après {wait_s} s {ctx}— échec "
                   f"rapide des tâches restantes (transient=true, à re-POSTer)",
