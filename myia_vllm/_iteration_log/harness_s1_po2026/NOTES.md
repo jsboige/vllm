@@ -1339,3 +1339,66 @@ stay outside the repository, preserved with the bench. Instruments: `copy_bench_
 `.tmp/s1/thinking-analysis.py`, `.tmp/s1/thinking-posthoc.py`, `.tmp/s1/thinking-cause-probe.py`.
 
 
+
+## Pre-registration n° 6: Swift-1.5-27B on the copy bench (window 4) — 38 and 40 of 96, and the pre-registered ± rule calls both inconclusive (2026-12-09, 00:05→00:53Z)
+
+Protocol fixed before any call (vllm#663, comment `7532694241`): Swift-1.5-27B as the reference reader, greedy,
+reasoning off, 600 max tokens, `--window 4` then `--window 4 --reverse`, 96 units per pass, capacity gate read
+before every call, stop at the first `red`. Bars unchanged: exact on 96 **≥ 29** useful, **≥ 48** proof,
+**23-28** above chance only, **≤ 22**; control on the first displayed passage **≥ 40 %** follows the display,
+**< 20 %** follows the content, between = inconclusive; noise = answers changed between the two greedy passes, and
+« un résultat à ± ce nombre d'une barre est INCONCLUSIF ».
+
+**Two attempts, both honest.** Attempt 1 (00:05:43→00:13:25Z) completed pass 1 (96/96, 0 failed) and stopped pass 2
+at unit 63 on a `red` verdict — `waiting=1` sustained on two readings, running 7, KV 78 %. The protocol says an
+interrupted pass is not scored and the test is restarted in full, so those files are kept as evidence and were not
+scored. Attempt 2 waited for a calm window (pre-flight readings 180 s apart, open only on running ≤ 4 and an empty
+queue): the engine queued from 00:14 to 00:38Z, opened at 00:41:15Z, and both passes completed, 96/96, 0 failed,
+00:41→00:53Z. The 192 calls of attempt 2 are the measured test; attempt 1's 159 calls are a cost.
+
+**The numbers.** Exact **38/96** in thread order and **40/96** reversed. The window holds the gold for 63 units, and
+on those Swift is exact **38/63** and **40/63**. It is the first reader on this bench that never names a passage
+outside the window it was shown and never invents an identifier: 0 and 0 in both passes, 96 answers naming a
+passage and 0 copying text per pass. (Mellum's window runs invented 14 identifiers and named passages it was not
+shown.)
+
+**Noise.** 26 units changed answer between the two passes (27.1 %). This is the protocol's noise figure, and it
+is dominated by the display order: the two passes differ only by that order, so a content-driven reader would keep
+its passage id and only an order- or decoding-driven one would move.
+
+**Control.** Choices landing on the first displayed passage: **24.0 %** in thread order, **31.2 %** reversed. Both
+sit between the two bands, so the control is inconclusive by construction: the reader is neither clearly following
+the display nor clearly following the content.
+
+**Applied reading.** The bars are 29 and 48; the scores are 38 and 40. Each score is +9/+11 above one bar and
+−10/−8 below the other, and every one of those distances is smaller than the measured noise (26). By the rule
+written before the calls, **both bars are inconclusive**. Therefore: the copy line is **not closed**, no stage is
+attributed to the big model alone, no full-thread pass is opened by this test, and no variant of the instruction is
+opened — the protocol allows the last only from the 29-48 band as a *decided* reading, and this one is not decided.
+
+**What it measures anyway, outside the bars.** 38 and 40 are 14 and 16 above the model-free "last passage" baseline
+(24/96) and above every Mellum window figure measured on this bench. The window-4 task is therefore *reachable* for
+a 27B reader, which the mini models had not shown; that sentence is descriptive, not a cleared bar.
+
+**Instrument.** The capacity gate (PR #763) did what it was added for: it held the start for 27 min while the engine
+queued, and it stopped attempt 1 the moment the queue appeared, with exit 2 and the answers file kept. A `red` is
+never a green light, and an `unknown` (the gate's exit 3) is not one either.
+
+**Cost.** 351 completions on the shared engine (159 in attempt 1, 192 in attempt 2): 44 854 prompt tokens and 2 766 /
+2 772 completion tokens per pass (≈ 467 prompt and 29 completion tokens per unit), 3.9 + 4.9 + 7.3 min of engine
+time. The day's provisional budget (≈ 100 short Swift calls) is exceeded by design — the pre-registration sanctioned
+192 — and doubled by the restart.
+
+**Next, pre-registered separately and paused to 2026-12-10, first cycle after 00:00Z.** The blocking quantity is
+the protocol's own noise, so the next measurement fixes it: **two greedy passes on the same 96 units with the same
+prompt (`--window 4`, thread order), no reversal**, one file each, 192 calls, same bars, same control read on the
+recorded answers. Its noise is then changes between two *same-order* passes, free of the order effect. Reading fixed
+in advance: noise ≤ 7 makes the window-4 score decidable against 29 and 48 (a score at ± 7 of a bar stays
+inconclusive, as written); noise > 7 leaves the bench undecidable for this reader and the copy line is closed for
+lack of a stable instrument, not for lack of a reader. `RESUME_WHEN`: that cycle; the engine's calm window is found
+by the same bounded pre-flight, and an aborted pass restarts the pair in full.
+
+Records kept outside the repository: `copy-swift-w4-p1.jsonl` (96, aborted attempt), `copy-swift-w4r-p2.jsonl` (63,
+aborted attempt), `copy-swift-w4b-p1.jsonl`, `copy-swift-w4rb-p2.jsonl`, `run-swift-w4-gate.log`,
+`run-swift-w4b-gate.log`, `score-swift-w4b.txt`, `swift-w4-reading.py`, `swift-w4-reading.txt`,
+`swift-w4-descriptive.txt`, with the bench.
