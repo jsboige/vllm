@@ -32,7 +32,9 @@ given, is an exact substring of a line of the diff. An answer that fails the gat
 Readings (conventions of the n° 3 pre-registration): noise = units two same-order passes of a
 producer answer differently; inversion = A, the units two same-order passes answer alike, against
 B, the units a same-order and a reversed pass answer alike (mean over the crossed pairs) -- B/A
->= 0.80 reads as content, 0.50-0.79 as inconclusive, < 0.50 as following the display order.
+>= 0.80 reads as content, 0.50-0.79 as inconclusive, < 0.50 as following the display order. The
+answer file does not say whether a pass repeated or reversed the order: `b vs b2` reads as noise
+when b2 repeats the order of b, as an order effect when it reverses it.
 
 usage (python -I, from the repository root):
   subject_diff_bench.py build --repo . --freeze SHA --out myia_vllm/scripts/testing/subject_diff
@@ -541,7 +543,7 @@ def cmd_score(a):
               "B/A=%s %s" % (same, sum(crossed) / max(1, len(crossed)), len(crossed),
                              "undefined" if ratio is None else "%.3f" % ratio, band))
     if "b" in answers and "b2" in answers:
-        print("noise b vs b2: %d/%d changed" % (changed(units, answers["b"], answers["b2"]), n))
+        print("b vs b2: %d/%d changed" % (changed(units, answers["b"], answers["b2"]), n))
 
     members = {name: accuracy(units, labels, answers[name])[0] for name in ("a", "b") if name in answers}
     best_member = max(members.values()) if members else None
