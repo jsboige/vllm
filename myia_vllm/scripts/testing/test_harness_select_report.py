@@ -67,6 +67,17 @@ def test_identical_text_with_different_tool_calls_escalates(report):
     assert "agreement gate: 1/1 with 1 calls (0 identical answers accepted, 0 of them wrong)" in out
 
 
+def test_a_plan_without_the_answers_is_not_taken_as_agreement(report):
+    # Plans older than the answers (or hand-built) carry neither `content` nor `calls`; that absence
+    # is not two identical answers: the gate must keep the verifier call.
+    bare = [dict(id="b1", section="qa", stratum="both_pass", task="q", tools=None,
+                 candidates={"a": dict(label="A", ok=True), "b": dict(label="B", ok=True)})]
+    out = report(bare, [call("b1", True)])
+    assert "agreement gate: 1/1 with 1 calls (0 identical answers accepted, 0 of them wrong)" in out
+    out = report(bare, [])
+    assert "agreement gate: 0/1 with 1 calls (0 identical answers accepted, 0 of them wrong)" in out
+
+
 def test_a_failed_call_is_not_a_pass(report):
     out = report([item("c1", "x", "y")], [call("c1", False, error="HTTP 502")])
     assert "full verification: 0/1" in out

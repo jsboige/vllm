@@ -330,8 +330,15 @@ def cmd_report(a):
         return verified.get(row["id"], {}).get("ok") is True
 
     covered = [r for r in items.values() if not r.get("excluded")]
-    same = {r["id"] for r in covered if all(r["candidates"]["a"][k] == r["candidates"]["b"][k]
-                                            for k in ("content", "calls"))}
+
+    def identical(row):
+        # A plan written without the answers (hand-built, or older than the answers) proves no
+        # agreement: the gate must keep asking the verifier instead of accepting on a missing key.
+        sides = row["candidates"]
+        return all(k in sides["a"] and k in sides["b"] and sides["a"][k] == sides["b"][k]
+                   for k in ("content", "calls"))
+
+    same = {r["id"] for r in covered if identical(r)}
     uncalled = sorted(r["id"] for r in covered if r["id"] not in verified)
     full = sum(verifier_ok(r) for r in covered)
     gate = sum(r["candidates"]["a"]["ok"] is True for r in covered if r["id"] in same) + sum(
