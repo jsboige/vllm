@@ -1455,3 +1455,14 @@ to build before it. n° 8 (`7544470539`) is the next bench.
 Records kept outside the repository, under `preservation/20261209-title-area/` beside the bench: the five answer
 files, their logs and times, the two smoke files, `score-mellum-only.log`, `score-full.log`, `disagreements.txt`,
 `recount.py`, `recount.log`, the two comment bodies as posted, with `SHA256SUMS.txt`.
+
+## The calling surface is built: `classify` over the committed corpus (2026-12-09, 13:4x→14:0xZ)
+
+`title_area_bench.py classify` answers `{"title", "area", "by"}` for titles given as `--title`, `--titles FILE`
+(one per line) or `--units FILE`; when a row carries an `id`, it is echoed. The tables are learned at call time
+from the committed `myia_vllm/scripts/testing/title_area/oos.jsonl` (the default `--dir`), so no derived file has to
+be kept in sync with the corpus. `by` names the table that answered -- `scope`, `type` or `fallback` -- which is
+also the reading of the 15 misses above: same function, same tables, so on the 120 it *is* the learned floor by
+construction. Three tests added (43 in the file, `tests-classify.log` exit 0); ruff on the two files carries no
+F/E9/F4 finding. Smoke: `docs(seat): record the readings` -> notes-records by type; `fix(qdrant): slow cold search`
+-> adoption by type; `chore: bump` -> notes-records by type.

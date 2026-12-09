@@ -98,6 +98,32 @@ def test_the_learned_tables_take_each_scope_then_type_then_the_whole_set():
     assert bench.predict_learned("no convention here", tables) == "ops-scripts"
 
 
+def test_classify_names_the_table_that_answered_and_falls_back_last():
+    tables = bench.learn_tables(OOS)
+    assert bench.classify_title("docs(nb_coder): unseen", tables) == ("ops-scripts", "scope")
+    assert bench.classify_title("fix(unknown-scope): x", tables) == ("deployment", "type")
+    assert bench.classify_title("no convention here", tables) == ("ops-scripts", "fallback")
+
+
+def test_classify_serves_the_committed_corpus_with_one_json_per_title(capsys):
+    corpus = os.path.join(os.path.dirname(SRC), "title_area")
+    units = os.path.join(corpus, "units.jsonl")
+    assert bench.main(["classify", "--dir", corpus, "--title", "docs(seat): a",
+                       "--units", units]) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert len(rows) == 1 + len(bench.read_jsonl(units))
+    first = rows[0]
+    assert first["title"] == "docs(seat): a"
+    assert first["area"] in bench.AREAS
+    assert first["by"] in ("scope", "type", "fallback")
+    assert all(row["id"].startswith("pr-") for row in rows[1:])
+
+
+def test_classify_without_a_title_refuses():
+    with pytest.raises(SystemExit):
+        bench.main(["classify"])
+
+
 def test_the_hand_written_lexical_floor_reads_the_scope_then_a_keyword_then_falls_back():
     assert bench.predict_lexical("docs(notes): x", "fallback") == "notes-records"
     assert bench.predict_lexical("fix(unknown): the docker profile", "fallback") == "deployment"

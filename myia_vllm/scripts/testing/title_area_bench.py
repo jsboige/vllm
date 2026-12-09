@@ -18,6 +18,9 @@ does not depend on who reads. The floors learn on the eligible PRs outside the s
           (--producer mellum goes through copy_bench_reader's call/route/gate plumbing;
           --producer voltron batches the titles through the :5029 facade's classify contract)
   score   the floors and every reader pass; harness, noise and inversion readings; the bars
+  classify  titles -> {"title", "area", "by"} with the learned rule of the committed corpus
+          (scope table, then type table, then the outside-set majority): the rule serving
+          outside this script, no model and no network
 
 Floors (no model):
   majority   the most frequent area of the sample
@@ -36,6 +39,8 @@ usage (python -I, from the repository root):
   title_area_bench.py read --units DIR/units.jsonl --out DIR/a.jsonl [--producer mellum|voltron]
   title_area_bench.py score --dir DIR --answers a=FILE [--answers a2=...] [--answers ar=...]
       [--answers b=...] [--answers b2=...] [--answers v=...] [--disagreements FILE]
+  title_area_bench.py classify --title "docs(seat): ..." [--title ...] [--titles FILE]
+      [--units FILE] [--dir DIR]
 """
 import argparse
 import glob
@@ -383,11 +388,19 @@ def learn_tables(rows):
             best_area(all_areas))
 
 
-def predict_learned(title, tables):
+def classify_title(title, tables):
+    """The learned rule's answer and which table gave it: scope, then type, then fallback."""
     scope_table, type_table, fallback = tables
     kind, scope, _ = parse_title(title)
-    return (scope is not None and scope_table.get(scope)) \
-        or (kind is not None and type_table.get(kind)) or fallback
+    if scope is not None and scope_table.get(scope):
+        return scope_table[scope], "scope"
+    if kind is not None and type_table.get(kind):
+        return type_table[kind], "type"
+    return fallback, "fallback"
+
+
+def predict_learned(title, tables):
+    return classify_title(title, tables)[0]
 
 
 def predict_lexical(title, fallback):
@@ -551,6 +564,24 @@ def cmd_score(a):
     return 0
 
 
+def cmd_classify(a):
+    tables = learn_tables(read_jsonl(Path(a.dir) / "oos.jsonl"))
+    rows = [dict(title=title) for title in (a.title or ())]
+    if a.titles:
+        rows += [dict(title=line.strip()) for line in
+                 Path(a.titles).read_text(encoding="utf-8-sig").splitlines() if line.strip()]
+    if a.units:
+        rows += read_jsonl(a.units)
+    if not rows:
+        raise SystemExit("classify needs --title, --titles FILE or --units FILE")
+    for row in rows:
+        area, by = classify_title(row.get("title") or "", tables)
+        answer = dict(id=row["id"]) if row.get("id") is not None else {}
+        answer.update(title=row.get("title") or "", area=area, by=by)
+        print(json.dumps(answer, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -595,6 +626,13 @@ def main(argv=None):
     p.add_argument("--disagreements", default=None,
                    help="write the ids where a and b disagree: the verifier's --ids file")
     p.set_defaults(fn=cmd_score)
+    p = sub.add_parser("classify")
+    p.add_argument("--dir", default=str(Path(__file__).with_name("title_area")),
+                   help="the committed corpus (its oos.jsonl holds the learned tables)")
+    p.add_argument("--title", action="append", metavar="TEXT")
+    p.add_argument("--titles", metavar="FILE", help="one title per line")
+    p.add_argument("--units", metavar="FILE", help="jsonl rows carrying at least a title")
+    p.set_defaults(fn=cmd_classify)
     args = parser.parse_args(argv)
     return args.fn(args)
 
