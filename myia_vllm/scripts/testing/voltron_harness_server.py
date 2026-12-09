@@ -1939,7 +1939,11 @@ _TASK_SCHEMA = {
                                 "sont vérifiées. Un enum DOIT contenir la valeur de la source : "
                                 "sous verbatim, une valeur numérique hors source est refusée "
                                 "même si l'enum l'autorise (la tâche rend ok:false, jamais une "
-                                "valeur fabriquée)."},
+                                "valeur fabriquée). `pattern` prouve la FORME, jamais la "
+                                "complétude : pour exiger l'égalité avec un empan de la source, "
+                                "déclarer cet empan comme valeur unique d'`enum` (ou "
+                                "`pattern: re.escape(empan)`) — mesuré 09/12 sur 720 réponses : "
+                                "197/197 faux-ok refusés, 0 faux-refus nouveau (#705)."},
         "classes": {"type": "array", "items": {"type": "string"},
                     "description": "classify : taxonomie fermée."},
         "class_definitions": {"type": "object", "additionalProperties": {"type": "string"},

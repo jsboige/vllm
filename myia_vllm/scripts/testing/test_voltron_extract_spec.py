@@ -25,6 +25,12 @@ Couvre :
   8. #694 : sous `verbatim`, un nombre absent des Données est refusé même
      s'il est dans l'enum (le verbatim ne couvrait que les chaînes) ;
      `verbatim:false` en dispense.
+  9. #705 (3ᵉ défaut, 08-09/12) : `verbatim` = « présent dans la source »,
+     jamais « complet ». Épingles des DEUX formes mesurées — tête coupée sur
+     un champ libre (§tête coupée) et voisin emprunté sur un champ atomique —
+     et des trois recettes (pattern de grammaire, enum de vocabulaire fermé,
+     égalité avec un empan extrait par script). Elles passent du premier coup :
+     le mécanisme existe déjà, ce sont des épingles.
 
 Exécution : python -m pytest myia_vllm/scripts/testing/test_voltron_extract_spec.py -v
 Preuve rouge : VOLTRON_SERVER_SRC=<serveur sans spec> python test_voltron_extract_spec.py
@@ -33,6 +39,7 @@ import http.client
 import importlib.util
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -389,6 +396,117 @@ def test_enum_insatisfiable_705():
     _c, g_null, _p = gate_of(mod, data="capteur A : temp 42", fields=["actif"],
                              verbatim=True, spec={"actif": {"enum": [None]}})
     assert g_null('{"actif": null}')[0] is True, g_null('{"actif": null}')
+
+
+def test_705_tete_coupee_et_empan_declare():
+    """#705 (3ᵉ défaut, c.7518424017) : sur un champ libre recopié, le gate accepte
+    une SOUS-CHAÎNE STRICTE de la source — la « tête coupée ».
+
+    Forme MESURÉE sur les 240 items du tir du 08/12 : 142 des 158 faux-ok de
+    l'étage `a` et 38 des 39 de `mellum@po2026-mellum-awq` sont exactement cette
+    forme (`[Bugfix][Kernel] Add missing memory clobbers…` → la réponse rend
+    `Add missing memory clobbers…`). La ligne réelle du contrat est
+    `<genre> #<num> : <titre>` et le champ `titre` n'avait aucun spec.
+
+    Épingles (elles passent du premier coup — le mécanisme existe déjà) :
+      1. sans spec, le défaut se reproduit ;
+      2. un `pattern` de GRAMMAIRE (le titre commence par un tag entre crochets)
+         refuse la tête coupée et accepte le titre complet ;
+      3. LIMITES mesurées du `pattern`, épinglées pour qu'aucune évolution ne
+         les taise : une QUEUE coupée passe (le pattern prouve la forme, pas la
+         complétude) et un titre légitime SANS tag est refusé (3 titres du
+         corpus n'ont pas de crochet) — un pattern doit couvrir TOUTES les
+         valeurs légitimes, ce qui se mesure sur le corpus avant adoption ;
+      4. l'égalité avec un empan extrait PAR SCRIPT s'exprime sans nouveau
+         champ : `enum: [<empan>]` ou `pattern: re.escape(<empan>)`, même
+         verdict. Mesure hors ligne (09/12, 3 lecteurs × 240 réponses) :
+         197/197 faux-ok refusés, 0 faux-refus nouveau.
+    """
+    ligne = ("PR #71817 : [Bugfix][Kernel] Add missing memory clobbers to inline "
+             "PTX mbarrier wrappers")
+    fields = ["numero", "genre", "titre"]
+    base = {"numero": {"type": "integer"}, "genre": {"enum": ["PR", "Issue"]}}
+    span = ligne.split(" : ", 1)[1]          # l'empan, extrait par script
+    tete_coupee = {"numero": 71817, "genre": "PR",
+                   "titre": "Add missing memory clobbers to inline PTX mbarrier wrappers"}
+    complet = {"numero": 71817, "genre": "PR", "titre": span}
+
+    scratch = tempfile.mkdtemp(prefix="vhs_")
+    mod = load_module(scratch)
+
+    # 1. sans spec : le défaut se reproduit (la valeur est bien « dans la source »)
+    _c, g0, _p = gate_of(mod, data=ligne, fields=fields, verbatim=True, spec=base)
+    ok, why = g0(json.dumps(tete_coupee))
+    assert ok is True, why
+
+    # 2. pattern de grammaire : la tête est la partie grammaticale
+    gram = r"(?s)\[[^\]]+\].*"
+    _c, gp, _p = gate_of(mod, data=ligne, fields=fields, verbatim=True,
+                         spec={**base, "titre": {"pattern": gram}})
+    ok, why = gp(json.dumps(tete_coupee))
+    assert ok is False and "spec" in why, why
+    assert gp(json.dumps(complet))[0] is True
+
+    # 3. limites du pattern, mesurées : queue coupée et titre sans tag
+    queue_coupee = {"numero": 71817, "genre": "PR",
+                    "titre": "[Bugfix][Kernel] Add missing memory clobbers"}
+    assert gp(json.dumps(queue_coupee))[0] is True, \
+        "le pattern ne prouve pas la complétude : une queue coupée passe"
+    ligne_sans_tag = "PR #71833 : Withdrawn"
+    sans_tag = {"numero": 71833, "genre": "PR", "titre": "Withdrawn"}
+    _c, gnt, _p = gate_of(mod, data=ligne_sans_tag, fields=fields, verbatim=True,
+                          spec={**base, "titre": {"pattern": gram}})
+    assert gnt(json.dumps(sans_tag))[0] is False, \
+        "un titre légitime sans crochet est refusé : le pattern doit être total"
+
+    # 4. égalité avec l'empan : les deux écritures, même verdict
+    for forme in ({"enum": [span]}, {"pattern": re.escape(span)}):
+        _c, ge, _p = gate_of(mod, data=ligne, fields=fields, verbatim=True,
+                             spec={**base, "titre": forme})
+        assert ge(json.dumps(complet))[0] is True, forme
+        assert ge(json.dumps(tete_coupee))[0] is False, forme
+        assert ge(json.dumps(queue_coupee))[0] is False, forme
+
+
+def test_705_voisin_emprunte_sur_champ_atomique():
+    """#705 (3ᵉ défaut, 2ᵉ forme, c.7532241036) : sur un champ ATOMIQUE, une valeur
+    qui est bien dans la source mais qui répond d'un AUTRE champ passe le verbatim.
+
+    Mesuré le 08/12 (sonde du repli de l'étage `a`, instance :5031) : source
+    « Le siège po-2027 sert le modèle minimax depuis le 8 décembre 2026. »,
+    réponse `{"modele": "po-2027", "date": "8 décembre 2026"}` → `ok=true` ;
+    le lecteur de repli est accepté 4/8 et strictement juste 3/8.
+
+    Recette épinglée : vocabulaire fermé → `enum`, qui refuse le voisin quand sa
+    valeur est HORS vocabulaire ; la date reformulée en ISO reste refusée par le
+    `verbatim`. Limite épinglée : un voisin dont la valeur APPARTIENT au
+    vocabulaire passe — l'enum lit l'appartenance, pas la position.
+    """
+    data = "Le siège po-2027 sert le modèle minimax depuis le 8 décembre 2026."
+    fields = ["modele", "date"]
+    base = {"modele": {"enum": ["minimax", "swift", "voltron"]}}
+    voisin = {"modele": "po-2027", "date": "8 décembre 2026"}
+    juste = {"modele": "minimax", "date": "8 décembre 2026"}
+
+    scratch = tempfile.mkdtemp(prefix="vhs_")
+    mod = load_module(scratch)
+
+    _c, g0, _p = gate_of(mod, data=data, fields=fields, verbatim=True)
+    ok, why = g0(json.dumps(voisin))
+    assert ok is True, why
+
+    _c, g, _p = gate_of(mod, data=data, fields=fields, verbatim=True, spec=base)
+    ok, why = g(json.dumps(voisin))
+    assert ok is False and "spec" in why, why
+    assert g(json.dumps(juste))[0] is True
+    ok, why = g(json.dumps({"modele": "minimax", "date": "2026-12-08"}))
+    assert ok is False and "verbatim" in why, why   # la date ISO reste refusée
+
+    # limite : un voisin DANS le vocabulaire passe — l'enum ne lit pas la position
+    _c, g2, _p = gate_of(mod, data="po-2027 annonce minimax, po-2025 sert swift.",
+                         fields=["modele"], verbatim=True, spec=base)
+    assert g2(json.dumps({"modele": "swift"}))[0] is True, \
+        "l'enum refuse un voisin hors vocabulaire, pas un voisin du vocabulaire"
 
 
 if __name__ == "__main__":
