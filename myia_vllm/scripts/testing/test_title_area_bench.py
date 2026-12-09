@@ -247,7 +247,8 @@ def test_score_prints_the_floors_the_readers_and_the_readings(repo, tmp_path, ca
     args = []
     for name, same in (("a", True), ("a2", True), ("ar", True), ("b", False), ("b2", False)):
         path = tmp_path / (name + ".jsonl")
-        bench.write_jsonl(path, [dict(id=u["id"], area=gold[first] if same else gold[u["id"]])
+        bench.write_jsonl(path, [dict(id=u["id"], area=gold[first] if same else gold[u["id"]],
+                                      stage="a" if not same else None)
                                  for u in units])
         args += ["--answers", "%s=%s" % (name, path)]
     verifier = tmp_path / "v.jsonl"
@@ -261,6 +262,31 @@ def test_score_prints_the_floors_the_readers_and_the_readings(repo, tmp_path, ca
     assert "harness with verifier: 1/2" in printed
     assert "inversion: A(agree, same order)=2 B(agree, crossed)=2.0 over 2 pairs -> B/A=1.000 contenu" in printed
     assert "reader a" in printed and "floor learned" in printed
+    assert "stages of b" in printed and "'a': 2" in printed
+
+
+def test_a_facade_answer_keeps_the_stage_that_answered(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "units.jsonl"
+    bench.write_jsonl(path, [dict(id="pr-1", title="docs(seat): a"),
+                             dict(id="pr-2", title="fix(x): b")])
+    posts = []
+
+    def post(body, key, timeout):
+        posts.append(body)
+        return 200, {"dt_s": 1.0, "n": len(body["items"]), "failed": [],
+                     "results": [dict(item=i, ok=True, stage="a" if i == 0 else "b",
+                                      answer='{"area": "harness-docs"}')
+                                 for i in range(len(body["items"]))]}
+    monkeypatch.setattr(bench.router, "post", post)
+    monkeypatch.setattr(bench.router, "key_of", lambda path: "unused")
+    out = tmp_path / "b.jsonl"
+    bench.main(["read", "--producer", "voltron", "--units", str(path), "--out", str(out),
+                "--env-file", "unused.env"])
+    rows = bench.read_jsonl(out)
+    assert posts and posts[0]["classes"] == list(bench.AREAS)
+    assert [row["stage"] for row in rows] == ["a", "b"]
+    assert [row["area"] for row in rows] == ["harness-docs", "harness-docs"]
+    assert "answered=2 no_answer=0" in capsys.readouterr().out
 
 
 def test_the_read_subcommand_refuses_a_non_empty_file_and_can_read_a_subset(repo, tmp_path):

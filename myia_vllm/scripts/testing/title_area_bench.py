@@ -352,7 +352,10 @@ def read_voltron(a, rows):
                 return 2
             for row, result in zip(batch, reply["results"]):
                 area = router.answer_class(result, classes)
-                sink.write(json.dumps(dict(id=row["id"], area=area), ensure_ascii=False) + "\n")
+                # the facade answers at stage a (its local worker) or b (the duo): keep which
+                sink.write(json.dumps(dict(id=row["id"], area=area,
+                                           stage=result.get("stage")), ensure_ascii=False)
+                           + "\n")
                 sink.flush()
                 answered += area is not None
                 no_answer += area is None
@@ -486,6 +489,9 @@ def cmd_score(a):
                       if ans.get("area") is not None and ans["area"] not in AREAS)
         print("reader %-4s %3d/%d = %s  wrong %d empty %d unknown-area %d" % (
             name, ok, n, pct(ok), verdicts["wrong"], verdicts["empty"], unknown))
+        stages = Counter(ans["stage"] for ans in answers[name].values() if ans.get("stage"))
+        if stages:
+            print("  stages of %-4s %s" % (name, dict(stages.most_common())))
 
     harness = None
     if "a" in answers and "b" in answers:
