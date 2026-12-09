@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Tests du banc « sujet ↔ diff » (subject_diff_bench.py) : nombre et identifiant forts, leurre
+proche, tirage au hash semé, constructeur sur un dépôt git jetable, exclusions, planchers sans
+modèle, gate, invite, harnais, bruit et inversion. SANS modèle et SANS réseau.
+
+Exécution : python -m pytest myia_vllm/scripts/testing/test_subject_diff_bench.py -v
+"""
+import hashlib
+import importlib.util
+import json
+import os
+import subprocess
+from collections import Counter
+
+import pytest
+
+SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "subject_diff_bench.py")
+spec = importlib.util.spec_from_file_location("subject_diff_bench", SRC)
+bench = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bench)
+read_jsonl = bench.title.read_jsonl
+
+NB = "myia_vllm/scripts/nb_coder/"
+TESTING = "myia_vllm/scripts/testing/"
+LANE = "myia-po-2026:Embeddings"
+
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", str(repo)] + list(args), capture_output=True, text=True)
+
+
+def commit(repo, subject, files, lane=LANE):
+    for path, text in files.items():
+        target = repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+    git(repo, "add", "-A")
+    if lane:
+        git(repo, "commit", "-qm", subject, "-m", "Lane: %s" % lane)
+    else:
+        git(repo, "commit", "-qm", subject)
+    return git(repo, "rev-parse", "HEAD").stdout.strip()
+
+
+USABLE = {  # key: (subject, file) -- four commits of one scope, then two scopes of two and one
+    "runner": ("docs(nb_coder): add the runner", NB + "runner.md"),
+    "gate": ("docs(nb_coder): add the gate", NB + "gate.md"),
+    "budget": ("docs(nb_coder): add the budget", NB + "budget.md"),
+    "repair": ("docs(nb_coder): add the repair", NB + "repair.md"),
+    "vigie": ("fix(vigie): retry the cold search 20261209", TESTING + "vigie_x.py"),
+    "score": ("fix(bench): score the 20261209 corpus", TESTING + "bench_y.py"),
+    "floor": ("fix(bench): calibrate the floor", TESTING + "bench_z.py"),
+}
+OUTSIDE = {  # in the universe but without a decoy, or outside the size limits
+    "notes": ("docs(notes): log entry", {"myia_vllm/_iteration_log/n.md": "x\n"}),
+    "wide": ("feat(wide): touch four files", {"w%d.txt" % i: "x\n" for i in range(4)}),
+    "long": ("feat(long): add many lines",
+             {"big.txt": "".join("line %03d\n" % i for i in range(130))}),
+    "binary": ("feat(binary): add a blob", {"blob.bin": b"\x00\x01\x02\xff"}),
+    "huge": ("feat(huge): a long text",
+             {"huge.txt": "".join("%012d %s\n" % (i * 111111111111, "x" * 40) for i in range(10))}),
+}
+
+
+@pytest.fixture
+def repo(tmp_path):
+    """Seven usable lane commits, one without a decoy, five outside the universe or its limits."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git(repo, "init", "-q", "-b", "main")
+    for key, value in (("user.email", "bench@test"), ("user.name", "bench"),
+                       ("commit.gpgsign", "false"), ("core.hooksPath", str(tmp_path)),
+                       ("core.autocrlf", "false")):
+        git(repo, "config", key, value)
+    shas = {"root": commit(repo, "root", {"CLAUDE.md": "x\n"}, lane=None)}
+    for key, (subject, path) in USABLE.items():
+        shas[key] = commit(repo, subject, {path: "STAMP = 20261209\n" if key == "vigie"
+                                           else "# %s\n" % key})
+    for key, (subject, files) in OUTSIDE.items():
+        shas[key] = commit(repo, subject, files)
+    commit(repo, "feat(move): add a file to move", {"old/place.txt": "same content\n"})
+    (repo / "new").mkdir()
+    git(repo, "mv", "old/place.txt", "new/place.txt")
+    git(repo, "commit", "-qm", "refactor(move): rename the file", "-m", "Lane: %s" % LANE)
+    shas["moved"] = git(repo, "rev-parse", "HEAD").stdout.strip()
+    commit(repo, "chore: no lane here", {"nolane.txt": "x\n"}, lane=None)
+    commit(repo, "update stuff", {"free.txt": "x\n"})
+    return repo, shas
+
+
+def build(repo, shas, out, *more):
+    return bench.main(["build", "--repo", str(repo), "--freeze", shas["moved"], "--out", str(out),
+                       "--max-chars", "450", *more])
+
+
+def test_a_number_or_an_identifier_of_six_characters_or_more_is_strong():
+    assert bench.strong_tokens("MSYS_NO_PATHCONV v0_340 20261209 Qdrant a_b_c_d medium watchdog") == \
+        {"msys_no_pathconv", "v0_340", "20261209", "qdrant", "a_b_c_d"}
+    assert bench.strong_tokens("fix(x): a short note") == set()
+
+
+def test_the_decoy_is_close_and_shares_no_number_nor_identifier_with_the_diff():
+    runner, gate = NB + "runner.md", NB + "gate.md"
+    commits = {
+        "t": dict(subject="docs(nb_coder): add the runner", files=[runner]),
+        "shares": dict(subject="docs(nb_coder): log RUNNER_ID", files=[NB + "log.md"]),
+        "same": dict(subject="docs(nb_coder): add the runner", files=[gate]),
+        "far": dict(subject="docs(nb_coder): add the gate", files=[gate]),
+    }
+    parsed = {sha: bench.title.parse_title(c["subject"]) for sha, c in commits.items()}
+    patch = "+++ b/%s\n+CALL = RUNNER_ID\n" % runner
+    # the scope names the directory: it is what makes the decoy close, so it is not an exclusion
+    assert bench.decoy_for("t", parsed, commits, patch, Counter({"nb_coder": 4}), "s") == \
+        ("far", "scope")
+    # fewer than 4 commits of that scope: close is the same type and the same area, nothing exempt
+    for sha, subject in (("t", "docs(vigie): add the runner"), ("far", "docs(vigie): add the gate")):
+        commits[sha]["subject"] = subject
+        parsed[sha] = bench.title.parse_title(subject)
+    assert bench.decoy_for("t", parsed, commits, patch, Counter(), "s") == ("far", "type-area")
+    commits["far"]["subject"] = "docs(vigie): wire nb_coder"
+    parsed["far"] = bench.title.parse_title(commits["far"]["subject"])
+    assert bench.decoy_for("t", parsed, commits, patch + "import nb_coder\n", Counter(), "s") is None
+
+
+def test_build_freezes_the_small_lane_commits_half_of_them_with_a_decoy(repo, tmp_path):
+    repo, shas = repo
+    out, again = tmp_path / "corpus", tmp_path / "again"
+    assert build(repo, shas, out, "--sample", "10", "--mutated", "3") == 0
+    corpus = json.loads((out / "corpus.json").read_text(encoding="utf-8"))
+    assert (corpus["lane_commits"], corpus["conventional"], corpus["eligible"],
+            corpus["sample_size"], corpus["out_of_sample"], corpus["mutated_units"],
+            corpus["context"]) == (14, 14, 9, 7, 0, 3, 0)
+    assert corpus["excluded"] == {"files": 1, "lines": 1, "binary": 1, "rename_only": 1,
+                                  "chars": 1, "no_decoy": 2}
+    subjects = {shas[key]: subject for key, (subject, _) in USABLE.items()}
+    gold = read_jsonl(out / "gold.jsonl")
+    by_target = {row["target"]: row for row in gold}
+    by_id = {row["id"]: row for row in gold}
+    usable = list(subjects)
+    ranked = sorted(usable, key=lambda s: bench.rank_of(bench.SEED, s))
+    assert [row["target"] for row in gold] == sorted(usable)
+    assert {row["target"] for row in gold if row["label"] == "mismatch"} == set(ranked[:3])
+    assert (by_target[shas["vigie"]]["decoy"], by_target[shas["vigie"]]["decoy_class"]) == \
+        (shas["floor"], "type-area")
+    four = {shas[k] for k in ("runner", "gate", "budget", "repair")}
+    assert all(by_target[sha]["decoy_class"] == "scope" and by_target[sha]["decoy"] in four - {sha}
+               for sha in four)
+    units = read_jsonl(out / "units.jsonl")
+    assert [u["id"] for u in units] == [row["id"] for row in gold]
+    for unit in units:
+        row = by_id[unit["id"]]
+        assert unit["subject"] == subjects[row["decoy"] if row["label"] == "mismatch"
+                                            else row["target"]]
+        added = bench.strong_tokens(subjects[row["decoy"]]) - \
+            bench.strong_tokens(subjects[row["target"]])
+        assert not added & bench.strong_tokens(unit["diff"])
+        assert unit["id"] == "c-" + row["target"][:10]
+    assert (out / ".gitattributes").read_text(encoding="utf-8").endswith("* eol=lf\n")
+    assert all(len(value) == 64 for value in corpus["sha256"].values())
+    assert build(repo, shas, again, "--sample", "10", "--mutated", "3") == 0
+    assert all((out / name).read_bytes() == (again / name).read_bytes()
+               for name in ("units.jsonl", "gold.jsonl", "oos.jsonl", "corpus.json"))
+
+
+def test_the_units_outside_the_sample_keep_the_fingerprint_of_their_diff(repo, tmp_path):
+    repo, shas = repo
+    out = tmp_path / "corpus"
+    assert build(repo, shas, out, "--sample", "5", "--mutated", "2") == 0
+    usable = [shas[k] for k in USABLE]
+    ranked = sorted(usable, key=lambda s: bench.rank_of(bench.SEED, s))
+    outside = read_jsonl(out / "oos.jsonl")
+    assert [row["sha"] for row in outside] == sorted(ranked[5:])
+    assert all(row["diff_sha256"] == hashlib.sha256(
+        bench.patch_of(repo, row["sha"]).encode("utf-8")).hexdigest() for row in outside)
+
+
+def test_the_scope_word_or_two_content_words_of_the_subject_read_as_a_match():
+    diff = "--- a/x/vigie.py\n-def retry_search(): cold start\n"
+    assert bench.predict_lexical("fix(vigie): anything at all", diff) == "match"
+    assert bench.predict_lexical("fix(abcd): retry the cold search", diff) == "match"
+    assert bench.predict_lexical("fix(abcd): retry once with the same file", diff) == "mismatch"
+    assert bench.predict_lexical("fix(abcd): retry", diff) == "mismatch"
+
+
+def test_the_tfidf_threshold_separates_the_true_subjects_from_the_decoys_it_is_calibrated_on():
+    pairs = [dict(true="fix(vigie): retry the cold search",
+                  decoy="docs(seats): record the GPU rule",
+                  diff="-wait = 1\n+wait = 60\n+# retry the search after a cold start"),
+             dict(true="docs(seats): record the GPU rule",
+                  decoy="fix(vigie): retry the cold search",
+                  diff="+the GPU rule of the seat")]
+    idf, threshold = bench.calibrate(pairs)
+    assert 0.0 < threshold < bench.cosine(bench.weighted(pairs[0]["true"], idf),
+                                          bench.weighted(pairs[0]["diff"], idf))
+    units = [dict(id="u%d" % i, subject=p[k], diff=p["diff"])
+             for i, (p, k) in enumerate([(p, "true") for p in pairs] + [(p, "decoy") for p in pairs])]
+    labels = dict(u0="match", u1="match", u2="mismatch", u3="mismatch")
+    assert bench.floors_of(units, labels, pairs) == (dict(always_match=2, lexical=3, tfidf=4),
+                                                    threshold)
+    assert bench.floors_of(units, labels, []) == (dict(always_match=2, lexical=3, tfidf=None), None)
+
+
+def test_the_prompt_shows_the_subject_and_the_whole_diff_in_one_order_or_the_other():
+    subject, diff = "fix(vigie): retry", "diff --git a/x b/x\n-x\n+y\n"
+    prompt = bench.build_prompt(subject, diff)
+    assert prompt.index("Subject: " + subject) < prompt.index("Diff:\n" + diff)
+    assert prompt.rstrip().endswith(diff.rstrip()) and '"match"' in prompt
+    assert '"mismatch"' in prompt and len(bench.INSTRUCTION.split()) <= 60
+    reversed_prompt = bench.build_prompt(subject, diff, reverse=True)
+    assert reversed_prompt.index("Diff:\n" + diff) < reversed_prompt.index("Subject: " + subject)
+
+
+def test_the_gate_takes_a_closed_verdict_and_an_exact_substring_of_a_diff_line():
+    diff = "@@ -1 +1 @@\n-wait = 1\n+wait = 60\n+STAMP = 20261209\n"
+    assert bench.parse_verdict('{"verdict": "mismatch", "evidence_line": "+wait = 60"}', diff) == \
+        dict(verdict="mismatch", evidence=True)
+    assert bench.parse_verdict('{"verdict": "match"}', diff) == dict(verdict="match", evidence=False)
+    assert bench.parse_verdict('{"verdict": "Mismatch", "evidence_line": "20261209"}', diff) == \
+        dict(verdict="mismatch", evidence=True)
+    assert bench.parse_verdict('{"verdict": "mismatch", "evidence_line": "wait = 600"}', diff) == \
+        dict(verdict=None, evidence=False)
+    assert bench.parse_verdict('{"verdict": "maybe"} then {"verdict": "match"}', diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.parse_verdict("", diff) == dict(verdict=None, evidence=False)
+
+
+def test_one_answer_is_judged_exact_wrong_or_empty():
+    units = [dict(id="c1"), dict(id="c2"), dict(id="c3")]
+    labels = dict(c1="match", c2="mismatch", c3="match")
+    answers = dict(c1=dict(id="c1", verdict="match"), c2=dict(id="c2", verdict="match"),
+                   c3=dict(id="c3", verdict=None))
+    assert bench.accuracy(units, labels, answers) == (1, Counter(exact=1, wrong=1, empty=1))
+
+
+def test_harness_noise_and_inversion_read_the_label():
+    units = [dict(id="c%d" % i) for i in range(4)]
+    labels = dict(c0="match", c1="match", c2="mismatch", c3="mismatch")
+
+    def answers(**verdicts):
+        return {key: dict(id=key, verdict=value) for key, value in verdicts.items()}
+
+    a = answers(c0="match", c1="mismatch", c2="mismatch", c3="match")
+    b = answers(c0="match", c1="match", c2="mismatch", c3="mismatch")
+    assert bench.harness_stats(units, labels, a, b, answers(c1="match")) == dict(
+        agree=2, disagree=["c1", "c3"], calls=2, without_verifier=2, with_verifier=3)
+    assert bench.harness_stats(units, labels, a, b) == dict(
+        agree=2, disagree=["c1", "c3"], calls=2, without_verifier=2, with_verifier=None)
+    a2 = answers(c0="match", c1="mismatch", c2="mismatch", c3=None)
+    assert bench.changed(units, a, a2) == 1
+    assert bench.inversion(units, a, a, a) == (4, [4, 4], 1.0, "contenu")
+    assert bench.inversion(units, a, a, answers(c0="match")) == (4, [1, 1], 0.25, "position")
+    assert bench.inversion(units, a, a2, a) == (3, [4, 3], 3.5 / 3, "contenu")
+
+
+def test_floors_are_calibrated_outside_the_sample_and_a_moved_clone_is_refused(
+        repo, tmp_path, capsys):
+    repo, shas = repo
+    out = tmp_path / "corpus"
+    assert build(repo, shas, out, "--sample", "5", "--mutated", "2") == 0
+    assert bench.main(["floors", "--dir", str(out)]) == 0
+    assert "floor tfidf        not calibrated" in capsys.readouterr().out
+    assert bench.main(["floors", "--dir", str(out), "--repo", str(repo),
+                       "--freeze", shas["moved"]]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "floor always_match   3/5 = 60.0 %"
+    assert lines[2].startswith("floor tfidf") and lines[3].startswith("tfidf threshold: ")
+    rows = read_jsonl(out / "oos.jsonl")
+    rows[0]["diff_sha256"] = "0" * 64
+    bench.title.write_jsonl(out / "oos.jsonl", rows)
+    with pytest.raises(SystemExit):
+        bench.main(["floors", "--dir", str(out), "--repo", str(repo), "--freeze", shas["moved"]])
+
+
+def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answers(
+        repo, tmp_path, monkeypatch):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "a.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+    prompts = []
+
+    def fake_call(base_url, key, model, prompt, temperature, timeout, thinking=False,
+                  max_tokens=600):
+        prompts.append(prompt)
+        return '{"verdict": "match"}', "stop", {}
+
+    monkeypatch.setattr(bench.title.reader, "call", fake_call)
+    monkeypatch.setattr(bench.title.reader, "read_key", lambda path=None, name="VLLM_API_KEY": "k")
+    units = read_jsonl(corpus / "units.jsonl")
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--reverse", "--limit", "2"]) == 0
+    assert prompts == [bench.build_prompt(u["subject"], u["diff"], reverse=True) for u in units[:2]]
+    assert read_jsonl(out) == [dict(id=u["id"], verdict="match", evidence=False)
+                                     for u in units[:2]]
+    with pytest.raises(SystemExit):
+        bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out)])
+
+
+def test_read_asks_voltron_in_batches_of_the_two_classes(repo, tmp_path, monkeypatch):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "b.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+    bodies = []
+
+    def fake_post(body, key, timeout):
+        bodies.append(body)
+        return 200, {"results": [{"answer": "match" if i % 2 else "mismatch"}
+                                 for i in range(len(body["items"]))], "dt_s": 0.1}
+
+    monkeypatch.setattr(bench.title.router, "post", fake_post)
+    monkeypatch.setattr(bench.title.router, "key_of", lambda path=None: "k")
+    units = read_jsonl(corpus / "units.jsonl")
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--producer", "voltron"]) == 0
+    assert len(bodies) == 1 and bodies[0]["classes"] == ["match", "mismatch"]
+    assert bodies[0]["items"] == [bench.build_prompt(u["subject"], u["diff"]) for u in units]
+    assert [row["verdict"] for row in read_jsonl(out)] == ["mismatch", "match"] * 3 + ["mismatch"]
+
+
+def test_score_prints_the_floors_the_readers_the_readings_and_the_bars(repo, tmp_path, capsys):
+    repo, shas = repo
+    out = tmp_path / "corpus"
+    assert build(repo, shas, out, "--sample", "5", "--mutated", "2") == 0
+    units = read_jsonl(out / "units.jsonl")
+    gold = {row["id"]: row["label"] for row in read_jsonl(out / "gold.jsonl")}
+    args = []
+    for name in ("a", "a2", "ar", "b"):
+        path = tmp_path / (name + ".jsonl")
+        bench.title.write_jsonl(path, [dict(id=u["id"], verdict=gold[u["id"]]) for u in units])
+        args += ["--answers", "%s=%s" % (name, path)]
+    verifier = tmp_path / "v.jsonl"
+    bench.title.write_jsonl(verifier, [dict(id=units[0]["id"], verdict=gold[units[0]["id"]])])
+    assert bench.main(["score", "--dir", str(out), "--answers", "v=%s" % verifier, *args]) == 0
+    report = capsys.readouterr().out
+    assert "floor always_match   3/5 = 60.0 %" in report
+    assert "harness a+b: agree 5, disagree 0 (verifier calls)" in report
+    assert "noise a vs a2: 0/5 changed (max 0) -> stable" in report and "B/A=1.000 contenu" in report
+    assert "B1 member >= floor+10 points and gap > noise: True" in report
+    assert "B3 harness without verifier >= best floor: True" in report

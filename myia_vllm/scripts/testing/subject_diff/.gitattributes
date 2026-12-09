@@ -1,0 +1,2 @@
+# frozen corpus: its sha256 is published on vllm#663, so a checkout keeps the stored bytes
+* eol=lf

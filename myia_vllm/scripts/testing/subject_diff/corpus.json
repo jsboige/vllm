@@ -1,0 +1,38 @@
+{
+ "freeze": "0b62bfa62abbad6aa1d85a910687d80d4f052790",
+ "seed": "po2026-message-diff-20261209",
+ "sample": 96,
+ "mutated": 48,
+ "max_files": 3,
+ "max_lines": 120,
+ "max_chars": 6000,
+ "context": 0,
+ "scope_min": 4,
+ "lane_commits": 243,
+ "conventional": 243,
+ "eligible": 119,
+ "excluded": {
+  "files": 31,
+  "lines": 59,
+  "chars": 34,
+  "no_decoy": 6
+ },
+ "sample_size": 96,
+ "out_of_sample": 17,
+ "mutated_units": 48,
+ "decoy_classes": {
+  "scope": 79,
+  "type-area": 34
+ },
+ "noise_max": 7,
+ "sha256": {
+  "units.jsonl": "6d0b32219a1ee6223458b382a2a673ecbb7b4fa8cebdb81d7e0f57b00e766e53",
+  "gold.jsonl": "28d8ffb016291b7539564f77f987726715125f5be6d8dbcd8295b6256babb292",
+  "oos.jsonl": "a87799fd18feb30bfb3572525b59aae64b73e1b5894f0c43d160d3ff64068f72"
+ },
+ "bytes": {
+  "units.jsonl": 337361,
+  "gold.jsonl": 27441,
+  "oos.jsonl": 3570
+ }
+}
