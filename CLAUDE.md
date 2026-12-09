@@ -15,7 +15,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Fork vLLM + `myia_vllm/` : auto-hébergement d'LLM sur **3× RTX 4090** (72 Go de VRAM), API compatible OpenAI exposée via le proxy `*.text-generation-webui.myia.io`.
 
-**Prod (09/12/2026)** : **Swift-1.5-Qwen3.8-27B W4A16-AWQ** (compressed-tensors, révision épinglée) + **KV NVFP4**, TP=2 sur GPU 0/1, `:5002`, image **overlay `vllm-openai-v0340-fsadmit:v1`** (stock v0.34.0 + correctif de course du tiering + filtre d'admission fs `MYIA_FS_ADMIT_MIN_HITS=2`), profil **`medium-swift15-27b-fstier.yml`**, gpu-util **0,73**, contexte 262K, tiers **GPU→RAM (32 GiB)→fs**, noms servis `swift-1.5-27b` + alias `qwen3.6-35b-a3b`. **GPU 2 appartient à CoursIA.** Rollbacks armés : image `…v0340-tierpin:v1`, profil `medium-swift15-27b.yml`, modèle `medium-qwen36-stock-tq.yml`.
+**Prod (09/12/2026)** : **Swift-1.5-Qwen3.8-27B W4A16-AWQ** (compressed-tensors, révision épinglée) + **KV NVFP4**, TP=2 sur GPU 0/1, `:5002`, image **overlay `vllm-openai-v0340-fsadmit:v1`** (stock v0.34.0 + correctif de course du tiering + filtre d'admission fs `MYIA_FS_ADMIT_MIN_HITS=2`), profil **`medium-swift15-27b-fstier.yml`**, gpu-util **0,71**, contexte 262K, tiers **GPU→RAM (32 GiB)→fs**, noms servis `swift-1.5-27b` + alias `qwen3.6-35b-a3b`. **GPU 2 appartient à CoursIA.** Rollbacks armés : image `…v0340-tierpin:v1`, profil `medium-swift15-27b.yml`, modèle `medium-qwen36-stock-tq.yml`.
 
 **Rejeté après mesure** (détail : `myia_vllm/_iteration_log/` et les fiches mémoire) : Genesis (retiré 08/11), TurboQuant k8v4 (−33 % N=1), toute la famille spec-dec — **CLOSE 0/5** (DFlash −15 % à 5 utilisateurs, DSpark −33 % N=16, MTP −36 % mono-flux), K2-Horizon (garé), Inkling 2 Mini (outils 81 vs 100 %).
 
