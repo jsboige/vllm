@@ -42,12 +42,12 @@ myia_vllm/                    # PRIMARY - all customizations live here
 ### Deployment
 
 ```powershell
-# Start Swift-1.5-Qwen3.8-27B + FP8 KV (primary model, GPUs 0,1, prod since 2026-09-25)
-docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b.yml --env-file myia_vllm/.env up -d
+# Start Swift-1.5-Qwen3.8-27B + NVFP4 KV (primary model, GPUs 0,1, prod since 2026-09-25, fs-tier profile)
+docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d
 docker logs -f myia_vllm-medium-swift15-27b
 
 # Rollback to the MoE (armed): swap profiles, same port/keys/alias
-docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b.yml --env-file myia_vllm/.env down
+docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env down
 docker compose -f myia_vllm/configs/docker/profiles/medium-qwen36-stock-tq.yml --env-file myia_vllm/.env up -d
 
 # Legacy: Qwen3.6-35B-A3B MoE + FP8 KV (pre-08-11 baseline, superseded)
@@ -101,7 +101,7 @@ GLM-4.7-Flash (legacy) used a custom Dockerfile (`Dockerfile.glm-flash`) with `t
 
 | Service | GPUs | Port | Model | Profile |
 |---------|------|------|-------|---------|
-| **medium-swift15-27b** | **0,1** | **5002** | **Swift-1.5-Qwen3.8-27B W4A16 + FP8 KV** | **medium-swift15-27b.yml** |
+| **medium-swift15-27b** | **0,1** | **5002** | **Swift-1.5-Qwen3.8-27B W4A16 + NVFP4 KV** | **medium-swift15-27b-fstier.yml** |
 | **embeddings-qwen3-4b-awq** (fleet embeddings, other machine) | **po-2023 GPU 0** (3080 Ti, pinned) | 8005 (public `embeddings.myia.io` via sidecar :8004) | Qwen3-Embedding-4B W4A16-AWQ, v0.23.0 pooling runner | embeddings-qwen3-4b-awq-po2026.yml (deployed on po-2023 since 2026-10-14 after po-2026 HW failure; runbook `myia_vllm/docs/embeddings-po2026-runbook.md`, seat doc `docs/seats/po2023-embeddings.md`; **garde de vivacité autonome** 5 min `Embeddings Liveness Guard` — PR #275, exécution depuis `D:\Production\Embeddings\bin\`, jamais depuis le worktree git) |
 | medium-qwen36-moe | 0,1 | 5002 | Qwen3.6-35B-A3B-AWQ + FP8 KV | medium-qwen36-moe.yml (legacy baseline) |
 | medium-qwen36-stock-tq | 0,1 | 5002 | Qwen3.6-35B-A3B + TurboQuant k8v4 | medium-qwen36-stock-tq.yml (**armed rollback**) |
