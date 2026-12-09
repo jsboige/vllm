@@ -174,3 +174,167 @@ planificateur sur `main`) — **rien de fusionné**, donc rien à re-mesurer che
 `PR gate` de notre #28991 a conclu `INCONCLUSIVE` (quota d'installation GitHub App épuisé,
 exit 3) puis `STARVED` (constituants en file sans runner, exit anticipé #13363) : **ni l'un
 ni l'autre n'est un défaut de la PR**.
+
+## 2026-12-07, matin (cycle 09:42Z → 11:40Z) : un lot de quatre grains depuis le rapport du sélecteur
+
+**Ce qui est entré.** Le feeder (tâche de fond `bpqrynjwg`, borne 24 h) a mis en file #31014 à 10:08:41Z, puis #31013, #31015 et #31016 à 10:10:32–35Z. Le scheduler (cap 2) a lancé #31014 à 10:09:35Z, #31013 à 10:14:37Z, #31015 à 10:58:44Z (une place libérée) et #31016 à 11:16:23Z.
+
+**Ce qui est sorti.**
+
+- #31014 (`Kelly_companion-Multi-Issue-CSharp`) : `pr-created` à 10:58:27Z, 2 932 s.
+- #31013 (`Complexity-03m-Stoquastique-CSharp`) : `verify-error` à 11:16:22Z. Le carnet est construit : 13 portes, verdict de contenu `gates-ok`, 6 cellules exécutées. L'appel du critique échoue au bout de 313,6 s sur `Error code: 529` du service `OpenAIChatCompletion` (message tronqué dans la trace). Le scheduler garde le worktree `wt-31013-29f664df` pour une reprise « vérification seule » (`recovery: 1`, `retry_in_s: 60`). Temps par étape : 156,0 / 201,1 / 1 267,8 / 1 740,2 / 313,6 s. Coût moteur du grain : 25,55 M jetons d'invite, 409 515 jetons générés.
+- #31015 (`Compression-06c-Prior-Universel-Melange-Bayesien-CSharp`) et #31016 (`Jauge-03b-Transition-U1-Compact-CSharp`) : en cours à 11:16Z.
+
+**Verdicts des 12 runs démarrés le 07/12** (dossier `live/runs`, lu à 11:33Z) : 1 `pr-created`, 3 `verify-reject`, 2 `verify-error` (tous deux sur `529`, à 311,4 s et 313,6 s : #30874 à 00:48Z, #31013 à 10:14Z), 5 `refused-claim-held-by-another-lane` (#30967 à #30971, 06:08–06:31Z), 1 `refused-claim-check-not-scoped`.
+
+**À retenir.**
+
+- Le marqueur de lane est dans la ligne d'en-tête du grain : `Grain: MED/notebook-python -- lane myia-ai-01:vllm` (lu sur #31013). Le harnais retrouve les grains d'une lane par cette ligne (`nb_coder_driver.py:8330`, expression régulière `Grain: … lane (\S+)` ; `:8350`, recherche `in:body "lane <lane>"` ; arbre `04778b1`). Un grain créé sans elle n'est pas attribuable à la lane.
+- Les deux `verify-error` du jour ont la même forme : un grain qui passe ses portes, puis un appel de critique à environ 311 s qui rend `529`. Ce n'est pas un défaut du carnet ; le carnet construit est conservé dans le dossier du run (`nb_<issue>_built.ipynb`). **Non établi** : le modèle du critique (non relevé dans la trace) et le plafond de temps de l'appel.
+- Sur #31013, un appel de construction a rendu « empty model response » à 400,7 s, puis est passé à la tentative suivante.
+
+## 2026-12-07, soir (cycle 13:46Z → 18:28Z) : lot 4 de dix grains, et la PR du grain #31014 corrigée
+
+**Lot 4 — dix grains C# mis en file (issues #31070–#31079, 16:35:36Z).** Chaîne
+`sélecteur → blank_spec → création REST idempotente → feeder`, dix corps déposés à blanc depuis
+`origin/main 656d720dc3` et vérifiés octet pour octet après dépôt. Ordre de file : ICT-18b
+(#31072), ICT-27 (#31073), ICT-01 (#31074), ICT-36d (#31077), ICT-14 (#31078), App-23 (#31079),
+PyMC-16 (#31076), PyMC-17 (#31075), DecPyMC-08 (#31070), 05-Boucle-Revisable (#31071).
+
+- **Premier poll du feeder à 16:40:12Z** : `fed 31072, 31073, 31074, 31077, 31078`
+  (16:40:14→16:40:21Z, cap 5, `inflight was 0→4`). Les cinq autres attendent une place ; aucun
+  rejet. Tâche de fond `bt4bwsvnz`, borne 24 h.
+- **Le feeder doit tourner depuis l'arbre du correctif `leaf_check`** (`D:/vllm/.tmp/mcps-leaf`,
+  PR mcp #2101 fusionnée le 06/12 à 16:42:15Z). Mesure : sur ce lot, le `leaf_check` épinglé du
+  scheduler (`04778b1`) rend `source-absent` pour les **trois sources sans suffixe** (#31076
+  PyMC-16, #31075 PyMC-17, #31070 DecPyMC-08) — il dérive `<cible>-Python`. Le scheduler, lui,
+  reçoit `source_nb` de la ligne de file (`--source-nb`) : lancer depuis l'épinglé reste correct.
+- **`meta_from` seulement quand le dossier cible n'a aucun jumeau C#** : 4 des 10 cibles sont le
+  premier C# de leur dossier et héritent du kernelspec d'un donneur (`Infer-07b-TrueSkill`,
+  `Actuariat-01-Prime-Pure-Chargement`, `Reseau-Electrique-Intelligent`) ; les 6 autres ont un
+  frère `*-CSharp.ipynb` dans leur dossier.
+
+**Garde de claim : 12 passes en `HTTP 502` avant de voir la cause (instrument, pas panne).** Le
+garde était lancé depuis `d:llm\…` sans `GH_REPO` : il infère le dépôt du remote `origin` du
+cwd et interrogeait donc `vllm-project/vllm` (des milliers de PR ouvertes) au lieu de
+`jsboige/CoursIA`. Remède mesuré : `cwd=D:/CoursIA` **et** `GH_REPO=jsboige/CoursIA` →
+`CLEAR` en 36 s sur les 10 chemins (16:34:50Z). Un `CLEAR` rendu hors de ces deux réglages n'est
+pas un verdict ; celui de ~15:2xZ le même jour est déclaré nul.
+
+**#31020 (jumeau du grain #31014, PR ouverte à 10:58Z) — revue du coordinateur puis reprise.**
+Revue `CHANGES_REQUESTED` à 14:36:15Z sur la tête `f430a3cec124`, deux points : une puce de la
+cellule 6 contredite par les sorties (l'equal-split est à 97,19 % de `g_joint*`, c'est
+Kelly-1/shrink-2 qui est la plus éloignée à 84,63 %), et le bloc « Acceptance #19516 (carnet 3) »
+de la cellule 8 qui raconte la livraison au lieu d'enseigner. Les deux corrections sont portées
+dans les deux jumeaux ; la mention « par ordre de gravite » de la puce précédente tombe aussi.
+
+La PR portait par ailleurs un rouge bloquant : **« No SVG empty-display defect »**, et `PR gate`,
+la fast-lane et la validation statique en héritaient. Cause mesurée : la cellule 1 du jumeau C#
+(enregistrement du formateur `PlotSvg`, idiome exigé) s'exécutait **sans aucune sortie** ; le
+détecteur flague toute cellule exécutée, muette et dont la source porte `PlotSvg`, et les **42**
+cellules d'enregistrement des carnets `PlotSvg` de `main` émettent toutes une sortie. Remède :
+**ré-exécution réelle** par le serveur papermill MCP (kernel `.net-csharp`, **4/4 cellules,
+0 erreur, 18:03:20Z**), la cellule 1 épinglant en plus la culture invariante (idiome des deux
+jumeaux Kelly voisins ; 40/61 des carnets `PlotSvg` de `main` ; correctif canonique documenté du
+garde `svg-decimal-comma`). Les sorties passent donc en points décimaux — **valeurs numériques
+identiques** (0.027576 / 0.021279 / 0.026295 / 0.024437) — et le libellé SVG suit. Les scories
+d'exécution sont retirées par les outils du dépôt (`_papermill_meta.strip_stale_papermill_metadata`,
+bannière `.NET` : 1 sortie de 4 075 caractères). Contrôles locaux : `detect_svg_empty_display
+--check` 0, `detect_svg_decimal_commas --check` 0, `validate_pr_notebooks.py origin/main` rc 0,
+`nbformat.validate` OK, bannière 0. Paire rescellée **en dernier** (`0003-2026-12-07-myia-ai-01-vllm.yaml`),
+gate orphelines rc 0 (0 bloquante, 4 avertissements sur les attestations intermédiaires), squash
+gate `OK`. Base rafraîchie par fusion de `origin/main 5aacc2c0c9b0` (merge `f9ea3a898162`).
+
+**Deux PR de la lane à ne pas fusionner.** **#29867** est un **brouillon** : le coordinateur y a
+posé une approbation le 07/12 à 14:36:37Z (« la fusion attend les checks ») puis l'a **révoquée
+lui-même à 16:25:44Z** — sa décision du 05/12 (« ne sera pas fusionnée en l'état », épaississement
+en #30635) tient. **#31043** a été fusionnée à 17:12:22Z (125 contrôles verts).
+
+## 2026-12-08 03:43→05:4xZ — mesure des stades sur traces reelles (jalon 0 de #506)
+
+Source : `ledger.jsonl` des runs conserves, 8 runs / 442 enregistrements / 170 grains.
+
+| Stade | n | mediane (s) | p90 (s) | max (s) |
+|---|---|---|---|---|
+| 0 — selection/claim | 296 | 126 | 238 | — |
+| 1 — spec | 184 | 235 | 662 | — |
+| **2 — build** | **181** | **1 802** | **4 391** | **9 713** |
+| 4 — verification | 142 | 186 | — | — |
+| 5 — revue/PR | 49 | 333 | — | — |
+
+Run du 03/12 seul : 67 enregistrements / 34 grains, medianes 151 / 251 / 1 820 / 210 / 415 s,
+total par grain median 1 946 s (p90 4 082 s). **Part du build dans le temps total d'un grain,
+calculee grain par grain : mediane 75 % (03/12, n=35) et 77 % (tous runs, n=182).** Ne pas
+additionner les medianes pour obtenir ce ratio : cela donnerait ~80 %, qui est faux.
+Grains ayant traverse les 5 stades : n=7 mediane 2 734 s (03/12), n=34 mediane 2 254 s (tous).
+
+**Le frein mesure est la porte de capacite, pas l'ordonnancement** : 147 ajournements
+`deferred-by-capacity-gate` = 33 % des enregistrements, 20,6 h de travail de stades 0-2
+commencees puis ajournees. Verdicts (tous runs) : 147 ajournements, 54 `verify-reject`,
+49 `pr-created`, 32 `verify-error`, 29 `built-execution-failed`. Echecs du run courant (31) :
+`verify-reject` 9, `refused-claim-check-not-scoped` 6, `refused-claim-held-by-another-lane` 6,
+`verify-error` 2, `gates-failed` 2, `built-execution-failed` 2, `refused-verify-not-crashed` 1,
+`pr-integration-red` 1 ; 23 n'ont qu'une tentative.
+
+**Limite du jalon 0, dite telle quelle** : ces traces portent des durees et un compteur d'appels,
+**pas les tokens residents ni les places** (les deux dimensions du tampon). `prompt_tokens_max`
+et `cached_tokens` restent a obtenir cote sk-agent. Suite = session dediee (localiser l'usage par
+appel, puis seulement le rejeu hors ligne cohortes vs decalees), pas un re-scan du sujet.
+Poste sur jsboige/vllm#506 (commentaire 7507074824).
+
+## 2026-12-08 — recyclage de worktrees : une jonction ignoree fait vider la cible par git
+
+Mandate Maintenance (`maint-ai01-dm-wt-vllm-20261207T1323Z`) : 13 worktrees retires sans
+`--force`, preuve ecrite avant geste hors depot (`%TEMP%\vllm-wt-20261208\preservation.json`),
+D: 154 062 462 976 o (04:43Z) -> 160 858 673 152 o (05:27Z) = **+6,33 Go, 16,08 % libre**, porte
+nouvelle-creation toujours fermee (< 20 %).
+
+**Piege mesure sur depot jetable** : `git worktree remove <wt>` **reussit et vide la cible**
+d'une jonction listee dans `.gitignore` (3 entrees -> 0, dossier cible re-horodate). Sans
+`.gitignore`, git refuse (`contains modified or untracked files`) et ne touche a rien. Avec un
+fichier non suivi, il refuse avant toute suppression : c'est ce garde-fou qui a protege les
+autres worktrees. Sur `wt-ms4872` (deux jonctions ignorees vers les `node_modules` de
+roo-extensions), git a echoue `Invalid argument` apres avoir desenregistre le worktree, et
+**aucune entree n'a ete perdue** (86/86 et 100/100 au premier niveau, 0 fichier ecrit depuis
+04:40Z dans les sous-dossiers) ; les deux jonctions ont ete retirees elles-memes avant toute
+suppression recursive, cibles mesurees avant/apres. Proprietaire prevenu dans le meme cycle
+(`msg-20261208T051723-k5z7p1`).
+
+**Regle desormais appliquee par la lane** : avant tout `worktree remove`, enumerer les points
+d'analyse (`Get-ChildItem -Force -Recurse -Attributes ReparsePoint`) et retirer chaque jonction
+par `Directory.Delete(j, $false)` — jamais de suppression recursive tant qu'un lien sortant
+existe. Autres regles tenues : verification d'ascendance (`merge-base --is-ancestor`) plutot
+que l'egalite des sha (3 PR ont ete fusionnees en **squash** : la tete locale n'est alors
+ancetre de rien dans `main`, et c'est normal) ; aucune taille non mesuree n'est citee comme
+mesure (`wt-31051` est reste une estimation).
+
+## 2026-12-08 05:47→06:3xZ — usage par appel : ou sont les tokens residents (jalon 0 de #506)
+
+Source : enregistrements de grain (`live/runs/*/issue-*.json`) du run en cours, 42 grains /
+608 appels.
+
+* **333 appels portent un `usage`**, tous avec exactement les deux cles `prompt_tokens` /
+  `completion_tokens` (somme des completions d'un meme `call_agent`, ms#1790). Les 275 autres
+  n'en portent pas ; le driver les lit comme un appel refuse ou en echec (non verifie appel par
+  appel).
+* **0 `prompt_tokens_max`, 0 `cached_tokens`** : 0 occurrence dans `harness/nb_coder/` de
+  l'arbre epingle. Les 34 `ledger.jsonl` du run ne portent aucun champ de tokens (durees par
+  stade, `calls`, verdicts) : l'usage vit dans l'enregistrement de grain, pas dans le ledger.
+* La demande « portee cote sk-agent » le 20/11 n'avait **aucun artefact** (recherches sur
+  jsboige/jsboige-mcp-servers : `cached_tokens` 0, `prompt_tokens_details` 0, `UsageMeter` 2 =
+  #1790 et #1997). **Tracee : jsboige/jsboige-mcp-servers#2127.**
+* Faisabilite lue dans le venv sk-agent de ai-01 : `openai 1.109.1`,
+  `CompletionUsage.prompt_tokens_details: Optional[PromptTokensDetails]`,
+  `PromptTokensDetails.cached_tokens: Optional[int] = None`.
+
+**Le frein au tick de 06:07:25Z est la seule regle `host-commit`** : `last_gate` = rouge,
+`host_commit_perc 92.08`, `running 5.0`, `waiting 0`, `preemptions 0`, `kv_gpu_perc 0.7209`.
+Le classeur moteur seul rendrait vert (rouge a `running >= 12`, jaune a `waiting > 0` ou
+`running >= 8`). D'apres les drapeaux du lanceur (`--max-active 8`, `--seat-cap 2`,
+`--launch-gap-s 300`), une porte verte laisserait un budget de 3 lancements (derive, non
+joue). **Non mesure** : la part des 3 725 ticks `held gate-red` due a la seule regle hote.
+`scheduler.jsonl` garde le verdict (`"gate": "red"`), pas la raison : il faut rapprocher les
+ticks de la telemetrie 30 s du watchdog. Ticks du run (8 254 lignes depuis le 03/12 00:10Z) :
+held 7 663 (`gate-red` 3 725, `seat-full` 1 676, `gate-yellow` 1 423, `launch-gap` 672,
+`gate-unknown` 158, `capacity-target` 9), `launched` 116, `seat-full` 226, `queued` 55,
+`deferred` 47, `failed` 39, `worktree-released` 28, `completed` 15.

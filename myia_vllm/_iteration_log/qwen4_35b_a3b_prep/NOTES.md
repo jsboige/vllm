@@ -378,3 +378,271 @@ Next cheap reads, no window: whether `VLLM_WSL2_ENABLE_PIN_MEMORY` changes the f
 path (it only toggles `pin_memory` on the host buffers — read the file first), and
 whether upstream has a report of `stage_host_rows` / `cuMemcpyDtoHAsync_v2` illegal
 address on `qwen4_exp`.
+
+## 15. Window-2 preparation (2026-12-07 08:0xZ): the PLE hypothesis narrowing, measured in the pinned image
+
+No GPU used, no download. Everything below is read from
+`vllm/vllm-openai@sha256:63a160daa7b2…` (our pinned digest) and from upstream `main`
+(`raw.githubusercontent.com`, 2026-12-07 08:09Z).
+
+### 15.1 The pinned-memory hypothesis of §14 is FALSIFIED as the cause
+
+`host_staged_embedding.py:54-55` sets `_pin_memory = device.type == "cuda" and
+current_platform.is_pin_memory_available()`. Our profile sets
+`VLLM_WSL2_ENABLE_PIN_MEMORY=0`, and under WSL2 `is_pin_memory_available()` **is** that env
+var (`platforms/cuda.py:346-365`, read in the image). So `_pin_memory` was **False** and the
+crashing call already took the **pageable** branch (`:82-85`, synchronous `dst.copy_(src)`).
+Toggling the pin flag does not change the branch that failed.
+
+### 15.2 The offload-option matrix: on this host every option lands in the crashing class
+
+`ngram_embedding.py:441-465` selects the PLE implementation:
+
+| `engram_config` | class selected | avoids `stage_host_rows`? |
+|---|---|---|
+| `disk_offload: true` (what Window 1 ran) | `Qwen4ExpPLEDiskOffloadEmbedding` | **no** — extends `Qwen4ExpPLEHostStagedEmbedding` |
+| `cpu_offload: true` **and** UVA available | `Qwen4ExpPLEPinnedHostEmbedding` | **yes** — not a `HostStaged` subclass, so `model_state.py` never lists it in `host_staged_modules` |
+| `cpu_offload: true` **and no UVA** | swapped to `Qwen4ExpPLEHostMemoryEmbedding` | **no** — same `HostStaged` base |
+| neither | `Qwen4ExpPLEDeviceEmbedding` | yes, but the table must fit in VRAM (+20.5 GB — impossible at TP=2) |
+
+And `is_uva_available()` (`utils/platform_utils.py:51-61`) is
+`is_pin_memory_available() and not is_confidential_compute()`, i.e. under WSL2 it is exactly
+`VLLM_WSL2_ENABLE_PIN_MEMORY`. **We set it to 0**, so UVA is unavailable, so `cpu_offload`
+falls back to the staging class. **The only configuration that never enters `stage_host_rows`
+on this host is `VLLM_WSL2_ENABLE_PIN_MEMORY=1` + `cpu_offload`** — and that is the very
+setting falsified twice on this host for the KV offload tier (`cudaHostRegister` under WSL2,
+CLAUDE.md). It also costs ~20.5 GB of host commit, against a floor already at 82 %.
+
+⇒ Qwen4 is blocked on this host **by the PLE offload implementation under WSL2**, not by the
+weights. Stated as a deduction from the code (measured: the class selection is literal), not
+yet as an observed crash for the `cpu_offload` branch.
+
+### 15.3 Nothing to wait for upstream: the kernel is byte-identical to `main`
+
+Diffed our image against `main` today: `common/ops/ple.py` **22242 B both sides**,
+`nvidia/host_staged_embedding.py` **6545 B both sides**, `nvidia/model_state.py` **5612 B both
+sides**; `nvidia/ngram_embedding.py` differs by one 43-byte hunk (upstream drops the unrelated
+`Qwen4ExpPLESharedHostEmbedding` from a tuple). **Upstream has not touched the failing path**,
+so this is a new report, not a fix we are waiting on.
+
+### 15.4 Where the fault actually starts (static, not yet observed)
+
+`stage_host_rows` (`nvidia/ngram_embedding.py:772-790`) does, in order:
+`compute_ngram_ids` (a **Triton kernel**, `common/ops/ple.py:24-149`) → `copy_ids_to_host`
+(D2H) → stream sync → `stage_rows`. The D2H copy is the **first synchronising op after the
+kernel**, and the driver message itself says the error may be asynchronous ⇒ the prime suspect
+is `_ple_ngram_ids_kernel`, not the copy. Bounds checked by hand and found safe for valid
+inputs: `req ≤ num_reqs-1` (binary search over `[1, num_reqs+1]`, `mid` masked at
+`mid <= num_reqs`), `0 ≤ ctx_col < NGRAM_CONTEXT_LEN`, `token_offsets < num_tokens` under
+`token_mask`, `shift ≤ NGRAM_CONTEXT_LEN = ngram_size-1` = last valid `layer_multipliers`
+index. **PDL is not involved**: `is_arch_support_pdl()` is `major >= 9` and SM89 is 8, so
+`launch_pdl=False` and the `gdc_wait`/`gdc_launch_dependents` branches never compile in.
+
+Remaining unverified inputs, in decreasing order of suspicion: `sizes[h] == 0` for a real head
+(`mixed % sizes` → division by zero, values only, cannot fault); `context_end > max_model_len`
+in `_prepare_ngram_context` (`all_token_ids.gpu` is indexed with **no upper-bound mask**,
+`model_state.py:84-91` — that one *can* fault); `ngram_context.shape[0] < num_reqs` (bounded
+equal by construction: `max_num_reqs` both sides).
+
+### 15.5 Window-2 plan (08/12 01:00Z→02:30Z) — cheap tests first, no download
+
+`Twu31/Qwen4-35B-A3B-INT4-W4A16-LowLatency` was **dropped**: its PLE n-gram table is
+`F8_E4M3` too (measured 2026-12-07 on `fp8-ple-00001-of-00011.safetensors`: 12 x `F8_E4M3`
+[1250028,128] + 1 BF16 scale), i.e. the exact dtype of the candidate that crashed. The
+"BF16 PLE" reading of the morning was the small `ple.key_proj`/`layer_multipliers` tensors,
+not the n-gram shards. 44.7 GB of download would have bought nothing.
+
+Order, each step gated on the previous:
+
+1. **T1 — Triton kernel standalone** (seconds, no VRAM). A 30-line script in the pinned image
+   on GPU 2 with the real `ngram_size`/`heads_per_ngram`/`ngram_context_len` from the config,
+   `num_tokens=16`, `query_start_loc` of `max_num_reqs+1` entries with trailing repeats, and
+   EOS-padded context. `_ple_ngram_ids_kernel` faults ⇒ root cause proven, report upstream.
+   It passes ⇒ the fault is in the surrounding allocation (see 15.4, `all_token_ids`).
+2. **T2 — UVA escape probe** (seconds, ~20.5 GB host commit). `torch.empty(N, pin_memory=True)`
+   with N = the PLE table size. It raises ⇒ the `cpu_offload` + pin=1 escape is closed and
+   Qwen4 is definitively blocked here. It passes ⇒ T3 is worth the boot.
+3. **T3 — boot with `VLLM_WSL2_ENABLE_PIN_MEMORY=1` + `--engram-config.disk_offload false`**,
+   only if T2 passes **and** the host commit allows. Watch it for the falsified
+   `cudaHostRegister` signature.
+4. **T4 — `MAXLEN_QWEN4=32768`** on the unchanged Window-1 config. Cheapest way to rule
+   capacity in or out if T1-T3 are inconclusive; it does **not** test the PLE path, so it is
+   not a substitute for T1.
+
+If T1 and T2 both close the doors, the window is better spent returning the card to CoursIA-2
+early and reporting the block, than on a fourth boot of a configuration we can now predict.
+
+## 16. Probe run on GPU 2 (2026-12-07 08:2xZ, in the CourSIA-2 "1,5 B" slot, no model loaded)
+
+Two standalone probes in the pinned image, on GPU 2 only
+(`--gpus device=2` **plus** `CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=2` — the
+flag alone no longer isolates under WSL2), `VLLM_WSL2_ENABLE_PIN_MEMORY=0`, no `ipc: host`
+(so prod's `/dev/shm` tier was never in reach). Scripts: `.tmp/qwen4_w2/probe_kernel.py`,
+`probe_copy.py`, `probe_d2h.py`. No weights, no engine, a few hundred MB of VRAM.
+Real config values (cached `config.json`): `ngram_size 3`, `heads_per_ngram 8` ⇒
+`NGRAM_HEADS 16`, `ple_embed_dim 2048` ⇒ `head_dim 128`, `ngram_vocab_size_base 10 000 000`,
+`eos 248044`, layout computed by vLLM's own classmethods ⇒ **`total_rows 160 007 854`**,
+`size[0..2] = [10000349, 10000357, 10000363]`, multipliers
+`[3352040966061, 19752442147475, 10742103100073]`.
+
+### 16.1 `_ple_ngram_ids_kernel` is CLEAN — the prime suspect is cleared
+
+8 shapes, each followed by an explicit `torch.cuda.synchronize()`, all OK with every id
+inside `[0, total_rows)`:
+
+| shape | ids range |
+|---|---|
+| 1 request × 16 tokens, ctx=EOS, ids int32 | [163358, 156772735] |
+| 1 request × 16 tokens, ctx=EOS, ids int64 | [843990, 159770386] |
+| 1 request × 16 tokens, ctx=**random in-vocab ids** | [591845, 159798247] |
+| 4 requests × 1 token | [396578, 158744988] |
+| 32 requests × 1 token (every slot) | [58468, 159895872] |
+| 1 request × 8192 tokens | [22, 160005858] |
+| 1 request × 1 token | [812785, 156171677] |
+| 2 requests × 8+8 tokens | [806960, 159288530] |
+
+The random-context case matters: it proves garbage **content** cannot fault the kernel —
+only pointer arithmetic could, and the arithmetic is bounded (see §15.4). A `num_tokens=0`
+step returns an empty tensor without launching (grid `cdiv(0,8)=0`); my probe's own
+`.min()` on that empty tensor raised, which the script's summary mislabelled as a kernel
+fault — **that was the probe, not vLLM**.
+
+### 16.2 The D2H copy of `host_staged_embedding.py:85` is CLEAN
+
+Pageable and pinned, `n = 1, 2, 16, 33, 512, 8192`, on the default stream and on a side
+stream, plus the D2H→H2D round trip that `stage_rows` performs: **every case OK**.
+
+### 16.3 The one fault observed, and why it is probably NOT Window 1's
+
+The `_prepare_ngram_context` gather (`all_token_ids.gpu[idx[:, None], token_indices]`,
+`model_state.py:84-91`, **no upper-bound mask**) does fault when `context_end` exceeds the
+row length — but it raises **710 `CUDA_ERROR_ASSERT`** (`device-side assert triggered`,
+sticky: it poisoned the context and every later call in the process inherited it), **not the
+700 `CUDA_ERROR_ILLEGAL_ADDRESS` of Window 1**. Different signal ⇒ not the same path as
+written. Values that occur in production (`context_end = 0` on a first prefill, negatives
+clamped; `context_end = max_model_len-1`) are both OK.
+
+### 16.4 What this leaves
+
+Every CUDA operation the staging path performs is clean in isolation: the hash kernel, the
+D2H of ids, the H2D of the staged rows. The disk-offload gather is **entirely host-side**
+(`ids` come from `_host_ids`, a CPU tensor, so `unique`/`index_select`/`unique_inverse` and
+`os.preadv` never touch the device). ⇒ the fault needs **engine state**, and the leading
+suspect is now buffer reuse across steps around CUDA graphs: `host_staged_embedding.py:61`
+comments that "the step sync completes the previous H2D before we reuse these buffers", so a
+missing or reordered sync on the first steps would surface exactly where Window 1 saw it —
+at the **next** step's first synchronising copy, one step after the real fault.
+
+Consequence for the window: T1 and T2 of §15.5 are **done**, and they do not close the door.
+The window should now test the engine path, and `cpu_offload` + `VLLM_WSL2_ENABLE_PIN_MEMORY=1`
+(the UVA class, which never enters `stage_host_rows`) is the strongest single hypothesis left.
+
+## 17. Upstream day-0 blog read in full (2026-12-07 23:5xZ)
+
+Source verified: `vllm.ai/blog/2026-12-04-qwen4-35b-a3b`, including its reference
+launch command and benchmark table. Numbered after the Window-2 probe sections
+prepared separately, to avoid renumbering them.
+
+What is genuinely new for this host:
+
+- **Native NVFP4 QSA is explicitly supported on SM89** through FlashInfer sparse
+  paged attention, with the indexer in FP8. The blog sizes the ten QSA layers at
+  **8 GiB of KV per 1M tokens**, against roughly 80 GiB for BF16 full attention over
+  all 40 layers. This validates the cache format, not the official FP8/BF16 weight
+  footprints: the local 4-bit requirement is unchanged.
+- The recommended PLE path keeps the 20B N-gram table in **pinned host memory** and
+  gathers the few rows needed by each token over a side stream while the preceding
+  layer runs. This is materially different from Window 1's pageable host-staged
+  fallback. It supplies a reason to keep the isolated `disk_offload=false` +
+  `PIN_MEMORY_QWEN4=1` eval hypothesis, not to enable pinning on prod's KV tier.
+- The small-MoE overhead work is concrete: shared indexer selection and in-place GPU
+  metadata for MTP draft steps 2/3 (#58449), exact parallel top-k/top-p masks (#66792),
+  and PDL on the GDN/gated-residual chains. The only measurements are **one B300**,
+  FP8, MTP k=3: 514 output tok/s at concurrency 1 and 336 at concurrency 4, with 2.25
+  accepted tokens per draft step at c=1. There is no 4090/TP=2 or aggregate-under-our-
+  load result. MTP therefore remains a possible second-phase A/B, not an adoption.
+
+The article offers **no new 4-bit route, no Qwen4-27B announcement and no model-quality
+table**. Its `VLLM_USE_RUST_FRONTEND=1` remains deliberately untaken because it would
+bypass the Python ASGI middleware. The batch-invariant RL result (0/682,536 rollout /
+trainer bit mismatches on GB200) costs 7.3-20.6 % throughput depending on workload; it
+is relevant to training, not a prod serving default.
+
+Consequence: **no production change**. The next eval still needs its own announced
+window and must pass a real completion before any benchmark or comparison with Swift.
+
+## 18. GPU 2 window of 08/12 01:00Z — returned unconsumed (2026-12-07 23:48Z)
+
+CoursIA-2 had granted the card without the `tts-qwen` co-tenant, and confirmed they
+would stop it themselves at 01:00Z. The precondition recorded in the preparation was
+"candidate started before 00:30Z, otherwise the card is returned". At 23:48Z it was not
+met, and the host forbids meeting it cleanly:
+
+- no Qwen4 eval container had been launched;
+- host commit **358.1 / 383.5 GB = 93.4 %**, above the 85 % guard for heavy work;
+- C: **10.54 % free**, below the 12 % reserve that also drives the fs-tier cap;
+- GPU 2 at 8,906 / 24,564 MiB, `tts-qwen` healthy, up 4 days.
+
+Starting the eval image would add a compile and a model load on an already-guarded
+host. The card was returned in the message thread and CoursIA-2 was told **not** to
+stop `tts-qwen`; the window is unconsumed. Request a new slot only once commit and C:
+are back under their thresholds. This is a deferral, not a failed candidate.
+
+## 2026-12-08 — the architecture is merged, and the 4-bit family arrived
+
+Two upstream facts, both read in REST, change the picture the prep was built on.
+
+**1. The architecture PR merged on 2026-12-04.** `vllm-project/vllm#71659` is
+`state=closed, merged_at=2026-12-04T17:23:16Z`. So Qwen4 support lives in `main`
+— but the latest release is still `v0.34.0` (2026-11-16T23:22:00Z), which
+predates it. Until a release carries #71659, the pinned `vllm/vllm-openai:qwen4`
+image remains the only serve path, exactly as §2 recorded.
+
+**2. The 4-bit family exists, and one card documents its calibration.** The Hub
+list `filter=base_model:quantized:Qwen/Qwen4-35B-A3B` returned **100** models on
+2026-12-08; the AWQ / W4A16 / compressed subset, read on that date:
+
+| id | created | downloads | what the card says |
+|---|---|---|---|
+| `Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16` | 2026-12-04 | 204 | tags `awq`, `w4a16`; 3 shards; self-reported HumanEval+ / LiveCodeBench eval table |
+| `cyankiwi/Qwen4-35B-A3B-QAT-HAWQ` | 2026-12-08 | 0 | **Quantization-aware training**, calibration documented as `cyankiwi/calibration-medium`, own community licence |
+| `Twu31/Qwen4-35B-A3B-INT4-W4A16-LowLatency` | 2026-12-08 | 510 | W4A16, “low latency” |
+| `ldd19/Qwen4-35B-A3B-W4A16-RTN` | 2026-12-08 | 209 | RTN, no calibration claimed |
+| `jakejb53/Qwen4-35B-A3B-W4A16-G32-asym-AutoRound` | 2026-12-08 | 93 | AutoRound, group 32, asymmetric |
+| `lewismac/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE` | 2026-12-08 | 116 | uncensored finetune, **FP8PLE** |
+| `Minachist/Qwen4-35B-A3B-W4A16-EfficientQAT` | 2026-12-08 | 0 | EfficientQAT |
+| `Mochgolf/Qwen4-35B-A3B-W4A16-AutoRound-G128-INT8PLE-BF16MTP-SGLang` | 2026-12-08 | 0 | AutoRound, SGLang-oriented, MTP kept |
+
+Two readings that matter for the next window:
+
+- The **“no 4-bit checkpoint with a documented recipe”** half of the old gate is
+  now false: `cyankiwi/…-QAT-HAWQ` names its calibration dataset, and `cyankiwi`
+  is the publisher of the W4A16 checkpoints this deployment already serves.
+- The **PLE crash of §13 is not addressed by any of them**: every `…FP8PLE` id
+  shares the host-staging path that died at `stage_host_rows` /
+  `cuMemcpyDtoHAsync_v2`. A candidate is chosen on the plain W4A16 ones, not on
+  an FP8PLE variant.
+
+Nothing was downloaded and no bench was run: the GPU 2 window was returned
+unconsumed on 07/12 and no new window is granted. The read cost two Hub API calls
+and fourteen REST calls.
+
+**The first release after the merge does not carry it (measured 2026-12-08 12:13Z).**
+vLLM `v0.35.0` was published at 11:07:57Z (tag commit `4cc0dd4cb9…`). Two REST
+checks say the release predates both merges:
+
+- `#71659` "[Model] Add Qwen4 MoE" merged 2026-12-04T17:23:16Z (`937ab3837e9b`):
+  all 11 files it adds are **404 at the tag** (`vllm/renderers/qwen4.py`,
+  `vllm/parser/qwen4.py`, `vllm/models/qwen4_exp/nvidia/ops/qsa_nvfp4.py`, …).
+- `#71363` merged 2026-12-07T16:56:24Z (`025fef082a77`): `compare/<sha>...v0.35.0`
+  returns `diverged`, and the tag is main as of 2026-12-04 ~13:30Z plus 23
+  release-branch commits, none of which is a backport of either (titles read;
+  the latest is `#72261`, 2026-12-07T07:29:15Z).
+
+⇒ the pinned `vllm/vllm-openai:qwen4` image (last updated 2026-12-04T02:03:18Z)
+remains the only stock serve path for Qwen4-35B-A3B, and the `tierpin`/`fsadmit`
+overlay stays. The Docker tag `v0.35.0` exists (11.49 GB compressed, pushed
+07:25:22Z); **not pulled** — C: was at 7.8 % free. New 4-bit ids since the census
+above: `asf0/Qwen4-35B-A3B-GPTQ-Int4` (08:47Z) and
+`chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4` (11:24Z), both 0 download, configs not
+read; the official org still publishes only `Qwen4-35B-A3B` and its `-FP8`.
