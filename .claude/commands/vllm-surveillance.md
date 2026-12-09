@@ -61,7 +61,7 @@ docker logs --tail 5000 myia_vllm-medium-swift15-27b > .tmp/eng.log 2>&1; echo "
 nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader
 docker ps --filter name=myia_vllm --format '{{.Names}}\t{{.Status}}'
 # /dev/shm hôte (ipc:host — NOUS seuls l'utilisons) : fuite à chaque boot, cf. encadré ci-dessous
-docker exec myia_vllm-medium-swift15-27b df -h /dev/shm | tail -1
+MSYS_NO_PATHCONV=1 docker exec myia_vllm-medium-swift15-27b df -h /dev/shm | tail -1   # sans MSYS_NO_PATHCONV : df: 'C:/Program Files/Git/dev/shm': No such file (mesuré 09/12, cycle O)
 # wedge : le signal faisant autorité = la sonde décodage du watchdog (pas la télémétrie seule)
 docker logs --tail 4000 myia_vllm-watchdog-swift15-27b 2>&1 | grep -E "WEDGE health|CRASH-LOOP|RESTARTING|BOOT-STALL" | grep -vE '^\s'
 docker logs --tail 4000 myia_vllm-watchdog-swift15-27b 2>&1 | grep -c 'OK health=200 decode=200'
