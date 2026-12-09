@@ -1,0 +1,120 @@
+{"id": "pr-88", "title": "chore(profile): pin the Swift-1.5-27B revision for reproducibility"}
+{"id": "pr-91", "title": "docs(seats): un document de siège par fichier — CLAUDE.md redevient un index"}
+{"id": "pr-92", "title": "docs(cron): refresh the known-IP map in the surveillance spec"}
+{"id": "pr-97", "title": "fix(nb-audit): one unreadable series must not abort the whole pass"}
+{"id": "pr-99", "title": "docs(cron): read GitHub over REST — GraphQL's quota is per-user and shared fleet-wide"}
+{"id": "pr-101", "title": "feat(nb-audit): wave 1 complete -- GenAI/Audio via --subpath + open-PR skip derived per pass"}
+{"id": "pr-112", "title": "feat(monitoring): persistent hourly traffic census (po-2025 request)"}
+{"id": "pr-115", "title": "fix(nbaudit): guard auditor against raw-notebook context blowups (Image/ wave)"}
+{"id": "pr-129", "title": "docs(iteration): gates artifacts for the v0.32.0 bump + nvfp4/tier32 windows"}
+{"id": "pr-130", "title": "docs(iteration): soak 04:47Z nvfp4+32 — amortissement OK, wedge #4 variant stall"}
+{"id": "pr-135", "title": "docs(seats): po-2023 seat — sidecar keep-alive fix root causes"}
+{"id": "pr-139", "title": "docs(fstier): pruner shipped, corrected cap policy, physical chain measured"}
+{"id": "pr-145", "title": "docs(epic): episode 4 raw material (timeline + sibling sections status)"}
+{"id": "pr-151", "title": "docs(fstier): wedge #18 — race silent over 8 prune cycles, prefix hit at 86.7%"}
+{"id": "pr-152", "title": "docs(fstier): wedge #19 — prefix hit 91.74% record; pruner race refires (9/9)"}
+{"id": "pr-166", "title": "docs(fstier): LRU gates passed in prod; 400 mystery solved (context window+1)"}
+{"id": "pr-173", "title": "docs(fstier): 14:41Z cycle - engine crash on upstream tiering race, unknown fleet IP"}
+{"id": "pr-182", "title": "docs(po2025): livrable 3 po-2023 — timeline non derivable, cause = tampon stdout du sidecar"}
+{"id": "pr-185", "title": "docs(fstier): first after-measurement of the 21:26Z restart, confounded by cold caches"}
+{"id": "pr-194", "title": "docs(fstier): capacité — les tiers capturent bien les évictions ; état de #4334"}
+{"id": "pr-200", "title": "docs(fs-tier): GDN branch-point checkpoint design (#198 phase 2)"}
+{"id": "pr-202", "title": "fs tier phase 1a: frequency-gated fs writes overlay (NOT deployed)"}
+{"id": "pr-203", "title": "docs(fstier): phase 1a landed notes"}
+{"id": "pr-204", "title": "docs(frognano): fan-out delegation recipes + validated verbatim-extraction pilot"}
+{"id": "pr-217", "title": "docs(fstier): cycle 1141Z - cold set warms to div 3.66, rewrites 85%"}
+{"id": "pr-218", "title": "docs(fstier): cycle 1341Z - cruise returns at div 8.7, Q40 widens"}
+{"id": "pr-219", "title": "docs(fstier): cycle 1541Z - quiet writes, image-limit 400"}
+{"id": "pr-221", "title": "docs(fstier): cycle 1741Z - cruise div 19, third mobile IP, RSM env restored"}
+{"id": "pr-229", "title": "docs(fstier): cycle 04:15Z — prefix hits 92.3 %, wedge claudish réfuté, hairpin 443 KO, nbaudit v2 (#228)"}
+{"id": "pr-245", "title": "docs(fstier): cycle 04:1xZ - ORANGE retombé seul, repli po-2024 suspendu"}
+{"id": "pr-250", "title": "docs(fstier): cycle 10:1xZ — critère de persistance validé, Q41 ré-ouverte, double-bind 5002 exclu"}
+{"id": "pr-252", "title": "docs(fstier): cycle 12:1xZ - preemptions flat, latency queue hits small bodies, VRAM back under 23000"}
+{"id": "pr-255", "title": "docs(fstier): cycle 18:1xZ - warm-up reproduced 1/2, GPU 0 back above 23k, commit margin crosses 85%"}
+{"id": "pr-260", "title": "docs(fstier): surveillance cycle 02:1xZ 29/10"}
+{"id": "pr-261", "title": "docs(fstier): cycle 04:1xZ 29/10 - calm night, 400-burst stopped, dashboard fork repaired"}
+{"id": "pr-271", "title": "docs(fstier): cycle surveillance 29/10 18:1xZ — 400 po-2023, 401 web2, vague 2 nbaudit"}
+{"id": "pr-272", "title": "docs(hf): manifeste d'archivage des dépôts HF vllm non actifs"}
+{"id": "pr-276", "title": "docs(frognano): 22e mesure R1 - verbatimite instable (prefixe horodate normalise)"}
+{"id": "pr-289", "title": "docs(notes): surveillance cycle 31/10 00:1xZ - aggravated saturation held, Ubuntu disk buffered by the fs tier"}
+{"id": "pr-290", "title": "docs(notes): surveillance cycle 31/10 02:1xZ - saturation easing, GPU 0 over 23000 MiB desktop-side"}
+{"id": "pr-306", "title": "docs(notes): Q51 - fs tier pruned to 30 GiB pre-backup"}
+{"id": "pr-312", "title": "docs(notes): cycle surveillance 01/11 16:1xZ — combined hit 96.0%, GPU 0 bureau, 2e IP mobile même consommateur"}
+{"id": "pr-317", "title": "docs(incident): watchdog restart self-destructs at 32 GiB tier (shm orphan) - 91 min outage 18:41->20:12Z"}
+{"id": "pr-321", "title": "docs(notes): cycle 02/11 00:1xZ - Minimax cohort still on engine, capacity reading sent"}
+{"id": "pr-326", "title": "docs(notes): cycle surveillance 02/11 10:1xZ — pente preemptions confirmee, verdict absorption rendu"}
+{"id": "pr-329", "title": "docs(notes): cycle 02/11 14:1xZ — 5e mesure re-inverse, distribution e2e 5%>240s"}
+{"id": "pr-331", "title": "docs(notes): carte des prefix reels - fork Roo mort avec Zoo, proposition tronc commun"}
+{"id": "pr-332", "title": "bench(swift): driver de fenêtre de charge N=2/4/6 avec gardes automatiques"}
+{"id": "pr-337", "title": "docs(notes): cycle 02/11 22:1xZ - 3e intervalle post-flip 4,62 %, #22813 levee, sweep 21 reserves lance"}
+{"id": "pr-342", "title": "docs(notes): cycle 03/11 02:1xZ - 540s live, length=watchdog probes retraction, fs tier refuted"}
+{"id": "pr-352", "title": "docs(cycle): 12:43Z — sustained 5.4K t/s prefill; GPU 0 crosses 23 000 MiB once; ZOLTRAAK scanner (all 401)"}
+{"id": "pr-355", "title": "docs(frognano): Ornith-1.5-9B promu candidat n1, Qwen3.5-9B retrograde"}
+{"id": "pr-369", "title": "docs(ornith): corriger la duree de l'indisponibilite du 03/11 (2 min 10 s, pas < 20 s)"}
+{"id": "pr-375", "title": "docs(cycle): 22:11Z — hit 78.9%, preemption series accelerating, scanner-family IP with dead key"}
+{"id": "pr-376", "title": "docs(ornith): corriger la comparaison thermique du verdict (les deux modeles a ~75-76 C sous horde)"}
+{"id": "pr-377", "title": "docs(cycle): 04/11 00:49Z — hit 79.5% stable, preemptions +11 (KV 98.4%), Q54 retraction"}
+{"id": "pr-378", "title": "docs(cycle): 04/11 02:11Z — hit 75.6%, preemptions +17, VRAM out of plateau, IP attribution by pair signature"}
+{"id": "pr-380", "title": "fix(profiles): embeddings incident GPU 0 - util 0.90 temporaire + retrait --api-key"}
+{"id": "pr-385", "title": "docs(cycle): 04/11 11:45Z — le tier fs écrit 15,5× plus qu'il ne relit ; lookup async 5,19 s vs sync 2,92 µs ; ms#1646 primaire 2/2 à 90,0 s"}
+{"id": "pr-387", "title": "docs(cycle): 04/11 13:50Z — le lookup async est BIMODAL (43 % ≤50 ms, 11 % ~50 s) ; latence d'admission mesurée 112 s pour 8 tokens"}
+{"id": "pr-390", "title": "docs(cycle): 04/11 18:00Z - cloud-first does not hold truncation (3/3), KV peak 97.3%"}
+{"id": "pr-393", "title": "docs(cycle): 04/11 22:11Z - hit 90.6% (day high), first pure-text window-overflow 400 (Q60), Q57 closed"}
+{"id": "pr-396", "title": "docs(veille): upstream inventory - #63551 is ours and waited on us, #60229 lifts the DSpark gate, #40798 dead since 05-30"}
+{"id": "pr-405", "title": "docs(cycle): 06/11 00:14Z - first zero-preemption window, hit 94.1%, 230k effect deepens"}
+{"id": "pr-415", "title": "docs(cycle): 07/11 18:13Z - reboot bill absorbed (83.2%), container limits claimed (#303)"}
+{"id": "pr-418", "title": "docs(cycle): 08/11 00:13Z - pilot night absorbed (hit 85.8%), preemption slope real but knee not triggered, #25014 key ASK solved"}
+{"id": "pr-419", "title": "docs(cycle): 08/11 03:13Z - device prefix tier collapses, hit under 80% (74.2%), knee NOT triggered"}
+{"id": "pr-425", "title": "docs(cycle): 08/11 21:13Z - MTP GO (commit 77.1% precondition passed), window at 00:13Z cycle; hit 80.5% lowest since boot"}
+{"id": "pr-436", "title": "fix(nb_audit): resolution sk-agent parametree — harnais sans ancrage de siege (roo-ext #4781)"}
+{"id": "pr-477", "title": "fix(nb_coder): MCP init handshake timeout + live driver.log (wave-1b hang)"}
+{"id": "pr-487", "title": "fix(nb_coder): refuse unaddressable creation plans"}
+{"id": "pr-488", "title": "fix(nb_coder): cutover pre-review findings — scope prose repair, gate off/env/missing, watch queue reload"}
+{"id": "pr-489", "title": "fix(nb_coder): cutover pre-review ROUND 2 — real-type prose refusal, gate propagation to driver, run()-witnessed watch reload"}
+{"id": "pr-490", "title": "fix(nb_coder): retry add+commit once after a pre-commit auto-fixer"}
+{"id": "pr-501", "title": "docs(daisyrose): record the paired GPU 2 quality bench and close the evaluation"}
+{"id": "pr-504", "title": "fix(nb_coder): refuse an approval signed by the model that served the draft"}
+{"id": "pr-505", "title": "fix(nb_coder): compare every served model of a call, not only the last"}
+{"id": "pr-507", "title": "feat(nb_coder): per-call tokens + launch in canon (#506 paliers 0-1)"}
+{"id": "pr-509", "title": "fix(nb_coder): repair rounds see the whole cell and may fix the upstream definition"}
+{"id": "pr-516", "title": "fix(nb_coder): offer upstream cells by use when the trace crosses none"}
+{"id": "pr-520", "title": "fix(nb_coder): read execute_on_kernel outputs in their wire shape"}
+{"id": "pr-521", "title": "fix(nb_coder): repair the root cell first, hold its compile cascades"}
+{"id": "pr-522", "title": "fix(nb_coder): count bound values as cascade roots"}
+{"id": "pr-531", "title": "fix(nb_coder): tool-less repair tours, in-place gate wait, claim-timeout deferral"}
+{"id": "pr-536", "title": "fix(nb_coder): keep the lane's lot claim instead of narrowing and re-dating it"}
+{"id": "pr-543", "title": "test(nb_coder): replay the live 2.3c artefact only while it shows the case"}
+{"id": "pr-545", "title": "fix(nb_coder): start a fresh conversation when a repair turn would overflow the window"}
+{"id": "pr-552", "title": "fix(nb_coder): read rustc's second E0433 wording as an unlinked crate"}
+{"id": "pr-554", "title": "fix(nb_coder): route built-execution-failed into the constructive review loop"}
+{"id": "pr-556", "title": "docs(nb_coder): say what --gate-mode governs, and what it does not"}
+{"id": "pr-563", "title": "fix(nb_coder): the integration pass never edits a cell carrying a deposited translation"}
+{"id": "pr-564", "title": "fix(nb_coder): --verify-from publishes an approved grain the late-claim guard refused"}
+{"id": "pr-569", "title": "feat(nb_coder): scheduler resumes a verifier crash once with --verify-from"}
+{"id": "pr-570", "title": "fix(nb_coder): integration format detection + PR-body integration section"}
+{"id": "pr-573", "title": "fix(nb_coder): write unmeasured cells and their motive into the rust_conformance entry"}
+{"id": "pr-579", "title": "fix(nb_coder): stop a --claim-late run as soon as another lane holds its notebook"}
+{"id": "pr-581", "title": "fix(nb_coder): a prose count of data keeps its number and renames its noun"}
+{"id": "pr-584", "title": "eval(inkling): SM89 feasibility harness for GPU 2 (overlay #69165 + env-gated fp8 KV)"}
+{"id": "pr-590", "title": "fix(nb_coder): resume a mid-turn sk-agent pause with options.continue"}
+{"id": "pr-603", "title": "docs(surveillance): read a zero pruner cap as C: pressure, not a dead organ"}
+{"id": "pr-608", "title": "docs(surveillance): join census keys on the auth_prefix fingerprint, drop the stale conveyor snapshot"}
+{"id": "pr-612", "title": "docs(surveillance): IPv6 par épisodes, seau REST par utilisateur, lire les kind du tapis"}
+{"id": "pr-613", "title": "docs(surveillance): dater l'instantané du journal du tapis et lister tous les kind"}
+{"id": "pr-615", "title": "docs(surveillance): an App installation token has its own REST bucket"}
+{"id": "pr-649", "title": "docs(nb_coder): the seat's sk-agent code comes from the driver's tree, and the lot lock is not liftable here"}
+{"id": "pr-669", "title": "docs(vigie): the mini tier's default is thinking ON, not OFF"}
+{"id": "pr-671", "title": "fix(nb_coder): hash a JSON-only display, which fingerprinted as the empty string"}
+{"id": "pr-689", "title": "docs(gguf): plugin vs llama.cpp/SGLang, duplicate check before contributing"}
+{"id": "pr-696", "title": "docs(gguf): record the integration branch and its measured scope"}
+{"id": "pr-697", "title": "docs(gguf): record the engine matrix measured on GPU 2"}
+{"id": "pr-699", "title": "fix(qwen4): default the eval profile's KV cache to fp8"}
+{"id": "pr-706", "title": "docs(seat): record the measured cost of the comfyui-qwen tenant on GPU 0"}
+{"id": "pr-714", "title": "docs(seat): latence du chemin public mesuree + regle de mise a jour du pilote NVIDIA"}
+{"id": "pr-718", "title": "docs(seats): record the three-arm chain bench and close the sampling lead"}
+{"id": "pr-719", "title": "docs(seats): Mellum is served by the hub as a secondary endpoint"}
+{"id": "pr-726", "title": "docs(seats): record the GGUF/llama.cpp lane for the mini seat"}
+{"id": "pr-730", "title": "docs(surveillance): watch #71363 instead of our closed #63551"}
+{"id": "pr-746", "title": "feat(adoption): publish the #663 extract pilot (gate vs independent scoring)"}
+{"id": "pr-757", "title": "feat(harness): let the copy-bench reader reason before answering"}
+{"id": "pr-763", "title": "harness: the copy-bench reader reads the capacity gate before every call"}
