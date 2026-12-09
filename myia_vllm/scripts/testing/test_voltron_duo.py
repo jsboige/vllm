@@ -367,7 +367,7 @@ def test_le_hub_ne_reoit_jamais_le_modele_de_la_facade():
         def _no_bind(*args, **kwargs):
             raise AssertionError("le serveur a démarré : la garde de boucle n'a pas tenu")
 
-        for field in ("DUO_MODEL", "HUB_MODEL"):
+        for field in ("DUO_MODEL", "FALLBACK_MODEL", "HUB_MODEL"):
             with patched(mod, field, mod.FACADE_MODEL), \
                     patched(mod, "ThreadingHTTPServer", _no_bind):
                 try:
@@ -426,7 +426,8 @@ def test_contrat_schema_et_compteur_par_etage():
     try:
         mod = load_module(scratch)
         enum = mod._RESULT_SCHEMA["properties"]["stage"]["enum"]
-        assert enum == ["a", "b", "c", "reject", "error", "engine-down", "engine-error"], enum
+        assert enum == ["a", "b", "c", "a→hub", "reject", "error",
+                        "engine-down", "engine-error"], enum
         assert "b" in mod.CAPABILITIES["chain"], mod.CAPABILITIES["chain"]
 
         mod._bump_usage("extract", True, stage="a")
