@@ -29,3 +29,56 @@ What this says, and what it does not:
   for a BF16 table, and nothing here was served.
 - **None of them fits GPU 2 alone** (24 GB): 37.9 to 66.0 GB. Whether one fits GPUs 0/1 at
   TP=2 with KV is the arithmetic of NOTES §3, not redone here.
+
+## Read 2026-12-09 17:5xZ — the AWQ repos, found by id search
+
+**Withdrawn statement.** Surveillance cycles N and Q of 2026-12-09 reported "0 AWQ" from the
+by-date list, and the cycle-Q report generalised it to the Hub. That was wrong: the list
+(`sort=lastModified&limit=100`) returns only the 100 most recently modified repos, and GGUF
+re-uploads flood it — on this read it shows no AWQ repo at all. The lane's memory fiche already
+counted 13 AWQ ids at 06:29Z the same day. Never derive "no AWQ on the Hub" from that list.
+
+**Method.** `GET /api/models?search=Qwen4-35B-A3B-AWQ` (same with `awq`, `W4A16`, `INT4`): 86
+distinct ids, then `/api/models/<repo>` and `/<repo>/resolve/main/config.json` for each. A name
+search only finds repos whose id carries the pattern: a floor, not a census. Metadata only — no
+weight downloaded, nothing served.
+
+**Renames.** The three `Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16*` repos of the table above answer
+`307` and redirect to `…-ASYM`, `…-ASYM-ngram-FP8` and `…-ASYM-ngram-BF16`.
+
+AWQ by name (8 repos, plus the 2 Ar4ikov siblings not listed here) and the reference W4A16
+checkpoints. All are `compressed-tensors` / `pack-quantized` with a `float8_e4m3fn` PLE table
+unless the row says otherwise.
+
+| Repo | Created (UTC) | Downloads | Class | `quant_method` | Bits / group | Symmetric | `ignore` entries |
+|---|---|---:|---|---|---|---|---:|
+| `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` (window-1 candidate) | 04/12 03:56 | 3 561 | `Qwen4Moe` | compressed-tensors | 4 / 32 | yes | 9 |
+| `ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound` | 04/12 10:19 | 1 734 | `Qwen4Moe` | compressed-tensors | 4 / 128 | yes | 646 |
+| `halt95/Qwen4-35B-A3B-W4A16-Merlin` | 04/12 13:43 | 541 | `Qwen4Moe` | compressed-tensors | 4 / 128 | yes | 10 |
+| `Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16` | 04/12 18:59 | 397 | `Qwen4Moe` | compressed-tensors | 4 / 32 | yes | 784 |
+| `Avesed/Qwen4-35B-A3B-INT4-W4A16` | 05/12 04:47 | 302 | `Qwen4Moe` | compressed-tensors | 4 / 32 | yes | 11 |
+| `Brian6145/Qwen4-35B-A3B-AWQ-INT4` | 05/12 09:20 | 1 217 | `Qwen4Exp` | compressed-tensors | 4 / 32 | no | 713 |
+| `philbert440/Qwen4-35B-A3B-AWQ` | 05/12 13:56 | 376 | `Qwen4Moe` | **`awq`**, `gemm` | 4 / 32 | no (`zero_point: true`) | 0 |
+| `Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM` | 07/12 08:44 | 759 | `Qwen4Moe` | compressed-tensors | 4 / 128 | no | 2 |
+| `Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-FP8` | 07/12 12:30 | 64 | `Qwen4Moe` | compressed-tensors | 4 / 128 | yes | 2 |
+| `inferRouter/Qwen4-35B-A3B-AWQ-CS-v1` | 08/12 10:48 | 32 | `Qwen4Moe` | compressed-tensors | 4 / 128 | no | 2 |
+| `BarraHome/Qwen4-35B-A3B-W4A16-Kosken` | 09/12 13:57 | 0 | `Qwen4Moe` | compressed-tensors | INT4 / 128 experts, INT8 per channel on dense layers (first group read) | yes | 505 |
+
+`Mohammed-nabulsi` declares its PLE table as `nvfp4`. To exclude on SM89 as well:
+`TechPrototyper/Qwen4-35B-A3B-NVFP4-W4A16-vllm` (`modelopt`, NVFP4 weights).
+
+What this says, and what it does not:
+
+- **Availability is not the blocker.** At least ten AWQ-named W4A16 checkpoints exist, the oldest
+  created on 04/12.
+- **Nothing here was served or measured on this host.** Quality on our GPUs is unknown for all of
+  them.
+- `BarraHome …-Kosken`: its card says built and tested on an AMD Radeon AI PRO R9700 (gfx1201)
+  with vLLM 0.35 ROCm, dense layers in INT8 through an RDNA-specific kernel. Reported, not
+  checked; its CUDA path on SM89 is unmeasured.
+- `ultimaterex …-AutoRound`: its card says 19.7 GiB of weights on one RTX 3090 under vLLM with
+  MTP, 32K context. Reported, not checked.
+- **The three walls are unchanged** (re-checked 18:0xZ): latest vLLM release still `v0.35.0`
+  (2026-12-08T11:07:57Z) and `vllm/renderers/qwen4.py` is 404 at the tag (sha `082d226a1f…` on
+  `main`), so the pinned `qwen4` image stays the only carrier; the host-staged PLE path; host RAM
+  at 98.6-98.9 % commit.
