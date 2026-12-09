@@ -4,87 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Self-Maintenance Instructions
 
-**Keep this file and `MEMORY.md` current.** After a significant task (optimization, config change, benchmark): update the compact live state below, and write the measurement, incident or rejected approach into `myia_vllm/_iteration_log/<topic>/NOTES.md`.
-
-- **This file stays deliberately small** (harness slimming, user mandate relayed 2026-12-09): decisions and live state only, one line each. The full operator history — every measurement, incident and rejected experiment from 2025-05 to 2026-12 — is preserved **verbatim** in `myia_vllm/docs/history/project-claude-md-archive-20261209.md`.
-- **Never duplicate a record here**: link its `NOTES.md` instead.
-- Update the performance numbers below when you measure new ones; record what you tested **and rejected**, with the reason.
-- Before ending a session, verify the live state below still matches what is deployed.
+**You MUST keep this file and your memory (`MEMORY.md`) up to date as you work.** Do not wait for the user to ask:
+- After completing a significant task (optimization, config change, benchmark), update the relevant sections of CLAUDE.md and MEMORY.md immediately
+- Update performance numbers when you measure new benchmarks
+- Record what you tested and rejected (with reasons) so you don't repeat failed experiments
+- Update the "Current State" section at the bottom when the deployment changes
+- Before ending a session, verify both files reflect the current state of the project
 
 ## Project Overview
 
-This is a **vLLM fork** with a custom `myia_vllm/` directory for self-hosting LLMs on **3x RTX 4090 GPUs** (72 GB total VRAM). OpenAI-compatible and Anthropic-compatible endpoints are served through a reverse proxy at `*.text-generation-webui.myia.io`. This repository is also the fleet's operational record for the vLLM lanes: measurements, windows and incidents live in `myia_vllm/_iteration_log/`.
+Fork vLLM + `myia_vllm/` : auto-hébergement d'LLM sur **3× RTX 4090** (72 Go de VRAM), API compatible OpenAI exposée via le proxy `*.text-generation-webui.myia.io`.
 
-## Current Deployment (2026-12-09)
+**Prod (09/12/2026)** : **Swift-1.5-Qwen3.8-27B W4A16-AWQ** (compressed-tensors, révision épinglée) + **KV NVFP4**, TP=2 sur GPU 0/1, `:5002`, image **overlay `vllm-openai-v0340-fsadmit:v1`** (stock v0.34.0 + correctif de course du tiering + filtre d'admission fs `MYIA_FS_ADMIT_MIN_HITS=2`), profil **`medium-swift15-27b-fstier.yml`**, gpu-util **0,73**, contexte 262K, tiers **GPU→RAM (32 GiB)→fs**, noms servis `swift-1.5-27b` + alias `qwen3.6-35b-a3b`. **GPU 2 appartient à CoursIA.** Rollbacks armés : image `…v0340-tierpin:v1`, profil `medium-swift15-27b.yml`, modèle `medium-qwen36-stock-tq.yml`.
 
-- **Prod, ai-01, GPUs 0/1, port 5002**: **Swift-1.5-Qwen3.8-27B W4A16-AWQ + NVFP4 KV**, on the overlay image **`vllm-openai-v0340-fsadmit:v1`** = stock `vllm/vllm-openai:v0.34.0` by digest + our tiering-race fix ported + `--disable-extensible-kv-cache` (the v0.34 extensible cache resized itself to 412,345 tokens after warmup), plus our own fs-tier admission filter `MYIA_FS_ADMIT_MIN_HITS=2` (ours; it stays). Profile `medium-swift15-27b-fstier.yml`. Served names: `swift-1.5-27b` (honest) and `qwen3.6-35b-a3b` (legacy alias — consumers unchanged).
-- **Model**: `ukisai/Swift-1.5-Qwen3.8-27b-W4A16-AWQ` @ revision `9dba8a05877150d587215a519ce6befec3c9978a`. `--gpu-memory-utilization 0.73` → **KV 831,723** tokens (0.71 gave 793,516; rollback `GPU_UTIL_SWIFT15=0.70`): queued minutes run at 80-100 % KV, so concurrency is KV-bound. Batch 8192, `--max-num-seqs 48`, 262K context, VRAM ~19.9 / 18.8 GiB.
-- **KV tiers**: RAM tier **24 GiB** (`--kv-offloading-size 24 --kv-offloading-backend native`) **always unpinned** (`VLLM_WSL2_ENABLE_PIN_MEMORY=0` — pin=1 crashes under WSL2, never re-test) + **fs tier** pruned by `fstier-prune.timer` (systemd **inside** WSL Ubuntu, every 30 min). **Since 2026-12-04 09:54:23Z the pruner cap is 0** because C: sits under its 12 % reserve: blocks then live 30-60 min and the disk tier serves ~0.08 % of prompt tokens. The cap returns by itself when C: recovers; no restart needed. Sizing rule: tier ≥ 1.5× GPU KV.
-- **Watchdog v6.2**: never restarts an engine whose counters advance; an unreadable `/metrics` is not a restart; `GEN_TIMEOUT` 90 s. Only a real generation proves liveness (`/health` returns 200 with dead workers).
-- **Overlay retirement**: upstream **`#71363`** (reserve a committed load with pins until it is read) **merged into `main` on 2026-12-07** and covers both races we carried. **The overlay stays until a release carries it** — v0.34.0 does not. Then run `regression.sh` on the stock image; our reproduction test is preserved at `D:/vllm/.tmp/rev/evidence-63551/test_lookup_hit_pinning.py`.
-- **Armed rollbacks**: image only — `VLLM_IMAGE_SWIFT15=vllm/vllm-openai:v0.32.0 docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d --no-deps vllm-medium-swift15-27b`; model — `medium-qwen36-stock-tq.yml` after `down` of the Swift profile. The Genesis image is **absent from the local store**; its tar is at `F:\Backups-Cloud\vllm_image_backups\` and is the only copy.
-- **Do not re-test**: `--long-prefill-token-threshold` (Q90: aggregate decode −22 %, starved samples 24.5 → 39.8 %); any spec-decode family on this workload (0/6 adoptions, each losing aggregate throughput); TurboQuant k8v4 (nvfp4 is −33 % on this host, and its fix criterion `#40798` died closed-unmerged on 2026-05-30).
-- **GPU 2** (port 5001) is free for CoursIA trainings — 78 MiB driver baseline.
-- **Embeddings (fleet service)**: Qwen3-Embedding-4B W4A16-AWQ on **po-2023** GPU 0, `:8005` behind sidecar `:8004`, public `embeddings.myia.io`, liveness guard every 5 min (runs from `D:\Production\Embeddings\bin\`, never from a git worktree). Runbook `myia_vllm/docs/embeddings-po2026-runbook.md`.
-- **History**: everything else moved out on 2026-12-09 lives in `myia_vllm/docs/history/project-claude-md-archive-20261209.md`.
+**Rejeté après mesure** (détail : `myia_vllm/_iteration_log/` et les fiches mémoire) : Genesis (retiré 08/11), TurboQuant k8v4 (−33 % N=1), toute la famille spec-dec — **CLOSE 0/5** (DFlash −15 % à 5 utilisateurs, DSpark −33 % N=16, MTP −36 % mono-flux), K2-Horizon (garé), Inkling 2 Mini (outils 81 vs 100 %).
 
-## Operating traps (each one already cost an outage)
-
-- **A driver installed under a running WSL VM kills every GPU container** (`CUDA error: unknown error`), and the `--gpus` prestart hook then refuses every container create. The gesture is the VM's, not the container's: `wsl --shutdown` (measured remedy on po-2023, ≈23 s) or a host reboot (ai-01, 2026-11-27). Never touch the profile. Before relaunching: NVML must answer inside Ubuntu **and** an empty `--gpus` container must run.
-- **`autoheal`** runs on ai-01 with `AUTOHEAL_CONTAINER_LABEL=all` and `docker restart`s unhealthy containers; `RestartCount` does **not** increment on it, so a flat count does not prove nothing restarted. Every vLLM service therefore carries `labels: ["autoheal=False"]` (capital F is mandatory).
-- **Docker's short bind syntax creates a missing source** (empty directory) instead of failing: the HF-cache mount uses the long syntax with `create_host_path: false`, and the entrypoint refuses to start without a >4 GB cache blob. Discriminator: `docker exec <c> du -sh /root/.cache/huggingface/hub/models--…` → ~47 G means real.
-- **`--gpus device=2` no longer isolates under WSL2** (measured 2026-10-30): add `-e CUDA_DEVICE_ORDER=PCI_BUS_ID -e CUDA_VISIBLE_DEVICES=2`.
-- **Never `git worktree remove` a worktree holding a `node_modules` junction**: it follows the junction and deletes source files (roo-extensions #5218, rx#5237). Unlink every junction first.
-- **Comments inside a backslash-continued `command:` block** terminate the command and silently swallow every following flag (signature: `speculative_config=None` in the banner).
-
-## Architecture
-
-### Docker Deployment Pattern
-
-Each deployment is a compose profile under `myia_vllm/configs/docker/profiles/`; the official `vllm/vllm-openai` image is used directly, or a locally built overlay when we carry an unreleased fix. Only one medium profile runs at a time on port 5002 — they share the port, the API keys and the served-name aliases, which is what makes the rollback commands pure `down` + `up`.
-
-### GPU Assignment
-
-| Service | GPUs | Port | Model | Profile |
-|---------|------|------|-------|---------|
-| **medium-swift15-27b** (prod) | **0,1** | **5002** | **Swift-1.5-Qwen3.8-27B W4A16 + NVFP4 KV** | **medium-swift15-27b-fstier.yml** |
-| medium-qwen36-stock-tq (**armed rollback**) | 0,1 | 5002 | Qwen3.6-35B-A3B + TurboQuant k8v4 | medium-qwen36-stock-tq.yml |
-| medium-qwen36-moe (legacy baseline) | 0,1 | 5002 | Qwen3.6-35B-A3B-AWQ + FP8 KV | medium-qwen36-moe.yml |
-| **GPU 2 — free since 2026-05-01** | **2** | — | CoursIA training jobs | 78 MiB driver baseline only |
-| **embeddings-qwen3-4b-awq** (fleet, **po-2023** GPU 0) | — | 8005 (public via sidecar 8004) | Qwen3-Embedding-4B W4A16-AWQ | embeddings-qwen3-4b-awq-po2026.yml |
-| kokoro-tts (migrated to po-2023) | — | — | Kokoro TTS (67 voices) | `https://tts.myia.io/kokoro/v1` |
-
-Archived / rejected models (Qwen3.5-35B-A3B, GLM-4.7-Flash, Qwen3-Coder-Next, OmniCoder-9B, ZwZ-8B, the 27B dense line): see the archive doc.
-
-### Environment Variables
-
-Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`:
-- `HUGGING_FACE_HUB_TOKEN` — required for model downloads
-- `VLLM_API_KEY_*` — API keys per service
-- `VLLM_MODEL_QWEN36_MOE` — legacy MoE model id (default `cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit`)
-- `VLLM_PORT_GLM` — medium port (default 5002, shared by all medium profiles)
-
-## Common Commands
-
-```powershell
-# Start prod (Swift + NVFP4 KV, GPUs 0,1)
-docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d
-docker logs -f myia_vllm-medium-swift15-27b
-
-# Armed model rollback: swap profiles, same port / keys / alias
-docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env down
-docker compose -f myia_vllm/configs/docker/profiles/medium-qwen36-stock-tq.yml --env-file myia_vllm/.env up -d
-
-# Capacity gate before any load-generating call (exit 0 green / 1 yellow / 2 red / 3 unknown)
-python myia_vllm/scripts/adoption/swift_capacity_gate.py
-
-# Tests / benchmarks
-python myia_vllm/scripts/testing/benchmark_llamacpp_vs_vllm.py --backend vllm
-python myia_vllm/scripts/testing/benchmark_coder_next.py --model qwen3.5-35b-a3b
-.\myia_vllm\run_all_tests.ps1
-```
-
-Legacy command blocks (TurboQuant re-test procedure, GLM image build) are in the archive doc.
+**Chronologie, incidents, mesures historiques** : [`docs/history/project-overview-history.md`](myia_vllm/docs/history/project-overview-history.md).
 
 ## Key Directories
 
@@ -102,6 +37,95 @@ myia_vllm/                    # PRIMARY - all customizations live here
 └── entrypoints/              # Custom tool parsers
 ```
 
+## Common Commands
+
+### Deployment
+
+```powershell
+# Start Swift-1.5-Qwen3.8-27B + FP8 KV (primary model, GPUs 0,1, prod since 2026-09-25)
+docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b.yml --env-file myia_vllm/.env up -d
+docker logs -f myia_vllm-medium-swift15-27b
+
+# Rollback to the MoE (armed): swap profiles, same port/keys/alias
+docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b.yml --env-file myia_vllm/.env down
+docker compose -f myia_vllm/configs/docker/profiles/medium-qwen36-stock-tq.yml --env-file myia_vllm/.env up -d
+
+# Legacy: Qwen3.6-35B-A3B MoE + FP8 KV (pre-08-11 baseline, superseded)
+docker compose -f myia_vllm/configs/docker/profiles/medium-qwen36-moe.yml --env-file myia_vllm/.env up -d
+docker logs -f myia_vllm-medium-qwen36-moe
+
+# To re-test TurboQuant once upstream PR #40798 merges:
+# 1. Edit medium-qwen36-moe.yml: image → vllm-qwen36-tq:nightly-e47c98ef-patched1
+#    and --kv-cache-dtype fp8 → --kv-cache-dtype turboquant_k8v4
+# 2. docker compose down + up -d
+# (Image already local; rolled back 2026-05-06 due to upstream issue #41726)
+
+# Legacy: GLM-4.7-Flash (archived 2026-04-24, requires custom image build first)
+# docker compose -f myia_vllm/archives/2026/profiles_legacy/medium-glm.yml build
+# docker compose -f myia_vllm/archives/2026/profiles_legacy/medium-glm.yml --env-file myia_vllm/.env up -d
+```
+
+### Testing
+
+```powershell
+# Benchmark GLM-4.7-Flash (A/B benchmark tool, supports any backend name)
+python myia_vllm/scripts/testing/benchmark_llamacpp_vs_vllm.py --backend vllm
+python myia_vllm/scripts/testing/benchmark_llamacpp_vs_vllm.py --compare
+
+# Benchmark Qwen3.5 MoE
+python myia_vllm/scripts/testing/benchmark_coder_next.py --model qwen3.5-35b-a3b
+
+# Run all tests
+.\myia_vllm\run_all_tests.ps1
+
+# Quick API test
+python myia_vllm/scripts/python/tests/test_qwen3_tool_calling.py
+```
+
+### Grid Search Optimization
+
+```powershell
+# Run configuration optimization
+.\myia_vllm\grid_search_optimization.ps1
+```
+
+## Architecture
+
+### Docker Deployment Pattern
+
+Qwen3.5-35B-A3B uses the official `vllm/vllm-openai:nightly` image directly (no custom Dockerfile needed).
+
+GLM-4.7-Flash (legacy) used a custom Dockerfile (`Dockerfile.glm-flash`) with `transformers >= 5.0` for `glm4_moe_lite` architecture support.
+
+### GPU Assignment
+
+| Service | GPUs | Port | Model | Profile |
+|---------|------|------|-------|---------|
+| **medium-swift15-27b** | **0,1** | **5002** | **Swift-1.5-Qwen3.8-27B W4A16 + FP8 KV** | **medium-swift15-27b.yml** |
+| **embeddings-qwen3-4b-awq** (fleet embeddings, other machine) | **po-2023 GPU 0** (3080 Ti, pinned) | 8005 (public `embeddings.myia.io` via sidecar :8004) | Qwen3-Embedding-4B W4A16-AWQ, v0.23.0 pooling runner | embeddings-qwen3-4b-awq-po2026.yml (deployed on po-2023 since 2026-10-14 after po-2026 HW failure; runbook `myia_vllm/docs/embeddings-po2026-runbook.md`, seat doc `docs/seats/po2023-embeddings.md`; **garde de vivacité autonome** 5 min `Embeddings Liveness Guard` — PR #275, exécution depuis `D:\Production\Embeddings\bin\`, jamais depuis le worktree git) |
+| medium-qwen36-moe | 0,1 | 5002 | Qwen3.6-35B-A3B-AWQ + FP8 KV | medium-qwen36-moe.yml (legacy baseline) |
+| medium-qwen36-stock-tq | 0,1 | 5002 | Qwen3.6-35B-A3B + TurboQuant k8v4 | medium-qwen36-stock-tq.yml (**armed rollback**) |
+| **GPU 2 — FULLY FREED 2026-05-01** | **2** | — | training jobs (CoursIA) | 78 MiB driver baseline only |
+| medium-qwen36-27b | 0,1 | 5002 | Qwen3.6-27B-AWQ-INT4 + TQ K8V4 | archives/2026/medium-qwen36-27b.yml.rejected-2026-05-06 (rejected: -50% decode) |
+| kokoro-tts (migrated to po-2023) | — | — | Kokoro TTS (67 voices) | now at `https://tts.myia.io/kokoro/v1` (po-2023, sleep mode) |
+| mini-omnicoder | 2 | 5001 | OmniCoder-9B-AWQ-4bit | archived 2026-04-30 (GPU 2 freed for trainings) |
+| medium-qwen35-moe | 0,1 | 5002 | Qwen3.5-35B-A3B-AWQ | archived 2026-04-17 (replaced by 3.6) |
+| mini-zwz | 2 | 5001 | ZwZ-8B-AWQ-4bit | mini-zwz.yml (replaced by OmniCoder) |
+| medium-glm | 0,1 | 5002 | GLM-4.7-Flash-AWQ | archives/2026/profiles_legacy/medium-glm.yml |
+| medium-qwen35-dense | 0,1 | 5002 | Qwen3.5-27B-AWQ | medium-qwen35-dense.yml (rejected: too slow) |
+| mini-solo | 2 | 5001 | Qwen3-VL-8B-Thinking-AWQ | mini-solo.yml (fallback) |
+
+GPUs 0,1 are on faster PCIe bus. **GPU 2 fully freed 2026-05-01** (78 MiB driver baseline) for CoursIA training jobs (queue 5-7d, sprint sustainable + Sudoku large + RL extension). Previously: OmniCoder-9B + Kokoro TTS. OmniCoder archived 2026-04-30, Kokoro TTS migrated to po-2023 (`https://tts.myia.io/kokoro/v1`, sleep mode) on 2026-05-01 — 7/7 OWUI tenants switched, ai-01 compose service `kokoro-tts` removed.
+
+### Environment Variables
+
+Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`:
+- `HUGGING_FACE_HUB_TOKEN` - Required for model downloads
+- `VLLM_API_KEY_*` - API keys per service
+- `VLLM_MODEL_QWEN36_MOE` - Qwen3.6 MoE model (default: `cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit`)
+- `VLLM_PORT_GLM` - Medium model port (default: 5002, shared by all medium profiles)
+- `VLLM_MODEL_ZWZ` - ZwZ-8B model path (default: `./models/ZwZ-8B-AWQ-4bit`)
+
 ## Critical Configuration Notes
 
 1. **Scheduler admission: keep the vLLM default `scheduler_reserve_full_isl=True`** (no `--no-scheduler-reserve-full-isl`). The default admits a waiting request only when its whole prompt fits in the KV cache; disabled, a ~200K request is admitted on its first 8192-token chunk and the engine regulates by preemption (66 preemptions/66 min, decode < 1 tok/s on 2026-10-24). Removed under Q32, record in `myia_vllm/_iteration_log/v0320_fstier/NOTES.md`. (The old "never `--enable-chunked-prefill`" rule dated from the V0 engine, which no longer exists; on V1 chunked prefill is the default and the flag is harmless.)
@@ -114,7 +138,7 @@ myia_vllm/                    # PRIMARY - all customizations live here
 
    **Correction (2026-09-23): the served checkpoint does carry an MTP layer.** Snapshot `00fcea2d` (23/07) of `cyankiwi/Qwen3.6-35B-A3B-AWQ-4bit` has `mtp_num_hidden_layers: 1` and 2,321 `mtp.*` tensors. Attention and the shared expert are BF16; the 256 routed experts are AWQ INT4. The May note that the heads were stripped is obsolete. Acceptance on this checkpoint is **unmeasured**. The isolated MTP k=3 spike (roo-extensions #2433) was closed on 23/09 under the user's target of maximum concurrent access. Every spec-dec method measured on this host lost aggregate throughput under load (DFlash −15 % at 5 users, DSpark −33 % at N=16, MTP acceptance ÷1.6 under load on the 27B). TQ × MTP also degenerates silently (#53180), so MTP would force fp8 KV.
 
-   **DSpark speculative decoding is NOT viable on this host (v0.28.0 / WSL2, verified 2026-09-02)**: the drafter for our exact target (`RedHatAI/Qwen3.6-35B-A3B-speculator.dspark`) loads, but DSpark selects the V2 model runner, which requires UVA (unified virtual addressing) — unavailable under WSL2 GPU passthrough (`RuntimeError: UVA is not available` at `buffer_utils.py:47`; same family as `pin_memory=False as WSL is detected`). Prod (TQ, batch 8192) runs the V1 runner and is unaffected. This is a WSL2-boundary environmental limit, not a vLLM bug; the V2-runner selection itself (what triggers it, whether a V1 override exists) is a separate open question. DSpark is not a candidate on this machine until that is resolved. **DFlash speculative decoding is architecturally different and DOES work with AWQ** — drafter is a separate 0.5B BF16 model with its own quantization config (vLLM `get_draft_quant_config()`), independent of target's quantization. Block diffusion approach generates K candidates per step. **Locally validated 2026-04-24**: 26-47% acceptance rate per-position on Qwen3.6-35B-A3B-AWQ-4bit target (4-7 tokens accepted per draft step). Single-user decode +23 to +94% but loses 5-user concurrent throughput (-15%) and context capacity (262K → 160K, since flash_attn rejects fp8 KV cache). See "Current State" DFlash bullet for full bench + decision.
+   **DSpark speculative decoding is NOT viable on this host (v0.28.0 / WSL2, verified 2026-09-02)**: the drafter for our exact target (`RedHatAI/Qwen3.6-35B-A3B-speculator.dspark`) loads, but DSpark selects the V2 model runner, which requires UVA (unified virtual addressing) — unavailable under WSL2 GPU passthrough (`RuntimeError: UVA is not available` at `buffer_utils.py:47`; same family as `pin_memory=False as WSL is detected`). Prod (TQ, batch 8192) runs the V1 runner and is unaffected. This is a WSL2-boundary environmental limit, not a vLLM bug; the V2-runner selection itself (what triggers it, whether a V1 override exists) is a separate open question. DSpark is not a candidate on this machine until that is resolved. **DFlash speculative decoding is architecturally different and DOES work with AWQ** — drafter is a separate 0.5B BF16 model with its own quantization config (vLLM `get_draft_quant_config()`), independent of target's quantization. Block diffusion approach generates K candidates per step. **Locally validated 2026-04-24**: 26-47% acceptance rate per-position on Qwen3.6-35B-A3B-AWQ-4bit target (4-7 tokens accepted per draft step). Single-user decode +23 to +94% but loses 5-user concurrent throughput (-15%) and context capacity (262K → 160K, since flash_attn rejects fp8 KV cache). Full bench and decision: [`docs/history/current-state-history.md`](myia_vllm/docs/history/current-state-history.md).
 
 5. **Use `qwen3_coder` tool parser for Qwen3.5** and `qwen3` reasoning parser. Legacy: `glm47`/`glm45` for GLM-4.7-Flash.
 
@@ -122,54 +146,39 @@ myia_vllm/                    # PRIMARY - all customizations live here
 
 7. **Credentials in `.env` were compromised** - Regenerate HuggingFace token and API keys before production deployment.
 
-## Logging Middleware (DISABLED in production)
+## Modèles archivés (détail hors chargement)
 
-ASGI middleware (`myia_vllm/middleware/logging_middleware.py`) that intercepts `/v1/chat/completions` and logs full request/response content + timing as JSONL at `/logs/chat_completions.jsonl`. **Disabled since 2026-03-13** due to -40-65% throughput impact. Available for temporary debugging.
+| Modèle | Pourquoi il n'est plus servi | Détail |
+|---|---|---|
+| OmniCoder-9B / ZwZ-8B | GPU 2 libéré pour CoursIA (05/2026) | [`legacy-models.md`](myia_vllm/docs/history/legacy-models.md) |
+| Qwen3.5-35B-A3B | remplacé par Qwen3.6 le 17/04/2026 | idem |
+| GLM-4.7-Flash | pas de vision, MLA | idem |
+| Qwen3-Coder-Next | PP=3, bulles de pipeline (5-6 tok/s) | idem |
+| Qwen3.6-35B-A3B MoE (+ TQ k8v4) | remplacé par Swift le 25/09/2026 ; **reste le rollback armé** | [`qwen36-moe-deployment.md`](myia_vllm/docs/history/qwen36-moe-deployment.md) |
+| TurboQuant k8v4 | −33 % N=1, dominé par NVFP4 | [`turboquant-k8v4-attempt.md`](myia_vllm/docs/history/turboquant-k8v4-attempt.md) |
+| Missions Roo 1-23, history du dépôt | — | fin de [`legacy-models.md`](myia_vllm/docs/history/legacy-models.md) |
 
-- **Captures**: model, messages_count, last_user_message, tools_count, all sampling params, chat_template_kwargs, response_text, reasoning_text, tool_calls, finish_reason, prompt_tokens, completion_tokens, ttft_s, e2e_s
-- **Handles both streaming (SSE) and non-streaming** responses
-- **Config**: `VLLM_LOG_DIR` (default `/logs`), `VLLM_LOG_REQUESTS_CONTENT` (default `1`)
-- **To enable**: add `--middleware logging_middleware.RequestResponseLogger` + `PYTHONPATH=/middleware` to Docker profile
-- Volume-mounted read-only: `myia_vllm/middleware:/middleware:ro`
+## Exploitation — détail hors chargement
 
-## SK Agent MCP Server
+- **Sampling, wrappers OWUI (tables de calibration Q4, 2026-03-08)** : [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
+- **Middleware de journalisation** (désactivé en prod : −40-65 % de débit) : même fichier.
+- **Serveur MCP sk-agent** (`ask`, `analyze_image`, config, enregistrement) : même fichier.
 
-Semantic Kernel-based MCP proxy (`myia_vllm/mcp/sk_agent.py`) exposing any OpenAI-compatible model as MCP tools for Claude Code / Roo Code. Uses pluggable MCP servers for tool calling.
+## Current State (09/12/2026)
 
-### Tools exposed
-- `ask(prompt, system_prompt?)` -- text query with auto tool use
-- `analyze_image(image_source, prompt?)` -- vision, converts local paths to base64
-- `list_tools()` -- introspection
+**Prod** : `myia_vllm-medium-swift15-27b` sur `:5002`, health 200 en ~4 ms, `RestartCount=0`, `StartedAt` 07/12 05:58:52Z. Préfixe **~94,9 %** — formule canonique : Σ `prompt_tokens_cached_by_source_total{device,host,disk,p2p}` / `prefix_cache_queries_total` (`prefix_cache_hits_total` compte le **device seul**). Occupation KV 40-90 % selon la charge ; préemptions rares (4 depuis ce boot au 09/12 02:00Z).
 
-### Architecture
-```
-Claude/Roo --stdio--> FastMCP server --> Semantic Kernel
-                                          ├── OpenAI Chat Completion --> vLLM
-                                          ├── MCPStdioPlugin: SearXNG
-                                          └── MCPStdioPlugin: ... (from config)
-```
+**Tiers** : RAM 32 GiB (`--kv-offloading-size 32`, dans `/dev/shm` — **jamais `pin=1`**) + tier fs (`TouchOnHitFsTier`). Élagueur `fstier-prune.timer` **dans WSL Ubuntu** (30 min) ; plafond `min(250 Gio, invité − 40 Gio, C: − 12 %)` — **cap 0 depuis le 04/12** car C: est sous la réserve ; il se rouvre seul quand C: remonte.
 
-### Config (`sk_agent_config.json`)
-- `model.base_url` -- endpoint (vLLM, Open-WebUI, etc.)
-- `model.api_key_env` -- env var name for API key
-- `model.vision` -- enable image support
-- `mcps[]` -- list of MCP servers to plug in (command, args, env)
-- Adding a new tool = adding an MCP entry to config, zero code changes
+**Hôte** : commit à **~98 %** (390-392 Gio engagés sur ~398-400) ⇒ la porte du tapis nb_coder (seuil 90 %) est `red` et aucun travail lourd (build, pull, banc) ne démarre. Décomposition de l'écart hors processus : mémoire `project-cycles-20261208-detail`.
 
-### Registration
-```bash
-claude mcp add sk-agent --transport stdio \
-  -e SK_AGENT_CONFIG="d:/vllm/myia_vllm/mcp/sk_agent_config.json" \
-  -e VLLM_API_KEY_MEDIUM="..." \
-  -- python d:/vllm/myia_vllm/mcp/sk_agent.py
-```
-Note: Config points to `qwen3.5-35b-a3b` on port 5002 (updated 2026-02-25).
+**Disques (09/12 01:45Z)** : C: 7,7 % libres · D: 17,7 % · G: 7,3 %.
 
-### Dependencies
-```
-semantic-kernel[mcp]>=1.39  (requires openai>=1.109)
-mcp>=1.7
-```
+**Surveillance** : watchdog in-stack **v6.2** (WEDGE = compteurs figés ; ne redémarre jamais un moteur dont les compteurs avancent) + watchdog hôte `Watchdog-vLLM-API` (sonde encore `localhost` : un DOWN peut n'être qu'un échec IPv6/`wsl.exe`, jamais un verdict moteur).
+
+**Règles de geste** : sonder `127.0.0.1`, jamais `localhost` · `docker logs --tail` seulement (`--since` est infiable) · toute fenêtre moteur s'annonce sur `global` **avant** · `gh` en REST, `gh api user` vérifié avant chaque écriture · jamais `--enforce-eager`.
+
+**Historique de l'état** (bumps v0.26→v0.34, incidents 26-27/11, fenêtres, mesures) : [`docs/history/current-state-history.md`](myia_vllm/docs/history/current-state-history.md).
 
 ## Related Resources
 
