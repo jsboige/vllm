@@ -21,6 +21,18 @@ ground truth is the record itself, never the model's answer.
 
 The call is marked `X-Voltron-Probe: 1`, so it never enters the adoption counters.
 
+v2.1 -- the three read-through corrections (follow-up to #746, review of 08/12):
+  1. the refused-but-correct count is named `false_reject` (it was printed
+     "rejets-legitimes", which reads as the exact opposite of what it counts);
+  2. an answer whose `titre` is empty gets its own false-ok class `titre-vide`
+     -- `"".endswith` is always true, so it used to be filed as a truncation;
+  3. an HTTP/client failure is a TRANSPORT failure, not a refusal: it is
+     carried as `transport` and excluded from every rate and from the latency
+     percentiles (its `dt_s` is 0.0 and used to pull p50 down).
+None of the three moves a published number: on the 240-row ledger of
+`pilot746_20261208_results.jsonl` there were 0 refusals, 0 empty titles and
+0 transport rows. They make the next ledger honest, not this one different.
+
 Usage:
     python voltron_extract_pilot.py --env <env file> --digest <digest.jsonl>
         [--base http://127.0.0.1:5029] [--out prefix] [--pass-size 120]
@@ -66,14 +78,23 @@ def post(base, key, path, body, timeout=300):
         method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8", "replace"))
+            out = json.loads(r.read().decode("utf-8", "replace"))
     except urllib.error.HTTPError as exc:
+        # An HTTP failure is not a refusal by the gate: the facade answers 200
+        # with ok=false when the gate refuses, so a non-2xx code means the call
+        # never reached the measurement. Marked as such and counted apart.
         return {"ok": False, "stage": "http-%d" % exc.code, "answer": "",
                 "detail": exc.read().decode("utf-8", "replace")[:300],
-                "turns": 0, "dt_s": 0.0}
+                "turns": 0, "dt_s": 0.0, "transport": True}
     except Exception as exc:
         return {"ok": False, "stage": "client-error", "answer": "",
-                "detail": repr(exc), "turns": 0, "dt_s": 0.0}
+                "detail": repr(exc), "turns": 0, "dt_s": 0.0, "transport": True}
+    if not isinstance(out, dict):
+        return {"ok": False, "stage": "client-error", "answer": "",
+                "detail": "non-object JSON body: %r" % (out,), "turns": 0,
+                "dt_s": 0.0, "transport": True}
+    out["transport"] = False
+    return out
 
 
 def load_corpus(digest_path):
@@ -136,6 +157,7 @@ def run_pass(base, key, name, items, stage_c_cap):
                         "titre": str(ans.get("titre", "")).strip() == it["gt"]["titre"]}
         rows.append({"pass": name, "i": len(rows) + 1, "numero": it["gt"]["numero"],
                      "ok": bool(r.get("ok")), "stage": stage, "turns": r.get("turns"),
+                     "transport": bool(r.get("transport")),
                      "dt_s": r.get("dt_s"), "champs": by_field,
                      "correct": bool(by_field) and all(by_field.values()),
                      "detail": (r.get("detail") or "")[:200],
@@ -152,22 +174,37 @@ def run_pass(base, key, name, items, stage_c_cap):
 
 
 def summarise(rows, wall, label):
-    ok = sum(1 for r in rows if r["ok"])
-    corr = sum(1 for r in rows if r["correct"])
-    dts = [r["dt_s"] for r in rows if isinstance(r["dt_s"], (int, float))]
-    stages = Counter(r["stage"] for r in rows)
-    turns = Counter(r["turns"] for r in rows)
-    fields_ok = {f: sum(1 for r in rows if r["champs"].get(f)) for f in FIELDS}
-    print("== %s : n=%d gate-ok=%d correct=%d faux-ok=%d rejets-legitimes=%d" % (
-        label, len(rows), ok, corr, sum(1 for r in rows if r["ok"] and not r["correct"]),
-        sum(1 for r in rows if not r["ok"] and r["correct"])))
+    """Rates over the MEASURED rows only; transport failures are reported apart.
+
+    A transport failure (non-2xx, client exception) never reached the gate, so
+    counting it as a refusal would understate the gate and its dt_s=0.0 would
+    pull the latency percentiles down. It is printed, named by stage, and kept
+    out of every rate and every percentile.
+    """
+    measured = [r for r in rows if not r.get("transport")]
+    transport = [r for r in rows if r.get("transport")]
+    ok = sum(1 for r in measured if r["ok"])
+    corr = sum(1 for r in measured if r["correct"])
+    dts = [r["dt_s"] for r in measured if isinstance(r["dt_s"], (int, float))]
+    stages = Counter(r["stage"] for r in measured)
+    turns = Counter(r["turns"] for r in measured)
+    fields_ok = {f: sum(1 for r in measured if r["champs"].get(f)) for f in FIELDS}
+    print("== %s : n=%d mesurés=%d transport=%d gate-ok=%d correct=%d faux-ok=%d faux-refus=%d" % (
+        label, len(rows), len(measured), len(transport), ok, corr,
+        sum(1 for r in measured if r["ok"] and not r["correct"]),
+        sum(1 for r in measured if not r["ok"] and r["correct"])))
+    if transport:
+        print("   transport (%d, hors taux et percentiles) : %s"
+              % (len(transport), dict(Counter(r["stage"] for r in transport))))
     print("   champs OK %s | étages %s | tours %s" % (fields_ok, dict(stages), dict(turns)))
     print("   p50=%.2fs p95=%.2fs max=%.2fs mur=%.1fs (%.2f items/s)" % (
         pct(dts, .5), pct(dts, .95), max(dts) if dts else 0, wall,
-        len(rows) / wall if wall else 0))
-    return {"n": len(rows), "gate_ok": ok, "correct": corr,
-            "false_ok": sum(1 for r in rows if r["ok"] and not r["correct"]),
-            "legit_reject": sum(1 for r in rows if not r["ok"] and r["correct"]),
+        len(measured) / wall if wall else 0))
+    return {"n": len(rows), "measured": len(measured), "transport": len(transport),
+            "transport_stages": dict(Counter(r["stage"] for r in transport)),
+            "gate_ok": ok, "correct": corr,
+            "false_ok": sum(1 for r in measured if r["ok"] and not r["correct"]),
+            "false_reject": sum(1 for r in measured if not r["ok"] and r["correct"]),
             "fields_ok": fields_ok, "stages": dict(stages), "turns": dict(turns),
             "p50_s": round(pct(dts, .5), 2), "p95_s": round(pct(dts, .95), 2),
             "max_s": round(max(dts), 2) if dts else 0, "wall_s": round(wall, 1)}
@@ -177,8 +214,10 @@ def breakdown(rows, truth):
     """Classify every false-ok by how its title relates to the true one.
 
     The gate checks a verbatim substring; this is what it let through:
-    `egal-mais-ko` (truth is right, another field failed), `prefixe-tronque`
-    (truncation), `sous-chaine-interne`, `autre`, `non-json`."""
+    `titre-vide` (nothing returned at all -- `"".endswith` is always true, so
+    this used to be filed as a truncation), `egal-mais-ko` (truth is right,
+    another field failed), `prefixe-tronque` (truncation),
+    `sous-chaine-interne`, `autre`, `non-json`."""
     cat = Counter()
     examples = {}
     for r in rows:
@@ -195,6 +234,12 @@ def breakdown(rows, truth):
             examples.setdefault("non-json", []).append((r["numero"], r["answer"][:100]))
             continue
         got = got.strip()
+        if got == "":
+            # `"".endswith(t)` is true for every t: an empty answer must be
+            # classed before the truncation test, or it inflates that class.
+            cat["titre-vide"] += 1
+            examples.setdefault("titre-vide", []).append((r["numero"], t[:90]))
+            continue
         if got == t:
             cat["egal-mais-ko"] += 1
         elif t.endswith(got):
