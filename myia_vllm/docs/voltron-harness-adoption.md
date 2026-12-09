@@ -95,6 +95,47 @@ suivant écrit **999**, absent de la source, et `ok:true`. Le gate rend
 désormais `ok:false` avec `valeurs numériques absentes des Données (inventées ?):
 {"montant": 999}` ; `verbatim:false` en dispense (valeurs reconstruites).
 
+#### Recette — déclarer la FORME d'un champ recopié (#705, 09/12)
+
+`verbatim` vérifie qu'une valeur chaîne est **présente** dans les Données — pas
+qu'elle est **complète**. Sur 720 réponses réelles (2 lecteurs × 240 items,
+08/12) : **197 faux-ok**, deux formes mesurées :
+
+- **tête coupée** (180/197) : `[Bugfix][Kernel] Add missing memory clobbers…`
+  rendu `Add missing memory clobbers…` — présent, donc accepté ;
+- **voisin emprunté** sur un champ atomique : `{"modele": "po-2027"}` sur
+  « Le siège po-2027 sert le modèle minimax… » — présent, donc accepté
+  (lecteur de repli accepté 4/8, strictement juste 3/8).
+
+Trois recettes, dans cet ordre de préférence.
+
+1. **Égalité avec un empan extrait par script** — quand l'appelant sait
+   extraire l'empan (`^PR #\d+ : (.*)$`), il le déclare comme valeur unique :
+   `"titre": {"enum": ["<empan>"]}`, ou `"titre": {"pattern": re.escape("<empan>")}`
+   (verdict identique). Mesure du 09/12 : **197/197 faux-ok refusés, 0
+   faux-refus nouveau** sur les 720 réponses. Si l'appelant sait extraire
+   l'empan, ce champ n'a pas besoin du modèle : l'égalité garde les autres
+   champs et démasque un lecteur qui ignore la consigne.
+2. **`enum` de vocabulaire fermé** — l'appelant connaît l'ensemble des valeurs
+   possibles, pas la valeur (`modele ∈ {minimax, swift, voltron}`). Refuse le
+   voisin quand sa valeur est **hors** vocabulaire (mesuré : `po-2027` refusé).
+   Limite : un voisin dont la valeur appartient au vocabulaire passe — l'enum
+   lit l'appartenance, pas la position.
+3. **`pattern` de grammaire** — quand la grammaire du champ est connue
+   (`(?s)\[[^\]]+\].*` : le titre commence par un tag). Mesure sur les 240
+   titres : **194/197** faux-ok refusés, **3 échappent** (2 têtes à tags
+   partiels, 1 queue coupée) et **3 faux refus** — 3 titres légitimes n'ont
+   aucun crochet (`Withdrawn`, …). Un pattern **prouve la forme, pas la
+   complétude** : il doit être **total** sur les valeurs légitimes, ce qui se
+   mesure sur le corpus avant adoption.
+
+Ce qui reste hors de portée : sans égalité ni vocabulaire fermé, une valeur qui
+satisfait la grammaire sans être l'empan passe. Aucun champ de contrat nouveau
+n'a été ouvert pour cela — l'empan se déclare avec le vocabulaire existant
+(#705, commentaire `7562997493`). Épingles :
+`test_705_tete_coupee_et_empan_declare`,
+`test_705_voisin_emprunte_sur_champ_atomique`.
+
 #### Mesure du 04/12 — ce que `spec` change, et ce qu'il ne change pas
 
 A/B sur le pack réel, **7 des 12** tâches `fail-extract` où une spec est
