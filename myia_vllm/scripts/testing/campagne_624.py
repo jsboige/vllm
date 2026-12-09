@@ -571,8 +571,14 @@ def main():
                 stop.set("compteur d'adoption bouge : %s" % changed)
             if not client.get("/health").get("engine"):
                 stop.set("moteur mort (/health engine faux)")
+            # #764 : bruts, jamais arrondis. D5 exige que la vague soit encadree
+            # ("started avant le 1er appel, finished apres le dernier") ; un
+            # arrondi au ms peut franchir la borne (un depart a .71586 s'ecrit
+            # .716) et faire tomber l'invariant ~1 fois sur 200. Le plancher et
+            # le plafond laisseraient encore une fenetre d'arrondi binaire :
+            # supprimer la quantification est exact.
             run = {"pass": index, "n": n, "started_utc": started_utc, "finished_utc": utc(),
-                   "started_ts": round(started_ts, 3), "finished_ts": round(time.time(), 3),
+                   "started_ts": started_ts, "finished_ts": time.time(),
                    "gate": gate.verdict, **summ,
                    "engine_peak": {g.split(":", 1)[1]: round(v, 4) for g, v in peaks.items()},
                    "engine_delta": delta, "prefix_hit_ratio": prefix_hit_ratio(delta),
