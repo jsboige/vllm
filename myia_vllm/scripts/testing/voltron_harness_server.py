@@ -56,6 +56,13 @@ VOLTRON_FALLBACK_MODEL est posé (recommandé `mellum@po2026-mellum-awq`), la
 tâche est rejouée UNE fois par le hub, même contrat, même gate, `stage` =
 "a→hub" ; une réponse fausse du repli reste un échec. Vide (défaut) = pas de
 repli — aucune dépendance nouvelle.
+Plafond d'étage (10/12, #663) : `max_stage` dans la tâche — absent = chaîne
+complète ; "a" = moteur local SEUL ; "b" = moteur local + second lecteur. Un
+banc du petit modèle ne paie plus le hub pour des réponses qu'il écarte, et
+reçoit le motif de gate de l'étape a (une réponse d'étage c ne le porte pas).
+Un plafond posé coupe aussi le repli "a→hub" : la tâche rend engine-down /
+engine-error (transient), à re-POSTer — jamais une réponse d'un modèle non
+demandé.
 Bind par défaut 127.0.0.1:5029 (usage local machine, même politique que l'engine d'éval :
 keyless en boucle locale). VOLTRON_BIND hors loopback (hub claudish, 28/11) exige
 VOLTRON_INBOUND_KEY : sans clé le démarrage est REFUSÉ, et les appels distants
@@ -198,6 +205,11 @@ MAX_BATCH_ITEMS = 32    # lot SYNCHRONE /v1/tasks : 32 éléments / 6 en vol
                          # ≈ 6 vagues ; au-delà le client HTTP risque son
                          # propre timeout → /v1/jobs (pas de borne client)
 MAX_REPAIR_ROUNDS = 2
+# Plafond d'étage demandé par l'appelant (champ de tâche `max_stage`, 10/12,
+# #663). Mesuré 09/12 sur le banc n° 8 de po-2026 : 8 réponses sur 100 venues
+# du coordinateur, que le banc écarte — le budget hub partagé était payé pour
+# rien. Un banc du petit modèle demande `max_stage: "a"`.
+STAGE_CAPS = ("a", "b")
 # Coupure d'engine TRANSITOIRE (moteur tué, VM WSL recyclée, boot en cours) :
 # on attend le moteur et on REJOUE la tâche au lieu de la livrer en échec.
 # Bornes mesurées sur po-2028 (8 tirs de la garde anti-famine du commit,
@@ -664,8 +676,42 @@ def _enum_reachable(member, data):
     return True
 
 
+def _stage_cap(t):
+    """`max_stage` d'une tâche → (plafond|None, motif de refus).
+
+    None = chaîne complète (défaut, comportement d'avant) ; "a" = moteur local
+    SEUL ; "b" = moteur local + second lecteur, jamais le coordinateur. Toute
+    autre valeur (y compris "" et les non-chaînes) est refusée : un plafond
+    mal orthographié rendrait une réponse d'un modèle non demandé — pire qu'un
+    `reject`."""
+    cap = t.get("max_stage")
+    if cap is None:
+        return None, ""
+    if cap not in STAGE_CAPS:
+        return None, (f"max_stage: {cap!r} non autorisé — absent = chaîne complète "
+                      f"A→B→C ; \"a\" = moteur local seul ; \"b\" = moteur local "
+                      f"+ second lecteur")
+    return cap, ""
+
+
+def _cap_note(cap):
+    """Note de `detail` quand le plafond arrête la CHAÎNE : elle nomme ce qui
+    n'a pas tourné — un échec plafonné ne doit pas se lire comme une panne."""
+    if cap == "a":
+        return (" (plafond max_stage='a' demandé : second lecteur et "
+                "coordinateur non appelés)")
+    return " (plafond max_stage='b' demandé : coordinateur non appelé)"
+
+
+def _cap_fallback_note(cap):
+    return f" ; repli hub non tenté : plafond max_stage={cap!r} demandé"
+
+
 def build_contract(t):
     """Valide la tâche entrante → (contract, prompt, gate_fn, feedback_fn, max_tokens)."""
+    _, cap_err = _stage_cap(t)
+    if cap_err:
+        return None, cap_err
     ty = t.get("type")
     if ty == "extract":
         data, fields = t.get("data", ""), t.get("fields")
@@ -983,6 +1029,13 @@ def run_classify(t, allow_hub_fallback=False):
     data, classes = contract["data"], contract["classes"]
     t0 = time.time()
 
+    cap = t.get("max_stage")
+    # Un plafond ferme le repli "a→hub" : l'appelant a demandé des modèles
+    # PRÉCIS, une réponse d'un autre modèle serait plus trompeuse qu'un échec
+    # transitoire qu'il re-POSTe. `allow_hub_fallback` garde son autre rôle
+    # (moteur déjà constaté muet : pas de seconde attente d'ensure_engine).
+    hub_repli = allow_hub_fallback and cap is None
+
     # définitions optionnelles (axe consommateur claudish-cd 20/11 : confusion
     # fondations=def réutilisable vs exercice=consigne à compléter = 60-75 %
     # de précision fine sans elles). Injectées comme contexte, la gate reste
@@ -1011,10 +1064,12 @@ def run_classify(t, allow_hub_fallback=False):
     else:                                        # seconde attente de 240 s
         ok_engine, msg = ensure_engine()
     if not ok_engine:
-        fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate, t0, 1,
+        fb, note = _fallback_or_none(hub_repli, contract, p_fb, gate, t0, 1,
                                      "moteur muet")
         if fb is not None:
             return fb
+        if cap is not None:
+            note += _cap_fallback_note(cap)   # aucune réponse d'un autre modèle
         return {"ok": False, "stage": "engine-down", "answer": "",
                 "detail": (msg + note) if msg else note.lstrip("; "),
                 "turns": 0, "dt_s": round(time.time() - t0, 2), "transient": True}
@@ -1036,7 +1091,7 @@ def run_classify(t, allow_hub_fallback=False):
     except Exception as exc:
         err = _engine_error("étape classe", exc, t0, turns)
         if _is_engine_blip(exc):
-            fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+            fb, note = _fallback_or_none(hub_repli, contract, p_fb, gate,
                                          t0, turns + 1,
                                          f"étape classe: {type(exc).__name__}")
             if fb is not None:
@@ -1071,7 +1126,7 @@ def run_classify(t, allow_hub_fallback=False):
         # repli hub, si le budget d'attente est déjà épuisé).
         if _is_engine_blip(exc):
             err = _engine_error("étape preuve", exc, t0, turns)
-            fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+            fb, note = _fallback_or_none(hub_repli, contract, p_fb, gate,
                                          t0, turns + 1,
                                          f"étape preuve: {type(exc).__name__}")
             if fb is not None:
@@ -1099,7 +1154,7 @@ def run_classify(t, allow_hub_fallback=False):
         except Exception as exc:
             if _is_engine_blip(exc):
                 err = _engine_error("réparation", exc, t0, turns)
-                fb, note = _fallback_or_none(allow_hub_fallback, contract, p_fb, gate,
+                fb, note = _fallback_or_none(hub_repli, contract, p_fb, gate,
                                              t0, turns + 1,
                                              f"réparation: {type(exc).__name__}")
                 if fb is not None:
@@ -1118,7 +1173,7 @@ def run_classify(t, allow_hub_fallback=False):
     # seul prompt (le mini ne délibère pas en prose comme le 1.7B) ; les
     # définitions du consommateur restent APRÈS la taxonomie, comme en a.
     duo_trace = ""
-    if duo_ready():
+    if duo_ready() and cap != "a":
         stage = "b"
         turns += 1
         detail_a = detail
@@ -1143,7 +1198,7 @@ def run_classify(t, allow_hub_fallback=False):
     coord_note = ""
     # `stage` reste celui du dernier étage ayant TOURNÉ (b si b a échoué) : ne
     # le remettre à "a" ici étiquetait "a" un échec de b quand c ne tourne pas.
-    if HUB_KEY and HUB_URL:
+    if cap is None and HUB_KEY and HUB_URL:
         stage = "c"
         turns += 1
         try:
@@ -1158,6 +1213,8 @@ def run_classify(t, allow_hub_fallback=False):
         except Exception as exc:
             # duo_trace est recollé par le retour commun : pas deux fois
             detail = f"worker 2-étapes échoué ({detail}); coordinateur hub échoué: {exc!r}"
+    elif cap is not None:
+        coord_note = _cap_note(cap)
     else:
         coord_note = " (coordinateur indisponible: ZAI_API_KEY ou VOLTRON_HUB_URL absent au démarrage)"
     return {"ok": False, "stage": stage, "answer": combined,
@@ -1181,15 +1238,22 @@ def run_task(t, allow_hub_fallback=False):
     contract, prompt, gate, feedback, max_tokens = built
     t0 = time.time()
 
+    cap = t.get("max_stage")
+    # plafond ⇒ jamais le repli "a→hub" (même règle que run_classify) ; l'autre
+    # rôle de `allow_hub_fallback` (ne pas ré-attendre un moteur muet) est gardé
+    hub_repli = allow_hub_fallback and cap is None
+
     if allow_hub_fallback:
         ok_engine, msg = engine_healthy(), ""
     else:
         ok_engine, msg = ensure_engine()
     if not ok_engine:
-        fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt, gate, t0, 1,
+        fb, note = _fallback_or_none(hub_repli, contract, prompt, gate, t0, 1,
                                      "moteur muet")
         if fb is not None:
             return fb
+        if cap is not None:
+            note += _cap_fallback_note(cap)   # aucune réponse d'un autre modèle
         return {"ok": False, "stage": "engine-down", "answer": "",
                 "detail": (msg + note) if msg else note.lstrip("; "),
                 "turns": 0, "dt_s": round(time.time() - t0, 2), "transient": True}
@@ -1206,7 +1270,7 @@ def run_task(t, allow_hub_fallback=False):
     except Exception as exc:
         err = _engine_error("phase A", exc, t0, 0)
         if _is_engine_blip(exc):
-            fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt, gate,
+            fb, note = _fallback_or_none(hub_repli, contract, prompt, gate,
                                          t0, 1, f"phase A: {type(exc).__name__}")
             if fb is not None:
                 return fb
@@ -1226,7 +1290,7 @@ def run_task(t, allow_hub_fallback=False):
             # en job, connexion fermée sans réponse en appel synchrone
             err = _engine_error("réparation", exc, t0, turns + 1)
             if _is_engine_blip(exc):
-                fb, note = _fallback_or_none(allow_hub_fallback, contract, prompt,
+                fb, note = _fallback_or_none(hub_repli, contract, prompt,
                                              gate, t0, turns + 2,
                                              f"réparation: {type(exc).__name__}")
                 if fb is not None:
@@ -1239,7 +1303,7 @@ def run_task(t, allow_hub_fallback=False):
     # --- phase B : second lecteur mini par le hub, même prompt SEC que le
     # coordinateur, réponse re-gatée comme les autres (jamais préremplie).
     duo_trace = ""
-    if not ok and duo_ready():
+    if not ok and cap != "a" and duo_ready():
         stage = "b"
         turns += 1
         detail_a = detail
@@ -1259,7 +1323,7 @@ def run_task(t, allow_hub_fallback=False):
     # --- phase C : coordinateur hub, prompt SEC (mesuré : les brouillons du 1.7B
     # polluent le 27B), réponse re-gatée comme les autres.
     coord_note = ""
-    if not ok and HUB_KEY and HUB_URL:
+    if not ok and cap is None and HUB_KEY and HUB_URL:
         stage = "c"
         turns += 1
         try:
@@ -1271,6 +1335,8 @@ def run_task(t, allow_hub_fallback=False):
         except Exception as exc:
             # duo_trace est recollé par le retour commun : pas deux fois
             detail = f"résiduel après worker (phase A échouée: {detail}); coordinateur hub échoué: {exc!r}"
+    elif not ok and cap is not None:
+        coord_note = _cap_note(cap)
     elif not ok:
         coord_note = " (coordinateur indisponible: ZAI_API_KEY ou VOLTRON_HUB_URL absent au démarrage du serveur)"
 
@@ -1364,10 +1430,15 @@ def _run_task_resilient(t, wait_s, job, retries, ctx=""):
         print(f"[engine] moteur revenu {ctx}— rejeu de la tâche", flush=True)
         res = run_task(t)
     if (gave_up or _is_transient(res)) and fallback_ready():
-        # Dernier recours : le hub, même contrat, même gate (voir _hub_fallback).
-        # Un seul essai, et la réponse est étiquetée `a→hub` — jamais confondue
-        # avec une réponse du moteur local.
-        if _fallback_budget(job):
+        cap = t.get("max_stage")
+        if cap is not None:
+            # un plafond ferme le repli : le dire, sinon l'échec transitoire
+            # se lit comme un budget manquant
+            res["detail"] += _cap_fallback_note(cap)
+        elif _fallback_budget(job):
+            # Dernier recours : le hub, même contrat, même gate (voir _hub_fallback).
+            # Un seul essai, et la réponse est étiquetée `a→hub` — jamais confondue
+            # avec une réponse du moteur local.
             print(f"[engine] budget d'attente épuisé {ctx}— repli hub {FALLBACK_MODEL}",
                   flush=True)
             res = run_task(t, allow_hub_fallback=True)
@@ -1442,7 +1513,8 @@ def _run_tasks(job_id, idx_tasks, count_usage=True,
                         job.pop("engine_outage", None)
                     print(f"[engine] moteur revenu — le job {job_id} reprend",
                           flush=True)
-                elif fallback_ready() and _fallback_budget(job):
+                elif fallback_ready() and t.get("max_stage") is None \
+                        and _fallback_budget(job):
                     # Repli hub (`a→hub`) : UN essai, sans ré-attendre les 240 s
                     # d'ensure_engine ni les wait_s du rejeu — le budget a déjà
                     # été consommé par la tâche qui a posé engine_outage. Une
@@ -1457,11 +1529,19 @@ def _run_tasks(job_id, idx_tasks, count_usage=True,
                         pos = d.find("repli hub")
                         raise EngineOutage(("; " + d[pos:]) if pos >= 0 else "")
                 else:
-                    # ni moteur, ni droit au repli (absent, ou plafond du job
-                    # atteint) : la tâche n'est PAS lancée (test « longue
-                    # coupure, échec rapide ») — rien ne tourne tant que le
-                    # moteur est muet.
-                    raise EngineOutage(_fallback_capped_note() if fallback_ready() else "")
+                    # ni moteur, ni droit au repli (absent, plafond du job
+                    # atteint, ou max_stage demandé) : la tâche n'est PAS lancée
+                    # (test « longue coupure, échec rapide ») — rien ne tourne
+                    # tant que le moteur est muet.
+                    cap = t.get("max_stage")
+                    if cap is not None and fallback_ready():
+                        why = (f"plafond max_stage={cap!r} demandé : "
+                               f"repli hub non tenté")
+                    elif fallback_ready():
+                        why = _fallback_capped_note().lstrip(" ;")
+                    else:
+                        why = ""
+                    raise EngineOutage(why)
             if res is None:
                 res = _run_task_resilient(t, wait_s, job, retries,
                                           ctx=f"job {job_id} tâche {i}: ")
@@ -1854,7 +1934,8 @@ CAPABILITIES = {
              "chaque sortie re-gatée par le contrat de l'appelant ; si "
              "VOLTRON_FALLBACK_MODEL est posé, une coupure de TRANSPORT de l'étage a qui "
              "survit au budget d'attente du rejeu est rejouée UNE fois par ce modèle hub "
-             "(stage a→hub, même gate)",
+             "(stage a→hub, même gate) ; le champ de tâche `max_stage` (\"a\"|\"b\") "
+             "plafonne la chaîne — voir plafond_etage",
     "endpoints": {
         "POST /v1/task": {"type": "extract|classify|numbers|diff", "...": "voir types",
                           "_": "UN texte → UN objet (un data multi-éléments rend un seul "
@@ -1902,6 +1983,17 @@ CAPABILITIES = {
                          "rédige le rapport (chaque clé divergente + deux valeurs ; valeurs "
                          ">60 chars exemptées de citation verbatim)"}},
     "refuse": "verdicts/jugements, sorties non gatées, data >20000 chars — cf. docs/voltron-harness-adoption.md",
+    "plafond_etage": "champ de tâche max_stage : absent = chaîne complète A→B→C ; \"a\" = "
+                     "moteur local SEUL (2 appels, aucun hub) ; \"b\" = moteur local + "
+                     "second lecteur, jamais le coordinateur. Toute autre valeur est un "
+                     "reject (et un HTTP 400 avant exécution sur un lot /v1/tasks). Un "
+                     "plafond coupe aussi le repli a→hub : une coupure de transport rend "
+                     "engine-down/engine-error (transient, à re-POSTer), jamais une réponse "
+                     "d'un modèle non demandé. Sur un échec plafonné, `detail` porte le "
+                     "motif de gate de l'étage a (+ l'échec du second lecteur si "
+                     "max_stage='b') et `answer` le brouillon non gaté — mesuré 09/12 "
+                     "(#663) : un banc du petit modèle ne paie plus le hub pour des "
+                     "réponses qu'il écarte",
     "mesures": "banc real_task_bench : chaîne complète 40/40 ; service a→b→c mesuré "
                "le 28/11 sur 40 tâches réelles : service 40/40, vérité 32/40, 3 appels "
                "27B évités sur 4, aucune perte (docs/voltron-harness-adoption.md §4bis)",
@@ -1953,6 +2045,15 @@ _TASK_SCHEMA = {
                     "description": "numbers : les nombres à réciter."},
         "a": {"type": "string", "description": "diff : config A (JSON sérialisé)."},
         "b": {"type": "string", "description": "diff : config B (JSON sérialisé)."},
+        "max_stage": {"type": "string", "enum": ["a", "b"],
+                      "description": "Plafond de chaîne : absent = A→B→C complet ; \"a\" = "
+                                     "moteur local seul (aucun appel hub) ; \"b\" = local + "
+                                     "second lecteur (hub), jamais le coordinateur. Un plafond "
+                                     "coupe aussi le repli a→hub : une coupure de transport "
+                                     "rend engine-down (transient), jamais la réponse d'un "
+                                     "modèle non demandé. Sur un échec plafonné, `detail` "
+                                     "porte le motif de gate de l'étage a et `answer` le "
+                                     "brouillon non gaté."},
     },
 }
 _RESULT_SCHEMA = {
@@ -1966,13 +2067,17 @@ _RESULT_SCHEMA = {
                   "description": "a = worker local seul ; b = second lecteur mini (hub) ; "
                                  "c = coordinateur 27B ; a→hub = repli sur le hub après "
                                  "coupure de transport de l'étage a (VOLTRON_FALLBACK_MODEL) ; "
+                                 "avec max_stage, l'étage atteint ne dépasse pas le plafond ; "
                                  "reject = contrat d'entrée invalide ; "
                                  "error = tâche non exécutable (job) ; engine-* = moteur "
                                  "indisponible."},
         "answer": {"type": "string", "description": "Le livrable, déjà gaté (vide si ok=false)."},
         "detail": {"type": "string",
                    "description": "Pourquoi ok=false — actionnable. Sur un succès a→hub : "
-                                  "le motif du repli (étape coupée, modèle du hub)."},
+                                  "le motif du repli (étape coupée, modèle du hub). Sur un "
+                                  "échec plafonné par max_stage : le motif de gate de l'étage "
+                                  "a (+ l'échec du second lecteur si max_stage='b'), puis la "
+                                  "note du plafond."},
         "turns": {"type": "integer", "description": "Appels modèle effectués."},
         "dt_s": {"type": "number"},
         "transient": {"type": "boolean",
