@@ -1944,7 +1944,11 @@ CAPABILITIES = {
                            "_": "lot SYNCHRONE ≤32 éléments : une tâche gatée PAR élément, "
                                 "résultats dans l'ordre, `failed` = indices en échec ; "
                                 "400 avant toute exécution si le lot est invalide"},
-        "POST /v1/jobs": {"tasks": ["<task>..."], "name": "optionnel"},
+        "POST /v1/jobs": {"tasks": ["<task>..."], "name": "optionnel",
+                          "_": "job en fond : ACCEPTÉ même si une tâche porte un "
+                               "max_stage invalide — elle devient un résultat "
+                               "`reject` du job (0 appel modèle), les autres "
+                               "avancent ; trier `results` par `stage`"},
         "GET /v1/jobs/<id>": "statut + résultats (persistés, REPRIS au restart serveur — "
                              "les tâches restantes d'un job interrompu sont relancées au boot)",
         "GET /v1/usage": "compteurs d'usage DURABLES (survivent aux restarts) — l'instrument "
@@ -1986,7 +1990,10 @@ CAPABILITIES = {
     "plafond_etage": "champ de tâche max_stage : absent = chaîne complète A→B→C ; \"a\" = "
                      "moteur local SEUL (2 appels, aucun hub) ; \"b\" = moteur local + "
                      "second lecteur, jamais le coordinateur. Toute autre valeur est un "
-                     "reject (et un HTTP 400 avant exécution sur un lot /v1/tasks). Un "
+                     "reject à zéro appel modèle, la forme suit le point d'entrée : "
+                     "/v1/task → 200 + stage reject ; lot /v1/tasks → HTTP 400 avant "
+                     "exécution ; job /v1/jobs → job ACCEPTÉ (200), la tâche fautive "
+                     "devient un résultat reject et les autres avancent. Un "
                      "plafond coupe aussi le repli a→hub : une coupure de transport rend "
                      "engine-down/engine-error (transient, à re-POSTer), jamais une réponse "
                      "d'un modèle non demandé. Sur un échec plafonné, `detail` porte le "
