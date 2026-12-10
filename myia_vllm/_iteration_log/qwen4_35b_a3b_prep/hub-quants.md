@@ -130,3 +130,71 @@ family that does not leave them in BF16, which is the lever the 06/12 arithmetic
 (NOTES §3) — **that fit is not redone**. The host table is the cost on this machine: host commit was
 89.3 % at 11:26Z (51 Gio free), and the three walls of the 09/12 read stand (architecture unreleased,
 pinned image the only carrier).
+
+## Read 2026-12-10 19:5xZ — a reference recipe for the pinned image; new W4A16 ids; no official 27B
+
+Metadata only again: Hub API and `config.json` reads, GitHub API and raw files for the repository.
+**Nothing downloaded beyond text, nothing served.**
+
+### `lulakien/qwen4-35b-a3b-2x3090` — owner's request of 10/12 16:40Z, read in full
+
+README and `REPORT.md` (351 lines) read. Created 2026-12-04, last push 2026-12-09, Apache-2.0, 13 stars,
+1 open issue, no release. Performance figures are the author's, on 2× RTX 3090 (sm_86), no P2P, Linux,
+with a third-party kernel module; none were reproduced here.
+
+- **Served build**: own W4A16 made from `Qwen/Qwen4-35B-A3B@849378c` BF16 — routed experts INT4, group 32,
+  symmetric, RTN with a per-group MSE clip search (mean relative RMSE 0.090); the n-gram table is Qwen's
+  FP8 table, in pinned host RAM; the rest BF16, or int8 per channel with the `w8dense` overlay. 45.7 GB on
+  disk, 20.5 GB of it the host table. No weights in the repo; `quant/` rebuilds them (~2.3 h at 10 MB/s on
+  the author's link). **The published checkpoint of the quantizer's author was not found**: 0 id under
+  `tonyd2wild` on the Hub, and the repo gives none.
+- **Image pinned by the repo**:
+  `vllm/vllm-openai@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286` —
+  **measured here as the digest of the image already pulled for this preparation** (`docker images
+  --digests`, 20:05Z). The overlays replace whole files of that build and check `stock.sha256`, so they
+  mount here without rebasing; `launch/serve.sh` with no env runs the stock image (our eval profile).
+- **Author's results, stock → `general` (MTP k=2) / `agent` (DFlash2 k=7)**: decode, 1 stream, prose/code
+  180/203 → 303/382 / 256/546 tok/s; 4 streams 536/617 → 763/913 / 472/1,026; cold TTFT at 64K 9.03 →
+  6.15 s; KV pool 621K tokens at 262K; 1,048,576 with FP8 KV (pool 1.28M, cold TTFT at 1M 168 s).
+  NLL 0.983-0.986 vs 0.984-0.988 stock — "a regression gate, not a full evaluation" (author).
+- **Not transferable here**: `Zagitta/gpu-unlock`, a kernel module that reprograms the card (the prefill
+  figures depend on it; decode does not, per the author); tiles tuned for sm_86 (`skinny86`, `qsa86`,
+  `gdn86`, `w8dense` plans) — to retune for sm_89, unmeasured; vision off (`--language-model-only`).
+- **Costs measured here**: ~45 GB of pinned host RAM per server (peak ~50 GB, author) against a host commit
+  of 91.7 % (439.6/479.2 Gio, 39.6 free) at 19:25Z — does not fit today; TP=2 on GPUs 0/1 means prod
+  stopped for the bench (~25 GB of GPU weights by the author's sizes, not weighed here). Our pair has no
+  P2P either (Q34), so the host-memory all-reduce and the prefill overlap are the two leads worth a retune.
+- **Settings worth keeping whatever the pack**: `--max-num-batched-tokens 8192` (vLLM defaults to 2048
+  with speculative decoding; +16 % cold prefill), **2048 when several agents share the server** (a
+  newcomer's 150K prompt stalls the decoding agent 0.97 s per chunk at 8192, 0.22 s at 2048); the engine is
+  not bit-deterministic at temperature 0 (21.7 % exact tokens, stock vs stock, 8×256) — judge quality
+  against that band, never by exact match; `VLLM_BATCH_INVARIANT` is refused for `GDN_ATTN`.
+- Speculative decoding carries most of the author's gains; the family stays closed for the current engine
+  on this host — for Qwen4 it would be a new measurement, on arbitration.
+- Decision: reference bench for the Qwen4 evaluation (same image, harness, raw results). Nothing to run
+  while host commit is 91.7 % and C: is 4 % free.
+
+### No official Qwen4-27B (10/12 19:5xZ)
+
+`api/models?author=Qwen&search=Qwen4` returns two ids: `Qwen/Qwen4-35B-A3B` and `-FP8`. The repos named
+`Qwen4-27B…` are not a Qwen4 size: created 2026-11-09, before the release, they hold two files and no
+config (name collision); `yanauto/Qwen4-27B-A3B-Heretic-REAP-NVFP4` and
+`Nitral-AI/Qwen4-27B-A3B-Uncensored` declare `base_model` derivatives of the 35B-A3B — prunes, not a new
+checkpoint (two repos read).
+
+### New W4A16 ids since the 11:3xZ read (`config.json` read; downloads as returned)
+
+- `MyBrainz/Qwen4-35B-A3B-AWQ-W4A16` — created 2026-12-10T11:11Z, **`quant_method: awq`, version `gemm`,
+  4 bits, group 128, 468 modules left unconverted**, base tagged official, 33 files, 0 downloads. The only
+  new AWQ of the base model found by `search=Qwen4-35B-A3B-AWQ`.
+- compressed-tensors `pack-quantized` int4: `Nicolassuez/Qwen4-35B-A3B-W4A16` (g32, 310 dl) and `-Dense`
+  (int4 + int8 groups, g32, 113); `supercairos/…-W4A16` (g128, 60) and `-FP8NG` (49); `processreap/…-W4A16`
+  (g128, 534 ignored, 143); `bowmanslayer/…-W4A16` (g32, 139); `ldd19/…-W4A16-RTN` (g128, 286);
+  `chuck9/…-W4A16-1x3090` (g128, 85); `qda-lab/QDA-Qwen4-35B-A3B-W4A16` (int4 + int8, 873 ignored).
+- `auto-round` int4 g128: `stuchapin`, `wasifb` (442 dl), `TSUKINOKAN-STUDIO` (343) — the API reports
+  partial parameter counts for them (22-28B).
+- NVFP4 packs, not W4A16: `HDCharles/Qwen4-35B-A3B-NVFP4-awq` (g16, 120 dl).
+- `Minachist/…-W4A16-EfficientQAT` declares `Qwen4ExpForConditionalGeneration` where the others declare
+  `Qwen4MoeForConditionalGeneration`; mixed bits, g64 — not qualified.
+- Search lists are a floor (`search=` carries no `lastModified`). **Bench candidate unchanged**: the
+  Ar4ikov family remains the only one whose card documents the fit; all of this is unmeasured.
