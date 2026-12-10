@@ -100,3 +100,33 @@ What this says, and what it does not:
   is still a recent-changes feed (it showed 14 ids under `search=Qwen4-35B-A3B-AWQ`, not a census).
 - Amont re-read (REST, 11 artefacts, 10/12 08:15Z): nothing moved today; `#69141` and `#69444` are
   still open (last activity 09/12), `#71363`/`#71362` merged and still not released.
+
+## Read 2026-12-10 11:3xZ — four new Ar4ikov ids, dense layers quantized too
+
+Metadata only: per-repo API reads, `config.json` and the model card of the first repo. **No weight
+downloaded, nothing served; the size of the pack was not read** (the API answer carries no file sizes
+and the index fetch failed).
+
+- `Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8` — created 2026-12-09T20:56:52Z, last modified
+  2026-12-10T10:12:50Z, 35 downloads, 37 files, 14 safetensors shards (11 of them the n-gram table),
+  `Qwen4MoeForConditionalGeneration`, library `vllm`. `config.json` read: compressed-tensors,
+  pack-quantized, `group_0` int 4 bits / group 128 / asymmetric, `group_1` int 8 bits / group 128 /
+  symmetric, empty target list (every linear), one ignore entry.
+- Three siblings released in the same minute, known by name and download count only:
+  `…-ASYM-DenseW8-ngram-FP8` (26), `…-ASYM-DenseW4` (31), `…-ASYM-DenseW8-ngram-BF16` (34).
+
+What the card says (reported by its author, not checked here):
+
+- Routed experts (15.6 GiB) are the AWQ W4A16 asymmetric g128 tensors of `…-ASYM`; full attention
+  q/k/v/o, the Gated DeltaNet projections and the shared experts are INT8 symmetric g128. An MTP
+  layer is included.
+- The whole transformer fits one RTX 3090/4090 in the stock `vllm/vllm-openai:qwen4` image, no expert
+  offload; perplexity "within run-to-run noise of the experts-only quant".
+- The FP8 n-gram table (20.5B parameters) stays in host RAM: about 32 GB with the pinned allocator,
+  about 64 GB for the BF16 variants. Serve with `--mamba-ssm-cache-dtype bfloat16`.
+
+What this changes here: nothing measured. Quantizing the dense layers is the first pack of this
+family that does not leave them in BF16, which is the lever the 06/12 arithmetic lacked for GPUs 0/1
+(NOTES §3) — **that fit is not redone**. The host table is the cost on this machine: host commit was
+89.3 % at 11:26Z (51 Gio free), and the three walls of the 09/12 read stand (architecture unreleased,
+pinned image the only carrier).
