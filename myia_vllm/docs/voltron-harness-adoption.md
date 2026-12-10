@@ -218,8 +218,21 @@ Sur un échec plafonné, `detail` porte ce motif (+ l'échec du second lecteur s
 `"b"`) et `answer` le brouillon non gaté — à lire comme un indice, jamais comme
 un livrable. Un plafond ferme aussi le repli `a→hub` : une coupure de transport
 rend `engine-down`/`engine-error` (`transient`, à re-POSTer) plutôt que la
-réponse d'un modèle non demandé. Valeur invalide = `reject` (et HTTP 400 avant
-exécution sur un lot `/v1/tasks`).
+réponse d'un modèle non demandé.
+
+Valeur invalide = `reject`, à zéro appel modèle ; la forme dépend du point
+d'entrée (mesuré 10/12, répétition du module de `main` sur un port à part,
+épinglé par `test_job_plafond_invalide_est_un_reject_dans_le_job`) :
+
+| point d'entrée | valeur invalide |
+|---|---|
+| `/v1/task` | HTTP 200, `ok: false`, `stage: "reject"`, motif dans `detail` |
+| lot `/v1/tasks` | HTTP 400 avant toute exécution, rien n'est compté |
+| job `/v1/jobs` | HTTP 200, le job est **accepté** : la tâche fautive devient un résultat `reject` du job, les autres tâches avancent |
+
+Un job accepté ne dit donc pas que tout a tourné : lire `stage` dans
+`results`. Hors sonde (`X-Voltron-Probe`), un `reject` compte dans
+`tasks_total` comme un échec.
 
 ### numbers — rapport chiffre fidèle
 

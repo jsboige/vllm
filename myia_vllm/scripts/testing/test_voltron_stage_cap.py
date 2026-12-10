@@ -16,7 +16,9 @@ porte même pas le motif de gate de l'étage a. Ces tests fixent la mécanique :
   4. `max_stage: "b"` = local + second lecteur, jamais le coordinateur : les deux
      motifs (gate de a, échec de b) restent lisibles ;
   5. une valeur invalide est un `reject` à zéro appel modèle — et un HTTP 400
-     AVANT exécution sur un lot /v1/tasks ;
+     AVANT exécution sur un lot /v1/tasks ; dans un job /v1/jobs le job est
+     accepté et la tâche fautive devient un résultat `reject` (les autres
+     avancent) ;
   6. un plafond ferme le repli "a→hub" (l'appelant a demandé des modèles
      précis) : coupure de transport → échec transitoire, jamais un modèle non
      demandé — sur le chemin résilient COMME dans un job en engine_outage ;
@@ -218,6 +220,53 @@ def test_lot_plafond_invalide_400_avant_execution():
             srv.server_close()
 
 
+def test_job_plafond_invalide_est_un_reject_dans_le_job():
+    """Point 5, forme JOB (mesuré 10/12 : un lot /v1/tasks vaut 400, un job
+    /v1/jobs vaut 200). Le job n'est pas validé avant exécution : il est
+    ACCEPTÉ, la tâche au plafond invalide devient un résultat `reject` à zéro
+    appel modèle et les tâches valides avancent (« une tâche ne tue JAMAIS le
+    job »). Un job accepté ne dit donc pas que tout a tourné."""
+    with vfb.scratch() as d:
+        mod = vd.load_module(d)
+        router = vd.arm(mod, vd.static(vd.GOOD), vd.static(vd.GOOD),
+                        vd.static(vd.GOOD))
+        mod.Handler.log_message = lambda self, fmt, *args: None
+        srv = mod.ThreadingHTTPServer(("127.0.0.1", 0), mod.Handler)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            port = srv.server_address[1]
+            tasks = [dict(vd.extract_task(), max_stage="z"),
+                     dict(vd.extract_task(), max_stage="a"),
+                     vd.extract_task()]
+            job = vd._post(port, "/v1/jobs", {"name": "plafond-invalide",
+                                              "tasks": tasks})
+            for _ in range(200):
+                if mod._jobs[job["job_id"]]["status"] == "done":
+                    break
+                time.sleep(0.05)
+            st = mod._jobs[job["job_id"]]
+            assert job["total"] == 3 and st["status"] == "done", (job, st)
+            assert st["done"] == 3 and len(st["results"]) == 3, st
+            by_task = {r["task"]: r for r in st["results"]}
+            rej = by_task[0]
+            assert rej["stage"] == "reject" and rej["ok"] is False, rej
+            assert rej["turns"] == 0 and rej["answer"] == "", rej
+            assert rej["detail"].startswith("max_stage:"), rej
+            for i in (1, 2):
+                assert by_task[i]["stage"] == "a" and by_task[i]["ok"] is True, \
+                    by_task[i]
+            # le reject n'a rien coûté : 2 tâches exécutées = 2 appels moteur
+            assert router.n == {"engine": 2}, router.calls
+            # hors sonde, le reject compte comme un échec, jamais une réussite
+            u = vd.read_usage(mod)
+            assert u["jobs_total"] == 1 and u["tasks_total"] == 3, u
+            assert u["ok"] == 2, u
+            assert u["by_stage"]["reject"] == {"n": 1, "ok": 0}, u
+        finally:
+            srv.shutdown()
+            srv.server_close()
+
+
 # ------------------------------------------------------------------ 6
 
 def test_plafond_ferme_le_repli_a_hub_chemin_resilient():
@@ -278,6 +327,12 @@ def test_le_contrat_declare_le_plafond():
         assert mod._stage_cap({"max_stage": "a"}) == ("a", "")
         assert mod._stage_cap({"max_stage": "c"})[0] is None
         assert mod._stage_cap({"max_stage": "c"})[1]
+        # les trois formes du refus sont découvrables SANS lire la doc
+        texte = mod.CAPABILITIES["plafond_etage"]
+        for attendu in ("/v1/task", "/v1/tasks", "/v1/jobs", "ACCEPTÉ"):
+            assert attendu in texte, (attendu, texte)
+        assert "max_stage invalide" in \
+            mod.CAPABILITIES["endpoints"]["POST /v1/jobs"]["_"]
 
 
 if __name__ == "__main__":
