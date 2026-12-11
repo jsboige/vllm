@@ -26,11 +26,18 @@ Floors (no model):
                  built by the same rule); the diffs come back from the clone and must match the
                  sha256 frozen in oos.jsonl
 
-The gate of an answer: the verdict is one of the two labels, and an evidence line, when one is
-given, is an exact substring of a line of the diff. An answer that fails the gate reads as empty.
+The gate of an answer is the same for a direct reader and for the facade: the verdict
+is one of the two labels, and a "mismatch" carries an evidence line of EVIDENCE_MIN
+characters or more, an exact substring of a line of the diff; a "match" may go
+without one; a line given that does not stand in the diff voids the verdict. The
+facade checks its key line against the whole prompt, so the instrument checks it
+again against the diff. A diff header of enough characters is verbatim and passes:
+the gate anchors an answer in the diff, it does not judge the line. An answer that
+fails the gate reads as empty.
 
 Readings (conventions of the n° 3 pre-registration): noise = units two same-order passes of a
-producer answer differently; inversion = A, the units two same-order passes answer alike, against
+producer answer differently (a unit neither pass answers is no change: `score`
+counts it apart); inversion = A, the units two same-order passes answer alike, against
 B, the units a same-order and a reversed pass answer alike (mean over the crossed pairs) -- B/A
 >= 0.80 reads as content, 0.50-0.79 as inconclusive, < 0.50 as following the display order. The
 answer file does not say whether a pass repeated or reversed the order: `b vs b2` reads as noise
@@ -40,6 +47,7 @@ usage (python -I, from the repository root):
   subject_diff_bench.py build --repo . --freeze SHA --out myia_vllm/scripts/testing/subject_diff
   subject_diff_bench.py floors [--dir DIR] [--repo . --freeze SHA]
   subject_diff_bench.py read --units DIR/units.jsonl --out DIR/a.jsonl [--producer mellum|voltron]
+      [--max-stage a|b]
   subject_diff_bench.py score --dir DIR --repo . --freeze SHA --answers a=FILE [--answers a2=...]
       [--answers ar=...] [--answers b=...] [--answers b2=...] [--answers v=...]
 """
@@ -70,6 +78,7 @@ MAX_FILES, MAX_LINES, MAX_CHARS = 3, 120, 6000
 SCOPE_MIN = 4
 CONTEXT = 0  # the text cap counts context lines: with 3 of them, 63 more commits overflow it
 LABELS = ("match", "mismatch")
+EVIDENCE_MIN = 8  # the facade's own gate on a key line: 8 characters or more, verbatim
 TOKEN = re.compile(r"[A-Za-z0-9_]+")
 STOP = frozenset(
     "about after again before being between both during each from have into less more only other "
@@ -340,10 +349,26 @@ def build_prompt(subject, diff, reverse=False):
     return INSTRUCTION % (blocks[1], blocks[0]) if reverse else INSTRUCTION % blocks
 
 
+def through_gate(verdict, line, diff):
+    """The gate of an answer, the same for a direct reader and for the facade: the
+    verdict is one of the two labels, and a "mismatch" carries an evidence line of
+    EVIDENCE_MIN characters or more, an exact substring of a line of the diff. A
+    "match" may go without one; a line given that does not stand in the diff voids the
+    verdict."""
+    if not isinstance(verdict, str) or verdict.strip().lower() not in LABELS:
+        return None
+    verdict = verdict.strip().lower()
+    if line in (None, ""):
+        return verdict if verdict == "match" else None
+    if (isinstance(line, str) and len(line.strip()) >= EVIDENCE_MIN
+            and any(line in row for row in diff.splitlines())):
+        return verdict
+    return None
+
+
 def parse_verdict(content, diff):
-    """The first JSON object of an answer that carries a verdict, through the gate: one of the
-    two labels, and an evidence line that is, when one is given, an exact substring of a line
-    of the diff."""
+    """The first JSON object of an answer that carries a verdict, through the gate;
+    `evidence` says that a valid line came with it."""
     empty = dict(verdict=None, evidence=False)
     if not content:
         return empty
@@ -355,12 +380,9 @@ def parse_verdict(content, diff):
             continue
         verdict = obj.get("verdict") if isinstance(obj, dict) else None
         if isinstance(verdict, str) and verdict.strip().lower() in LABELS:
-            line = obj.get("evidence_line")
-            if line is None or line == "":
-                return dict(verdict=verdict.strip().lower(), evidence=False)
-            if isinstance(line, str) and any(line in row for row in diff.splitlines()):
-                return dict(verdict=verdict.strip().lower(), evidence=True)
-            return empty
+            kept = through_gate(verdict, obj.get("evidence_line"), diff)
+            return dict(verdict=kept,
+                        evidence=bool(kept) and bool(obj.get("evidence_line")))
     return empty
 
 
@@ -390,8 +412,16 @@ def harness_stats(units, labels, a_pass, b_pass, v_pass=None):
 
 
 def changed(units, first, second):
-    """Units two passes answer differently; an unanswered unit counts as changed."""
+    """Units two passes answer differently: an answer against none counts, a unit
+    neither pass answers does not -- that unknown is counted by `unanswered`, it is
+    not noise."""
     return sum(_verdict(first, r["id"]) != _verdict(second, r["id"]) for r in units)
+
+
+def unanswered(units, *passes):
+    """Units none of these passes answers: the unknowns a stable pair of passes can
+    hide."""
+    return sum(all(_verdict(p, r["id"]) is None for p in passes) for r in units)
 
 
 def inversion(units, a, a2, *reversed_passes):
@@ -446,6 +476,22 @@ def read_mellum(a, rows):
     return 0 if no_answer == 0 else 1
 
 
+def facade_answer(result, diff):
+    """A facade result through the same gate: its class and the key line its own gate
+    checked against the whole prompt, read from the JSON -- the class is not the first
+    class name the answer text carries."""
+    answer = result.get("answer")
+    try:
+        obj = json.loads(answer) if isinstance(answer, str) else answer
+    except ValueError:
+        obj = None
+    if not isinstance(obj, dict):
+        return dict(verdict=None, evidence=False)
+    verdict = through_gate(obj.get("classe"), obj.get("ligne_cle"), diff)
+    return dict(verdict=verdict,
+                evidence=bool(verdict) and obj.get("ligne_cle") not in (None, ""))
+
+
 def read_voltron(a, rows):
     key = title.router.key_of(a.env_file)
     title.fresh_out(a.out)
@@ -456,23 +502,27 @@ def read_voltron(a, rows):
         for index, batch in enumerate(batches, 1):
             body = dict(type="classify", classes=list(LABELS), class_definitions=DEFINITIONS,
                         items=[build_prompt(r["subject"], r["diff"], a.reverse) for r in batch])
+            if a.max_stage:
+                body["max_stage"] = a.max_stage
             status, reply = title.router.post(body, key, a.timeout)
             print("batch %d/%d HTTP %s dt=%s" % (index, len(batches), status,
                                                  reply.get("dt_s") if isinstance(reply, dict)
                                                  else "?"), flush=True)
-            if status != 200 or not isinstance(reply, dict) or "results" not in reply:
+            results = reply.get("results") if isinstance(reply, dict) else None
+            if status != 200 or not isinstance(results, list) \
+                    or len(results) != len(batch):
                 print("UNEXPECTED: %s" % str(reply)[:500], flush=True)
                 return 2
-            for row, result in zip(batch, reply["results"]):
-                verdict = title.router.answer_class(result, list(LABELS))
-                sink.write(json.dumps(dict(id=row["id"], verdict=verdict, evidence=False,
-                                           stage=result.get("stage")), ensure_ascii=False)
-                           + "\n")
+            for row, result in zip(batch, results):
+                answer = dict(id=row["id"], **facade_answer(result, row["diff"]),
+                              stage=result.get("stage"))
+                sink.write(json.dumps(answer, ensure_ascii=False) + "\n")
                 sink.flush()
-                answered += verdict is not None
-                no_answer += verdict is None
-    print("producer=voltron answered=%d no_answer=%d units=%d reverse=%s batches=%d"
-          % (answered, no_answer, len(rows), a.reverse, len(batches)))
+                answered += answer["verdict"] is not None
+                no_answer += answer["verdict"] is None
+    print("producer=voltron answered=%d no_answer=%d units=%d reverse=%s batches=%d "
+          "max_stage=%s" % (answered, no_answer, len(rows), a.reverse, len(batches),
+                            a.max_stage))
     return 0 if no_answer == 0 else 1
 
 
@@ -535,8 +585,10 @@ def cmd_score(a):
     noise = ratio = None
     if "a" in answers and "a2" in answers:
         noise = changed(units, answers["a"], answers["a2"])
-        print("noise a vs a2: %d/%d changed (max %d) -> %s" % (
-            noise, n, corpus["noise_max"], "stable" if noise <= corpus["noise_max"] else "UNSTABLE"))
+        state = "stable" if noise <= corpus["noise_max"] else "UNSTABLE"
+        print("noise a vs a2: %d/%d changed (max %d) -> %s, %d unanswered in both" % (
+            noise, n, corpus["noise_max"], state,
+            unanswered(units, answers["a"], answers["a2"])))
     if "a" in answers and "a2" in answers and "ar" in answers:
         same, crossed, ratio, band = inversion(units, answers["a"], answers["a2"], answers["ar"])
         print("inversion: A(agree, same order)=%d B(agree, crossed)=%.1f over %d pairs -> "
@@ -615,6 +667,9 @@ def main(argv=None):
     p.add_argument("--route", default=None, help="sk-agent config entry, as in copy_bench_reader")
     p.add_argument("--ids", default=None, help="file of unit ids to read (the verifier's units)")
     p.add_argument("--reverse", action="store_true")
+    p.add_argument("--max-stage", choices=("a", "b"), default=None,
+                   help="voltron: the stage cap sent to the facade; absent = its "
+                        "whole chain, coordinator included")
     p.add_argument("--thinking", action="store_true")
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--max-tokens", type=int, default=120)

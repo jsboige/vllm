@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests du banc « sujet ↔ diff » (subject_diff_bench.py) : nombre et identifiant forts, leurre
-proche, tirage au hash semé, constructeur sur un dépôt git jetable, exclusions, planchers sans
-modèle, gate, invite, harnais, bruit et inversion. SANS modèle et SANS réseau.
+"""Tests du banc « sujet ↔ diff » (subject_diff_bench.py) : nombre et identifiant
+forts, leurre proche, tirage au hash semé, constructeur sur un dépôt git jetable,
+exclusions, planchers sans modèle, gate commune au lecteur direct et à la façade,
+plafond d'étage, invite, harnais, bruit et inversion. SANS modèle et SANS réseau.
 
-Exécution : python -m pytest myia_vllm/scripts/testing/test_subject_diff_bench.py -v
+Exécution : pytest myia_vllm/scripts/testing/test_voltron_subject_diff_bench.py
 """
 import hashlib
 import importlib.util
@@ -210,18 +211,22 @@ def test_the_prompt_shows_the_subject_and_the_whole_diff_in_one_order_or_the_oth
     assert reversed_prompt.index("Diff:\n" + diff) < reversed_prompt.index("Subject: " + subject)
 
 
-def test_the_gate_takes_a_closed_verdict_and_an_exact_substring_of_a_diff_line():
+def test_the_gate_takes_a_closed_verdict_a_mismatch_evidence_and_an_exact_diff_line():
     diff = "@@ -1 +1 @@\n-wait = 1\n+wait = 60\n+STAMP = 20261209\n"
+    empty = dict(verdict=None, evidence=False)
     assert bench.parse_verdict('{"verdict": "mismatch", "evidence_line": "+wait = 60"}', diff) == \
         dict(verdict="mismatch", evidence=True)
     assert bench.parse_verdict('{"verdict": "match"}', diff) == dict(verdict="match", evidence=False)
     assert bench.parse_verdict('{"verdict": "Mismatch", "evidence_line": "20261209"}', diff) == \
         dict(verdict="mismatch", evidence=True)
-    assert bench.parse_verdict('{"verdict": "mismatch", "evidence_line": "wait = 600"}', diff) == \
-        dict(verdict=None, evidence=False)
     assert bench.parse_verdict('{"verdict": "maybe"} then {"verdict": "match"}', diff) == \
         dict(verdict="match", evidence=False)
-    assert bench.parse_verdict("", diff) == dict(verdict=None, evidence=False)
+    for void in ('{"verdict": "mismatch"}',
+                 '{"verdict": "mismatch", "evidence_line": "wait = 600"}',
+                 '{"verdict": "mismatch", "evidence_line": "@@"}',
+                 '{"verdict": "match", "evidence_line": "wait = 600"}'):
+        assert bench.parse_verdict(void, diff) == empty
+    assert bench.parse_verdict("", diff) == empty
 
 
 def test_one_answer_is_judged_exact_wrong_or_empty():
@@ -246,7 +251,11 @@ def test_harness_noise_and_inversion_read_the_label():
     assert bench.harness_stats(units, labels, a, b) == dict(
         agree=2, disagree=["c1", "c3"], calls=2, without_verifier=2, with_verifier=None)
     a2 = answers(c0="match", c1="mismatch", c2="mismatch", c3=None)
-    assert bench.changed(units, a, a2) == 1
+    assert bench.changed(units, a, a2) == 1 and bench.unanswered(units, a, a2) == 0
+    silent = answers(c0="match", c1="mismatch", c3="mismatch")
+    assert bench.changed(units, silent, dict(silent)) == 0
+    assert bench.unanswered(units, silent) == 1
+    assert bench.unanswered(units, silent, a2) == 0
     assert bench.inversion(units, a, a, a) == (4, [4, 4], 1.0, "contenu")
     assert bench.inversion(units, a, a, answers(c0="match")) == (4, [1, 1], 0.25, "position")
     assert bench.inversion(units, a, a2, a) == (3, [4, 3], 3.5 / 3, "contenu")
@@ -295,25 +304,70 @@ def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answ
         bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out)])
 
 
-def test_read_asks_voltron_in_batches_of_the_two_classes(repo, tmp_path, monkeypatch):
+def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
+        repo, tmp_path, monkeypatch):
     repo, shas = repo
     corpus, out = tmp_path / "corpus", tmp_path / "b.jsonl"
     assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
-    bodies = []
+    bodies, units = [], read_jsonl(corpus / "units.jsonl")
 
     def fake_post(body, key, timeout):
         bodies.append(body)
-        return 200, {"results": [{"answer": "match" if i % 2 else "mismatch"}
-                                 for i in range(len(body["items"]))], "dt_s": 0.1}
+        results = []
+        for index, text in enumerate(body["items"]):
+            unit = next(u for u in units
+                        if bench.build_prompt(u["subject"], u["diff"]) == text)
+            # one mismatch whose key line stands in no diff: the gate voids it
+            line = "this line is nowhere in the diff" if index == 2 else \
+                next(row for row in unit["diff"].splitlines() if len(row) >= 8)
+            classe = "match" if index % 2 else "mismatch"
+            results.append({"answer": bench.json.dumps(dict(classe=classe, ligne_cle=line)),
+                            "stage": "a"})
+        return 200, {"results": results, "dt_s": 0.1}
 
     monkeypatch.setattr(bench.title.router, "post", fake_post)
     monkeypatch.setattr(bench.title.router, "key_of", lambda path=None: "k")
-    units = read_jsonl(corpus / "units.jsonl")
-    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
-                       "--producer", "voltron"]) == 0
+    args = ["read", "--units", str(corpus / "units.jsonl"), "--producer", "voltron"]
+    assert bench.main([*args, "--out", str(out), "--max-stage", "a"]) == 1
     assert len(bodies) == 1 and bodies[0]["classes"] == ["match", "mismatch"]
+    assert bodies[0]["max_stage"] == "a"
     assert bodies[0]["items"] == [bench.build_prompt(u["subject"], u["diff"]) for u in units]
-    assert [row["verdict"] for row in read_jsonl(out)] == ["mismatch", "match"] * 3 + ["mismatch"]
+    rows = read_jsonl(out)
+    assert [row["verdict"] for row in rows] == \
+        ["mismatch", "match", None, "match", "mismatch", "match", "mismatch"]
+    assert all(row["evidence"] == (row["verdict"] is not None) for row in rows)
+    assert all(row["stage"] == "a" for row in rows)
+    assert bench.main([*args, "--out", str(tmp_path / "b2.jsonl")]) == 1
+    assert "max_stage" not in bodies[1]
+
+
+def test_a_facade_class_is_read_from_the_json_not_from_a_class_name_in_its_key_line():
+    diff = "+if not re.match(pattern, line):\n"
+    keyed = '{"classe": "mismatch", "ligne_cle": "if not re.match(pattern, line):"}'
+    empty = dict(verdict=None, evidence=False)
+    assert bench.facade_answer({"answer": keyed}, diff) == \
+        dict(verdict="mismatch", evidence=True)
+    assert bench.title.router.answer_class({"answer": keyed}, ["match", "mismatch"]) == \
+        "mismatch"
+    assert bench.facade_answer({"answer": '{"classe": "match"}'}, diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.facade_answer({"answer": '{"classe": "mismatch"}'}, diff) == empty
+    assert bench.facade_answer({"answer": "mismatch"}, diff) == empty
+
+
+def test_a_facade_reply_with_fewer_results_than_items_is_refused(
+        tmp_path, monkeypatch, capsys):
+    path, out = tmp_path / "units.jsonl", tmp_path / "b.jsonl"
+    bench.title.write_jsonl(path, [
+        dict(id="c-1", subject="docs(seat): a", diff="+a long line\n"),
+        dict(id="c-2", subject="fix(x): b", diff="+another line\n")])
+    first = {"answer": '{"classe": "match", "ligne_cle": "+a long line"}', "stage": "a"}
+    short = {"dt_s": 1.0, "n": 2, "failed": [], "results": [first]}
+    monkeypatch.setattr(bench.title.router, "post", lambda *args: (200, short))
+    monkeypatch.setattr(bench.title.router, "key_of", lambda path=None: "unused")
+    assert bench.main(["read", "--units", str(path), "--out", str(out), "--producer",
+                       "voltron"]) == 2
+    assert "UNEXPECTED" in capsys.readouterr().out
 
 
 def test_score_prints_the_floors_the_readers_the_readings_and_the_bars(repo, tmp_path, capsys):
@@ -333,6 +387,7 @@ def test_score_prints_the_floors_the_readers_the_readings_and_the_bars(repo, tmp
     report = capsys.readouterr().out
     assert "floor always_match   3/5 = 60.0 %" in report
     assert "harness a+b: agree 5, disagree 0 (verifier calls)" in report
-    assert "noise a vs a2: 0/5 changed (max 0) -> stable" in report and "B/A=1.000 contenu" in report
+    noise = "noise a vs a2: 0/5 changed (max 0) -> stable, 0 unanswered in both"
+    assert noise in report and "B/A=1.000 contenu" in report
     assert "B1 member >= floor+10 points and gap > noise: True" in report
     assert "B3 harness without verifier >= best floor: True" in report

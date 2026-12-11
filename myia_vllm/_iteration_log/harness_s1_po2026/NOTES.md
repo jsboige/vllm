@@ -1536,3 +1536,28 @@ files, their logs and times, the smoke files, `score-full.log`, `recount.py`, `r
 pre-registration and the constructor comment as posted, with `SHA256SUMS.txt`. The scorer's line
 for the second Voltron pass now reads `b vs b2` (it said `noise`): an answer file does not say
 whether a pass repeated or reversed the order.
+
+**Correction of 2026-12-11 (review of #782, and the facade server read).** Three counts of the
+reading above and one rule of the instrument change; the Mellum scores do not.
+
+- *Hub traffic.* Stage `b` is the second reader, and the facade calls it through the hub too
+  (`chat(HUB_URL, DUO_MODEL, ...)`, `voltron_harness_server.py`). The two Voltron passes had 36
+  and 40 answers at stage `b`: with the 8 of the coordinator (stage `c`) that makes **84
+  hub-backed answers**, not eight. The Swift count stands: 0 direct call, 8 through stage `c`.
+- *Gate of a "mismatch".* The scorer of 09/12 took a `mismatch` without an evidence line, and any
+  substring (`"@@"`, one letter) as evidence. The gate is now the one the pre-registration
+  wrote, and the same for a direct reader and for the facade: a `mismatch` carries a line of 8
+  characters or more, an exact substring of a line of the diff; a "match" may go without one; a
+  line given and not verbatim voids the verdict. Every `mismatch` of the three Mellum passes
+  carried a line (3, 3 and 4): **A stays at 47, 48 and 50**, gated-out answers included.
+- *Class of a facade answer.* The router read the first class name found in the whole answer
+  text: a `mismatch` whose key line holds the word "match" was read `match`. Four of the 96
+  units have a diff line holding that whole word. Voltron's raw lines were not kept (an answer
+  file stores `id, verdict, evidence, stage`), so the exposure on the two passes cannot be
+  measured: **Voltron's 62 and 69 are reported, not re-verified** -- to be read again under the
+  stage cap `a`, as pre-registered on #663. The class is now read from the JSON, and the key
+  line is checked again against the diff (the facade checks it against the whole prompt).
+- *Noise and unknowns.* A unit that neither pass of a pair answers was never counted as noise
+  by `changed()`; its docstring said otherwise. The docstring now says what the code does, and
+  the noise line also prints the units unanswered in both passes: under a stage cap they are
+  what a silent producer would hide.
