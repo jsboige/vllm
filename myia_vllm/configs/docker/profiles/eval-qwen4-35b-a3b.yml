@@ -90,8 +90,11 @@
 # fields were read from `EngineArgs`/`FrontendArgs` and the flag literals from
 # the source:
 #   ✓ --attention-config            (EngineArgs.attention_config)
-#     `--attention-config.indexer_kv_dtype fp8` uses the dotted-override form,
-#     the one flag whose *syntax* is still to confirm on the first boot
+#     `--attention-config.indexer_kv_dtype fp8` uses the dotted-override form.
+#     READ in the pinned digest on 2026-12-11, not executed:
+#     `utils/argparse_utils.py:462-498` rewrites a `--a.b v` pair into
+#     `--a '{"b": "v"}'` before parsing; a non-JSON value stays a string.
+#     The first boot remains the end-to-end proof.
 #   ✓ --engram-config.disk_offload  (EngineArgs.engram_config, EngramConfig.disk_offload;
 #     re-read 2026-12-06 — it refuses anything but a PLE (Qwen4Exp) model on CUDA)
 #   ✓ --disable-custom-all-reduce   (EngineArgs.disable_custom_all_reduce)
