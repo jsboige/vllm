@@ -454,6 +454,11 @@ def read_mellum(a, rows):
                           % (reading.get("verdict"), a.gate_tries, len(rows) - index + 1),
                           flush=True)
                     return 2
+                if not title.reader.probe(base_url, key, a.model):
+                    print("STOP: probe of 8 tokens unanswered within %d s after %d units; "
+                          "%d units left" % (title.reader.PROBE_SECONDS, index - 1,
+                                             len(rows) - index + 1), flush=True)
+                    return 2
             try:
                 content, finish, usage = title.reader.call(
                     base_url, key, a.model, build_prompt(row["subject"], row["diff"], a.reverse),

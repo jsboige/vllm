@@ -29,7 +29,9 @@ sibling `adoption/swift_capacity_gate.py`. `--gate-url` is the metrics URL it
 probes, `--gate-tries` how many readings it may take, `--gate-wait` the pause
 between two. A `red` or unreadable verdict stops the run where it stands: the
 answers file keeps what was read, exit is 2, and rerunning resumes from a fresh
-bench pass (an interrupted pass is not scored).
+bench pass (an interrupted pass is not scored). The gate open, an 8-token probe
+asks the engine itself before the call; one not answered within 30 s stops the
+run the same way (`stopped=probe`).
 
 `--route CONFIG` reaches a model served through a hub: its entry of the sk-agent
 config, named by `--model`, carries the base URL and the key, both read here and
@@ -141,6 +143,7 @@ def route(config, model):
 DEFAULT_GATE = (Path(__file__).resolve().parents[1] / "adoption"
                 / "swift_capacity_gate.py")
 OPEN_VERDICTS = ("green", "yellow", "not-applicable")
+PROBE_TOKENS, PROBE_SECONDS = 8, 30.0
 
 
 def _run_gate(script, env):
@@ -184,6 +187,16 @@ def gate(url=None, tries=1, wait_s=60.0, script=None, runner=None):
     return out
 
 
+def probe(base_url, key, model):
+    """Ask the engine for 8 tokens once the gate is open: False when it does not
+    answer within PROBE_SECONDS, and the caller stops as on a closed gate."""
+    try:
+        call(base_url, key, model, "1", 0.0, PROBE_SECONDS, False, PROBE_TOKENS)
+    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
+        return False
+    return True
+
+
 def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--bench", required=True)
@@ -225,10 +238,16 @@ def main(argv=None):
             if a.gate:
                 reading = gate(a.gate_url, a.gate_tries, a.gate_wait, a.gate)
                 if reading.get("verdict") not in OPEN_VERDICTS:
-                    stopped = True
+                    stopped = "gate"
                     print("STOP: gate %s after %d readings; %d units left (resumable)"
                           % (reading.get("verdict"), a.gate_tries,
                              len(rows) - index + 1), flush=True)
+                    break
+                if not probe(base_url, key, a.model):
+                    stopped = "probe"
+                    print("STOP: probe of 8 tokens unanswered within %d s after %d units; "
+                          "%d units left (resumable)"
+                          % (PROBE_SECONDS, index - 1, len(rows) - index + 1), flush=True)
                     break
             t0 = time.time()
             try:
@@ -265,7 +284,7 @@ def main(argv=None):
              (time.time() - started) / 60.0)
           + (" reasoning_tokens=%d" % reasoning_tokens if reasoning_tokens else "")
           + (" cut_completion_tokens=%d" % cut if cut else "")
-          + (" stopped=gate" if stopped else ""))
+          + (" stopped=%s" % stopped if stopped else ""))
     if stopped:
         return 2
     return 0 if failed == 0 else 1

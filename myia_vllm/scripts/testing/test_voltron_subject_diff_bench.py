@@ -304,6 +304,44 @@ def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answ
         bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out)])
 
 
+def test_read_stops_at_the_first_closed_gate_reading(repo, tmp_path, monkeypatch, capsys):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "a.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+
+    def boom(*args, **kwargs):
+        raise AssertionError("the engine was asked behind a closed gate")
+
+    monkeypatch.setattr(bench.title.reader, "call", boom)
+    monkeypatch.setattr(bench.title.reader, "read_key", lambda path=None, name="VLLM_API_KEY": "k")
+    monkeypatch.setattr(bench.title.reader, "gate", lambda *a, **k: {"verdict": "unknown"})
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--gate"]) == 2
+    assert read_jsonl(out) == [] and "STOP: gate unknown" in capsys.readouterr().out
+
+
+def test_read_stops_where_it_stands_when_the_engine_stops_answering_the_probe(
+        repo, tmp_path, monkeypatch, capsys):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "a.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+    prompts = []
+
+    def fake_call(base_url, key, model, prompt, temperature, timeout, thinking=False,
+                  max_tokens=600):
+        prompts.append(prompt)
+        return '{"verdict": "match"}', "stop", {}
+
+    monkeypatch.setattr(bench.title.reader, "call", fake_call)
+    monkeypatch.setattr(bench.title.reader, "read_key", lambda path=None, name="VLLM_API_KEY": "k")
+    monkeypatch.setattr(bench.title.reader, "gate", lambda *a, **k: {"verdict": "green"})
+    monkeypatch.setattr(bench.title.reader, "probe", lambda *a, **k: len(prompts) < 2)
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--limit", "3", "--gate"]) == 2
+    assert len(prompts) == 2 and len(read_jsonl(out)) == 2
+    assert "STOP: probe" in capsys.readouterr().out
+
+
 def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
         repo, tmp_path, monkeypatch):
     repo, shas = repo

@@ -6,6 +6,7 @@ what a reader is asked and how its answer is read, so they are the parts pinned.
 import importlib.util
 import json
 import os
+import urllib.error
 from pathlib import Path
 
 PATH = Path(__file__).with_name("copy_bench_reader.py")
@@ -201,21 +202,76 @@ def test_a_closed_gate_stops_before_any_call(tmp_path, capsys, monkeypatch):
     assert not out.read_text(encoding="utf-8")
 
 
-def test_an_open_gate_lets_every_unit_through(tmp_path, monkeypatch):
+def test_an_open_gate_lets_a_unit_through_behind_its_probe(tmp_path, monkeypatch):
     bench, out, env = (tmp_path / name for name in
                        ("bench.jsonl", "answers.jsonl", "mellum.env"))
     bench.write_text(json.dumps(ROW) + "\n", encoding="utf-8")
     env.write_text("VLLM_API_KEY=test\n", encoding="utf-8")
-    calls = []
+    readings, calls = [], []
 
     def gated(*args, **kwargs):
-        calls.append(1)
+        readings.append(1)
         return {"verdict": "yellow"}
 
+    def answer(base_url, key, model, prompt, temperature, timeout, thinking=False,
+               max_tokens=600):
+        calls.append((timeout, max_tokens))
+        return ('{"passage_id": "C2"}', "stop", {})
+
     monkeypatch.setattr(reader, "gate", gated)
+    monkeypatch.setattr(reader, "call", answer)
+    code = reader.main(["--bench", str(bench), "--out", str(out),
+                        "--env-file", str(env), "--gate"])
+    assert code == 0 and len(readings) == 1
+    assert calls == [(30, 8), (240.0, 600)]
+    assert json.loads(out.read_text(encoding="utf-8"))["passage_id"] == "C2"
+
+
+def test_a_probe_the_engine_does_not_answer_is_closed(monkeypatch):
+    def late(*args, **kwargs):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(reader, "call", late)
+    assert reader.probe("http://h/v1", "k", "m") is False
+
+    def refused(*args, **kwargs):
+        raise urllib.error.URLError("refused")
+
+    monkeypatch.setattr(reader, "call", refused)
+    assert reader.probe("http://h/v1", "k", "m") is False
+
+
+def test_an_engine_that_stops_answering_stops_the_run_where_it_stands(
+        tmp_path, capsys, monkeypatch):
+    bench, out, env = (tmp_path / name for name in
+                       ("bench.jsonl", "answers.jsonl", "mellum.env"))
+    rows = [dict(ROW, id="u#%d" % n) for n in (1, 2, 3)]
+    bench.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    env.write_text("VLLM_API_KEY=test\n", encoding="utf-8")
+    probes = iter([True, True, False])
+    monkeypatch.setattr(reader, "gate", lambda *a, **k: {"verdict": "green"})
+    monkeypatch.setattr(reader, "probe", lambda *a, **k: next(probes))
     monkeypatch.setattr(reader, "call",
                         lambda *a, **k: ('{"passage_id": "C2"}', "stop", {}))
     code = reader.main(["--bench", str(bench), "--out", str(out),
                         "--env-file", str(env), "--gate"])
-    assert code == 0 and len(calls) == 1
-    assert json.loads(out.read_text(encoding="utf-8"))["passage_id"] == "C2"
+    log = capsys.readouterr().out
+    assert code == 2 and "STOP: probe" in log and "stopped=probe" in log
+    assert "after 2 units; 1 units left" in log
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 2
+
+
+def test_without_a_gate_no_probe_is_asked(tmp_path, monkeypatch):
+    bench, out, env = (tmp_path / name for name in
+                       ("bench.jsonl", "answers.jsonl", "mellum.env"))
+    bench.write_text(json.dumps(ROW) + "\n", encoding="utf-8")
+    env.write_text("VLLM_API_KEY=test\n", encoding="utf-8")
+
+    def boom(*args, **kwargs):
+        raise AssertionError("a probe was asked behind no gate")
+
+    monkeypatch.setattr(reader, "probe", boom)
+    monkeypatch.setattr(reader, "call",
+                        lambda *a, **k: ('{"passage_id": "C2"}', "stop", {}))
+    assert reader.main(["--bench", str(bench), "--out", str(out),
+                        "--env-file", str(env)]) == 0
