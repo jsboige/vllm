@@ -1697,3 +1697,31 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   on this diagnostic pass the amended gate delivers 92 and 89 of 96, 53 and 53 right.
 - Copies, classification and sums outside the repository, in
   `preservation/20261211-subject-diff-gate-diagnostic/`.
+
+## Re-reading under the amended gate -- B delivers 92, 92 and 90 of 96, 55, 53 and 54 right; 46 disagreements, the arm is played; 0 Swift, 0 hub (2026-12-11, 21:24->21:29Z)
+
+- **Played as pre-registered** (`7632896990`; `.tmp/s6/sd8r_run.py`, written before it left;
+  21:24:13 -> 21:29:10Z). The frozen corpus checked by its sha256 before the first call; 288
+  Mellum calls on this seat, 9 facade batches under stage cap `a`. No objection on #663 between
+  the amendment and the start.
+- **Readings.** A 94, 94, 96 delivered (order 1, order 1 again, reversed), 48, 48, 51 right; B
+  92, 92, 90 delivered, 55, 53, 54 right. The scorer and a recount that imports nothing of the
+  bench agree. The two same-order passes of A give the same file, byte for byte.
+- **The arm.** B delivers 92 of 96 (80 to play); a x b disagree on 46 units, under the 48 calls
+  of the arm: the arm is played -- the verifier reads the 96 at 01:17Z (96 Swift calls, 96
+  probes) and settles the 46. Without a call 31 right, without a verifier 48, a perfect verifier
+  caps at 72. B2 needs 55 with the verifier and a gain of 5; its branch of 24 calls or fewer is
+  out of reach.
+- **Noise, inversion, bars.** A 0/96 changed (2 unanswered in both), B 4/96 (4 unanswered in
+  both). Inversion A 0.968 (content), B 0.727 (inconclusive band): death (c) is not reached for
+  the facade reader on this module under this gate. B1 false (best member 55, TF-IDF floor 70),
+  B3 false (48). Deaths (a), (b), (d) no, (e) not due.
+- **Against the readings under the gate of origin.** A delivers as at 14:09Z (94, 94, 96 against
+  94, 94, 95), one class moved per same-order pass, 49, 49, 51 -> 48, 48, 51. B delivers 92, 92,
+  90 against 67, 65, 49 on the same module at 18:41Z: 25, 27 and 42 delivered more, 0, 0 and 1
+  fewer; among the units delivered twice, 4, 2 and 2 classes moved. The verdict of B did not
+  move (about 57 %); what moved is its delivery.
+- sha256, first 16: `m-a` and `m-a2` 516d5e1aa45e4404, `m-ar` c03f1b1d4c8f8f7c, `v-b`
+  bc5c3dd3afbfeda0, `v-b2` c05a799b826df2ce, `v-br` e00106ed2a2d73a6. Copies, scorer log,
+  independent recount and batch logs outside the repository, with `SHA256SUMS.txt`. Result on
+  #663: `7635657762`.
