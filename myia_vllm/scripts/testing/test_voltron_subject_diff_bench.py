@@ -224,8 +224,13 @@ def test_the_gate_takes_a_closed_verdict_a_mismatch_evidence_and_an_exact_diff_l
     for void in ('{"verdict": "mismatch"}',
                  '{"verdict": "mismatch", "evidence_line": "wait = 600"}',
                  '{"verdict": "mismatch", "evidence_line": "@@"}',
-                 '{"verdict": "match", "evidence_line": "wait = 600"}'):
+                 '{"verdict": "mismatch", "evidence_line": "Subject: fix(vigie): retry"}'):
         assert bench.parse_verdict(void, diff) == empty
+    # a match asks for no line: the line it comes with is neither checked nor evidence
+    assert bench.parse_verdict('{"verdict": "match", "evidence_line": "wait = 600"}', diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.parse_verdict('{"verdict": "match", "evidence_line": "+wait = 60"}', diff) == \
+        dict(verdict="match", evidence=True)
     assert bench.parse_verdict("", diff) == empty
 
 
@@ -355,8 +360,8 @@ def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
         for index, text in enumerate(body["items"]):
             unit = next(u for u in units
                         if bench.build_prompt(u["subject"], u["diff"]) == text)
-            # one mismatch whose key line stands in no diff: the gate voids it
-            line = "this line is nowhere in the diff" if index == 2 else \
+            # key lines that stand in no diff: the gate voids the mismatch, not the match
+            line = "this line is nowhere in the diff" if index in (2, 3) else \
                 next(row for row in unit["diff"].splitlines() if len(row) >= 8)
             classe = "match" if index % 2 else "mismatch"
             results.append({"answer": bench.json.dumps(dict(classe=classe, ligne_cle=line)),
@@ -371,9 +376,9 @@ def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
     assert bodies[0]["max_stage"] == "a"
     assert bodies[0]["items"] == [bench.build_prompt(u["subject"], u["diff"]) for u in units]
     rows = read_jsonl(out)
-    assert [row["verdict"] for row in rows] == \
-        ["mismatch", "match", None, "match", "mismatch", "match", "mismatch"]
-    assert all(row["evidence"] == (row["verdict"] is not None) for row in rows)
+    assert [(row["verdict"], row["evidence"]) for row in rows] == [
+        ("mismatch", True), ("match", True), (None, False), ("match", False),
+        ("mismatch", True), ("match", True), ("mismatch", True)]
     assert all(row["stage"] == "a" for row in rows)
     assert bench.main([*args, "--out", str(tmp_path / "b2.jsonl")]) == 1
     assert "max_stage" not in bodies[1]
@@ -391,6 +396,10 @@ def test_a_facade_class_is_read_from_the_json_not_from_a_class_name_in_its_key_l
         dict(verdict="match", evidence=False)
     assert bench.facade_answer({"answer": '{"classe": "mismatch"}'}, diff) == empty
     assert bench.facade_answer({"answer": "mismatch"}, diff) == empty
+    subject_line = '{"classe": "%s", "ligne_cle": "Subject: fix(x): unquoted key"}'
+    assert bench.facade_answer({"answer": subject_line % "match"}, diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.facade_answer({"answer": subject_line % "mismatch"}, diff) == empty
 
 
 def test_a_facade_reply_with_fewer_results_than_items_is_refused(

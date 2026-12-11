@@ -1668,3 +1668,32 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - sha256, first 16: `v-b` 9ca803f3fd11f424, `v-b2` e08597e1353a6884, `v-br` ab157d0dfcb9180b.
   Copies, scorer log, independent recount and batch logs outside the repository, with
   `SHA256SUMS.txt`. Result on #663: `7631209582`.
+
+## The gap with the facade's own count: the key line of a refused answer is the subject line, or a sentence of the instruction -- diagnostic outside the reading, 0 Swift, 0 hub (2026-12-11, 19:40->19:5xZ)
+
+- **Posted before it was run** (`7631209582`): the 18:41Z reading counts 67, 65 and 49
+  delivered, po-2028 counts 96. The same batches once more, each result kept whole; described,
+  not scored.
+- **Played** (`.tmp/s6/sd8q_diag.py`; 6 batches, order 1 and the reversed order, `max_stage` a;
+  19:40:13 -> 19:41:12Z; HTTP 200 x 6, `dt_s` 7.7 to 9.5). A facade result carries `ok`, `stage`,
+  `answer`, `detail`, `turns`, `dt_s`, `item`; the facade says `ok` on 191 of 192. The gate of
+  the 18:41Z reading delivers 68 (order 1) and 46 (reversed), voids 28 and 50.
+- **Why it voids.** 77 of the 78 carry a key line that stands verbatim in the prompt and in no
+  line of the diff: 53 the `Subject:` line of the unit, 24 a sentence of the instruction (13 its
+  first sentence, 11 another). The last one is a diff line extended with a comment. The facade
+  checks its key line against the whole prompt; the instrument, against the diff.
+- **What the refused drafts hold (descriptive).** Order 1: 24 read `match` (12 right), 4
+  `mismatch` (4 right); reversed: 43 `match` (26 right), 7 `mismatch` (5 right). Through the
+  gate of the reading: 41 of 68 and 27 of 46 right.
+- **Instrument defect.** The instruction asks no line for a match and the direct reader gives
+  none; the facade's classify always wants a key line, and for a match the engine gives the
+  subject line. The clause "a line given that does not stand in the diff voids the verdict" then
+  bites one producer only, and counts as order changes what are non-deliveries (28 of the 38 on
+  the module before).
+- **Amendment, pre-registered before any re-reading: a match is delivered whatever line it
+  comes with; a mismatch keeps the whole requirement.** Both producers are read again under it,
+  A too. The 14:09Z and 18:41Z readings stay as reported under the gate they were played with,
+  and the death (c) of the facade reader under cap `a` with them. Said before the re-reading:
+  on this diagnostic pass the amended gate delivers 92 and 89 of 96, 53 and 53 right.
+- Copies, classification and sums outside the repository, in
+  `preservation/20261211-subject-diff-gate-diagnostic/`.
