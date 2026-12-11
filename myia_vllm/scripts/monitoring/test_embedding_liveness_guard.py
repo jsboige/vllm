@@ -218,6 +218,7 @@ class OnePassRailTests(unittest.TestCase):
 
     # -- issue #789: the STT check acts on the container it probes ----------
     STOPPED = "exited with code 0 since 2026-12-10T08:32:25Z (stopped on purpose)"
+    PAUSED = "paused (stopped on purpose)"
 
     def test_stt_restart_targets_the_container_that_publishes_the_probed_port(self):
         # A container that fell is still restarted, under the name that serves :8190.
@@ -257,6 +258,31 @@ class OnePassRailTests(unittest.TestCase):
         self.assertEqual(result["actions"],
                          ["SKIP restart of whisper-api: " + self.STOPPED])
 
+    def test_stt_paused_is_skipped_like_a_deliberate_stop(self):
+        # `docker pause` is an explicit operator action: restarting would undo it.
+        result, desktop, docker_calls, saved = self.run_pass(
+            whisper=whisper_down(), stt_stopped=self.PAUSED)
+        self.assertEqual(result["verdict"], "OK")
+        self.assertEqual(docker_calls, [])
+        self.assertEqual(saved, {})
+        stt = [c for c in result["checks"] if c["check"] == "whisper"][0]
+        self.assertTrue(stt["skipped"])
+        self.assertIsNone(stt["ok"])
+        self.assertEqual(stt["note"], "whisper-api " + self.PAUSED)
+        self.assertEqual(result["actions"],
+                         ["SKIP restart of whisper-api: " + self.PAUSED])
+
+    def test_unreadable_stt_state_never_restarts(self):
+        # When the inspect itself fails, the guard cannot tell a broken
+        # container from a stopped one: it takes no gesture.
+        reason = "state unreadable (TimeoutExpired): no gesture"
+        result, desktop, docker_calls, _ = self.run_pass(
+            whisper=whisper_down(), stt_stopped=reason)
+        self.assertEqual(result["verdict"], "OK")
+        self.assertEqual(docker_calls, [])
+        self.assertTrue(any("SKIP restart of whisper-api: " + reason in a
+                            for a in result["actions"]), result["actions"])
+
     def test_stopped_on_purpose_reads_the_exit_code_docker_emits(self):
         # A broken format template makes `docker inspect` fail and the rail
         # vanish silently (the boot rail's lesson).
@@ -275,8 +301,11 @@ class OnePassRailTests(unittest.TestCase):
                        "restarting|1|0001-01-01T00:00:00Z"):
             with inspect_answering(answer):
                 self.assertIsNone(guard.stopped_on_purpose("whisper-api"), answer)
-        with inspect_answering("", rc=1):  # no such container
-            self.assertIsNone(guard.stopped_on_purpose("whisper-api"))
+        with inspect_answering("paused|0|0001-01-01T00:00:00Z"):
+            self.assertEqual(guard.stopped_on_purpose("whisper-api"), self.PAUSED)
+        with inspect_answering("", rc=1):  # no such container / CLI failure
+            self.assertTrue(guard.stopped_on_purpose("whisper-api")
+                            .startswith("state unreadable (docker inspect rc=1)"))
 
 
 class RestartBudgetTests(unittest.TestCase):

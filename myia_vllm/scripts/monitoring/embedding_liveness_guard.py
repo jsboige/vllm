@@ -49,6 +49,8 @@ Safety rails, because an operator window is not an outage:
     stopped it deliberately: SKIP, no action.
   * The STT container exited with code 0 -> someone stopped it deliberately: the
     STT check is recorded `skipped`, nothing is restarted.
+  * A paused STT container is a deliberate stop too, and a container whose state
+    cannot be read is never restarted (issue #789).
   * "Engine unreachable" is decided by the SERVICE, not by `docker version`. A
     CLI timeout while a real POST still honours the contract is a slow CLI:
     nothing is restarted. (2026-11-26: six Desktop restarts were issued on CLI
@@ -300,8 +302,10 @@ def age_seconds(name):
 def stopped_on_purpose(name):
     """Why `name` reads as stopped on purpose, or None.
 
-    A container that exited with code 0 was stopped by someone: its dead port
-    is not a fault, and a restart would undo that decision.
+    A container that exited with code 0, or that is paused, was stopped by
+    someone: its dead port is not a fault, and a restart would undo that
+    decision. An unreadable state is returned as a reason too: when the inspect
+    itself fails, nothing is restarted.
     """
     try:
         out = subprocess.run(
@@ -312,13 +316,15 @@ def stopped_on_purpose(name):
             timeout=INSPECT_TIMEOUT,
         )
         if out.returncode != 0:
-            return None
+            return "state unreadable (docker inspect rc=%s): no gesture" % out.returncode
         status, code, finished = out.stdout.strip().split("|")
-    except Exception:
-        return None
+    except Exception as exc:
+        return "state unreadable (%s): no gesture" % type(exc).__name__
     if status == "exited" and code == "0":
         since = finished[:19] + "Z"
         return "exited with code 0 since %s (stopped on purpose)" % since
+    if status == "paused":
+        return "paused (stopped on purpose)"
     return None
 
 
