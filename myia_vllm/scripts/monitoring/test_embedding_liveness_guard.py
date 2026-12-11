@@ -26,6 +26,11 @@ Docker CLI, the POST and the whisper pair. Each line now carries `timings_ms`,
 locked in `StepTimingsTests`: the values, and the fact that the line keeps
 every field it had.
 
+Context (2026-12-11, issue #789): the STT check probes the port `whisper-api`
+publishes and restarted `whisper-webui` twice an hour, for a service that had
+been stopped on purpose. The target and the deliberate-stop rail are locked in
+`OnePassRailTests`.
+
 Every probe and every subprocess is replaced: nothing here touches Docker, the
 network or a GPU.
 
@@ -74,7 +79,7 @@ def whisper_down():
 class OnePassRailTests(unittest.TestCase):
     def run_pass(self, *, engine=("29.9.3", None), service=None, service_sequence=None,
                  direct=None, desktop_running=True, dry_run=False, budget_state=None,
-                 whisper=None):
+                 whisper=None, stt_stopped=None):
         """Drive one_pass with everything replaced.
 
         Returns (result, desktop_calls, all_docker_calls, saved_state).
@@ -117,6 +122,7 @@ class OnePassRailTests(unittest.TestCase):
                  mock.patch.object(guard, "docker_desktop_running", return_value=desktop_running), \
                  mock.patch.object(guard, "container_state", return_value=("running", "healthy")), \
                  mock.patch.object(guard, "age_seconds", return_value=3600.0), \
+                 mock.patch.object(guard, "stopped_on_purpose", return_value=stt_stopped), \
                  mock.patch.object(guard, "wait_healthy", return_value=True), \
                  mock.patch.object(guard.subprocess, "run", side_effect=fake_run), \
                  mock.patch.object(guard.time, "sleep", lambda _s: None):
@@ -153,7 +159,7 @@ class OnePassRailTests(unittest.TestCase):
             engine=(None, "TimeoutExpired: 45"), service=emb_ok(), whisper=whisper_down())
         self.assertEqual(result["verdict"], "DEGRADED")
         self.assertEqual(docker_calls, [])
-        self.assertTrue(any("SKIP restart of whisper-webui: docker CLI mute" in a
+        self.assertTrue(any("SKIP restart of whisper-api: docker CLI mute" in a
                             for a in result["actions"]), result["actions"])
 
     def test_one_transient_post_failure_is_absorbed_by_the_retry(self):
@@ -208,6 +214,69 @@ class OnePassRailTests(unittest.TestCase):
             engine=(None, "rc=1"), service=emb_fail(), desktop_running=False)
         self.assertEqual(result["verdict"], "SKIP_ENGINE_STOPPED")
         self.assertEqual(docker_calls, [])
+
+
+    # -- issue #789: the STT check acts on the container it probes ----------
+    STOPPED = "exited with code 0 since 2026-12-10T08:32:25Z (stopped on purpose)"
+
+    def test_stt_restart_targets_the_container_that_publishes_the_probed_port(self):
+        # A container that fell is still restarted, under the name that serves :8190.
+        result, desktop, docker_calls, saved = self.run_pass(whisper=whisper_down())
+        self.assertEqual(result["verdict"], "DEGRADED")
+        restarts = [c[0][2] for c in docker_calls if c[0][:2] == ["docker", "restart"]]
+        self.assertEqual(restarts, ["whisper-api"])
+        self.assertEqual(result["failures"], ["whisper:HTTP 502"])
+        self.assertEqual(len(saved["whisper-api"]), 1)
+
+    def test_stt_container_can_be_named_by_the_environment(self):
+        with mock.patch.dict(os.environ, {"EMB_GUARD_WHISPER_CONTAINER": "stt-box"}):
+            spec = importlib.util.spec_from_file_location(
+                "guard_named_target", GUARD_PATH)
+            named = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(named)
+        self.assertEqual(named.WHISPER_CONTAINER, "stt-box")
+
+    def test_stt_stopped_on_purpose_is_skipped_and_nothing_is_restarted(self):
+        result, desktop, docker_calls, saved = self.run_pass(
+            whisper=whisper_down(), stt_stopped=self.STOPPED)
+        self.assertEqual(result["verdict"], "OK")
+        self.assertEqual(docker_calls, [])
+        self.assertEqual(saved, {})
+        stt = [c for c in result["checks"] if c["check"] == "whisper"][0]
+        self.assertTrue(stt["skipped"])
+        self.assertIsNone(stt["ok"])
+        self.assertEqual(stt["note"], "whisper-api " + self.STOPPED)
+        self.assertEqual(result["actions"],
+                         ["SKIP restart of whisper-api: " + self.STOPPED])
+
+    def test_stt_stopped_on_purpose_is_reported_the_same_way_in_dry_run(self):
+        result, desktop, docker_calls, _ = self.run_pass(
+            whisper=whisper_down(), stt_stopped=self.STOPPED, dry_run=True)
+        self.assertEqual(result["verdict"], "OK")
+        self.assertEqual(docker_calls, [])
+        self.assertEqual(result["actions"],
+                         ["SKIP restart of whisper-api: " + self.STOPPED])
+
+    def test_stopped_on_purpose_reads_the_exit_code_docker_emits(self):
+        # A broken format template makes `docker inspect` fail and the rail
+        # vanish silently (the boot rail's lesson).
+        def inspect_answering(out, rc=0):
+            return mock.patch.object(
+                guard.subprocess, "run",
+                return_value=subprocess.CompletedProcess(
+                    [], rc, stdout=out + "\n", stderr=""))
+
+        with inspect_answering("exited|0|2026-12-10T08:32:25.123456789Z") as run:
+            self.assertEqual(guard.stopped_on_purpose("whisper-api"), self.STOPPED)
+        self.assertEqual(run.call_args[0][0][-1],
+                         "{{.State.Status}}|{{.State.ExitCode}}|{{.State.FinishedAt}}")
+        for answer in ("exited|137|2026-12-10T08:32:25.123456789Z",
+                       "running|0|0001-01-01T00:00:00Z",
+                       "restarting|1|0001-01-01T00:00:00Z"):
+            with inspect_answering(answer):
+                self.assertIsNone(guard.stopped_on_purpose("whisper-api"), answer)
+        with inspect_answering("", rc=1):  # no such container
+            self.assertIsNone(guard.stopped_on_purpose("whisper-api"))
 
 
 class RestartBudgetTests(unittest.TestCase):

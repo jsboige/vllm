@@ -26,13 +26,13 @@ WHAT IS CHECKED
    `len(data[0].embedding) == 2560` (the stable contract, vllm issue #71).
 3. Embeddings direct on the engine :8005 -> same request, to localise the fault
    (sidecar dead vs engine dead). Does not raise on its own.
-4. STT (whisper-webui) -> `/health` must be 200 AND `/v1/models` must answer any
-   of {200, 401, 403}. Those three statuses prove the FastAPI app is alive and
-   routing; the episode's 502/500 would fail this, and the keyless 401 is
+4. STT (whisper-api, :8190) -> `/health` must be 200 AND `/v1/models` must answer
+   any of {200, 401, 403}. Those three statuses prove the FastAPI app is alive
+   and routing; the episode's 502/500 would fail this, and the keyless 401 is
    precisely "alive and enforcing auth".
 
 DELIBERATE NON-GOAL: no real whisper transcription.
-`whisper-webui` is pinned to GPU 1 (`DeviceIDs: ["1"]`), which belongs to another
+`whisper-api` is pinned to GPU 1 (`DeviceIDs: ["1"]`), which belongs to another
 lane. Firing a transcription would load a model on that GPU. The HTTP-level
 check catches the class that actually bit us (502/500) without touching GPU 1.
 An operator who accepts the GPU cost can pass --deep-whisper.
@@ -47,6 +47,8 @@ ESCALATION LADDER (least invasive first)
 Safety rails, because an operator window is not an outage:
   * Engine unreachable AND the Docker Desktop process is not running -> someone
     stopped it deliberately: SKIP, no action.
+  * The STT container exited with code 0 -> someone stopped it deliberately: the
+    STT check is recorded `skipped`, nothing is restarted.
   * "Engine unreachable" is decided by the SERVICE, not by `docker version`. A
     CLI timeout while a real POST still honours the contract is a slow CLI:
     nothing is restarted. (2026-11-26: six Desktop restarts were issued on CLI
@@ -106,7 +108,7 @@ SIDECAR_CONTAINER = "embedding-proxy-logger"
 ENGINE_CONTAINER = "qwen3_4b_awq_embedding_server"
 WHISPER_HEALTH = os.environ.get("EMB_GUARD_WHISPER_HEALTH", "http://127.0.0.1:8190/health")
 WHISPER_MODELS = os.environ.get("EMB_GUARD_WHISPER_MODELS", "http://127.0.0.1:8190/v1/models")
-WHISPER_CONTAINER = "whisper-webui"
+WHISPER_CONTAINER = os.environ.get("EMB_GUARD_WHISPER_CONTAINER", "whisper-api")
 WHISPER_ALIVE = {200, 401, 403}
 
 RETRY_DELAY = 3.0
@@ -293,6 +295,31 @@ def age_seconds(name):
         return (datetime.now(timezone.utc) - started).total_seconds()
     except Exception:
         return None
+
+
+def stopped_on_purpose(name):
+    """Why `name` reads as stopped on purpose, or None.
+
+    A container that exited with code 0 was stopped by someone: its dead port
+    is not a fault, and a restart would undo that decision.
+    """
+    try:
+        out = subprocess.run(
+            ["docker", "inspect", name, "--format",
+             "{{.State.Status}}|{{.State.ExitCode}}|{{.State.FinishedAt}}"],
+            capture_output=True,
+            text=True,
+            timeout=INSPECT_TIMEOUT,
+        )
+        if out.returncode != 0:
+            return None
+        status, code, finished = out.stdout.strip().split("|")
+    except Exception:
+        return None
+    if status == "exited" and code == "0":
+        since = finished[:19] + "Z"
+        return "exited with code 0 since %s (stopped on purpose)" % since
+    return None
 
 
 def wait_healthy(name, timeout=HEALTH_TIMEOUT):
@@ -572,11 +599,20 @@ def _one_pass(args, timings):
             whisper = stt()
         if not whisper["ok"]:
             # Only act if the app answers nothing at all; a 502/500 means the
-            # container needs a restart, a dead port means the same.
-            result["actions"].append(restart(WHISPER_CONTAINER))
-            if not args.dry_run:
-                pause(5)
-                whisper = stt()
+            # container needs a restart, a dead port means the same - unless
+            # someone stopped it on purpose (issue #789).
+            stopped = None if cli_mute else timings.call(
+                "restart", stopped_on_purpose, WHISPER_CONTAINER)
+            if stopped:
+                result["actions"].append(
+                    "SKIP restart of %s: %s" % (WHISPER_CONTAINER, stopped))
+                whisper.update(ok=None, skipped=True,
+                               note="%s %s" % (WHISPER_CONTAINER, stopped))
+            else:
+                result["actions"].append(restart(WHISPER_CONTAINER))
+                if not args.dry_run:
+                    pause(5)
+                    whisper = stt()
         result["checks"].append(whisper)
 
     failures = [c for c in result["checks"]
