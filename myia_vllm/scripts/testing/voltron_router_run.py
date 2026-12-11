@@ -102,23 +102,24 @@ def build_tasks(module):
 
 
 def answer_class(result, classes=None):
-    """The class the facade returned, whatever wrapping it chose."""
+    """The class the facade returned, whatever wrapping it chose: a JSON object is read by its
+    keys, a bare string by its words -- an answer carries its key line too, and a class name
+    inside that line is not the class."""
     classes = CLASSES if classes is None else classes
     for key in ("answer", "classe", "class", "label"):
         value = result.get(key)
         if isinstance(value, str):
+            try:
+                obj = json.loads(value)
+            except ValueError:
+                obj = None
+            if isinstance(obj, dict):
+                return answer_class(obj, classes)
             low = value.strip().lower()
             for name in classes:
                 if re.search(r"\b%s\b" % re.escape(name), low):
                     return name
-            try:
-                obj = json.loads(value)
-            except ValueError:
-                return None
-            if isinstance(obj, dict):
-                for k in ("classe", "class", "label"):
-                    if isinstance(obj.get(k), str):
-                        return answer_class({"answer": obj[k]}, classes)
+            return None
     if isinstance(result.get("classe"), str) and result["classe"].strip().lower() in classes:
         return result["classe"].strip().lower()
     return None

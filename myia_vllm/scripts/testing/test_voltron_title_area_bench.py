@@ -191,6 +191,9 @@ def test_the_facade_answer_is_read_against_the_classes_it_was_asked_for():
         "ops-scripts"
     assert bench.router.answer_class({"answer": "code"}, bench.AREAS) is None
     assert bench.router.answer_class({"answer": "code"}) == "code"
+    keyed = '{"classe": "%s", "ligne_cle": "%s"}'
+    assert bench.router.answer_class({"answer": keyed % ("adoption", "deployment window")},
+                                     bench.AREAS) == "adoption"
 
 
 def git(repo, *args):
@@ -310,7 +313,7 @@ def test_a_facade_answer_keeps_the_stage_that_answered(tmp_path, monkeypatch, ca
         posts.append(body)
         return 200, {"dt_s": 1.0, "n": len(body["items"]), "failed": [],
                      "results": [dict(item=i, ok=True, stage="a" if i == 0 else "b",
-                                      answer='{"area": "harness-docs"}')
+                                      answer='{"classe": "harness-docs", "ligne_cle": "docs(seat): a"}')
                                  for i in range(len(body["items"]))]}
     monkeypatch.setattr(bench.router, "post", post)
     monkeypatch.setattr(bench.router, "key_of", lambda path: "unused")
