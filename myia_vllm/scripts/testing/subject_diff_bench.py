@@ -28,12 +28,11 @@ Floors (no model):
 
 The gate of an answer is the same for a direct reader and for the facade: the verdict
 is one of the two labels, and a "mismatch" carries an evidence line of EVIDENCE_MIN
-characters or more, an exact substring of a line of the diff; a "match" may go
-without one; a line given that does not stand in the diff voids the verdict. The
-facade checks its key line against the whole prompt, so the instrument checks it
-again against the diff. A diff header of enough characters is verbatim and passes:
-the gate anchors an answer in the diff, it does not judge the line. An answer that
-fails the gate reads as empty.
+characters or more, an exact substring of a line of the diff; a "match" asks for none
+and is delivered whatever line comes with it. The facade checks its key line against
+the whole prompt, so the instrument checks it again against the diff. A diff header
+of enough characters is verbatim and passes: the gate anchors an answer in the diff,
+it does not judge the line. An answer that fails the gate reads as empty.
 
 Readings (conventions of the n° 3 pre-registration): noise = units two same-order passes of a
 producer answer differently (a unit neither pass answers is no change: `score`
@@ -349,26 +348,28 @@ def build_prompt(subject, diff, reverse=False):
     return INSTRUCTION % (blocks[1], blocks[0]) if reverse else INSTRUCTION % blocks
 
 
+def in_diff(line, diff):
+    """Whether a line of EVIDENCE_MIN characters or more stands verbatim in a line of the
+    diff."""
+    return (isinstance(line, str) and len(line.strip()) >= EVIDENCE_MIN
+            and any(line in row for row in diff.splitlines()))
+
+
 def through_gate(verdict, line, diff):
     """The gate of an answer, the same for a direct reader and for the facade: the
-    verdict is one of the two labels, and a "mismatch" carries an evidence line of
-    EVIDENCE_MIN characters or more, an exact substring of a line of the diff. A
-    "match" may go without one; a line given that does not stand in the diff voids the
-    verdict."""
+    verdict is one of the two labels, and a "mismatch" carries an evidence line that
+    stands in the diff. A "match" asks for none and is delivered whatever line comes
+    with it: the facade's classify always wants a key line, and for a match the engine
+    gives the subject line."""
     if not isinstance(verdict, str) or verdict.strip().lower() not in LABELS:
         return None
     verdict = verdict.strip().lower()
-    if line in (None, ""):
-        return verdict if verdict == "match" else None
-    if (isinstance(line, str) and len(line.strip()) >= EVIDENCE_MIN
-            and any(line in row for row in diff.splitlines())):
-        return verdict
-    return None
+    return verdict if verdict == "match" or in_diff(line, diff) else None
 
 
 def parse_verdict(content, diff):
     """The first JSON object of an answer that carries a verdict, through the gate;
-    `evidence` says that a valid line came with it."""
+    `evidence` says that a line of the diff came with it."""
     empty = dict(verdict=None, evidence=False)
     if not content:
         return empty
@@ -382,7 +383,7 @@ def parse_verdict(content, diff):
         if isinstance(verdict, str) and verdict.strip().lower() in LABELS:
             kept = through_gate(verdict, obj.get("evidence_line"), diff)
             return dict(verdict=kept,
-                        evidence=bool(kept) and bool(obj.get("evidence_line")))
+                        evidence=bool(kept) and in_diff(obj.get("evidence_line"), diff))
     return empty
 
 
@@ -454,6 +455,11 @@ def read_mellum(a, rows):
                           % (reading.get("verdict"), a.gate_tries, len(rows) - index + 1),
                           flush=True)
                     return 2
+                if not title.reader.probe(base_url, key, a.model):
+                    print("STOP: probe of 8 tokens unanswered within %d s after %d units; "
+                          "%d units left" % (title.reader.PROBE_SECONDS, index - 1,
+                                             len(rows) - index + 1), flush=True)
+                    return 2
             try:
                 content, finish, usage = title.reader.call(
                     base_url, key, a.model, build_prompt(row["subject"], row["diff"], a.reverse),
@@ -489,7 +495,7 @@ def facade_answer(result, diff):
         return dict(verdict=None, evidence=False)
     verdict = through_gate(obj.get("classe"), obj.get("ligne_cle"), diff)
     return dict(verdict=verdict,
-                evidence=bool(verdict) and obj.get("ligne_cle") not in (None, ""))
+                evidence=bool(verdict) and in_diff(obj.get("ligne_cle"), diff))
 
 
 def read_voltron(a, rows):

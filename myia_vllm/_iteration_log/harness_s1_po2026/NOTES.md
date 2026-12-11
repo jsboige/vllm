@@ -1619,3 +1619,109 @@ call. No instruction changed, no threshold moved.
 sha256, first 16: `m-a` 99b59d20e04b9577, `m-a2` f58b0179af322450, `m-ar` 55cabfbcf3f43b03,
 `v-b` bdb44abf814f0345, `v-b2` e5f8d1bb0af5f172, `v-br` 5266cd1e90279c12. Copies of the answer
 files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
+
+## The owner of the engine sets the conditions of a Swift read from this seat; the readers stop on an 8-token probe unanswered within 30 s (2026-12-11, 17:2x->18:1xZ)
+
+- **Answers of ai-01:vllm on capacity.** Swift arm of n° 8 (16:01Z): (a) as is, at the first cycle
+  after 00:00Z on 12/12, outside 05:05Z -> 06:02Z, `health` at 200 first. n° 6-bis (17:03Z): (b)
+  under four conditions -- after the verifier of n° 8, one pass per cycle at most, sequential
+  calls; outside the same slot; stop at the first `red` or `unknown` of the gate and on an engine
+  signal, an 8-token probe that takes more than 30 s; one pass at a time.
+- **Instrument.** The gate already stopped at the first closed reading. The probe is new:
+  `copy_bench_reader.probe`, 8 tokens, 30 s, asked before every call once the gate is open, in the
+  copy-bench runner and in `subject_diff_bench.py read`; one that is not answered stops the pass
+  as a closed gate does (exit 2, `stopped=probe`). Without `--gate` nothing is asked.
+  `title_area_bench.py` keeps the gate alone: its bench is closed.
+- **The gate reads no host commit for a remote engine.** `swift_capacity_gate.py` caps a verdict
+  on the commit charge only when the probed engine is on this host; this seat probes
+  `192.168.0.47:5002/metrics`. ai-01:vllm asked whether its 98 % would keep the gate red all
+  night: no.
+- **Counts.** The verifier of n° 8: 96 calls + 96 probes. A pass of n° 6-bis: 96 + 96. A stopped
+  pass is not a pass read: it is played again from the start.
+- **Plan (12/12, UTC).** 01:17Z the verifier alone; 03:17Z F1; 05:17Z nothing (the slot); 07:17Z
+  F2; 09:17Z F3 if its condition holds. Addendum on #663 before any call: `7630143523`. 0 model
+  call.
+
+## Harness arm on the served pointer module -- under this gate the facade delivers 67, 65 and 49 answers of 96, under the 80 that play the arm; 0 Swift, 0 hub (2026-12-11, 18:2x->18:5xZ)
+
+- **Answer of po-2028 on the gap of the module before (`7629918437`, 18:03Z).** Its 61 of 96
+  counted the class of the 43 answers its own gate had refused (30 right); gated alone 31/53, the
+  order of this seat's 27/50, 29/51, 23/40. The pointer module of #791 is served by `:5029` since
+  17:54:08Z; by its protocol 96 delivered, 61 right.
+- **Played as pre-registered (`7630621455`, 18:28Z; passes 18:41:15 -> 18:42:08Z).** The three B
+  passes under stage cap `a`; A's passes of 14:09Z kept. A first launch at 18:31Z died before its
+  first call (a wrong key-file path in the run configuration): 0 request; the supervisor now
+  stops on a pass that does not end with one answer per unit.
+- **Readings.** Delivery 67 of 96: under 80, "not decidable: B does not deliver", the arm is not
+  played. Right among delivered 40/67, 40/65, 29/49 (59.7 %, 61.5 %, 59.2 %). Noise of B 5/96 (28
+  unanswered in both). Inversion B/A 0.532, inconclusive band; death (c) is neither reached nor
+  cleared for B on this module: 2 units from its bar, noise 5. Order effect 39 changed (25 answers
+  lost in the reversed order, 7 gained, 7 class moves). B1 false (49, 80 needed), B3 false (49,
+  floor 70). Disagreements of a x b: 71, over the 48 calls of the arm; a perfect verifier caps at
+  72. Deaths (a) no, (b) no, (d) moot, (e) not due.
+- **What the module changes.** Against the passes on the module before: 30 units delivered now
+  and not then, 13 the other way, no class moved on the 37 delivered twice.
+- **Open.** po-2028 counts 96 delivered, this gate 67 and 49: the key line of a refused answer is
+  not an exact substring, of 8 characters or more, of a line of the diff -- and the instrument
+  keeps no raw line. Diagnostic at the next cycle: the same batches again with the lines kept,
+  outside the reading.
+- sha256, first 16: `v-b` 9ca803f3fd11f424, `v-b2` e08597e1353a6884, `v-br` ab157d0dfcb9180b.
+  Copies, scorer log, independent recount and batch logs outside the repository, with
+  `SHA256SUMS.txt`. Result on #663: `7631209582`.
+
+## The gap with the facade's own count: the key line of a refused answer is the subject line, or a sentence of the instruction -- diagnostic outside the reading, 0 Swift, 0 hub (2026-12-11, 19:40->19:5xZ)
+
+- **Posted before it was run** (`7631209582`): the 18:41Z reading counts 67, 65 and 49
+  delivered, po-2028 counts 96. The same batches once more, each result kept whole; described,
+  not scored.
+- **Played** (`.tmp/s6/sd8q_diag.py`; 6 batches, order 1 and the reversed order, `max_stage` a;
+  19:40:13 -> 19:41:12Z; HTTP 200 x 6, `dt_s` 7.7 to 9.5). A facade result carries `ok`, `stage`,
+  `answer`, `detail`, `turns`, `dt_s`, `item`; the facade says `ok` on 191 of 192. The gate of
+  the 18:41Z reading delivers 68 (order 1) and 46 (reversed), voids 28 and 50.
+- **Why it voids.** 77 of the 78 carry a key line that stands verbatim in the prompt and in no
+  line of the diff: 53 the `Subject:` line of the unit, 24 a sentence of the instruction (13 its
+  first sentence, 11 another). The last one is a diff line extended with a comment. The facade
+  checks its key line against the whole prompt; the instrument, against the diff.
+- **What the refused drafts hold (descriptive).** Order 1: 24 read `match` (12 right), 4
+  `mismatch` (4 right); reversed: 43 `match` (26 right), 7 `mismatch` (5 right). Through the
+  gate of the reading: 41 of 68 and 27 of 46 right.
+- **Instrument defect.** The instruction asks no line for a match and the direct reader gives
+  none; the facade's classify always wants a key line, and for a match the engine gives the
+  subject line. The clause "a line given that does not stand in the diff voids the verdict" then
+  bites one producer only, and counts as order changes what are non-deliveries (28 of the 38 on
+  the module before).
+- **Amendment, pre-registered before any re-reading: a match is delivered whatever line it
+  comes with; a mismatch keeps the whole requirement.** Both producers are read again under it,
+  A too. The 14:09Z and 18:41Z readings stay as reported under the gate they were played with,
+  and the death (c) of the facade reader under cap `a` with them. Said before the re-reading:
+  on this diagnostic pass the amended gate delivers 92 and 89 of 96, 53 and 53 right.
+- Copies, classification and sums outside the repository, in
+  `preservation/20261211-subject-diff-gate-diagnostic/`.
+
+## Re-reading under the amended gate -- B delivers 92, 92 and 90 of 96, 55, 53 and 54 right; 46 disagreements, the arm is played; 0 Swift, 0 hub (2026-12-11, 21:24->21:29Z)
+
+- **Played as pre-registered** (`7632896990`; `.tmp/s6/sd8r_run.py`, written before it left;
+  21:24:13 -> 21:29:10Z). The frozen corpus checked by its sha256 before the first call; 288
+  Mellum calls on this seat, 9 facade batches under stage cap `a`. No objection on #663 between
+  the amendment and the start.
+- **Readings.** A 94, 94, 96 delivered (order 1, order 1 again, reversed), 48, 48, 51 right; B
+  92, 92, 90 delivered, 55, 53, 54 right. The scorer and a recount that imports nothing of the
+  bench agree. The two same-order passes of A give the same file, byte for byte.
+- **The arm.** B delivers 92 of 96 (80 to play); a x b disagree on 46 units, under the 48 calls
+  of the arm: the arm is played -- the verifier reads the 96 at 01:17Z (96 Swift calls, 96
+  probes) and settles the 46. Without a call 31 right, without a verifier 48, a perfect verifier
+  caps at 72. B2 needs 55 with the verifier and a gain of 5; its branch of 24 calls or fewer is
+  out of reach.
+- **Noise, inversion, bars.** A 0/96 changed (2 unanswered in both), B 4/96 (4 unanswered in
+  both). Inversion A 0.968 (content), B 0.727 (inconclusive band): death (c) is not reached for
+  the facade reader on this module under this gate. B1 false (best member 55, TF-IDF floor 70),
+  B3 false (48). Deaths (a), (b), (d) no, (e) not due.
+- **Against the readings under the gate of origin.** A delivers as at 14:09Z (94, 94, 96 against
+  94, 94, 95), one class moved per same-order pass, 49, 49, 51 -> 48, 48, 51. B delivers 92, 92,
+  90 against 67, 65, 49 on the same module at 18:41Z: 25, 27 and 42 delivered more, 0, 0 and 1
+  fewer; among the units delivered twice, 4, 2 and 2 classes moved. The verdict of B did not
+  move (about 57 %); what moved is its delivery.
+- sha256, first 16: `m-a` and `m-a2` 516d5e1aa45e4404, `m-ar` c03f1b1d4c8f8f7c, `v-b`
+  bc5c3dd3afbfeda0, `v-b2` c05a799b826df2ce, `v-br` e00106ed2a2d73a6. Copies, scorer log,
+  independent recount and batch logs outside the repository, with `SHA256SUMS.txt`. Result on
+  #663: `7635657762`.

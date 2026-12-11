@@ -224,8 +224,13 @@ def test_the_gate_takes_a_closed_verdict_a_mismatch_evidence_and_an_exact_diff_l
     for void in ('{"verdict": "mismatch"}',
                  '{"verdict": "mismatch", "evidence_line": "wait = 600"}',
                  '{"verdict": "mismatch", "evidence_line": "@@"}',
-                 '{"verdict": "match", "evidence_line": "wait = 600"}'):
+                 '{"verdict": "mismatch", "evidence_line": "Subject: fix(vigie): retry"}'):
         assert bench.parse_verdict(void, diff) == empty
+    # a match asks for no line: the line it comes with is neither checked nor evidence
+    assert bench.parse_verdict('{"verdict": "match", "evidence_line": "wait = 600"}', diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.parse_verdict('{"verdict": "match", "evidence_line": "+wait = 60"}', diff) == \
+        dict(verdict="match", evidence=True)
     assert bench.parse_verdict("", diff) == empty
 
 
@@ -304,6 +309,44 @@ def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answ
         bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out)])
 
 
+def test_read_stops_at_the_first_closed_gate_reading(repo, tmp_path, monkeypatch, capsys):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "a.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+
+    def boom(*args, **kwargs):
+        raise AssertionError("the engine was asked behind a closed gate")
+
+    monkeypatch.setattr(bench.title.reader, "call", boom)
+    monkeypatch.setattr(bench.title.reader, "read_key", lambda path=None, name="VLLM_API_KEY": "k")
+    monkeypatch.setattr(bench.title.reader, "gate", lambda *a, **k: {"verdict": "unknown"})
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--gate"]) == 2
+    assert read_jsonl(out) == [] and "STOP: gate unknown" in capsys.readouterr().out
+
+
+def test_read_stops_where_it_stands_when_the_engine_stops_answering_the_probe(
+        repo, tmp_path, monkeypatch, capsys):
+    repo, shas = repo
+    corpus, out = tmp_path / "corpus", tmp_path / "a.jsonl"
+    assert build(repo, shas, corpus, "--sample", "10", "--mutated", "3") == 0
+    prompts = []
+
+    def fake_call(base_url, key, model, prompt, temperature, timeout, thinking=False,
+                  max_tokens=600):
+        prompts.append(prompt)
+        return '{"verdict": "match"}', "stop", {}
+
+    monkeypatch.setattr(bench.title.reader, "call", fake_call)
+    monkeypatch.setattr(bench.title.reader, "read_key", lambda path=None, name="VLLM_API_KEY": "k")
+    monkeypatch.setattr(bench.title.reader, "gate", lambda *a, **k: {"verdict": "green"})
+    monkeypatch.setattr(bench.title.reader, "probe", lambda *a, **k: len(prompts) < 2)
+    assert bench.main(["read", "--units", str(corpus / "units.jsonl"), "--out", str(out),
+                       "--limit", "3", "--gate"]) == 2
+    assert len(prompts) == 2 and len(read_jsonl(out)) == 2
+    assert "STOP: probe" in capsys.readouterr().out
+
+
 def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
         repo, tmp_path, monkeypatch):
     repo, shas = repo
@@ -317,8 +360,8 @@ def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
         for index, text in enumerate(body["items"]):
             unit = next(u for u in units
                         if bench.build_prompt(u["subject"], u["diff"]) == text)
-            # one mismatch whose key line stands in no diff: the gate voids it
-            line = "this line is nowhere in the diff" if index == 2 else \
+            # key lines that stand in no diff: the gate voids the mismatch, not the match
+            line = "this line is nowhere in the diff" if index in (2, 3) else \
                 next(row for row in unit["diff"].splitlines() if len(row) >= 8)
             classe = "match" if index % 2 else "mismatch"
             results.append({"answer": bench.json.dumps(dict(classe=classe, ligne_cle=line)),
@@ -333,9 +376,9 @@ def test_read_asks_voltron_in_batches_under_the_stage_cap_and_gates_its_line(
     assert bodies[0]["max_stage"] == "a"
     assert bodies[0]["items"] == [bench.build_prompt(u["subject"], u["diff"]) for u in units]
     rows = read_jsonl(out)
-    assert [row["verdict"] for row in rows] == \
-        ["mismatch", "match", None, "match", "mismatch", "match", "mismatch"]
-    assert all(row["evidence"] == (row["verdict"] is not None) for row in rows)
+    assert [(row["verdict"], row["evidence"]) for row in rows] == [
+        ("mismatch", True), ("match", True), (None, False), ("match", False),
+        ("mismatch", True), ("match", True), ("mismatch", True)]
     assert all(row["stage"] == "a" for row in rows)
     assert bench.main([*args, "--out", str(tmp_path / "b2.jsonl")]) == 1
     assert "max_stage" not in bodies[1]
@@ -353,6 +396,10 @@ def test_a_facade_class_is_read_from_the_json_not_from_a_class_name_in_its_key_l
         dict(verdict="match", evidence=False)
     assert bench.facade_answer({"answer": '{"classe": "mismatch"}'}, diff) == empty
     assert bench.facade_answer({"answer": "mismatch"}, diff) == empty
+    subject_line = '{"classe": "%s", "ligne_cle": "Subject: fix(x): unquoted key"}'
+    assert bench.facade_answer({"answer": subject_line % "match"}, diff) == \
+        dict(verdict="match", evidence=False)
+    assert bench.facade_answer({"answer": subject_line % "mismatch"}, diff) == empty
 
 
 def test_a_facade_reply_with_fewer_results_than_items_is_refused(
