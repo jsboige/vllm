@@ -142,7 +142,7 @@ services:
         # gets corrupted. Prod down + the explicit purge are runbook steps 2-3.
         orphans=$$(ls -d /dev/shm/vllm_offload_* 2>/dev/null | wc -l)
         if [ "$$orphans" -gt 0 ]; then
-          echo "PROD-TIER-PRESENT: $$orphans /dev/shm/vllm_offload_* region(s) found. Refusing to start (the prod engine is up, or its tier was not purged). Runbook: compose down the prod profile, then 'wsl -d Ubuntu -u root -- bash -lc \"rm -f /dev/shm/vllm_offload_*\"', then up this profile."
+          echo "PROD-TIER-PRESENT: $$orphans /dev/shm/vllm_offload_* region(s) found. Refusing to start (the prod engine is up, or its tier was not purged). /dev/shm is one tmpfs PER WSL DISTRO: a purge run through 'wsl -d Ubuntu' never sees this one. Runbook: compose down the prod profile, then purge where the tier lives: docker run --rm --ipc=host --entrypoint sh IMAGE -c 'find /dev/shm -maxdepth 1 -name vllm_offload_* -print -delete', then up this profile."
           exit 1
         fi
         echo "[shm-check] no vllm_offload_* region: $$(df -h /dev/shm | tail -1)"

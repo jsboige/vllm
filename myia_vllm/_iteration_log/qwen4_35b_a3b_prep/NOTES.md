@@ -715,4 +715,42 @@ already encodes the user's rule, and an absolute free-margin floor would not bin
 once at the current limit (90 % of 387.6 GiB leaves 38.8 GiB). No change to
 `.wslconfig`: the VM memory policy is Maintenance's, under a user mandate.
 
-**T3 result:** pending — window of 08:20Z.
+**T3 result (runs #4 and #5, 11/12): the UVA / pinned-memory class is REACHABLE on this host —
+measured; the engine itself is still NOT evaluated.**
+
+Run #4, window of 08:20Z, aborted on `FAIL H2D_FROM_PINNED` after 12 min. That failure was the
+probe's own defect: the tail of the copied region was never initialised. Fixed 09:30Z.
+
+Run #5, window of 13:10Z → 14:00Z. Prod stopped 13:10:39Z, back 13:43Z, healthy 13:52Z: inside
+what was announced, 25 min of it for nothing.
+
+- **Probes, all green at 13:11Z** (`torch 2.14.0+cu132`, `cuda 13.2`): `PINNED_ALLOC 16GiB in
+  17.8s`, `H2D_FROM_PINNED first=7 last=7`, `UVA_GATHER values=[7, 7, 7, 7, 7]`,
+  `UVA_LATENCY 1775 us / gather`. The gather goes through vLLM's own
+  `get_accelerator_view_from_cpu_tensor`. The old belief "UVA is unavailable under WSL2" came
+  from the DSpark V2-runner error and does not hold for this path. What is proven is the
+  mechanism; the pinned PLE table inside a booting engine remains untested.
+- **Why the engine never started:** its own fail-closed guard refused 33 times
+  (`PROD-TIER-PRESENT: 1 /dev/shm/vllm_offload_* region(s) found`, 13:16Z → 13:41Z). The region
+  was prod's, 34,348,990,464 bytes; prod's next boot purged it.
+- **Root cause, measured 14:20Z:** `/dev/shm` is one tmpfs PER WSL distro. Prod's tier lives in
+  the docker-desktop one (`docker run --rm --ipc=host … ls /dev/shm` → 1 region, 32G/63G);
+  Ubuntu's is a different mount (0 region, 0/63G). The window's purge ran through
+  `wsl -d Ubuntu`, so it removed nothing, whatever it printed.
+- **Two script defects, both fixed and re-run dry (`bash -n`, `W3_DRY=1`, purge syntax tested on
+  a scratch folder):**
+  1. the purge now runs where the tier lives, through `--ipc=host`, and the window aborts on
+     any region left (restore ≈ 9 min instead of 42);
+  2. the boot wait broke only on `exited/*|dead/*`; it now stops as soon as `RestartCount`
+     moves, and saves the first attempt's log (`eval_first.log`).
+- **The eval profile's guard message prescribed the same no-op purge.** Corrected in
+  `eval-qwen4-35b-a3b.yml` (message only, behaviour unchanged).
+- **The paired Swift gates were a false negative:** `decode_17x23` and `decode_primes` failed
+  with an empty answer because `max_tokens` 16 and 24 were spent entirely on reasoning
+  (`reasoning_tokens: 16`). Budget raised to 512 and the reasoning count is now reported;
+  re-run on prod 14:40Z: `decode_17x23 PASS "391"` (74 tokens, 68 of them reasoning), 1.95 s.
+- **Host memory, measured during the window:** baseline 406.8 / 408.0 GiB (99.7 %) with prod up;
+  196.9 GiB summed over live processes with prod down, i.e. 156.4 GiB of commit in no process;
+  pools 17.6 GiB.
+- **Re-armed:** window of 12/12 05:10Z → 06:00Z, announced on `global` at 15:28Z, tasks
+  registered from a dry-run (`vllm-qwen4w3-window`, `-restore-net` 06:04Z then every 10 min).
