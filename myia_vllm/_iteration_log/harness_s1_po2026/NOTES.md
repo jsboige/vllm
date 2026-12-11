@@ -1641,3 +1641,30 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - **Plan (12/12, UTC).** 01:17Z the verifier alone; 03:17Z F1; 05:17Z nothing (the slot); 07:17Z
   F2; 09:17Z F3 if its condition holds. Addendum on #663 before any call: `7630143523`. 0 model
   call.
+
+## Harness arm on the served pointer module -- under this gate the facade delivers 67, 65 and 49 answers of 96, under the 80 that play the arm; 0 Swift, 0 hub (2026-12-11, 18:2x->18:5xZ)
+
+- **Answer of po-2028 on the gap of the module before (`7629918437`, 18:03Z).** Its 61 of 96
+  counted the class of the 43 answers its own gate had refused (30 right); gated alone 31/53, the
+  order of this seat's 27/50, 29/51, 23/40. The pointer module of #791 is served by `:5029` since
+  17:54:08Z; by its protocol 96 delivered, 61 right.
+- **Played as pre-registered (`7630621455`, 18:28Z; passes 18:41:15 -> 18:42:08Z).** The three B
+  passes under stage cap `a`; A's passes of 14:09Z kept. A first launch at 18:31Z died before its
+  first call (a wrong key-file path in the run configuration): 0 request; the supervisor now
+  stops on a pass that does not end with one answer per unit.
+- **Readings.** Delivery 67 of 96: under 80, "not decidable: B does not deliver", the arm is not
+  played. Right among delivered 40/67, 40/65, 29/49 (59.7 %, 61.5 %, 59.2 %). Noise of B 5/96 (28
+  unanswered in both). Inversion B/A 0.532, inconclusive band; death (c) is neither reached nor
+  cleared for B on this module: 2 units from its bar, noise 5. Order effect 39 changed (25 answers
+  lost in the reversed order, 7 gained, 7 class moves). B1 false (49, 80 needed), B3 false (49,
+  floor 70). Disagreements of a x b: 71, over the 48 calls of the arm; a perfect verifier caps at
+  72. Deaths (a) no, (b) no, (d) moot, (e) not due.
+- **What the module changes.** Against the passes on the module before: 30 units delivered now
+  and not then, 13 the other way, no class moved on the 37 delivered twice.
+- **Open.** po-2028 counts 96 delivered, this gate 67 and 49: the key line of a refused answer is
+  not an exact substring, of 8 characters or more, of a line of the diff -- and the instrument
+  keeps no raw line. Diagnostic at the next cycle: the same batches again with the lines kept,
+  outside the reading.
+- sha256, first 16: `v-b` 9ca803f3fd11f424, `v-b2` e08597e1353a6884, `v-br` ab157d0dfcb9180b.
+  Copies, scorer log, independent recount and batch logs outside the repository, with
+  `SHA256SUMS.txt`. Result on #663: `7631209582`.
