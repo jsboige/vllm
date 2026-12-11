@@ -29,7 +29,8 @@ Floors (no model):
              the outside-set majority
 
 Readings (conventions of the n° 3 pre-registration): noise = units two same-order passes of a
-producer answer differently; inversion = A, the units two same-order passes answer alike, against
+producer answer differently (a unit neither pass answers is no change: `score` counts it apart);
+inversion = A, the units two same-order passes answer alike, against
 B, the units a same-order and a reversed pass answer alike (mean over the crossed pairs) --
 B/A >= 0.80 reads as content, 0.50-0.79 as inconclusive, < 0.50 as following the display order.
 
@@ -352,10 +353,11 @@ def read_voltron(a, rows):
             print("batch %d/%d HTTP %s dt=%s" % (index, len(batches), status,
                                                  reply.get("dt_s") if isinstance(reply, dict)
                                                  else "?"), flush=True)
-            if status != 200 or not isinstance(reply, dict) or "results" not in reply:
+            results = reply.get("results") if isinstance(reply, dict) else None
+            if status != 200 or not isinstance(results, list) or len(results) != len(batch):
                 print("UNEXPECTED: %s" % str(reply)[:500], flush=True)
                 return 2
-            for row, result in zip(batch, reply["results"]):
+            for row, result in zip(batch, results):
                 area = router.answer_class(result, classes)
                 # the facade answers at stage a (its local worker) or b (the duo): keep which
                 sink.write(json.dumps(dict(id=row["id"], area=area,
@@ -450,8 +452,14 @@ def harness_stats(units, gold, a_pass, b_pass, v_pass=None):
 
 
 def changed(units, first, second):
-    """Units two passes answer differently; an unanswered unit counts as changed."""
+    """Units two passes answer differently: an answer against none counts, a unit neither
+    pass answers does not -- that unknown is counted by `unanswered`, it is not noise."""
     return sum(_area(first, r["id"]) != _area(second, r["id"]) for r in units)
+
+
+def unanswered(units, *passes):
+    """Units none of these passes answers: the unknowns a stable pair of passes can hide."""
+    return sum(all(_area(p, r["id"]) is None for p in passes) for r in units)
 
 
 def inversion(units, a, a2, *reversed_passes):
@@ -525,9 +533,10 @@ def cmd_score(a):
     noise = ratio = None
     if "a" in answers and "a2" in answers:
         noise = changed(units, answers["a"], answers["a2"])
-        print("noise a vs a2: %d/%d changed (max %d) -> %s" % (
+        print("noise a vs a2: %d/%d changed (max %d) -> %s, %d unanswered in both" % (
             noise, n, corpus["noise_max"],
-            "stable" if noise <= corpus["noise_max"] else "UNSTABLE"))
+            "stable" if noise <= corpus["noise_max"] else "UNSTABLE",
+            unanswered(units, answers["a"], answers["a2"])))
     if "a" in answers and "a2" in answers and "ar" in answers:
         same, crossed, ratio, band = inversion(units, answers["a"], answers["a2"], answers["ar"])
         print("inversion: A(agree, same order)=%d B(agree, crossed)=%.1f over %d pairs -> "

@@ -160,6 +160,15 @@ def test_noise_counts_the_units_two_passes_answer_differently():
     assert bench.changed(units, first, second) == 2
 
 
+def test_a_unit_neither_pass_answers_is_counted_apart_from_the_noise():
+    units = [dict(id="pr-%d" % n) for n in (1, 2, 3)]
+    first = {"pr-1": {"area": "deployment"}, "pr-2": {"area": None}, "pr-3": {"area": "adoption"}}
+    second = dict(first)
+    assert (bench.changed(units, first, second), bench.unanswered(units, first, second)) == (0, 1)
+    second["pr-1"] = {"area": None}
+    assert (bench.changed(units, first, second), bench.unanswered(units, first, second)) == (1, 1)
+
+
 def test_inversion_compares_the_same_order_agreement_with_the_cross_order_one():
     units = [dict(id="pr-%d" % n) for n in range(1, 5)]
     a = {"pr-1": {"area": "deployment"}, "pr-2": {"area": "deployment"},
@@ -282,7 +291,7 @@ def test_score_prints_the_floors_the_readers_and_the_readings(repo, tmp_path, ca
     args += ["--answers", "v=%s" % verifier]
     bench.main(["score", "--dir", str(out)] + args)
     printed = capsys.readouterr().out
-    assert "noise a vs a2: 0/2 changed (max 0) -> stable" in printed
+    assert "noise a vs a2: 0/2 changed (max 0) -> stable, 0 unanswered in both" in printed
     assert "harness a+b: agree 1, disagree 1 (verifier calls)" in printed
     assert "harness without verifier: 1/2" in printed
     assert "harness with verifier: 1/2" in printed
@@ -313,6 +322,20 @@ def test_a_facade_answer_keeps_the_stage_that_answered(tmp_path, monkeypatch, ca
     assert [row["stage"] for row in rows] == ["a", "b"]
     assert [row["area"] for row in rows] == ["harness-docs", "harness-docs"]
     assert "answered=2 no_answer=0" in capsys.readouterr().out
+
+
+def test_a_facade_reply_with_fewer_results_than_items_is_refused(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "units.jsonl"
+    bench.write_jsonl(path, [dict(id="pr-1", title="docs(seat): a"),
+                             dict(id="pr-2", title="fix(x): b")])
+    short = {"dt_s": 1.0, "n": 2, "failed": [],
+             "results": [dict(item=0, ok=True, stage="a", answer="harness-docs")]}
+    monkeypatch.setattr(bench.router, "post", lambda body, key, timeout: (200, short))
+    monkeypatch.setattr(bench.router, "key_of", lambda path: "unused")
+    out = tmp_path / "b.jsonl"
+    assert bench.main(["read", "--producer", "voltron", "--units", str(path), "--out", str(out),
+                       "--env-file", "unused.env"]) == 2
+    assert "UNEXPECTED" in capsys.readouterr().out
 
 
 def test_the_read_subcommand_refuses_a_non_empty_file_and_can_read_a_subset(repo, tmp_path):
