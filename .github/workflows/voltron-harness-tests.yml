@@ -21,6 +21,7 @@ on:
       - "myia_vllm/scripts/testing/*_bench.py"
       - "myia_vllm/scripts/testing/copy_bench_reader.py"
       - "myia_vllm/scripts/testing/title_area/**"
+      - "myia_vllm/scripts/testing/subject_diff/**"
       - ".github/workflows/voltron-harness-tests.yml"
   pull_request:
     paths:
@@ -33,6 +34,7 @@ on:
       - "myia_vllm/scripts/testing/*_bench.py"
       - "myia_vllm/scripts/testing/copy_bench_reader.py"
       - "myia_vllm/scripts/testing/title_area/**"
+      - "myia_vllm/scripts/testing/subject_diff/**"
       - ".github/workflows/voltron-harness-tests.yml"
   workflow_dispatch:
 
