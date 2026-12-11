@@ -1402,3 +1402,67 @@ Records kept outside the repository: `copy-swift-w4-p1.jsonl` (96, aborted attem
 aborted attempt), `copy-swift-w4b-p1.jsonl`, `copy-swift-w4rb-p2.jsonl`, `run-swift-w4-gate.log`,
 `run-swift-w4b-gate.log`, `score-swift-w4b.txt`, `swift-w4-reading.py`, `swift-w4-reading.txt`,
 `swift-w4-descriptive.txt`, with the bench.
+
+## Pre-registration n° 7 read out: a model-free table files a merged PR by its title (105/120), Mellum 37 and Voltron 51 under the majority floor, 0 Swift call (2026-12-09, 10:53→11:12Z)
+
+Protocol fixed before any call (vllm#663 `7544470050`); constructor, corpus, sample and sha256 published before the
+first call (`7548353481`, PR #775). Corpus: 670 merged PRs, 461 eligible — 52 absent from the shallow clone, 139
+multi-area, 18 not a merge; the sample is the first 120 eligible by `sha256("po2026-titre-aire-20261209|" + number)`;
+the three floors learn on the 341 eligible PRs outside it. Death (a) was written in advance: floors ≥ 80 % and no
+producer at +10 closes the line, the rule becomes the service; the Swift arm opens only from floor+10 (117/120) or
+when the best floor is under 80 %.
+
+**The numbers.** Majority 56/120 (46.7 %), hand-written lexical 66/120 (55.0 %), learnt out of sample **105/120
+(87.5 %)**. Mellum (greedy, thinking off, 40 tokens) **37** and **37**, reversed order **54**; Voltron (facade
+`classify`, 8 classes with definitions, 4 batches a pass) **51** and **51**. The two-producer harness takes 50
+agreements and 70 disagreements; without a verifier it delivers **37/120** — it degrades Voltron to Mellum's answers.
+
+**Noise and inversion.** Same-order noise 1/120 (Mellum) and 0/120 (Voltron), both under the 8 ceiling. Inversion on
+Mellum: A = 119 units the two same-order passes answer alike, B = 41.0 cross-order, **B/A = 0.345 — position**: in the
+pre-registered order it answers `harness-docs` 77 times, in the reversed order `notes-records` 58 and `upstream-other`
+36; death (c) applies to this reader. Voltron's inversion control was not pre-registered and was not run.
+
+**Applied reading.** Death (a): the best floor is 105 ≥ 96 while the best member is 51, 54 short of the +10 gate.
+Pre-registered conclusion: **the rule is the service, 0 model call and 0 Swift call**; Swift alone stays
+**unmeasured**, said as such. B1 false, B3 false (37 < 105), B2 not computable (no verifier call).
+
+**Where the table misses (15/120).** Seven titles whose scope never occurs outside the sample fall to the type table
+(`docs` → notes-records): `fs-tier`, `hf`, `profiles`, `veille`, `qwen4`, `seat` ×2. Five scopes are seen too rarely
+to be right: `monitoring` (4), `incident` (1+1, the tie resolved to harness-docs), `swift` (1), `vigie` (1), `harness`
+(4, three-way). One is uniformly filed elsewhere out of sample: `nb_coder` (77 obs → adoption) on a `docs(nb_coder)`
+PR that touches `_iteration_log/`. Two titles carry no `type(scope)` prefix. That is the residual a reader would have
+to cover — and 15 units cannot measure a model on it, so no variant is opened after the reading.
+
+**The facade label hides two stages.** A probe batch re-run after the passes: HTTP 200, 32/32 same class as the
+scored pass, stage `a` (the local worker) on 20 items and stage `b` (the duo) on 12, no hub fallback. The answer line
+now records the stage (this branch); the scored passes predate it and carry none.
+
+**Recount.** Every figure above was recomputed by a script written independently of the bench (`recount.py`): gold
+re-derived from git for the 120 (`git diff --name-only <merge>^1 <merge>`, files 120/120 identical, single area
+120/120 identical) and re-filed from the stored lists for the 341 (341/341); the sample reproduced from the seed
+(identical set); the floors, the five reader scores, the noise, the inversion and the harness agree to the unit.
+
+**Cost.** 363 Mellum calls on the seat's service (360 scored, 3 plumbing before the passes, no parameter changed
+after them), 10 Voltron batch calls (8 scored, 1 plumbing, 1 stage probe), 0 Swift. The five scored passes ran
+10:53:26→10:57:45Z.
+
+**Next, pre-registered separately.** The rule is only as good as its date: **n° 7-bis** reads the frozen table on the
+first 40 eligible PRs merged after the freeze, bar ≥ 80 % (the death (a) threshold), no earlier than 2026-12-16,
+0 model call; under the bar the table is relearned at each freeze and the service carries its date. The calling
+surface (`classify <title>` over the committed corpus, so that the rule is usable outside this script) is the piece
+to build before it. n° 8 (`7544470539`) is the next bench.
+
+Records kept outside the repository, under `preservation/20261209-title-area/` beside the bench: the five answer
+files, their logs and times, the two smoke files, `score-mellum-only.log`, `score-full.log`, `disagreements.txt`,
+`recount.py`, `recount.log`, the two comment bodies as posted, with `SHA256SUMS.txt`.
+
+## The calling surface is built: `classify` over the committed corpus (2026-12-09, 13:4x→14:0xZ)
+
+`title_area_bench.py classify` answers `{"title", "area", "by"}` for titles given as `--title`, `--titles FILE`
+(one per line) or `--units FILE`; when a row carries an `id`, it is echoed. The tables are learned at call time
+from the committed `myia_vllm/scripts/testing/title_area/oos.jsonl` (the default `--dir`), so no derived file has to
+be kept in sync with the corpus. `by` names the table that answered -- `scope`, `type` or `fallback` -- which is
+also the reading of the 15 misses above: same function, same tables, so on the 120 it *is* the learned floor by
+construction. Three tests added (43 in the file, `tests-classify.log` exit 0); ruff on the two files carries no
+F/E9/F4 finding. Smoke: `docs(seat): record the readings` -> notes-records by type; `fix(qdrant): slow cold search`
+-> adoption by type; `chore: bump` -> notes-records by type.

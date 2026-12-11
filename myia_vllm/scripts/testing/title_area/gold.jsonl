@@ -1,0 +1,120 @@
+{"id": "pr-88", "number": 88, "area": "deployment", "files": ["myia_vllm/configs/docker/profiles/medium-swift15-27b.yml"]}
+{"id": "pr-91", "number": 91, "area": "harness-docs", "files": ["myia_vllm/CLAUDE.md", "myia_vllm/docs/seats/po2026-embeddings.md"]}
+{"id": "pr-92", "number": 92, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-97", "number": 97, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_audit/nb_audit_deliver.py", "myia_vllm/scripts/adoption/nb_audit/nb_audit_runner.py"]}
+{"id": "pr-99", "number": 99, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-101", "number": 101, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_audit/nb_audit_hourly.ps1", "myia_vllm/scripts/adoption/nb_audit/nb_audit_runner.py"]}
+{"id": "pr-112", "number": 112, "area": "ops-scripts", "files": ["myia_vllm/scripts/monitoring/register_traffic_census.ps1", "myia_vllm/scripts/monitoring/traffic_census_hourly.ps1"]}
+{"id": "pr-115", "number": 115, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_audit/nb_audit_driver.py"]}
+{"id": "pr-129", "number": 129, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_bump/gates_v0320_1792442729.json", "myia_vllm/_iteration_log/v0320_bump/gates_v0320_1792457715.json"]}
+{"id": "pr-130", "number": 130, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_nvfp4_tier32/NOTES.md"]}
+{"id": "pr-135", "number": 135, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2023-embeddings.md"]}
+{"id": "pr-139", "number": 139, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-145", "number": 145, "area": "notes-records", "files": ["myia_vllm/_iteration_log/coursia_epic_vllm_story/recit-draft-ep4-notes.md"]}
+{"id": "pr-151", "number": 151, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-152", "number": 152, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-166", "number": 166, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-173", "number": 173, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-182", "number": 182, "area": "notes-records", "files": ["myia_vllm/_iteration_log/po2023_sidecar_extract/NOTES.md", "myia_vllm/_iteration_log/po2023_sidecar_extract/results_timeline_po2023_ts.json"]}
+{"id": "pr-185", "number": 185, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-194", "number": 194, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-200", "number": 200, "area": "harness-docs", "files": ["myia_vllm/docs/fs-tier/gdn-branch-checkpoint-design.md"]}
+{"id": "pr-202", "number": 202, "area": "deployment", "files": ["myia_vllm/configs/docker/overlay_v0320_fsadmit/.gitattributes", "myia_vllm/configs/docker/overlay_v0320_fsadmit/Dockerfile", "myia_vllm/configs/docker/overlay_v0320_fsadmit/PATCH.diff", "myia_vllm/configs/docker/overlay_v0320_fsadmit/README.md", "myia_vllm/configs/docker/overlay_v0320_fsadmit/tests/run_tests.sh", "myia_vllm/configs/docker/overlay_v0320_fsadmit/tests/test_fs_admission.py", "myia_vllm/configs/docker/overlay_v0320_fsadmit/vllm/v1/kv_offload/tiering/manager.py"]}
+{"id": "pr-203", "number": 203, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-204", "number": 204, "area": "harness-docs", "files": [".claude/agents/mini-fanout-extractor.md", ".claude/agents/mini-sweeper.md", "myia_vllm/docs/frognano-fanout-delegation.md", "myia_vllm/docs/seats/po2025-frognano.md"]}
+{"id": "pr-217", "number": 217, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-218", "number": 218, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-219", "number": 219, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-221", "number": 221, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-229", "number": 229, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-245", "number": 245, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-250", "number": 250, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-252", "number": 252, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-255", "number": 255, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-260", "number": 260, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-261", "number": 261, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-271", "number": 271, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-272", "number": 272, "area": "harness-docs", "files": ["myia_vllm/docs/archive-manifest-hf-20261029.md"]}
+{"id": "pr-276", "number": 276, "area": "harness-docs", "files": ["myia_vllm/docs/frognano-fanout-delegation.md"]}
+{"id": "pr-289", "number": 289, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-290", "number": 290, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-306", "number": 306, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-312", "number": 312, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-317", "number": 317, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-321", "number": 321, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-326", "number": 326, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-329", "number": 329, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-331", "number": 331, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-332", "number": 332, "area": "adoption", "files": ["myia_vllm/scripts/adoption/bench_load_swift.py"]}
+{"id": "pr-337", "number": 337, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-342", "number": 342, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-352", "number": 352, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-355", "number": 355, "area": "harness-docs", "files": ["myia_vllm/docs/frognano-seat-watchlist.md"]}
+{"id": "pr-369", "number": 369, "area": "notes-records", "files": ["myia_vllm/_iteration_log/ornith_15_9b_po2025/NOTES.md"]}
+{"id": "pr-375", "number": 375, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-376", "number": 376, "area": "notes-records", "files": ["myia_vllm/_iteration_log/ornith_15_9b_po2025/NOTES.md"]}
+{"id": "pr-377", "number": 377, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-378", "number": 378, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-380", "number": 380, "area": "deployment", "files": ["myia_vllm/configs/docker/profiles/embeddings-qwen3-4b-awq-po2026.yml"]}
+{"id": "pr-385", "number": 385, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-387", "number": 387, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-390", "number": 390, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-393", "number": 393, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-396", "number": 396, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md", "CLAUDE.md"]}
+{"id": "pr-405", "number": 405, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-415", "number": 415, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-418", "number": 418, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-419", "number": 419, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-425", "number": 425, "area": "notes-records", "files": ["myia_vllm/_iteration_log/v0320_fstier/NOTES.md"]}
+{"id": "pr-436", "number": 436, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_audit/nb_audit_driver.py", "myia_vllm/scripts/adoption/nb_audit/nb_audit_hourly.ps1", "myia_vllm/scripts/adoption/nb_audit/nb_audit_runner.py"]}
+{"id": "pr-477", "number": 477, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_create.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_scheduler.py"]}
+{"id": "pr-487", "number": 487, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_driver.py"]}
+{"id": "pr-488", "number": 488, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_create.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_scheduler.py"]}
+{"id": "pr-489", "number": 489, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_create.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_scheduler.py"]}
+{"id": "pr-490", "number": 490, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_driver.py"]}
+{"id": "pr-501", "number": 501, "area": "notes-records", "files": ["myia_vllm/_iteration_log/daisyrose_eval/NOTES.md", "myia_vllm/_iteration_log/daisyrose_eval/bench_window.sh"]}
+{"id": "pr-504", "number": 504, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_verify.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_served_identity.py"]}
+{"id": "pr-505", "number": 505, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_served_identity.py"]}
+{"id": "pr-507", "number": 507, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_verify.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_usage.py"]}
+{"id": "pr-509", "number": 509, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_repair_scope.py"]}
+{"id": "pr-516", "number": 516, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_repair_scope.py"]}
+{"id": "pr-520", "number": 520, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_rust_panic.py"]}
+{"id": "pr-521", "number": 521, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_root_first.py"]}
+{"id": "pr-522", "number": 522, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_root_first.py"]}
+{"id": "pr-531", "number": 531, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_served_identity.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_step_models.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_toolless_gatewait.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_usage.py"]}
+{"id": "pr-536", "number": 536, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_claim.py"]}
+{"id": "pr-543", "number": 543, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/test_nb_coder_crate_cascade.py"]}
+{"id": "pr-545", "number": 545, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_fresh_conv.py"]}
+{"id": "pr-552", "number": 552, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_crate_cascade.py"]}
+{"id": "pr-554", "number": 554, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_revise.py"]}
+{"id": "pr-556", "number": 556, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py"]}
+{"id": "pr-563", "number": 563, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_integrate.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_integrate.py"]}
+{"id": "pr-564", "number": 564, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_revise.py"]}
+{"id": "pr-569", "number": 569, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_scheduler.py"]}
+{"id": "pr-570", "number": 570, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/nb_coder_integrate.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_integrate.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_pr_body_integration.py"]}
+{"id": "pr-573", "number": 573, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_integrate.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_rust_conformance.py"]}
+{"id": "pr-579", "number": 579, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_midrun_claim.py"]}
+{"id": "pr-581", "number": 581, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_repo_guards.py"]}
+{"id": "pr-584", "number": 584, "area": "notes-records", "files": ["myia_vllm/_iteration_log/inkling_sm89_gpu2/NOTES.md", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/Dockerfile", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/MANIFEST.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/SHA256SUMS", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_allreduce.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_attention.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_core_ops.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_dspark.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_model.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_moe.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_processing.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/tests/models/inkling2/test_vision.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/attention.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/__init__.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/activation.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/attention.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/attention_sm90.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/attn_res.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/conv_mix.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/e4m3.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/linear.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/moe.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/mxfp8.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/nvfp4.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/pdl.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/ops/sconv.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/nvidia/vision.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/overlay/files/vllm/models/inkling2/quant_config.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/probe_decode.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/probe_nll.py", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run2/boot_bf16.cause.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run2/boot_fp8.cause.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run3/boot_bf16.cause.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run3/boot_fp8.cause.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/boot_bf16.kv.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/boot_fp8.kv.txt", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/decode_bf16.json", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/decode_fp8.json", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/gsm8k_bf16/gsm8k_results.jsonl", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/gsm8k_fp8/gsm8k_results.jsonl", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/nll_bf16.json", "myia_vllm/_iteration_log/inkling_sm89_gpu2/results/run4/nll_fp8.json", "myia_vllm/_iteration_log/inkling_sm89_gpu2/serve_inkling.sh", "myia_vllm/_iteration_log/inkling_sm89_gpu2/test_window.sh"]}
+{"id": "pr-590", "number": 590, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_driver.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_toolless_gatewait.py"]}
+{"id": "pr-603", "number": 603, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-608", "number": 608, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-612", "number": 612, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-613", "number": 613, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-615", "number": 615, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-649", "number": 649, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nb_coder_conveyor_20261128/NOTES.md"]}
+{"id": "pr-669", "number": 669, "area": "harness-docs", "files": [".claude/commands/vigie.md"]}
+{"id": "pr-671", "number": 671, "area": "adoption", "files": ["myia_vllm/scripts/adoption/nb_coder/nb_coder_verify.py", "myia_vllm/scripts/adoption/nb_coder/test_nb_coder_verify.py"]}
+{"id": "pr-689", "number": 689, "area": "notes-records", "files": ["myia_vllm/_iteration_log/gguf_plugin_recon/NOTES.md"]}
+{"id": "pr-696", "number": 696, "area": "notes-records", "files": ["myia_vllm/_iteration_log/gguf_plugin_recon/NOTES.md"]}
+{"id": "pr-697", "number": 697, "area": "notes-records", "files": ["myia_vllm/_iteration_log/gguf_plugin_recon/NOTES.md"]}
+{"id": "pr-699", "number": 699, "area": "deployment", "files": ["myia_vllm/configs/docker/profiles/eval-qwen4-35b-a3b.yml"]}
+{"id": "pr-706", "number": 706, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2023-embeddings.md"]}
+{"id": "pr-714", "number": 714, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2023-embeddings.md"]}
+{"id": "pr-718", "number": 718, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2025-frognano.md"]}
+{"id": "pr-719", "number": 719, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2026-local-model.md"]}
+{"id": "pr-726", "number": 726, "area": "harness-docs", "files": ["myia_vllm/docs/seats/po2025-frognano.md"]}
+{"id": "pr-730", "number": 730, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md", "CLAUDE.md"]}
+{"id": "pr-746", "number": 746, "area": "adoption", "files": ["myia_vllm/scripts/adoption/voltron_extract_pilot.py"]}
+{"id": "pr-757", "number": 757, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/copy_bench_reader.py", "myia_vllm/scripts/testing/test_copy_bench_reader.py"]}
+{"id": "pr-763", "number": 763, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/copy_bench_reader.py", "myia_vllm/scripts/testing/test_copy_bench_reader.py"]}

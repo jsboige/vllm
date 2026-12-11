@@ -1,0 +1,36 @@
+{
+ "freeze": "0b62bfa62abbad6aa1d85a910687d80d4f052790",
+ "seed": "po2026-titre-aire-20261209",
+ "sample_size": 120,
+ "pulls": [
+  ".tmp/deep1209/pulls-p1.json",
+  ".tmp/deep1209/pulls-p2.json",
+  ".tmp/deep1209/pulls-p3.json",
+  ".tmp/deep1209/pulls-p4.json",
+  ".tmp/deep1209/pulls-p5.json",
+  ".tmp/deep1209/pulls-p6.json",
+  ".tmp/deep1209/pulls-p7.json"
+ ],
+ "merged_prs": 670,
+ "eligible": 461,
+ "excluded": {
+  "absent_from_clone": 52,
+  "multi_area": 139,
+  "not_a_merge": 18
+ },
+ "sample": 120,
+ "out_of_sample": 341,
+ "noise_max": 8,
+ "random_floor_pct": 12.5,
+ "upstream_other_touching_myia_vllm": 0,
+ "sha256": {
+  "units.jsonl": "88a22675fbc09e9847349bc28f25497ad8d59350507d0cc00fac45a51b007306",
+  "gold.jsonl": "8d141fbd6064a9153c51e22353390acf7f805d946433c35a555300d0f8d73ee4",
+  "oos.jsonl": "a040f3a793b2ab8c5a72fd3033b08ac688976969103455c19950fb030ee84424"
+ },
+ "bytes": {
+  "units.jsonl": 13413,
+  "gold.jsonl": 22149,
+  "oos.jsonl": 84665
+ }
+}
