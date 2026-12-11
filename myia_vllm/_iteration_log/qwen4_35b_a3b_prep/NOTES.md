@@ -647,6 +647,25 @@ above: `asf0/Qwen4-35B-A3B-GPTQ-Int4` (08:47Z) and
 `chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4` (11:24Z), both 0 download, configs not
 read; the official org still publishes only `Qwen4-35B-A3B` and its `-FP8`.
 
+## 2026-12-10 — Reference recipe for the pinned image (`lulakien/qwen4-35b-a3b-2x3090`)
+
+Owner's request of 10/12 16:40Z: analyse `lulakien/qwen4-35b-a3b-2x3090`. Read in full, nothing run.
+The detail is in [`hub-quants.md`](hub-quants.md), read of 19:5xZ.
+
+- The repo pins **the image already pulled here** (`sha256:63a160daa7b2…`, measured by `docker images
+  --digests`): its overlays mount without rebasing, and its baseline is the stock image — our eval profile.
+- It documents the fit on 2×24 GB with a home-made W4A16 (routed experts INT4 g32 from the official BF16,
+  n-gram table in pinned host RAM): 621K KV tokens at 262K, 1M with FP8 KV.
+- Blockers measured here: ~45 GB of pinned host RAM per server against 39.6 Gio free (91.7 % commit at
+  19:25Z); TP=2 means prod stopped. The published checkpoint was not found — ~2.3 h to rebuild.
+- Excluded here: `gpu-unlock` (third-party kernel module reprogramming the card), sm_86-tuned tiles
+  (to retune for sm_89, unmeasured).
+- Kept: `--max-num-batched-tokens 8192`, **2048 when several agents share the server**; the engine is not
+  bit-deterministic at temperature 0 (21.7 % exact tokens stock vs stock) — never judge a bench by exact
+  match.
+- Decision: reference bench for the evaluation. Path (a) one card on GPU 2 with a pack that documents the
+  fit (Ar4ikov, unverified); path (b) TP=2 on GPUs 0/1 with this recipe, in a prod window.
+
 ## 2026-12-11 — Window 3 (attempt T3): aborted on its own precondition, host memory measured, re-armed
 
 **Timeline (UTC).** Announced 04:05Z for 04:25Z. First run 05:07:07Z stopped at its
