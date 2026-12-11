@@ -17,6 +17,11 @@ on:
       - "myia_vllm/scripts/testing/real_task_bench.py"
       - "myia_vllm/scripts/testing/quality_bench_po2025.py"
       - "myia_vllm/scripts/testing/bench_*_contracts.py"
+      # The bench suites load their module and committed corpus by path.
+      - "myia_vllm/scripts/testing/*_bench.py"
+      - "myia_vllm/scripts/testing/copy_bench_reader.py"
+      - "myia_vllm/scripts/testing/title_area/**"
+      - "myia_vllm/scripts/testing/subject_diff/**"
       - ".github/workflows/voltron-harness-tests.yml"
   pull_request:
     paths:
@@ -25,6 +30,11 @@ on:
       - "myia_vllm/scripts/testing/bench_*_contracts.py"
       - "myia_vllm/scripts/testing/real_task_bench.py"
       - "myia_vllm/scripts/testing/quality_bench_po2025.py"
+      # The bench suites load their module and committed corpus by path.
+      - "myia_vllm/scripts/testing/*_bench.py"
+      - "myia_vllm/scripts/testing/copy_bench_reader.py"
+      - "myia_vllm/scripts/testing/title_area/**"
+      - "myia_vllm/scripts/testing/subject_diff/**"
       - ".github/workflows/voltron-harness-tests.yml"
   workflow_dispatch:
 

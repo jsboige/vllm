@@ -202,6 +202,38 @@ la ligne qui la JUSTIFIE (ancre brute `LIGNE :`, copie directe, aucun
 n'émet jamais le JSON ; prérempli, il complète mécaniquement : **stage a en
 0,26-0,64 s** (avant : escalade coordinateur systématique à 21-36 s).
 
+**Plafond d'étage (10/12, #663)** — champ `max_stage` de la tâche, à poser
+quand l'appelant ne veut QUE le petit modèle :
+
+| `max_stage` | chaîne | hub |
+|---|---|---|
+| absent (défaut) | a → b → c | second lecteur puis coordinateur |
+| `"a"` | moteur local seul (2 appels + ≤2 réparations) | aucun |
+| `"b"` | a puis second lecteur | second lecteur seulement |
+
+Mesure d'entrée : le banc n° 8 de po-2026 (96 unités) écartait la réponse du
+coordinateur ; 8 réponses d'étage `c` ont été payées sur le Swift partagé pour
+rien, et une réponse d'étage `c` ne porte **pas** le motif de gate de l'étage a.
+Sur un échec plafonné, `detail` porte ce motif (+ l'échec du second lecteur si
+`"b"`) et `answer` le brouillon non gaté — à lire comme un indice, jamais comme
+un livrable. Un plafond ferme aussi le repli `a→hub` : une coupure de transport
+rend `engine-down`/`engine-error` (`transient`, à re-POSTer) plutôt que la
+réponse d'un modèle non demandé.
+
+Valeur invalide = `reject`, à zéro appel modèle ; la forme dépend du point
+d'entrée (mesuré 10/12, répétition du module de `main` sur un port à part,
+épinglé par `test_job_plafond_invalide_est_un_reject_dans_le_job`) :
+
+| point d'entrée | valeur invalide |
+|---|---|
+| `/v1/task` | HTTP 200, `ok: false`, `stage: "reject"`, motif dans `detail` |
+| lot `/v1/tasks` | HTTP 400 avant toute exécution, rien n'est compté |
+| job `/v1/jobs` | HTTP 200, le job est **accepté** : la tâche fautive devient un résultat `reject` du job, les autres tâches avancent |
+
+Un job accepté ne dit donc pas que tout a tourné : lire `stage` dans
+`results`. Hors sonde (`X-Voltron-Probe`), un `reject` compte dans
+`tasks_total` comme un échec.
+
 ### numbers — rapport chiffre fidèle
 
 ```json

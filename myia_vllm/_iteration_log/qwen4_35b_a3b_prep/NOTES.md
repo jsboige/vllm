@@ -647,7 +647,7 @@ above: `asf0/Qwen4-35B-A3B-GPTQ-Int4` (08:47Z) and
 `chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4` (11:24Z), both 0 download, configs not
 read; the official org still publishes only `Qwen4-35B-A3B` and its `-FP8`.
 
-## 11. Reference recipe for the pinned image (2026-12-10)
+## 2026-12-10 — Reference recipe for the pinned image (`lulakien/qwen4-35b-a3b-2x3090`)
 
 Owner's request of 10/12 16:40Z: analyse `lulakien/qwen4-35b-a3b-2x3090`. Read in full, nothing run.
 The detail is in [`hub-quants.md`](hub-quants.md), read of 19:5xZ.
@@ -665,3 +665,111 @@ The detail is in [`hub-quants.md`](hub-quants.md), read of 19:5xZ.
   match.
 - Decision: reference bench for the evaluation. Path (a) one card on GPU 2 with a pack that documents the
   fit (Ar4ikov, unverified); path (b) TP=2 on GPUs 0/1 with this recipe, in a prod window.
+
+## 2026-12-11 — Window 3 (attempt T3): aborted on its own precondition, host memory measured, re-armed
+
+**Timeline (UTC).** Announced 04:05Z for 04:25Z. First run 05:07:07Z stopped at its
+preconditions — `checkpoint incomplete (34 shards)` — **before** the `stop-prod` phase:
+prod never lost a second (`StartedAt` 00:14:11Z unchanged, health 200 right after).
+The corrected slot (04:50–05:40Z) was lifted at 05:26Z. Second window announced at
+07:25Z for **08:20Z, end at the latest 09:05Z**.
+
+**The abort was my script, not the cache.** The precondition compared a hand-written
+count (57 = every file of the snapshot, not the weight shards). The reference is the
+model's own index (`cksum.py`, run **inside WSL**): 52 files, 34 `.safetensors`, the
+weight map names 34 shards and 34 are present, 95 849 tensors, 0 broken link, 42.59 GiB
+— `CHECKPOINT COMPLETE`. Read from Windows through `\\wsl.localhost`, the same
+directory reports **every entry BROKEN**: the snapshot entries are symlinks to
+`../../blobs/<sha>` and the 9P share does not follow them. An instrument artefact, not
+a missing checkpoint.
+
+**Two more defects of the window script, fixed before the second run.** `restore()`
+read `$KEY` unbound under `set -u` whenever the preconditions abort before setting it
+(now initialised, and the reference gates are skipped when it is empty). And the
+announced end now binds: `W3_HARD_END_EPOCH` tears the eval down 8 min before it.
+`W3_DRY=1` runs the whole read-only prefix and stops.
+
+**Host memory, measured — why T3 was not playable at 04:xxZ.**
+
+- 05:47Z: commit 378.1 / 386.6 GiB (97.0 %), RAM free 3.7 GiB of 191.8, and
+  `vmmemWSL` alone at **174.98 GiB private** (46 % of the commit); no other process
+  above 2.8 GiB.
+- Inside the VM (one VM for Ubuntu and `docker-desktop`): `MemTotal` 125.8 GiB,
+  `Shmem` 34.2 GiB (the 32 GiB KV RAM tier of prod), `AnonPages` 39.1 GiB,
+  `Buffers` 6.9 GiB, `SReclaimable` 4.45 GiB, swap 24.2 / 32 GiB used. **`Cached`
+  (63.5 GiB) includes `Shmem`**: the file cache proper was 29.3 GiB.
+- `.wslconfig`: `memory=128GB`, `swap=32GB`, `vmIdleTimeout=-1`,
+  `autoMemoryReclaim=gradual` (Maintenance, 06/09 — the `dropcache` variant was
+  rejected there as abrupt).
+
+**The lever, measured once (announced on `machine` first; 07:10:40Z).**
+`sync; echo 3 > /proc/sys/vm/drop_caches` in Ubuntu: VM `MemFree` 4.6 → 28.6 GiB in
+25 s. Host at +5 min: commit **381.4 → 366.85 / 387.6 GiB (98.7 → 94.0 %)**, margin
+5.1 → 20.7 GiB, `vmmemWSL` 174.98 → 158.91 GiB, RAM free 3.7 → 20.66 GiB. At +10 min:
+375.8 GiB (96.0 %), margin 11.7 GiB; at 07:36Z: 381.8 GiB (98.4 %), margin 5.8 GiB —
+**the cache refills behind ongoing work.** ⇒ about 16 GiB back for minutes, and never
+below 94 %: it does not open the 90 % gate of the tapis by itself. What it does make
+possible is T3 with prod down: prod holds ~41 GiB, so the margin gate of the window
+moved **40 → 60 GiB** (T3 pins ~32 GiB, §16, and adds ~9 GiB; 60 − 41 leaves 19 GiB,
+the 95 % level at the current limit, above which failures were seen on 24/11). The
+window now releases the VM file cache itself 2 min after prod is down.
+
+**The launch path no longer depends on the Claude session.** A process child of the
+session dies with it (the tapis scheduler, 00:10Z). The validation run, the window and
+its restore net are one-shot Task Scheduler tasks (`vllm-qwen4w3-dry` 07:36Z,
+`-window` 08:20Z, `-restore-net` 09:10Z) — the chain the net had already proven at
+05:45:01Z. The validation run fired at 07:36:14Z, result 0, whole read-only prefix
+passed. Two envelope defects were caught by the dry-run before anything was written:
+
+1. `Register-ScheduledTask` takes no `-WhatIf`; and
+   `New-ScheduledTaskTrigger -RepetitionDuration ([TimeSpan]::MaxValue)` builds an
+   object that registration then rejects (`P99999999DT23H59M59S` out of bounds) —
+   use a bounded duration.
+2. A trigger built from a local clock mistaken for UTC fires **one hour early**.
+   Build from `[DateTimeOffset]::Parse('…Z').LocalDateTime` and print the UTC
+   conversion in the dry-run.
+
+**Not done, on purpose.** No change to `swift_capacity_gate.py`: the percent ceiling
+already encodes the user's rule, and an absolute free-margin floor would not bind
+once at the current limit (90 % of 387.6 GiB leaves 38.8 GiB). No change to
+`.wslconfig`: the VM memory policy is Maintenance's, under a user mandate.
+
+**T3 result (runs #4 and #5, 11/12): the UVA / pinned-memory class is REACHABLE on this host —
+measured; the engine itself is still NOT evaluated.**
+
+Run #4, window of 08:20Z, aborted on `FAIL H2D_FROM_PINNED` after 12 min. That failure was the
+probe's own defect: the tail of the copied region was never initialised. Fixed 09:30Z.
+
+Run #5, window of 13:10Z → 14:00Z. Prod stopped 13:10:39Z, back 13:43Z, healthy 13:52Z: inside
+what was announced, 25 min of it for nothing.
+
+- **Probes, all green at 13:11Z** (`torch 2.14.0+cu132`, `cuda 13.2`): `PINNED_ALLOC 16GiB in
+  17.8s`, `H2D_FROM_PINNED first=7 last=7`, `UVA_GATHER values=[7, 7, 7, 7, 7]`,
+  `UVA_LATENCY 1775 us / gather`. The gather goes through vLLM's own
+  `get_accelerator_view_from_cpu_tensor`. The old belief "UVA is unavailable under WSL2" came
+  from the DSpark V2-runner error and does not hold for this path. What is proven is the
+  mechanism; the pinned PLE table inside a booting engine remains untested.
+- **Why the engine never started:** its own fail-closed guard refused 33 times
+  (`PROD-TIER-PRESENT: 1 /dev/shm/vllm_offload_* region(s) found`, 13:16Z → 13:41Z). The region
+  was prod's, 34,348,990,464 bytes; prod's next boot purged it.
+- **Root cause, measured 14:20Z:** `/dev/shm` is one tmpfs PER WSL distro. Prod's tier lives in
+  the docker-desktop one (`docker run --rm --ipc=host … ls /dev/shm` → 1 region, 32G/63G);
+  Ubuntu's is a different mount (0 region, 0/63G). The window's purge ran through
+  `wsl -d Ubuntu`, so it removed nothing, whatever it printed.
+- **Two script defects, both fixed and re-run dry (`bash -n`, `W3_DRY=1`, purge syntax tested on
+  a scratch folder):**
+  1. the purge now runs where the tier lives, through `--ipc=host`, and the window aborts on
+     any region left (restore ≈ 9 min instead of 42);
+  2. the boot wait broke only on `exited/*|dead/*`; it now stops as soon as `RestartCount`
+     moves, and saves the first attempt's log (`eval_first.log`).
+- **The eval profile's guard message prescribed the same no-op purge.** Corrected in
+  `eval-qwen4-35b-a3b.yml` (message only, behaviour unchanged).
+- **The paired Swift gates were a false negative:** `decode_17x23` and `decode_primes` failed
+  with an empty answer because `max_tokens` 16 and 24 were spent entirely on reasoning
+  (`reasoning_tokens: 16`). Budget raised to 512 and the reasoning count is now reported;
+  re-run on prod 14:40Z: `decode_17x23 PASS "391"` (74 tokens, 68 of them reasoning), 1.95 s.
+- **Host memory, measured during the window:** baseline 406.8 / 408.0 GiB (99.7 %) with prod up;
+  196.9 GiB summed over live processes with prod down, i.e. 156.4 GiB of commit in no process;
+  pools 17.6 GiB.
+- **Re-armed:** window of 12/12 05:10Z → 06:00Z, announced on `global` at 15:28Z, tasks
+  registered from a dry-run (`vllm-qwen4w3-window`, `-restore-net` 06:04Z then every 10 min).

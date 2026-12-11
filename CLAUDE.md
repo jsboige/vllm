@@ -164,15 +164,15 @@ Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`:
 - **Middleware de journalisation** (désactivé en prod : −40-65 % de débit) : même fichier.
 - **Serveur MCP sk-agent** (`ask`, `analyze_image`, config, enregistrement) : même fichier.
 
-## Current State (09/12/2026)
+## Current State (11/12/2026)
 
-**Prod** : `myia_vllm-medium-swift15-27b` sur `:5002`, health 200 en ~4 ms, `RestartCount=0`, `StartedAt` 07/12 05:58:52Z. Préfixe **~94,9 %** — formule canonique : Σ `prompt_tokens_cached_by_source_total{device,host,disk,p2p}` / `prefix_cache_queries_total` (`prefix_cache_hits_total` compte le **device seul**). Occupation KV 40-90 % selon la charge ; préemptions rares (4 depuis ce boot au 09/12 02:00Z).
+**Prod** : `myia_vllm-medium-swift15-27b` sur `:5002`, health 200 en ~4 ms, `RestartCount=0`, `StartedAt` 11/12 00:14:11Z — les trois conteneurs ont été relancés ensemble par la **mise à jour automatique de Docker Desktop** (départ `Docker Desktop Updater-247714` 00:10:13Z ; 434 s de trou de trafic, 0 5xx, boot propre en 4 min 50 s, tier `/dev/shm` vidé et compteurs remis à zéro). Préfixe **95,4 %** depuis ce boot — formule canonique : Σ `prompt_tokens_cached_by_source_total{device,host,disk,p2p}` / `prefix_cache_queries_total` (`prefix_cache_hits_total` compte le **device seul**). 0 préemption depuis le boot ; KV 793 516 tokens (référence).
 
-**Tiers** : RAM 32 GiB (`--kv-offloading-size 32`, dans `/dev/shm` — **jamais `pin=1`**) + tier fs (`TouchOnHitFsTier`). Élagueur `fstier-prune.timer` **dans WSL Ubuntu** (30 min) ; plafond `min(250 Gio, invité − 40 Gio, C: − 12 %)` — **cap 0 depuis le 04/12** car C: est sous la réserve ; il se rouvre seul quand C: remonte.
+**Tiers** : RAM 32 GiB (`--kv-offloading-size 32`, dans `/dev/shm` — **jamais `pin=1`**) + tier fs (`TouchOnHitFsTier`). Élagueur `fstier-prune.timer` **dans WSL Ubuntu** (30 min) ; plafond `min(250 Gio, invité − 40 Gio, C: − 12 %)` — **cap 0 depuis le 04/12** car C: est sous la réserve ; il se rouvre seul quand C: remonte (tier mesuré 5,6 Go, 0 erreur, 11/12 02:00Z).
 
-**Hôte** : commit à **~98 %** (390-392 Gio engagés sur ~398-400) ⇒ la porte du tapis nb_coder (seuil 90 %) est `red` et aucun travail lourd (build, pull, banc) ne démarre. Décomposition de l'écart hors processus : mémoire `project-cycles-20261208-detail`.
+**Hôte** : commit à **97,6 %** (377,3 / 386,6 Go, marge 9,3) au 11/12 02:00Z ⇒ la porte du tapis nb_coder (seuil 90 %) est `red` et aucun travail lourd (build, pull, banc) ne démarre. Décomposition de l'écart hors processus : mémoire `project-cycles-20261208-detail`.
 
-**Disques (09/12 01:45Z)** : C: 7,7 % libres · D: 17,7 % · G: 7,3 %.
+**Disques (11/12 02:00Z)** : C: 7,9 % libres · D: 17,6 % · G: 7,5 %.
 
 **Surveillance** : watchdog in-stack **v6.2** (WEDGE = compteurs figés ; ne redémarre jamais un moteur dont les compteurs avancent) + watchdog hôte `Watchdog-vLLM-API` (sonde encore `localhost` : un DOWN peut n'être qu'un échec IPv6/`wsl.exe`, jamais un verdict moteur).
 

@@ -1402,3 +1402,220 @@ Records kept outside the repository: `copy-swift-w4-p1.jsonl` (96, aborted attem
 aborted attempt), `copy-swift-w4b-p1.jsonl`, `copy-swift-w4rb-p2.jsonl`, `run-swift-w4-gate.log`,
 `run-swift-w4b-gate.log`, `score-swift-w4b.txt`, `swift-w4-reading.py`, `swift-w4-reading.txt`,
 `swift-w4-descriptive.txt`, with the bench.
+
+## Pre-registration n° 7 read out: a model-free table files a merged PR by its title (105/120), Mellum 37 and Voltron 51 under the majority floor, 0 Swift call (2026-12-09, 10:53→11:12Z)
+
+Protocol fixed before any call (vllm#663 `7544470050`); constructor, corpus, sample and sha256 published before the
+first call (`7548353481`, PR #775). Corpus: 670 merged PRs, 461 eligible — 52 absent from the shallow clone, 139
+multi-area, 18 not a merge; the sample is the first 120 eligible by `sha256("po2026-titre-aire-20261209|" + number)`;
+the three floors learn on the 341 eligible PRs outside it. Death (a) was written in advance: floors ≥ 80 % and no
+producer at +10 closes the line, the rule becomes the service; the Swift arm opens only from floor+10 (117/120) or
+when the best floor is under 80 %.
+
+**The numbers.** Majority 56/120 (46.7 %), hand-written lexical 66/120 (55.0 %), learnt out of sample **105/120
+(87.5 %)**. Mellum (greedy, thinking off, 40 tokens) **37** and **37**, reversed order **54**; Voltron (facade
+`classify`, 8 classes with definitions, 4 batches a pass) **51** and **51**. The two-producer harness takes 50
+agreements and 70 disagreements; without a verifier it delivers **37/120** — it degrades Voltron to Mellum's answers.
+
+**Noise and inversion.** Same-order noise 1/120 (Mellum) and 0/120 (Voltron), both under the 8 ceiling. Inversion on
+Mellum: A = 119 units the two same-order passes answer alike, B = 41.0 cross-order, **B/A = 0.345 — position**: in the
+pre-registered order it answers `harness-docs` 77 times, in the reversed order `notes-records` 58 and `upstream-other`
+36; death (c) applies to this reader. Voltron's inversion control was not pre-registered and was not run.
+
+**Applied reading.** Death (a): the best floor is 105 ≥ 96 while the best member is 51, 54 short of the +10 gate.
+Pre-registered conclusion: **the rule is the service, 0 model call and 0 Swift call**; Swift alone stays
+**unmeasured**, said as such. B1 false, B3 false (37 < 105), B2 not computable (no verifier call).
+
+**Where the table misses (15/120).** Seven titles whose scope never occurs outside the sample fall to the type table
+(`docs` → notes-records): `fs-tier`, `hf`, `profiles`, `veille`, `qwen4`, `seat` ×2. Five scopes are seen too rarely
+to be right: `monitoring` (4), `incident` (1+1, the tie resolved to harness-docs), `swift` (1), `vigie` (1), `harness`
+(4, three-way). One is uniformly filed elsewhere out of sample: `nb_coder` (77 obs → adoption) on a `docs(nb_coder)`
+PR that touches `_iteration_log/`. Two titles carry no `type(scope)` prefix. That is the residual a reader would have
+to cover — and 15 units cannot measure a model on it, so no variant is opened after the reading.
+
+**The facade label hides two stages.** A probe batch re-run after the passes: HTTP 200, 32/32 same class as the
+scored pass, stage `a` (the local worker) on 20 items and stage `b` (the duo) on 12, no hub fallback. The answer line
+now records the stage (this branch); the scored passes predate it and carry none.
+
+**Recount.** Every figure above was recomputed by a script written independently of the bench (`recount.py`): gold
+re-derived from git for the 120 (`git diff --name-only <merge>^1 <merge>`, files 120/120 identical, single area
+120/120 identical) and re-filed from the stored lists for the 341 (341/341); the sample reproduced from the seed
+(identical set); the floors, the five reader scores, the noise, the inversion and the harness agree to the unit.
+
+**Cost.** 363 Mellum calls on the seat's service (360 scored, 3 plumbing before the passes, no parameter changed
+after them), 10 Voltron batch calls (8 scored, 1 plumbing, 1 stage probe), 0 Swift. The five scored passes ran
+10:53:26→10:57:45Z.
+
+**Next, pre-registered separately.** The rule is only as good as its date: **n° 7-bis** reads the frozen table on the
+first 40 eligible PRs merged after the freeze, bar ≥ 80 % (the death (a) threshold), no earlier than 2026-12-16,
+0 model call; under the bar the table is relearned at each freeze and the service carries its date. The calling
+surface (`classify <title>` over the committed corpus, so that the rule is usable outside this script) is the piece
+to build before it. n° 8 (`7544470539`) is the next bench.
+
+Records kept outside the repository, under `preservation/20261209-title-area/` beside the bench: the five answer
+files, their logs and times, the two smoke files, `score-mellum-only.log`, `score-full.log`, `disagreements.txt`,
+`recount.py`, `recount.log`, the two comment bodies as posted, with `SHA256SUMS.txt`.
+
+## The calling surface is built: `classify` over the committed corpus (2026-12-09, 13:4x→14:0xZ)
+
+`title_area_bench.py classify` answers `{"title", "area", "by"}` for titles given as `--title`, `--titles FILE`
+(one per line) or `--units FILE`; when a row carries an `id`, it is echoed. The tables are learned at call time
+from the committed `myia_vllm/scripts/testing/title_area/oos.jsonl` (the default `--dir`), so no derived file has to
+be kept in sync with the corpus. `by` names the table that answered -- `scope`, `type` or `fallback` -- which is
+also the reading of the 15 misses above: same function, same tables, so on the 120 it *is* the learned floor by
+construction. Three tests added (43 in the file, `tests-classify.log` exit 0); ruff on the two files carries no
+F/E9/F4 finding. Smoke: `docs(seat): record the readings` -> notes-records by type; `fix(qdrant): slow cold search`
+-> adoption by type; `chore: bump` -> notes-records by type.
+
+## Pre-registration n° 8 read out: a lane commit's subject against its diff -- Mellum 47, 48 and 50 of 96, at the always-match floor; Voltron 62 and 69, both orders under the TF-IDF floor (70); no bar passed, no death reached, the Swift arm opens after the n° 6 reading (2026-12-09, 20:09->20:25Z)
+
+Protocol fixed before any call (vllm#663 `7544470539`); constructor, corpus, the six construction
+choices and the sha256 of the three files published before the first call (`7559913540`, PR #782).
+Corpus frozen at `0b62bfa62a`: 243 lane commits, 119 in the universe, 96 units (48 true subjects and
+48 decoys -- 34 decoys share the target's scope, 14 its type and area) and 17 commits outside the
+sample. The bars and the death criteria are those of the pre-registration, applied as written.
+
+**The numbers.** Always `match` 48/96 (50.0 %), hand-written lexical 57 (59.4 %), TF-IDF calibrated
+out of sample **70 (72.9 %, threshold 0.0789)**. Mellum (greedy, thinking off, 120 tokens) **47**,
+**48**, reversed order **50**: 3, 3 and 4 `mismatch` verdicts in 96 -- 2, 2 and 3 decoys caught of 48,
+1 true subject flagged in each pass. It lands on the always-match floor. Voltron (facade `classify`,
+2 classes with definitions, 3 batches a pass) **62** with the subject first and **69** with the diff
+first: 29 and 26 decoys caught, 15 and 5 true subjects flagged. The harness takes 54 agreements and
+42 disagreements; without a verifier it delivers **47/96**.
+
+**Controls.** Same-order noise on Mellum 1/96 (one answer gated out in one pass of the two; ceiling
+7): stable. Inversion on Mellum: A = 93, B = 90.5 over the two crossed pairs, **B/A = 0.973 --
+content**: on this bench the reader does not follow the display order (on n° 7 it did, 0.345).
+Voltron was pre-registered with two orders and no same-order pair, so its noise is not measured
+here: 27 units change between the orders (20 `mismatch` -> `match`, 7 the other way), 17 from wrong
+to right and 10 from right to wrong. The diff first catches fewer decoys (26 against 29) and flags
+three times fewer true subjects (5 against 15).
+
+**Applied reading.** B1 false: the best member is 62 (Voltron, order 1), 18 under the gate at
+floor+10 = 80; reversed, 69 is still 11 under. B3 false (47 < 70). No death criterion is reached:
+floors under 80 % (a), noise 1 (b), inversion 0.973 (c), B1 not passed (d), B4 not due (e). The best
+floor being under 80 %, **the Swift arm is required** -- verifier alone on the 96, the harness on
+the 42 disagreements -- after the same-order noise reading of n° 6 (2026-12-10), one Swift consumer
+a day. A perfect verifier on the 42 disagreements gives at most 76/96: the ceiling of this harness
+is floor+6.
+
+**The facade stage.** Four units a pass come back at stage `c` -- the hub's answer, not Voltron's --
+in two different sets, 4/4 right in each pass. **Eight hub-backed answers were triggered by these
+two passes.** On its own 92 answers Voltron is 58 and 65, against TF-IDF 67 on the same units and
+the lexical floor 53 and 54. No transport failure: 6 batches HTTP 200, 52 to 83 s a batch.
+
+**Where the misses sit.** The hard decoys are those of the same scope (34 of the 48). TF-IDF catches
+18 of them and 10 of the 14 same-type ones; Voltron 18 and 15 of 34, 11 of 14 in both orders; the
+lexical floor 1 of 34 and 8 of 14. **Eight units are right for none of the seven instruments, and
+all eight are decoys** -- the limit declared in the pre-registration (a decoy that also describes
+its target), counted, not corrected. Against the three readers a, b and b2 together, TF-IDF alone
+has 6 units right, the order-1 Voltron pass 9, the reversed pass 7, Mellum 3; the union of TF-IDF
+and both Voltron orders is 87. These are headroom counts, not a rule: nothing is combined after the
+reading.
+
+**Gated-out answers.** Three, two and one Mellum answers end at 120 tokens with no verdict through
+the gate; one unit (`c-acad5fb40a`, a decoy) in all three passes. The scorer counts them empty, as
+written.
+
+**Recount.** Every figure was recomputed by a script that does not import the bench (`recount.py`):
+the three file fingerprints equal those published before the calls; the subject of 96/96 units
+equals the subject of the commit its label names (`git show -s`); the floors, the five reader
+scores, the noise, the inversion and the harness agree to the unit. The TF-IDF threshold and its
+predictions come from the bench's own calibration, said as such.
+
+**Cost.** 290 Mellum calls on the seat's service (288 scored, 2 smoke), 7 Voltron batch calls (6
+scored, 1 smoke), **0 direct Swift call**, 8 hub-backed answers through Voltron's stage `c`. Scored
+passes 20:09->20:25Z: Voltron 9 and 4 minutes, the three Mellum passes 75 seconds in all.
+
+**Next, as pre-registered.** Swift arm of n° 8 after the n° 6 reading (2026-12-10): B2 on the 42
+disagreements. B4 (40 commits of the seven days after the freeze, same construction) later. No
+variant of the prompt, no four-candidate choice, no whole-file context.
+
+Records kept outside the repository, under `preservation/20261209-subject-diff/`: the five answer
+files, their logs and times, the smoke files, `score-full.log`, `recount.py`, `recount.log`, the
+pre-registration and the constructor comment as posted, with `SHA256SUMS.txt`. The scorer's line
+for the second Voltron pass now reads `b vs b2` (it said `noise`): an answer file does not say
+whether a pass repeated or reversed the order.
+
+**Correction of 2026-12-11 (review of #782, and the facade server read).** Three counts of the
+reading above and one rule of the instrument change; the Mellum scores do not.
+
+- *Hub traffic.* Stage `b` is the second reader, and the facade calls it through the hub too
+  (`chat(HUB_URL, DUO_MODEL, ...)`, `voltron_harness_server.py`). The two Voltron passes had 36
+  and 40 answers at stage `b`: with the 8 of the coordinator (stage `c`) that makes **84
+  hub-backed answers**, not eight. The Swift count stands: 0 direct call, 8 through stage `c`.
+- *Gate of a "mismatch".* The scorer of 09/12 took a `mismatch` without an evidence line, and any
+  substring (`"@@"`, one letter) as evidence. The gate is now the one the pre-registration
+  wrote, and the same for a direct reader and for the facade: a `mismatch` carries a line of 8
+  characters or more, an exact substring of a line of the diff; a "match" may go without one; a
+  line given and not verbatim voids the verdict. The ten `mismatch` of the three Mellum passes
+  carried a line under the old gate, which had no minimum length, and the answer files keep a
+  boolean, not the line: whether these lines reach 8 characters cannot be checked. **A is to be
+  read again with the new gate**, 288 calls on the seat's own service.
+- *Class of a facade answer.* The router read the first class name found in the whole answer
+  text: a `mismatch` whose key line holds the word "match" was read `match`. Four of the 96
+  units have a diff line holding that whole word. Voltron's raw lines were not kept (an answer
+  file stores `id, verdict, evidence, stage`), so the exposure on the two passes cannot be
+  measured: **Voltron's 62 and 69 are reported, not re-verified** -- to be read again under the
+  stage cap `a`, as pre-registered on #663. The class is now read from the JSON, and the key
+  line is checked again against the diff (the facade checks it against the whole prompt).
+- *Noise and unknowns.* A unit that neither pass of a pair answers was never counted as noise
+  by `changed()`; its docstring said otherwise. The docstring now says what the code does, and
+  the noise line also prints the units unanswered in both passes: under a stage cap they are
+  what a silent producer would hide.
+
+## Re-read of 2026-12-11 with the corrected instrument -- Mellum 49, 49 and 51 of 96; the facade capped at stage `a` delivers 50, 51 and 40 answers and is right on 27, 29 and 23; the harness arm is not played (14:09->14:13Z)
+
+Pre-registered on #663 before any call (`7623006163`), read out there (`7623901392`). Same
+frozen corpus (`units.jsonl` `6d0b32219a1ee622…`), this code (`c6532de48a`): 288 Mellum calls on
+the seat's own service, 9 batch calls to the facade under `--max-stage a`. 0 Swift call, 0 hub
+call. No instruction changed, no threshold moved.
+
+| pass | answered | right, of 96 | right, among answered | decoys caught, of 48 | true flagged, of 48 |
+|---|---|---|---|---|---|
+| `m-a` (order 1) | 94 | 49 | 49/94 | 3 | 1 |
+| `m-a2` (order 1, repeat) | 94 | 49 | 49/94 | 2 | 0 |
+| `m-ar` (order 2) | 95 | 51 | 51/95 | 4 | 1 |
+| `v-b` (order 1, cap `a`) | 50 | 27 | 27/50 | 16 | 14 |
+| `v-b2` (order 1, repeat, cap `a`) | 51 | 29 | 29/51 | 16 | 14 |
+| `v-br` (order 2, cap `a`) | 40 | 23 | 23/40 | 11 | 5 |
+
+- **A holds.** 49, 49 and 51 against 47, 48 and 50: the new gate takes nothing from it (4, 2 and
+  5 `mismatch`, all with a line). Noise 2/96 (max 7), 2 units unanswered in both passes,
+  inversion B/A 0.989. It says `match` on 90 to 92 of its answers: the always-match floor (48)
+  plus 1 to 3.
+- **B is not delivered.** 50, 51 and 40 answers of 96 (the bar is 80): the facade's own gate
+  refuses 45 to 56 units per pass. Right on half of what it delivers, and not by always saying
+  `match`: on its 50 answers of order 1 it says `mismatch` 30 times, 16 on a decoy and 14 on a
+  true subject. Its verdicts on these 50 units are the ones of 09/12 (46 units differ between the
+  two files, all 46 delivered then and not now), so the class-reading defect fixed above had not
+  touched it there. Noise 6/96 (max 7) with **43 units unanswered in both passes**; of the 6
+  changes 5 are a unit delivered once out of twice, 1 is a change of verdict.
+- **Inversion of B: 0.479, death (c) reached for this reader under the cap**, read as written. For
+  the record, without reinterpreting: of the 38 changes between the two orders, 28 are a unit
+  delivered in one order and not in the other, 10 are changes of verdict. On the 31 units the
+  three passes deliver, the same calculation gives 0.717 (outside the pre-registered definition,
+  as a landmark).
+- **Harness (A + B, A's answer on a disagreement): 49/96 without the verifier, which is A.** 74
+  disagreements (28 where both answer and diverge, 44 where A answers and B does not deliver, 2
+  where nobody answers) against 42 on 09/12 with the whole chain of the facade; 22 agreements, 12
+  right. At least one of the two is right on 64 units: a verifier right every time would still
+  stop at 64/96, under the TF-IDF floor (70).
+- **Bars and deaths, as the scorer prints them.** B1 false (best member 49, 80 needed), B3 false.
+  The harness arm is not played -- B does not deliver, as pre-registered -- so B2 is neither
+  passed nor missed: not decidable. Death (a) not reached (floors at 72.9 %), (b) not reached
+  (noise 2 then 6, max 7), (c) reached for B under the cap, (d) moot, (e) not due.
+- **What it says.** The 62 and 69 of 09/12 did not come from stage `a` (30 right of 56 and 28 of
+  52 with the whole chain): stages `b` and `c` brought 32 and 41 of the right verdicts. Alone,
+  without the hub, Voltron delivers one unit in two and is right on one in two of those. On this
+  module the evidence gate costs more than it filters; the pointer variant of #791 (merged, not
+  served) is what it aims at.
+- **Open.** #791 counts 61 exact verdicts of 96 on the same engine, this re-read 27 of 50
+  delivered: the gap is not explained, the question is put to po-2028 on #663 (raw class of the
+  non-gated answers, gated only, or elsewhere). Next: the verifier alone (96 Swift calls) at the
+  first cycle after 00:00Z on 12/12 under ai-01's answer on capacity; the harness arm waits for a
+  module that delivers B.
+
+sha256, first 16: `m-a` 99b59d20e04b9577, `m-a2` f58b0179af322450, `m-ar` 55cabfbcf3f43b03,
+`v-b` bdb44abf814f0345, `v-b2` e5f8d1bb0af5f172, `v-br` 5266cd1e90279c12. Copies of the answer
+files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
