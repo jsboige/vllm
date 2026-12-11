@@ -1563,3 +1563,59 @@ reading above and one rule of the instrument change; the Mellum scores do not.
   by `changed()`; its docstring said otherwise. The docstring now says what the code does, and
   the noise line also prints the units unanswered in both passes: under a stage cap they are
   what a silent producer would hide.
+
+## Re-read of 2026-12-11 with the corrected instrument -- Mellum 49, 49 and 51 of 96; the facade capped at stage `a` delivers 50, 51 and 40 answers and is right on 27, 29 and 23; the harness arm is not played (14:09->14:13Z)
+
+Pre-registered on #663 before any call (`7623006163`), read out there (`7623901392`). Same
+frozen corpus (`units.jsonl` `6d0b32219a1ee622…`), this code (`c6532de48a`): 288 Mellum calls on
+the seat's own service, 9 batch calls to the facade under `--max-stage a`. 0 Swift call, 0 hub
+call. No instruction changed, no threshold moved.
+
+| pass | answered | right, of 96 | right, among answered | decoys caught, of 48 | true flagged, of 48 |
+|---|---|---|---|---|---|
+| `m-a` (order 1) | 94 | 49 | 49/94 | 3 | 1 |
+| `m-a2` (order 1, repeat) | 94 | 49 | 49/94 | 2 | 0 |
+| `m-ar` (order 2) | 95 | 51 | 51/95 | 4 | 1 |
+| `v-b` (order 1, cap `a`) | 50 | 27 | 27/50 | 16 | 14 |
+| `v-b2` (order 1, repeat, cap `a`) | 51 | 29 | 29/51 | 16 | 14 |
+| `v-br` (order 2, cap `a`) | 40 | 23 | 23/40 | 11 | 5 |
+
+- **A holds.** 49, 49 and 51 against 47, 48 and 50: the new gate takes nothing from it (4, 2 and
+  5 `mismatch`, all with a line). Noise 2/96 (max 7), 2 units unanswered in both passes,
+  inversion B/A 0.989. It says `match` on 90 to 92 of its answers: the always-match floor (48)
+  plus 1 to 3.
+- **B is not delivered.** 50, 51 and 40 answers of 96 (the bar is 80): the facade's own gate
+  refuses 45 to 56 units per pass. Right on half of what it delivers, and not by always saying
+  `match`: on its 50 answers of order 1 it says `mismatch` 30 times, 16 on a decoy and 14 on a
+  true subject. Its verdicts on these 50 units are the ones of 09/12 (46 units differ between the
+  two files, all 46 delivered then and not now), so the class-reading defect fixed above had not
+  touched it there. Noise 6/96 (max 7) with **43 units unanswered in both passes**; of the 6
+  changes 5 are a unit delivered once out of twice, 1 is a change of verdict.
+- **Inversion of B: 0.479, death (c) reached for this reader under the cap**, read as written. For
+  the record, without reinterpreting: of the 38 changes between the two orders, 28 are a unit
+  delivered in one order and not in the other, 10 are changes of verdict. On the 31 units the
+  three passes deliver, the same calculation gives 0.717 (outside the pre-registered definition,
+  as a landmark).
+- **Harness (A + B, A's answer on a disagreement): 49/96 without the verifier, which is A.** 74
+  disagreements (28 where both answer and diverge, 44 where A answers and B does not deliver, 2
+  where nobody answers) against 42 on 09/12 with the whole chain of the facade; 22 agreements, 12
+  right. At least one of the two is right on 64 units: a verifier right every time would still
+  stop at 64/96, under the TF-IDF floor (70).
+- **Bars and deaths, as the scorer prints them.** B1 false (best member 49, 80 needed), B3 false.
+  The harness arm is not played -- B does not deliver, as pre-registered -- so B2 is neither
+  passed nor missed: not decidable. Death (a) not reached (floors at 72.9 %), (b) not reached
+  (noise 2 then 6, max 7), (c) reached for B under the cap, (d) moot, (e) not due.
+- **What it says.** The 62 and 69 of 09/12 did not come from stage `a` (30 right of 56 and 28 of
+  52 with the whole chain): stages `b` and `c` brought 32 and 41 of the right verdicts. Alone,
+  without the hub, Voltron delivers one unit in two and is right on one in two of those. On this
+  module the evidence gate costs more than it filters; the pointer variant of #791 (merged, not
+  served) is what it aims at.
+- **Open.** #791 counts 61 exact verdicts of 96 on the same engine, this re-read 27 of 50
+  delivered: the gap is not explained, the question is put to po-2028 on #663 (raw class of the
+  non-gated answers, gated only, or elsewhere). Next: the verifier alone (96 Swift calls) at the
+  first cycle after 00:00Z on 12/12 under ai-01's answer on capacity; the harness arm waits for a
+  module that delivers B.
+
+sha256, first 16: `m-a` 99b59d20e04b9577, `m-a2` f58b0179af322450, `m-ar` 55cabfbcf3f43b03,
+`v-b` bdb44abf814f0345, `v-b2` e5f8d1bb0af5f172, `v-br` 5266cd1e90279c12. Copies of the answer
+files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
