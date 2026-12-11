@@ -1548,8 +1548,10 @@ reading above and one rule of the instrument change; the Mellum scores do not.
   substring (`"@@"`, one letter) as evidence. The gate is now the one the pre-registration
   wrote, and the same for a direct reader and for the facade: a `mismatch` carries a line of 8
   characters or more, an exact substring of a line of the diff; a "match" may go without one; a
-  line given and not verbatim voids the verdict. Every `mismatch` of the three Mellum passes
-  carried a line (3, 3 and 4): **A stays at 47, 48 and 50**, gated-out answers included.
+  line given and not verbatim voids the verdict. The ten `mismatch` of the three Mellum passes
+  carried a line under the old gate, which had no minimum length, and the answer files keep a
+  boolean, not the line: whether these lines reach 8 characters cannot be checked. **A is to be
+  read again with the new gate**, 288 calls on the seat's own service.
 - *Class of a facade answer.* The router read the first class name found in the whole answer
   text: a `mismatch` whose key line holds the word "match" was read `match`. Four of the 96
   units have a diff line holding that whole word. Voltron's raw lines were not kept (an answer
