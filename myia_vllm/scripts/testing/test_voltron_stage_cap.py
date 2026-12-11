@@ -58,13 +58,14 @@ NOTE_B = "plafond max_stage='b' demandé : coordinateur non appelé"
 
 def proof_fail(n, call):
     """Étape classe juste, étape preuve fausse — le mécanisme mesuré sur les
-    diffs : la classe est formée, la ligne n'est pas recopiée mot pour mot."""
+    diffs : la classe est formée, la preuve n'est pas servie. Depuis le
+    pointeur (#663), l'étape preuve rend un N° : ici, hors du texte."""
     if call["prefill"] == '{"classe": "':
         return 'panne"}'
-    return "ligne absente du texte"
+    return "99"
 
 
-BAD_LIGNE = "ligne absente du texte"
+BAD_LIGNE = ""  # un N° hors du texte n'extrait aucune ligne : brouillon vide
 
 
 # ------------------------------------------------------------------ 1
@@ -128,12 +129,13 @@ def test_plafond_a_sur_un_succes_ne_change_rien():
         assert res["ok"] is True and res["stage"] == "a" and res["turns"] == 1, res
         assert res["detail"] == "" and router.n == {"engine": 1}, (res, router.calls)
 
-        good_cls = lambda n, c: 'panne"}' if n == 1 else \
-            "FileNotFoundError: le disque est plein\n  code 28"  # noqa: E731
+        good_cls = lambda n, c: 'panne"}' if n == 1 else "2"  # noqa: E731
         router = vd.arm(mod, good_cls, vd.static(vd.CLS_GOOD), vd.static(vd.CLS_GOOD))
         res = mod.run_task(vd.classify_task(max_stage="a"))
         assert res["ok"] is True and res["stage"] == "a" and res["turns"] == 2, res
         assert res["detail"] == "" and router.n == {"engine": 2}, (res, router.calls)
+        draft = json.loads(res["answer"])
+        assert draft["ligne_cle"] == "  FileNotFoundError: le disque est plein", draft
 
 
 # ------------------------------------------------------------------ 4

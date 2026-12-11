@@ -175,13 +175,15 @@ def test_a_passe_b_jamais_appele():
         assert res["ok"] is True and res["stage"] == "a" and res["turns"] == 1, res
         assert router.n == {"engine": 1}, router.n
 
-        # classify : classe + preuve du premier coup, b reste muet
-        router = arm(mod, lambda n, c: 'panne"}' if n == 1 else
-                     "FileNotFoundError: le disque est plein\n  code 28",
+        # classify : classe + preuve du premier coup, b reste muet. La preuve
+        # est un N° de ligne (#663) : le harnais extrait la ligne telle quelle.
+        router = arm(mod, lambda n, c: 'panne"}' if n == 1 else "2",
                      static(CLS_GOOD), static(CLS_GOOD))
         res = mod.run_task(classify_task())
         assert res["ok"] is True and res["stage"] == "a" and res["turns"] == 2, res
         assert router.n == {"engine": 2}, router.n
+        assert json.loads(res["answer"]) == {
+            "classe": "panne", "ligne_cle": "  FileNotFoundError: le disque est plein"}, res
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
 
