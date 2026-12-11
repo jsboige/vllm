@@ -1019,7 +1019,8 @@ def run_classify(t, allow_hub_fallback=False):
     combiné, le 1.7B délibère en prose et n'émet jamais le JSON (mesuré 20/11 :
     3/3 escalades en stage c, max_tokens épuisé en raisonnement) ; prérempli,
     il complète mécaniquement. La preuve est LIÉE au verdict : l'étape B
-    reçoit la classe choisie en A et copie la ligne qui la justifie — gate
+    reçoit la classe choisie en A et POINTE, par son N° sur un texte numéroté,
+    la ligne qui la justifie — le harnais sert cette ligne telle quelle — gate
     inchangé (classe ∈ taxonomie, ligne_cle verbatim ≥8)."""
     built = build_contract(t)
     if isinstance(built, tuple) and built[0] is None and len(built) == 2:
@@ -1100,17 +1101,23 @@ def run_classify(t, allow_hub_fallback=False):
         return err
 
     def step_b(extra=""):
-        p_b = (f"Texte :\n{data}\n\nCe texte relève de la classe {classe}. "
-               f"Recopie la ligne qui justifie le mieux cette classe "
-               f"(au moins 8 caractères ; s'il y a le choix, la plus diagnostique "
-               f"et longue), mot pour mot, sans rien changer.\n"
-               f"Réponds UNIQUEMENT cette ligne.{extra}")
-        # ancre BRUTE (pas de contexte JSON) : la complétion n'a aucun
-        # échappement à réussir, la première ligne EST la copie — mesuré 20/11 :
-        # l'ancre JSON faisait échouer l'échappement sur une part des lignes C#
+        # Preuve par POINTEUR (11/12, #663, pré-enregistré avant code) : le
+        # texte est présenté numéroté et le modèle ne rend qu'un N°. Le harnais
+        # extrait la ligne telle quelle — verbatim par construction — et le
+        # gate reste inchangé (classe ∈ taxonomie, ligne_cle verbatim ≥ 8).
+        # Mesuré avant : la recopie exacte échouait sur 43/96 unités du banc
+        # subject/diff (28 « presque verbatim », 15 fragments < 8 chars).
+        lignes = data.splitlines()
+        numerote = "\n".join(f"{i}| {ln}" for i, ln in enumerate(lignes, 1))
+        p_b = (f"Texte numéroté :\n{numerote}\n\nCe texte relève de la classe "
+               f"{classe}. Écris le N° de la ligne qui justifie le mieux cette "
+               f"classe (de 1 à {len(lignes)} ; s'il y a le choix, la plus "
+               f"diagnostique et longue).\nRéponds UNIQUEMENT le numéro.{extra}")
         out = chat(ENGINE_URL, ENGINE_MODEL, [{"role": "user", "content": p_b}],
-                   max_tokens=200, prefill="LIGNE : ")
-        return out.split("\n")[0].strip()
+                   max_tokens=8, prefill="LIGNE N° ")
+        m = re.search(r"\d+", out or "")
+        n = int(m.group()) if m else 0
+        return lignes[n - 1] if 1 <= n <= len(lignes) else ""
 
     try:
         turns += 1
@@ -1150,7 +1157,13 @@ def run_classify(t, allow_hub_fallback=False):
                 if objs:
                     classe = str(objs[0].get("classe", ""))
             else:
-                ligne = step_b("\n" + feedback(detail))
+                # delta signé propre au pointeur : le feedback générique parle de
+                # « JSON corrigé » et de « recopie » — ici le modèle doit rendre
+                # un N°. Seules causes possibles : ligne pointée trop courte,
+                # N° illisible ou hors du texte.
+                ligne = step_b("\nTa réponse précédente ne désigne pas une ligne "
+                               "valable (au moins 8 caractères). Réponds UNIQUEMENT "
+                               "le N° d'une autre ligne.")
         except Exception as exc:
             if _is_engine_blip(exc):
                 err = _engine_error("réparation", exc, t0, turns)
