@@ -646,3 +646,73 @@ overlay stays. The Docker tag `v0.35.0` exists (11.49 GB compressed, pushed
 above: `asf0/Qwen4-35B-A3B-GPTQ-Int4` (08:47Z) and
 `chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4` (11:24Z), both 0 download, configs not
 read; the official org still publishes only `Qwen4-35B-A3B` and its `-FP8`.
+
+## 2026-12-11 — Window 3 (attempt T3): aborted on its own precondition, host memory measured, re-armed
+
+**Timeline (UTC).** Announced 04:05Z for 04:25Z. First run 05:07:07Z stopped at its
+preconditions — `checkpoint incomplete (34 shards)` — **before** the `stop-prod` phase:
+prod never lost a second (`StartedAt` 00:14:11Z unchanged, health 200 right after).
+The corrected slot (04:50–05:40Z) was lifted at 05:26Z. Second window announced at
+07:25Z for **08:20Z, end at the latest 09:05Z**.
+
+**The abort was my script, not the cache.** The precondition compared a hand-written
+count (57 = every file of the snapshot, not the weight shards). The reference is the
+model's own index (`cksum.py`, run **inside WSL**): 52 files, 34 `.safetensors`, the
+weight map names 34 shards and 34 are present, 95 849 tensors, 0 broken link, 42.59 GiB
+— `CHECKPOINT COMPLETE`. Read from Windows through `\\wsl.localhost`, the same
+directory reports **every entry BROKEN**: the snapshot entries are symlinks to
+`../../blobs/<sha>` and the 9P share does not follow them. An instrument artefact, not
+a missing checkpoint.
+
+**Two more defects of the window script, fixed before the second run.** `restore()`
+read `$KEY` unbound under `set -u` whenever the preconditions abort before setting it
+(now initialised, and the reference gates are skipped when it is empty). And the
+announced end now binds: `W3_HARD_END_EPOCH` tears the eval down 8 min before it.
+`W3_DRY=1` runs the whole read-only prefix and stops.
+
+**Host memory, measured — why T3 was not playable at 04:xxZ.**
+
+- 05:47Z: commit 378.1 / 386.6 GiB (97.0 %), RAM free 3.7 GiB of 191.8, and
+  `vmmemWSL` alone at **174.98 GiB private** (46 % of the commit); no other process
+  above 2.8 GiB.
+- Inside the VM (one VM for Ubuntu and `docker-desktop`): `MemTotal` 125.8 GiB,
+  `Shmem` 34.2 GiB (the 32 GiB KV RAM tier of prod), `AnonPages` 39.1 GiB,
+  `Buffers` 6.9 GiB, `SReclaimable` 4.45 GiB, swap 24.2 / 32 GiB used. **`Cached`
+  (63.5 GiB) includes `Shmem`**: the file cache proper was 29.3 GiB.
+- `.wslconfig`: `memory=128GB`, `swap=32GB`, `vmIdleTimeout=-1`,
+  `autoMemoryReclaim=gradual` (Maintenance, 06/09 — the `dropcache` variant was
+  rejected there as abrupt).
+
+**The lever, measured once (announced on `machine` first; 07:10:40Z).**
+`sync; echo 3 > /proc/sys/vm/drop_caches` in Ubuntu: VM `MemFree` 4.6 → 28.6 GiB in
+25 s. Host at +5 min: commit **381.4 → 366.85 / 387.6 GiB (98.7 → 94.0 %)**, margin
+5.1 → 20.7 GiB, `vmmemWSL` 174.98 → 158.91 GiB, RAM free 3.7 → 20.66 GiB. At +10 min:
+375.8 GiB (96.0 %), margin 11.7 GiB; at 07:36Z: 381.8 GiB (98.4 %), margin 5.8 GiB —
+**the cache refills behind ongoing work.** ⇒ about 16 GiB back for minutes, and never
+below 94 %: it does not open the 90 % gate of the tapis by itself. What it does make
+possible is T3 with prod down: prod holds ~41 GiB, so the margin gate of the window
+moved **40 → 60 GiB** (T3 pins ~32 GiB, §16, and adds ~9 GiB; 60 − 41 leaves 19 GiB,
+the 95 % level at the current limit, above which failures were seen on 24/11). The
+window now releases the VM file cache itself 2 min after prod is down.
+
+**The launch path no longer depends on the Claude session.** A process child of the
+session dies with it (the tapis scheduler, 00:10Z). The validation run, the window and
+its restore net are one-shot Task Scheduler tasks (`vllm-qwen4w3-dry` 07:36Z,
+`-window` 08:20Z, `-restore-net` 09:10Z) — the chain the net had already proven at
+05:45:01Z. The validation run fired at 07:36:14Z, result 0, whole read-only prefix
+passed. Two envelope defects were caught by the dry-run before anything was written:
+
+1. `Register-ScheduledTask` takes no `-WhatIf`; and
+   `New-ScheduledTaskTrigger -RepetitionDuration ([TimeSpan]::MaxValue)` builds an
+   object that registration then rejects (`P99999999DT23H59M59S` out of bounds) —
+   use a bounded duration.
+2. A trigger built from a local clock mistaken for UTC fires **one hour early**.
+   Build from `[DateTimeOffset]::Parse('…Z').LocalDateTime` and print the UTC
+   conversion in the dry-run.
+
+**Not done, on purpose.** No change to `swift_capacity_gate.py`: the percent ceiling
+already encodes the user's rule, and an absolute free-margin floor would not bind
+once at the current limit (90 % of 387.6 GiB leaves 38.8 GiB). No change to
+`.wslconfig`: the VM memory policy is Maintenance's, under a user mandate.
+
+**T3 result:** pending — window of 08:20Z.
