@@ -1619,3 +1619,25 @@ call. No instruction changed, no threshold moved.
 sha256, first 16: `m-a` 99b59d20e04b9577, `m-a2` f58b0179af322450, `m-ar` 55cabfbcf3f43b03,
 `v-b` bdb44abf814f0345, `v-b2` e5f8d1bb0af5f172, `v-br` 5266cd1e90279c12. Copies of the answer
 files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
+
+## The owner of the engine sets the conditions of a Swift read from this seat; the readers stop on an 8-token probe unanswered within 30 s (2026-12-11, 17:2x->18:1xZ)
+
+- **Answers of ai-01:vllm on capacity.** Swift arm of n° 8 (16:01Z): (a) as is, at the first cycle
+  after 00:00Z on 12/12, outside 05:05Z -> 06:02Z, `health` at 200 first. n° 6-bis (17:03Z): (b)
+  under four conditions -- after the verifier of n° 8, one pass per cycle at most, sequential
+  calls; outside the same slot; stop at the first `red` or `unknown` of the gate and on an engine
+  signal, an 8-token probe that takes more than 30 s; one pass at a time.
+- **Instrument.** The gate already stopped at the first closed reading. The probe is new:
+  `copy_bench_reader.probe`, 8 tokens, 30 s, asked before every call once the gate is open, in the
+  copy-bench runner and in `subject_diff_bench.py read`; one that is not answered stops the pass
+  as a closed gate does (exit 2, `stopped=probe`). Without `--gate` nothing is asked.
+  `title_area_bench.py` keeps the gate alone: its bench is closed.
+- **The gate reads no host commit for a remote engine.** `swift_capacity_gate.py` caps a verdict
+  on the commit charge only when the probed engine is on this host; this seat probes
+  `192.168.0.47:5002/metrics`. ai-01:vllm asked whether its 98 % would keep the gate red all
+  night: no.
+- **Counts.** The verifier of n° 8: 96 calls + 96 probes. A pass of n° 6-bis: 96 + 96. A stopped
+  pass is not a pass read: it is played again from the start.
+- **Plan (12/12, UTC).** 01:17Z the verifier alone; 03:17Z F1; 05:17Z nothing (the slot); 07:17Z
+  F2; 09:17Z F3 if its condition holds. Addendum on #663 before any call: `7630143523`. 0 model
+  call.
