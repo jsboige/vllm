@@ -164,15 +164,17 @@ Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`:
 - **Middleware de journalisation** (désactivé en prod : −40-65 % de débit) : même fichier.
 - **Serveur MCP sk-agent** (`ask`, `analyze_image`, config, enregistrement) : même fichier.
 
-## Current State (11/12/2026)
+## Current State (12/12/2026)
 
-**Prod** : `myia_vllm-medium-swift15-27b` sur `:5002`, health 200 en ~4 ms, `RestartCount=0`, `StartedAt` 11/12 00:14:11Z — les trois conteneurs ont été relancés ensemble par la **mise à jour automatique de Docker Desktop** (départ `Docker Desktop Updater-247714` 00:10:13Z ; 434 s de trou de trafic, 0 5xx, boot propre en 4 min 50 s, tier `/dev/shm` vidé et compteurs remis à zéro). Préfixe **95,4 %** depuis ce boot — formule canonique : Σ `prompt_tokens_cached_by_source_total{device,host,disk,p2p}` / `prefix_cache_queries_total` (`prefix_cache_hits_total` compte le **device seul**). 0 préemption depuis le boot ; KV 793 516 tokens (référence).
+**Prod** : `myia_vllm-medium-swift15-27b` sur `:5002`, health 200 en **4,6 ms** (01:52Z), `RestartCount=0`, `StartedAt` **12/12 01:36:12Z** — **restart auto-infligé** (voir ci-dessous), boot propre : KV 793 516 tokens (référence), fs admission actif, 0 préemption, tier `/dev/shm` 32/63 Go (51 %), 3 conteneurs Up, 20 sondes in-stack `OK health=200 decode=200` et 0 WEDGE depuis le boot. **Compteurs remis à zéro** (le ratio de préfixe n'est lisible que depuis ce boot — formule canonique : Σ `prompt_tokens_cached_by_source_total{device,host,disk,p2p}` / `prefix_cache_queries_total` ; `prefix_cache_hits_total` compte le **device seul**).
 
-**Tiers** : RAM 32 GiB (`--kv-offloading-size 32`, dans `/dev/shm` — **jamais `pin=1`**) + tier fs (`TouchOnHitFsTier`). Élagueur `fstier-prune.timer` **dans WSL Ubuntu** (30 min) ; plafond `min(250 Gio, invité − 40 Gio, C: − 12 %)` — **cap 0 depuis le 04/12** car C: est sous la réserve ; il se rouvre seul quand C: remonte (tier mesuré 5,6 Go, 0 erreur, 11/12 02:00Z).
+**⚠️ Indisponibilité 12/12 01:34:03Z → 01:42:35Z (~8 min 42 s), de ma faute** : le script de fenêtre d'évaluation Qwen4 a été lancé **sans `W3_DRY=1`** (contrôle de syntaxe enchaîné à une exécution) ⇒ prod arrêtée ; mon `TaskStop` a tué le `trap restore EXIT` ; la remise en service a été faite par le **filet de sécurité planifié** `vllm-qwen4w3-restore-net` (idempotent, hors session). Règles tirées : syntaxe = `bash -n` **seul** ; exécution manuelle = `W3_DRY=1` ; **jamais `TaskStop` sur un script de fenêtre** (il tue le trap) ; le filet planifié s'arme **avant** la fenêtre. Détail : `.claude/commands/vllm-surveillance.md` §5sexies et `myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md`.
 
-**Hôte** : commit à **97,6 %** (377,3 / 386,6 Go, marge 9,3) au 11/12 02:00Z ⇒ la porte du tapis nb_coder (seuil 90 %) est `red` et aucun travail lourd (build, pull, banc) ne démarre. Décomposition de l'écart hors processus : mémoire `project-cycles-20261208-detail`.
+**Tiers** : RAM 32 GiB (`--kv-offloading-size 32`, dans `/dev/shm` — **jamais `pin=1`**) + tier fs (`TouchOnHitFsTier`). Élagueur `fstier-prune.timer` **dans WSL Ubuntu** (30 min) ; plafond `min(250 Gio, invité − 40 Gio, C: − 12 %)` — **cap 0** car C: est sous la réserve ; il se rouvre seul quand C: remonte (tier 0,4 Go, 0 erreur, 12/12 01:50Z).
 
-**Disques (11/12 02:00Z)** : C: 7,9 % libres · D: 17,6 % · G: 7,5 %.
+**Hôte** : commit à **98,7 %** (421,9 / 427,3 Gio, marge 5,4) au 12/12 01:52Z — **plafond.commit monté de 427,3 Gio** ; le plateau est tenu par une **garde mémoire bornée** convenue par écrit avec Maintenance (11/12 22:58Z) : `echo 1` seul, un geste / 10 min max, fin datée, journal + compteur publié (garde 4 : 01:41→03:40Z ; garde 5 enchaînée 03:40→05:05Z). ⇒ la porte du tapis nb_coder (seuil 90 %) est `red` et aucun travail lourd (build, pull, banc) ne démarre. Écart hors processus : mémoire `project-cycles-20261208-detail`.
+
+**Disques (12/12 01:52Z)** : C: 273 Go libres (7,2 %) · D: 150 Go (84 % utilisé) · G: 260 Go (94 %).
 
 **Surveillance** : watchdog in-stack **v6.2** (WEDGE = compteurs figés ; ne redémarre jamais un moteur dont les compteurs avancent) + watchdog hôte `Watchdog-vLLM-API` (sonde encore `localhost` : un DOWN peut n'être qu'un échec IPv6/`wsl.exe`, jamais un verdict moteur).
 
