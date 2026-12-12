@@ -14,7 +14,8 @@ VOLTRON_DUO_MODEL) → c, chaque étage re-gaté — cf.
 docs/voltron-harness-adoption.md) :
 
   extract  {data, fields[, verbatim=True]}   → JSON exact, valeurs verbatim
-  classify {data, classes}                   → {"classe","ligne_cle"} preuve verbatim
+  classify {data, classes[, evidence_prefixes]}
+                                             → {"classe","ligne_cle"} preuve verbatim
   numbers  {data, report_prompt, numbers}    → rapport citant exactement ces nombres
   diff     {a, b}  (JSON tous deux)          → l'outil calcule le diff, le modèle
                                                rédige le rapport (pivot-outil v2.1)
@@ -63,6 +64,12 @@ reçoit le motif de gate de l'étape a (une réponse d'étage c ne le porte pas)
 Un plafond posé coupe aussi le repli "a→hub" : la tâche rend engine-down /
 engine-error (transient), à re-POSTer — jamais une réponse d'un modèle non
 demandé.
+Preuve restreinte (12/12, #663) : `evidence_prefixes` dans la tâche classify —
+seules les lignes de `data` commençant par l'un de ces préfixes sont recevables
+comme `ligne_cle` (ex. ["+", "-"] : les lignes modifiées d'un diff). L'étape
+preuve ne numérote qu'elles, la gate exige l'égalité avec l'une d'elles (≥8
+caractères) ; un `data` sans telle ligne est un reject à zéro appel. Absent =
+comportement d'avant, inchangé (sous-chaîne de `data`).
 Bind par défaut 127.0.0.1:5029 (usage local machine, même politique que l'engine d'éval :
 keyless en boucle locale). VOLTRON_BIND hors loopback (hub claudish, 28/11) exige
 VOLTRON_INBOUND_KEY : sans clé le démarrage est REFUSÉ, et les appels distants
@@ -176,6 +183,7 @@ USAGE_PATH = os.environ.get("VOLTRON_USAGE_PATH") or os.path.join(_data_root, "u
 # aux restarts)
 MAX_DATA_CHARS = 20000  # garde contexte 32K : data + prompt + réponse
 MAX_DEFS_CHARS = 4000   # class_definitions sérialisées (contexte, pas corpus)
+MAX_EVIDENCE_PREFIXES = 16  # classify : evidence_prefixes (préfixes de lignes de preuve)
 MAX_BODY_BYTES = 2 * 1024 * 1024  # borne POST (CHANGES_REQUESTED §6)
 # Attribution d'un appel (26/11). `X-Voltron-Caller` est DÉCLARATIF : l'appelant
 # se nomme pour être distingué dans `by_caller` (/v1/usage) et dans le journal
@@ -820,7 +828,26 @@ def build_contract(t):
             return None, "classify: 'classes' = liste non vide requis"
         if len(data) > MAX_DATA_CHARS:
             return None, f"classify: data > {MAX_DATA_CHARS} caractères"
+        # Preuve RESTREINTE (12/12, #663) : `evidence_prefixes` désigne les
+        # lignes de data recevables comme ligne_cle (ex. ["+", "-"] : les
+        # lignes ajoutées/supprimées d'un diff). Mesuré 11/12 sur le banc
+        # subject/diff : sur 78 réponses refusées par la gate du banc (ligne
+        # dans le diff), 77 portaient une ligne présente dans data mais hors
+        # diff — 53 la ligne `Subject:`, 24 une phrase de la consigne.
+        prefixes = t.get("evidence_prefixes")
+        if prefixes is not None and (
+                not isinstance(prefixes, list)
+                or not 0 < len(prefixes) <= MAX_EVIDENCE_PREFIXES
+                or not all(isinstance(p, str) and 0 < len(p) <= 64 for p in prefixes)):
+            return None, (f"classify: 'evidence_prefixes' = liste (1..{MAX_EVIDENCE_PREFIXES}) "
+                          "de chaînes non vides (≤64 caractères) requise")
         contract = {"data": data, "classes": classes}
+        prefixes_txt = ", ".join(f"« {p} »" for p in (prefixes or []))
+        # lignes de preuve, et leur ensemble : la gate exige l'ÉGALITÉ avec
+        # l'une d'elles — une sous-chaîne d'une ligne de preuve n'en est pas une
+        preuves = ([ln for ln in data.splitlines() if ln.startswith(tuple(prefixes))]
+                   if prefixes else [])
+        preuves_set = set(preuves)  # égalité, pas sous-chaîne (liste = `in` partiel)
 
         def gate(out):
             objs = rb.extract_json_objs(out)
@@ -835,7 +862,11 @@ def build_contract(t):
             # fait souvent 8-14 chars — à 15, les cellules courtes sont
             # structurellement ingatables en stage a (mesuré 20/11 : queue
             # stage c 17 % sur cellules C# réelles)
-            if len(ev) < 8 or ev not in data:
+            if prefixes:
+                if len(ev) < 8 or ev not in preuves_set:
+                    return False, ("ligne_cle <8 caractères ou absente des lignes de preuve "
+                                   f"(préfixes {prefixes_txt})")
+            elif len(ev) < 8 or ev not in data:
                 return False, "ligne_cle introuvable mot pour mot dans le texte (ou <8 caractères)"
             return True, ""
 
@@ -843,9 +874,20 @@ def build_contract(t):
                   f"{classes}. Renvoie UNIQUEMENT un JSON {{\"classe\": ..., \"ligne_cle\": ...}} "
                   f"où ligne_cle est la ligne la plus diagnostique du texte, recopiée mot pour "
                   f"mot (au moins 8 caractères).")
-        return contract, prompt, gate, lambda d: (
-            f"Classe incorrecte ou preuve invalide : {d}. Classes autorisées : {classes}. "
-            f"Renvoie le JSON corrigé, ligne_cle recopiée mot pour mot depuis le Texte."), 400
+        if prefixes:
+            contract["evidence_prefixes"] = list(prefixes)
+            prompt += (f" ligne_cle doit être l'UNE des lignes du texte commençant par "
+                       f"{prefixes_txt}, recopiée entière.")
+
+        def feedback(detail):
+            fb = (f"Classe incorrecte ou preuve invalide : {detail}. Classes autorisées : "
+                  f"{classes}. Renvoie le JSON corrigé, ligne_cle recopiée mot pour mot "
+                  f"depuis le Texte")
+            if prefixes:
+                return fb + f", parmi les lignes commençant par {prefixes_txt}."
+            return fb + "."
+
+        return contract, prompt, gate, feedback, 400
 
     if ty == "numbers":
         data, wanted = t.get("data", ""), t.get("numbers")
@@ -1028,6 +1070,15 @@ def run_classify(t, allow_hub_fallback=False):
                 "turns": 0, "dt_s": 0.0}
     contract, prompt, gate, feedback, _ = built
     data, classes = contract["data"], contract["classes"]
+    prefixes = contract.get("evidence_prefixes") or []
+    preuves = ([ln for ln in data.splitlines() if ln.startswith(tuple(prefixes))]
+               if prefixes else [])
+    if prefixes and not preuves:
+        # contrat honorable mais vide POUR CE TEXTE : rejet à zéro appel modèle
+        # (un lot garde un résultat par élément — pas un 400 du lot entier)
+        return {"ok": False, "stage": "reject", "answer": "",
+                "detail": "classify: aucune ligne de data ne commence par "
+                          "evidence_prefixes", "turns": 0, "dt_s": 0.0}
     t0 = time.time()
 
     cap = t.get("max_stage")
@@ -1107,12 +1158,22 @@ def run_classify(t, allow_hub_fallback=False):
         # gate reste inchangé (classe ∈ taxonomie, ligne_cle verbatim ≥ 8).
         # Mesuré avant : la recopie exacte échouait sur 43/96 unités du banc
         # subject/diff (28 « presque verbatim », 15 fragments < 8 chars).
-        lignes = data.splitlines()
+        # preuve restreinte : seules les lignes de preuve sont numérotées — le
+        # N° rendu ne peut désigner qu'une ligne recevable ; le texte entier
+        # reste sous les yeux du modèle (le verdict de A porte sur lui)
+        lignes = preuves if prefixes else data.splitlines()
         numerote = "\n".join(f"{i}| {ln}" for i, ln in enumerate(lignes, 1))
-        p_b = (f"Texte numéroté :\n{numerote}\n\nCe texte relève de la classe "
-               f"{classe}. Écris le N° de la ligne qui justifie le mieux cette "
-               f"classe (de 1 à {len(lignes)} ; s'il y a le choix, la plus "
-               f"diagnostique et longue).\nRéponds UNIQUEMENT le numéro.{extra}")
+        if prefixes:
+            p_b = (f"Texte :\n{data}\n\nLignes de preuve numérotées :\n{numerote}\n\n"
+                   f"Ce texte relève de la classe {classe}. Écris le N° de la ligne de "
+                   f"preuve qui justifie le mieux cette classe (de 1 à {len(lignes)} ; "
+                   f"s'il y a le choix, la plus diagnostique et longue).\n"
+                   f"Réponds UNIQUEMENT le numéro.{extra}")
+        else:
+            p_b = (f"Texte numéroté :\n{numerote}\n\nCe texte relève de la classe "
+                   f"{classe}. Écris le N° de la ligne qui justifie le mieux cette "
+                   f"classe (de 1 à {len(lignes)} ; s'il y a le choix, la plus "
+                   f"diagnostique et longue).\nRéponds UNIQUEMENT le numéro.{extra}")
         out = chat(ENGINE_URL, ENGINE_MODEL, [{"role": "user", "content": p_b}],
                    max_tokens=8, prefill="LIGNE N° ")
         m = re.search(r"\d+", out or "")
@@ -1991,7 +2052,9 @@ CAPABILITIES = {
                             "valeurs chaînes recopiées de la source ET des nombres présents "
                             "dans la source (aucun nombre inventé, même permis par un enum)"},
         "classify": {"champs": "data, classes [str] ; class_definitions {classe: definition} "
-                               "OPTIONNEL (désambiguïsation fine — axe consommateur 20/11)",
+                               "OPTIONNEL (désambiguïsation fine — axe consommateur 20/11) ; "
+                               "evidence_prefixes [str] OPTIONNEL (ligne_cle restreinte aux lignes "
+                               "de data commençant par l'un d'eux)",
                      "gate": "classe dans la taxonomie ; ligne_cle verbatim ≥8 chars"},
         "numbers": {"champs": "data, report_prompt, numbers [str|int]",
                     "gate": "chaque nombre cité (bornes digits) ; aucun nombre inventé"},
@@ -2060,6 +2123,16 @@ _TASK_SCHEMA = {
                     "description": "classify : taxonomie fermée."},
         "class_definitions": {"type": "object", "additionalProperties": {"type": "string"},
                               "description": "classify, optionnel : {classe: définition}."},
+        "evidence_prefixes": {"type": "array", "minItems": 1,
+                              "maxItems": MAX_EVIDENCE_PREFIXES,
+                              "items": {"type": "string", "minLength": 1, "maxLength": 64},
+                              "description": "classify, optionnel : préfixes des lignes de "
+                                             "data recevables comme ligne_cle (ex. [\"+\", \"-\"] "
+                                             "pour les lignes modifiées d'un diff). L'étape preuve "
+                                             "ne propose que ces lignes, et la gate exige l'égalité "
+                                             "avec l'une d'elles (≥8 caractères) — plus une "
+                                             "sous-chaîne. data sans aucune telle ligne = reject. "
+                                             "Absent : comportement d'avant (sous-chaîne de data)."},
         "report_prompt": {"type": "string", "description": "numbers : la consigne de rédaction."},
         "numbers": {"type": "array", "items": {"type": ["string", "integer"]},
                     "description": "numbers : les nombres à réciter."},
