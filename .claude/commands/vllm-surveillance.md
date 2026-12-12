@@ -465,6 +465,25 @@ Comparer aux ids déjà notés dans `project_qwen4_prep` ; un id nouveau se qual
 
 **★ `echo 1` seul dans la fenêtre (bornes du 11/12 22:58Z, appliquées le 12/12).** Les deux `drop_caches` de `window.sh` sont passés de `echo 3` à **`echo 1`** (cache de fichiers seul : ni dentries/inodes, ni cache shared) — sauvegarde datée `window.sh.pre-echo1-20261212`, diff de 3 lignes, `bash -n` OK.
 
+## (5septies) Après un redémarrage de ce siège : la prod ne revient pas seule (mesuré 12/12, 345 min d'indisponibilité)
+
+**★ Un redémarrage Windows Update laisse Docker Desktop incapable de recréer les montages de la distribution WSL Ubuntu.** Le 12/12, deux redémarrages planifiés (`MoUsoCoreWorker` 02:00:06Z, `TrustedInstaller` 02:04:26Z, KB5135566 + KB5137299) ont laissé le siège up à 07:52:12Z, mais la prod `:5002` est **restée down de 02:11:36Z à 07:56:50Z (345 min)**. Cause mesurée : les bind mounts de la prod pointent vers la distribution Ubuntu (`/home/user/vllm/.kv-tier-fs`, `/home/user/vllm/.cache/huggingface/hub`), que Docker Desktop résout en `/run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu/<hash>` ; tant que la distribution Ubuntu **n'est pas démarrée**, ce chemin n'existe pas et `docker compose up -d` échoue :
+
+```
+Error response from daemon: invalid mount config for type "bind":
+bind source path does not exist: /run/desktop/mnt/host/wsl/docker-desktop-bind-mounts/Ubuntu/607ca757…
+```
+
+**Conséquence à retenir : ni le `trap restore EXIT` d'une fenêtre, ni le filet planifié `vllm-qwen4w3-restore-net` ne peuvent restaurer la prod dans cet état** — tous deux échouent sur la même erreur de montage (mesuré : filet à 06:04Z et 06:24Z, `prod health=000`). La reprise a exigé une intervention humaine (redémarrage manuel à 07:51:37Z).
+
+**Checklist post-redémarrage, dans cet ordre** (à faire avant tout else du cycle) :
+1. `wsl -l -v` — la distribution **Ubuntu** doit être `Running` ; si elle est `Stopped`, la démarrer (le reste en dépend : le tier fs, le cache HF, le timer `fstier-prune`, le keeper nb_coder vivent tous dedans).
+2. `docker ps` — si la prod est absente ou en `restart`, lire `docker logs --tail` : le message `bind source path does not exist` **signale le montage, pas le moteur**.
+3. Relancer la prod : `docker compose -f myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d`, puis `health` sur `127.0.0.1:5002` (jamais `localhost`).
+4. Vérifier que le garde-fou de l'hôte et le keeper nb_coder sont revenus (ils sont dans Ubuntu) — pas seulement que le moteur répond.
+
+**★ `gh` : trois gestes mesurés qui coûtent une provision chacune (12/12).** (1) **La fusion se fait en `PUT` + JSON**, pas en `POST` form : `gh api --method PUT repos/jsboige/vllm/pulls/<n>/merge --input -` avec `{"merge_method":"merge","sha":"<sha de tête>"}` ⇒ 200 ; la même opération en `-X POST -f merge_method=merge` a renvoyé **404** sur l'edge `fra` malgré un token admin et des commits de fusion autorisés (cause **non départagée** entre méthode et edge). (2) **Une PR dont je suis l'auteur ne peut pas être `APPROVE`d** ⇒ 422 « Review Can not approve your own pull request » : utiliser `event: COMMENT` (état final `COMMENTED`). (3) **`commit_id` d'une revue = le sha complet 40 caractères** ; un sha court ⇒ 422 « Variable $commitOID … invalid value ».
+
 ## (6) Triage coordination
 
 Inbox `roosync_messages` : lire l'adressé `myia-ai-01:vllm`, répondre/ack, `mark_read` ciblé (**`bulk_mark_read` exige un filtre `from`/`subject` — sans filtre il marque TOUT l'inbox**). Adressage machine-only = bug #3960 : ignorer les dispatchs d'autres workspaces. Dashboards : lire global + workspace-vllm ; rendre les lignes demandées (split-brain, matrices, etc.) ; relayer à l'user les réponses aux issues ouvertes par la lane.
