@@ -1016,3 +1016,79 @@ un bind Windows, mesuré — or le cache HF lie ses snapshots à ses blobs par l
 c'est en outre un volume partagé avec d'autres lanes) ; **D:** (même mécanisme de bind, SUPPOSÉ,
 non mesuré). Résidu assumé : `F:\hf_probe_test` (un fichier de 6 octets, un dossier vide), créé
 par la sonde et laissé en place — la garde refuse toute suppression à la racine d'un volume.
+
+## 2026-12-12 16:14Z → — INCIDENT : le téléchargement cyankiwi a écrit 35,2 Gio dans la RAM de la VM (fenêtre 5 annulée)
+
+**Cause première, mesurée.** Le script de téléchargement (`dl_cyankiwi.sh`, 16:14Z) montait le
+cache HF sous la forme `-v //wsl.localhost/Ubuntu/home/user/vllm/.cache/huggingface/hub:…`
+(barres obliques). Docker Desktop ne lie **pas** le chemin d'Ubuntu : c'est un chemin de sa
+**propre distribution**, dont la racine est un overlay (`lowerdir=/tmp/docker-desktop-root-ro`,
+**`upperdir=/run/rootfs.upper`**), et **`/run` y est un tmpfs en RAM** (65,9 Go). Trois
+conséquences, toutes mesurées :
+
+- **Les octets vont en RAM, pas sur disque** : `df -k /run` (docker-desktop) = **36 927 928 Ko
+  utilisés** à 17:19Z, tout entier sous `/run/rootfs.upper/wsl.localhost/Ubuntu/home/user/vllm/
+  .cache/huggingface/hub/…`. `C:` ne bouge pas — je l'avais observé à 16:1xZ et je l'avais
+  attribué à tort au VHDX « non sparse ».
+- **Ils survivent à la suppression du conteneur** : `docker diff` ne montre rien (la couche vit
+  hors du graphdriver) ; `df /run` est resté à la même valeur après `docker rm` (17:50Z) **et**
+  après la suppression de tous les fichiers (18:12Z, 18:43Z).
+- **Seule la forme antislash lie vraiment Ubuntu** : `'\\wsl.localhost\Ubuntu\…'` (celle du
+  `.env` et de compose) ⇒ `/dev/sde … ext4` dans `/proc/mounts`.
+
+**Conséquences sur la VM** (un seul noyau pour toutes les distributions ; heures UTC).
+
+| Heure | Fait mesuré |
+|---|---|
+| ~16:55Z | swap de la VM plein (32 768 Mio), `MemAvailable` sous 10 % |
+| 16:56:33Z → | **earlyoom** (service systemd d'**Ubuntu** : `-m 10,5 -s 50,25 -r 3600 --prefer ^lean$ --avoid ^(...\|Runner.Listener\|Runner.Worker\|...)$`) envoie des SIGTERM toutes les 10 s |
+| 16:56Z → 18:59Z | **993 SIGTERM à 437 processus, 0 SIGKILL** : uid 1001 (jobs CI `coursia-linux-runner`) **299** (`MainThread` 111, `python` 66, `gh` 47, `git` 44, `du` 22…) ; `bash` root 403 (un shell de login interactif, qui ignore SIGTERM) ; `docker` 268 ; `wsl-pro-service` 4 ; `dbus-daemon`, `rsyslogd`, `unattended-upgrades` 1 chacun |
+| 17:20:06Z → 17:23:45Z | passage de **mon** élagueur `fstier-prune` tué (status 143) ; idem 17:50:09Z → 17:50:40Z |
+| **17:23:24Z** | earlyoom tue **`docker-desktop-user-distro`** (pid 1775, uid 0) : l'agent qui sert les liaisons `\\wsl.localhost\Ubuntu` |
+| 17:23Z → | **plus aucun montage `\\wsl.localhost\Ubuntu\…` ne se crée** : `Post "http://ipc/add-mount": dial unix /run/guest-services/distro-services/ubuntu.sock: connect: connection refused` (mesuré 18:07Z) ⇒ **la prod tourne mais ne peut plus être recréée** (même effet que §5septies de la spec) |
+| 18:12Z, 18:43Z | suppression des fichiers de la couche RAM (5 shards `.incomplete` = 18 935 634 672 o, puis 62 fichiers + 22 liens = 16,28 Gio), **après** contrôle SHA-256 de 4 blobs complets |
+| 18:19:06Z | `echo 1 > drop_caches` (levier convenu avec Maintenance) : cache 78,5 → 68,3 Gio, aucun effet sur `/run` |
+| 18:23:39Z | relance manuelle de l'agent : la commande nue n'imprime que son aide, aucun listener |
+| 19:42Z | swap **0,01 % libre** (3 Mio sur 32 768), `MemAvailable` 13,4 Gio (10,4 %) ⇒ earlyoom ne tire plus que par à-coups (2 SIGTERM en 10 min, contre 143 à 18:56Z) |
+
+**Ce qui est préservé.** 4 blobs complets du checkpoint
+`cyankiwi/Qwen4-35B-A3B-QAT-HAWQ@dce1f6df…` (17 350 596 482 o = 16,16 Gio sur 47,26 Go),
+SHA-256 vérifiés entre 18:36Z et 18:40Z :
+
+| blob (nom de fichier = etag) | octets | sha256 | où |
+|---|---|---|---|
+| `08d469d3…` | 4 960 116 322 | `9c7b7024…` | cache HF réel (`…/huggingface/hub/hub/blobs/08/`) |
+| `30e66e49…` | 2 610 433 368 | `cd842e36…` | cache HF réel (`…/hub/blobs/30/`) |
+| `8eff0e07…` | 4 960 116 176 | `7cab8c23…` | `D:\vllm\.tmp\qwen4_w5\ram_salvage\blobs\8e\` |
+| `91e93fac…` | 4 819 930 616 | `c9d400cd…` | `D:\vllm\.tmp\qwen4_w5\ram_salvage\blobs\91\` |
+
+plus `ram_salvage\meta.tgz` (61 entrées : `.locks`, `CACHEDIR.TAG`, petits fichiers du dépôt,
+liens des snapshots, refs). Le cache réel porte encore un `blobs/8e/8eff0e…` **partiel**
+(1 288 568 832 o) que la copie de D: doit écraser.
+
+**Ce qui n'est pas résolu à l'heure de cette note.** Les pages des fichiers supprimés restent
+retenues : `df /run` inchangé, `Shmem` 60,2 Go (le tier prod en fait 34,4 ; le reste est la
+couche orpheline, en partie repoussée en swap), `dentry-state` = 1 361 611 entrées dont
+790 813 inutilisées. Porteur non identifié (hypothèse non vérifiée : dentries obsolètes
+d'overlayfs). Un fichier témoin de 256 Mio, créé puis supprimé dans le même tmpfs, se libère
+normalement. Deux remèdes proposés, **aucun exécuté** : un `echo 2 > /proc/sys/vm/drop_caches`
+(accord de Maintenance requis — celui du 11/12 porte `echo 1` seul) ; un **redémarrage de
+Docker Desktop** (GO user requis, Q95 au registre : vide `/run`, relance l'agent, redémarre
+~55 conteneurs, `:5002` coupé ~5-7 min — effet SUPPOSÉ d'après le précédent du 11/12).
+
+**Fenêtre 5 : ANNULÉE** (créneau annoncé 18:50Z → 19:35Z, rien tiré, aucune coupure de
+`:5002`). Elle reprend quand l'incident est clos : remettre les 2 blobs de `ram_salvage` dans
+le cache réel, relancer le téléchargement (~29 Go restants, ≈8,4 Mo/s mesurés), `cksum`,
+`W5_DRY=1`, annoncer.
+
+**Règles retenues.**
+
+1. Une source de montage vers une distribution WSL s'écrit **avec antislashs**, et le script
+   **contrôle `/proc/mounts` avant la première écriture** (`grep ' /root/.cache/huggingface '
+   /proc/mounts` doit rendre `/dev/sde … ext4`).
+2. Avant tout téléchargement en conteneur sur ce poste : `df -k /run` dans docker-desktop doit
+   être proche de zéro. `//wsl.localhost/…` et tout chemin sous `/run` sont de la RAM.
+3. Deux moteurs Docker cohabitent sur ai-01 : Docker Desktop (`docker` depuis Windows) et le
+   **docker-ce natif d'Ubuntu** (`/var/run/docker-ce.sock`, 21 conteneurs, dont les runners CI
+   `myia-ai-01-wsl-waiterb-*`). `earlyoom` et `journalctl` sont côté **Ubuntu**, pas
+   docker-desktop.
