@@ -1725,3 +1725,26 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   bc5c3dd3afbfeda0, `v-b2` c05a799b826df2ce, `v-br` e00106ed2a2d73a6. Copies, scorer log,
   independent recount and batch logs outside the repository, with `SHA256SUMS.txt`. Result on
   #663: `7635657762`.
+
+## The verifier stops on its probe at 72 of 96 -- 46 match, 21 mismatch, 5 gated-out, none of it scored; the pass is kept and is replayed from the start; 72 Swift calls, 73 probes (2026-12-12, 01:20->01:26Z)
+
+- **Played on the schedule agreed with the owner of the engine** (the verifier of n° 8 first,
+  alone). Launcher `.tmp/s6/sd8v_run.py` from `main` `4824be852c`, clean; frozen corpus checked
+  by its sha256; `health` 200, gate open (1 running, 0 waiting) at 01:20Z. Start 01:20:39Z.
+- **The stop.** After 72 units in 308 s the 8-token probe is unanswered within 30 s: the reader
+  stops where it stands (exit 2), 24 units left. It is the first firing of the stop rule of the
+  11/12 recorded in these notes, and it did what it was written for: 72 answers on file,
+  nothing after the signal.
+- **What the 72 hold.** 46 `match`, 21 `mismatch`, 5 without a verdict (`finish=length` at the
+  120-token budget). They are kept and **not scored**: a stopped pass is not a reading, and the
+  verifier's answers count only on the 46 disagreements.
+- **Read afterwards, not a cause.** ai-01:vllm reports its prod stopped at 01:34:03Z and back
+  at 01:42:35Z (its cycle AD), 8 min 15 s after the stop; from 02:11:36Z `:5002` and Qdrant do
+  not answer this seat (vigie ROUGE at 03:19Z). Whether the probe of 01:25Z already saw what
+  stopped the engine 8 minutes later is not established.
+- **Replay.** From the start, same launcher, once `health` answers 200 and the probe passes; the
+  stopped files are renamed, never overwritten. sha256, first 16: answers `e375e567ec67f995`,
+  log `53d9f74738104941`, outside the repository with their sums.
+- **Seat lesson.** The end of the pass was read at 03:18Z: on this seat a background task's
+  completion notice reaches the session at its next wake, not when it exits. A pass is waited
+  for inside the turn.
