@@ -1782,3 +1782,30 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   organ at 12:05Z, the verifier at 12:13Z) reached the session inside the turn that had launched
   them. The one of 01:25Z waited for the next wake only because its turn had ended three minutes
   after the launch. A pass is still waited for inside its turn.
+
+## F1 of n° 6-bis -- stopped on its capacity gate at 42 of 96, then shifted at its start condition; 0 call on the replay (2026-12-12, 14:14->14:19Z and 16:07Z)
+
+- **The stop** (14:19:52Z). Launched 14:14:14Z from `main` `5e8623d2dd`, clean, `health` 200, frozen bench
+  checked; the reader's gate read red on its 43rd call and stopped the pass where it stood (`stopped=gate`,
+  exit 2): 42 units of 96 read in 337 s, 213 923 prompt + 1 264 completion tokens, 0 failure. A closed
+  verdict journals no numbers (instrument gap of `copy_bench_reader.gate()`), so which of the gate's three
+  rules fired is not recorded. Read after the stop, not as its cause: 14:22:33Z 4 running, 2 waiting, KV
+  99.1 %; 14:33:10Z gate yellow, 6 preemptions since the engine owner's 13:49Z reading (0 there). The 42
+  long calls may have caused some of those as well as suffered them; not measured.
+- **The rule.** A stopped pass is not scored and is replayed in full; one pass per cycle at most. No second
+  launch that cycle. Files renamed `f1-stopped-20261212T141952Z.*`, with `SHA256SUMS-stopped-f1-c19.txt`.
+- **The shift** (16:07:06Z). Replay launched from `main` `4915287dcc`, clean, `health` 200. The start
+  condition announced to the engine owner at 14:51Z -- three gate readings 20 s apart, all open and with no
+  request waiting -- was not met: `[('green', 0.0), ('yellow', 1.0), ('green', 0.0)]`, running 4
+  throughout, 0 preemptions since the engine's restart of 15:46Z, KV 76.9 -> 85.5 %. `SHIFT`, 0 call, no
+  answer file; the pass waits a cycle. Launch log kept outside the repository
+  (`n6b-launch-c20-f1-shift.log`), with its sum.
+- **Amendment, proposed before the next attempt** (on #663 and to ai-01:vllm, which owns the engine): the
+  "no request waiting" clause is replaced by **no red reading, `preempt_delta` 0 on every reading,
+  `waiting` <= 1**, because the shared engine routinely carries one waiting request with no preemption
+  (measured at 15:48Z and at 16:07:27Z), and the protection the 11/12 accord asks for is the per-call gate
+  and the 8-token probe, which stop the pass at the first signal. If the engine owner objects before the
+  next cycle, the strict condition stands.
+- **Budget on 12/12 for n° 6-bis**: 42 calls + 42 probes, both on the stopped pass; 0 call since.
+  n° 8: 168 + 169. No call between 05:05Z and 06:15Z.
+- Next: F1 at the 17:47Z cycle, F2 after, F3 if its condition holds (>= 48 - noise on F1 and F2).
