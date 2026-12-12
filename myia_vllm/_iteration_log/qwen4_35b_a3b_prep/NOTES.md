@@ -1132,3 +1132,196 @@ sur les pics des jobs CI**.
 **Contrôle d'absence de récidive** : sur les **64 conteneurs** du moteur Docker Desktop, **aucun**
 ne porte une source de montage `/wsl.localhost` (mesuré 20:52Z) ⇒ l'erreur de forme n'est pas
 reproduite ailleurs.
+
+### Quatre quants cyankiwi — faisabilité mesurée (12/12 21:00Z → 21:16Z)
+
+Demande user du 12/12 15:06Z : « regarder pour toi ou les autres machines l'opportunité d'utiliser »
+`cyankiwi/Qwen4-35B-A3B-QAT-HAWQ`, `cyankiwi/Nanbeige4.3-3B-QAT-HAWQ`,
+`cyankiwi/MiniCPM5-15B-A2.5B-QAT-HAWQ`, `cyankiwi/SenseNova-Loop-9B-QAT-HAWQ`.
+Méthode : métadonnées HF (API REST), en-têtes `safetensors` lus **en Range** (aucun download),
+`registry.py` + `compressed_tensors` **dans les images locales**, et des **probes GPU de 1 s** sur
+l'image d'évaluation épinglée. Aucun poids téléchargé, aucun moteur lancé.
+
+**Le fait général, réutilisable — la famille « QAT-HAWQ » est un `compressed-tensors`
+`pack-quantized` à groupes asymétriques (zero-point) de largeurs mixtes.** Ce qui est mesuré :
+- la **couche config** du fork accepte ces largeurs (`WNA16_SUPPORTED_TYPES_MAP` et
+  `WNA16_ZP_SUPPORTED_TYPES_MAP` couvrent 2→8 bits ; `vllm/scalar_type.py` définit `uint5..uint7`) ;
+- la **bibliothèque** `compressed_tensors` de l'image d'éval (**0.20.1**) **valide** la config
+  HAWQ telle quelle (version déclarée `0.17.2.dev50+gab2084cf` — non bloquante) ;
+- **Marlin ne couvre que 4 et 8 bits** : sur GPU 0 (SM 8.9), `check_marlin_supported` donne
+  `uint4` g64 = **True**, `uint4` g128 = **True**, `uint4b8` g32 = **True** (contrôle Tech2wild),
+  **`uint5` g128 = False** ; côté source, `marlin_utils.py:87-113` ne connaît que
+  `uint4`/`uint4b8`, et le repack CUDA exige `num_bits == 4 || num_bits == 8`
+  (`csrc/quantization/marlin/awq_marlin_repack.cu:209`) ;
+- **les largeurs 2/3/5/6/7 bits tombent sur Humming**, et c'est *voulu* : le commentaire
+  `inc_wna16_scheme.py:20-24` du fork l'écrit noir sur blanc — « On CUDA the Marlin/GPTQ/AWQ
+  kernels only cover 4/8-bit. The remaining widths (2/3/5/6/7) have no dedicated CUDA kernel, so
+  they are dispatched to the humming kernel instead. This mirrors compressed-tensors WNA16, whose
+  5/6/7-bit biased scalar types also fall back to humming at kernel selection. »
+  **Mesuré** : `choose_mp_linear_kernel` (image d'éval, GPU 0) renvoie
+  `MarlinLinearKernel` en 4 bits et **`HummingLinearKernel` en 5, 6, 7 et 8 bits asymétriques
+  g128** ; côté MoE, `_is_supported_wna16_weight_key` (`fused_humming_moe.py:99-121`) accepte tout
+  scalaire entier non signé de 2 à 8 bits ⇒ **le groupe 5 bits n'est pas un bloqueur de
+  compatibilité**, c'est un **changement de kernel** (Humming au lieu de Marlin), donc un
+  **risque de performance**, pas une impossibilité. *Correction par rapport à une première
+  rédaction de cette note, qui concluait à tort « pas de kernel ».*
+  ⚠️ Reste **non mesuré** : le débit réel de Humming sur SM89 en 5 bits (le kernel Humming est
+  attendu sur SM90+ ; `prioritize_humming` ne le met devant Marlin que sur cc 90, mais
+  `HummingLinearKernel.get_min_capability()` = 75, donc il reste *éligible* ici).
+
+| dépôt | arch / `model_type` | quant (déclaré) | taille | support dans les images locales | verdict |
+|---|---|---|---|---|---|
+| `Qwen4-35B-A3B-QAT-HAWQ` (`dce1f6df`) | `Qwen4MoeForConditionalGeneration` / `qwen4_moe` | 3 groupes : **4 bits asym g64** (105 cibles), **5 bits asym g128** (70 cibles), **4 bits asym g128** (25 cibles), observateur `static_minmax` ; ignore `visual`/`mtp`/`.ple.` | 43,99 Go (11 shards) | **OK seulement dans `vllm/vllm-openai@sha256:63a160daa7b2…`** (l'image qui a passé 6/6 sur Tech2wild) ; **MANQUE** dans l'image prod `vllm-openai-v0340-fsadmit:v1` et dans la nightly | **candidat conditionnel** : 100 % des cibles quantifiées sont des experts MoE ; le groupe 5 bits (70 cibles = 35 % des experts) bascule sur **Humming** ⇒ à mesurer avant d'engager un download de 44 Go |
+| `Nanbeige4.3-3B-QAT-HAWQ` (`e1ccd49d`) | `NanbeigeForCausalLM` / `nanbeige`, `custom_code`, 22 couches, ctx 512 K | 7 groupes 4→7 bits, observateur `memoryless_mse` | 3,93 Go | **backend Transformers seul** (`registry.py` : `"NanbeigeForCausalLM": ("transformers", "TransformersForCausalLM")`) — donc **pas de chemin kernel compressed-tensors** | **dépriorisé** : 3B = baisse de gamme sur ai-01 ; utile seulement pour un siège qui veut un petit modèle pas cher |
+| `MiniCPM5-15B-A2.5B-QAT-HAWQ` (`11439297`) | `MiniCPM5MoEForCausalLM` / `minicpm5_moe`, 160 experts (16 actifs), 28 couches, ctx 512 K | 8 groupes 4→8 bits, observateur `memoryless_mse` ; cibles mêlant **attention, shared_expert (dense) et experts MoE** | 9,64 Go | **natif `vllm.models.minicpm5_moe`** mais **seulement dans la nightly** `vllm-openai-nightly-3d7020db-fsadmit:v1` (MANQUE dans l'image épinglée et dans l'image prod) | **candidat fenêtre**, le moins cher des quatre : 9,64 Go, pas de table PLE, pas de vision, 2,5 B actifs — **mais** même réserve de kernel (groupes 5/6/7 bits ⇒ Humming), et image nightly **non validée** sur ce poste |
+| `SenseNova-Loop-9B-QAT-HAWQ` (`88a25de3`) | `SenseNovaLoopForConditionalGeneration` / `sensenova_loop`, `custom_code`, `mhc`, `loop_settings`, `patch_conv3d`, + `mtp.safetensors` (486 Mo) | 5 groupes 4→6 bits, observateur `static_minmax` | 9,60 Go | **MANQUE partout** : ni dans les images locales, ni dans le registre du fork | **écarté** : il faudrait écrire l'implémentation du modèle, et il dépend de MTP — famille spec-dec **CLOSE 0/5** sur ce poste |
+
+**Le point qui lie les quatre au checkpoint Qwen4.** Les tenseurs **non quantifiés** (donc BF16/FP8
+en clair) pèsent, mesurés par en-tête de shard :
+- **table PLE / n-gram : 19,07 Go en FP8 (`F8_E4M3`)** — **exactement** le volume de la table
+  `model-fp8-ple-*` de Tech2wild (11 fichiers, 19,07 GiB mesurés), mais ici **inline** dans les
+  11 shards au lieu de fichiers séparés ;
+- MTP BF16 1,60 Go · vision BF16 0,83 Go · `embed_tokens`/`lm_head` BF16 1,89 Go ·
+  reste du modèle quantifié 20,55 Go (dont 16,50 Go d'I32 packé) · BF16 hors experts 4,04 Go.
+⇒ le checkpoint HAWQ a la **même classe de coût hôte** que le checkpoint déjà évalué : il
+faudrait la même table PLE épinglée en RAM hôte (≈ 32 GiB, `VLLM_WSL2_ENABLE_PIN_MEMORY=1`,
+`disk_offload=false` — classe T3), donc **le même obstacle RAM que l'incident du 12/12**. Le
+modèle « utile » ne fait que ~28 Go ; le reste est la table PLE.
+
+### Catalogue Qwen4-35B-A3B : sélection du meilleur quant (12/12 21:20Z → 22:0xZ)
+
+Question user du 12/12 (« il y a du choix, tu dois pouvoir sélectionner le meilleur quant ») :
+tri du catalogue `base_model:quantized:Qwen/Qwen4-35B-A3B` (200 repos, API REST) puis
+**contrôle de compatibilité vLLM de chaque finaliste** (config + image + kernel).
+
+**Le tri par `downloads` est trompeur** : les 200 résultats sont majoritairement des **GGUF**
+(unsloth 26 M downloads, `ggml-org` 1,5 M, `lmstudio-community` 1,3 M …), qui ne sont pas
+servables par vLLM. Les finalistes **non-GGUF** compatibles vLLM (`quant_method` connu) :
+
+| dépôt | `quant_method` | format / groupes | PLE (mesuré) | taille | chemin kernel |
+|---|---|---|---|---|---|
+| `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` | `compressed-tensors` | pack-quantized, 4 bits sym g32 | **19,07 Go FP8** (fichiers `model-fp8-ple-*` séparés) | 42,58 Go | Marlin 4 bits — **déjà évalué 6/6 le 12/12** (614 tok/s à N=16) |
+| **`ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound`** | `compressed-tensors` | pack-quantized, **4 bits sym g128** (« Linear ») + 4 bits sym g32 (experts MTP) | **19,07 Go FP8** | 39,40 Go | Marlin 4 bits (`uint4b8` g128 = **True** mesuré) — **naming de tenseurs identique à Tech2wild** (`weight_packed`/`weight_scale`/`weight_shape` par expert) |
+| **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | `compressed-tensors` | idem | **19,07 Go FP8** (11 fichiers `model-fp8-ple-*` + `model-mtp.safetensors` 0,52 Go) | 39,40 Go | Marlin 4 bits ; **base = `ukisai/Swift-Qwen4-35B-A3B`** ⇒ c'est un **Swift** quantisé, aligné sur notre prod (Swift-1.5-Qwen3.8-27B) |
+| `chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE` | `auto-round` ⇒ **remappé `inc`** | `auto_round:auto_gptq`, 4 bits g128 sym | **19,07 Go FP8** | 42,37 Go | INC → Marlin 4 bits ; **Attention** : ce dépôt stocke les experts **par expert** (`experts.0.gate_proj.qweight`) alors que le chemin Marlin attend du **fusionné** (`w13_qweight`/`w2_qweight`) ⇒ à vérifier |
+| `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` | `compressed-tensors` | `nvfp4-pack-quantized`, 4 bits g16 | **11,52 Go NVFP4** (table PLE divisée par deux) | 35,31 Go | NVFP4 sur SM89 **supposé**, jamais mesuré bout en bout ici |
+| `RadixArk/Qwen4-35B-A3B-NVFP4` | `modelopt` | 4 bits g16 + 8 bits | — | 43,66 Go | NVFP4/ModelOpt |
+| `intel-ai/Qwen4-35B-A3B-MXFP4-AutoRound` | `compressed-tensors` | `mixed-precision`, 8 bits g32 + 4 bits g32 | — | 43,31 Go | MXFP4 (non supporté sur Ada) |
+| `Qwen/Qwen4-35B-A3B-FP8` | `fp8` | FP8 pur | BF16 ? | 56,03 Go | FP8 — trop gros pour 2×4090 avec PLE |
+| `amd/Qwen4-35B-A3B-Quark-MXFP4` | `quark` | MXFP4 | — | 61,79 Go | MXFP4 |
+
+**Les deux pistes du user, tranchées.**
+
+1. `derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts` — **pas plus adapté, et un point dur** :
+   - `quant_method: "auto-round"` n'est **pas** un `quant_method` connu de vLLM (`get_quantization_config`
+     lève « Invalid quantization method ») — mais le loader **INC** le remappe explicitement
+     (`INCConfig.override_quantization_method` : « Override the `auto-round` method to `inc` »),
+     et `INCConfig.from_config` **accepte** sa config ⇒ **le format se charge** ;
+   - experts en **int4 g128 symétrique** `auto_round:auto_gptq`, **par expert** ;
+   - **mais la table PLE y est en BF16 = 38,19 Go** (mesuré) au lieu de FP8 ⇒ c'est exactement le
+     « mur RAM hôte » déjà documenté dans ces notes (« tout checkpoint qui garde la table PLE en
+     bf16 (41 GB) — mur RAM hôte sur cette machine ») ;
+   - et **61,44 Go** à télécharger (le plus gros des finalistes) ;
+   ⇒ **écarté** : le FP8PLE de la même famille (`chwar102145`, `TSUKINOKAN-STUDIO`) garde la PLE en
+   FP8 (19,07 Go mesurés) pour 40-42 Go.
+2. La famille **AutoRound + FP8PLE** est la bonne famille, mais **attention au format des experts** :
+   `derikn` et `chwar102145` stockent `experts.<i>.gate_proj.qweight` (par expert), alors que le
+   chemin Marlin du fork enregistre des paramètres **fusionnés** `w13_qweight`/`w2_qweight`
+   (`moe_wna16.py:309-332`) et ne sait mapper que les noms **fussés** (`gate_up_proj`/`w13`) ;
+   `ultimaterex/*` stocke en revanche `experts.<i>.<proj>.weight_packed` (compressed-tensors), le
+   **même format que Tech2wild**, dont le chargement 6/6 est déjà prouvé.
+
+### Vérification du candidat n° 1 contre le moteur (12/12 22:0xZ → 22:3xZ)
+
+Mesures faite **sans téléchargement et sans bind mount** (configs passées par variable d'env
+compressée, headers de shards lus en HTTP `Range`), sur l'image d'évaluation épinglée
+`vllm/vllm-openai@sha256:63a160daa7b2` (vLLM `0.1.dev26393+gf247de72b`, `compressed_tensors`
+0.20.1, `transformers` 5.24.1).
+
+**1. La config `ultimaterex` est acceptée telle quelle.** `QuantizationConfig.model_validate` puis
+`CompressedTensorsConfig.from_config` passent sans erreur ; `target_scheme_map` = `Linear` +
+`re:^mtp\..*\.experts\..*`, et `_add_fused_moe_to_target_scheme_map()` y ajoute `RoutedExperts`
+(le chemin MoE fusionné du fork). **Le groupe `Linear` = 4 bits `int` symétriques g128** (le
+groupe MTP = g32).
+
+**2. g128 passe les contraintes du Marlin MoE fusionné.** `check_moe_marlin_supports_config`
+(`marlin_utils.py:355-386`) exige `group_size ∈ [-1,32,64,128]` **et**
+`intermediate_size_per_partition % group_size == 0` avec `allow_tile_padding=True`.
+Qwen4-35B-A3B : `hidden_size = 2048` (2048 % 128 = 0 ✓), `moe_intermediate_size = 512` ⇒ **256
+par partition en TP=2, et 256 % 128 = 0 ✓**. ⇒ g128 est **accepté**, pas seulement g32.
+`check_marlin_supported` renvoie True pour `uint4` g128 sur SM89 (mesuré sur GPU 0).
+
+**3. Correction d'une affirmation de la section précédente.** J'avais écrit que « le groupe
+`Linear` couvre d'autres tenseurs que les seuls experts » comme un **risque** ; la mesure montre
+que c'est un **atout**, à condition de le comprendre : `ultimaterex` quantifie en g128 **toute**
+la famille `Linear` — y compris `linear_attn.in_proj_qkv` (mesuré : `weight_packed` I32
+[8192, 256] + `weight_scale` F16 [8192, 16], 16 = 2048/128 ✓) — là où **Tech2wild laisse
+`linear_attn` en BF16** (son `ignore` ne contient que 9 entrées, dont `re:.*linear_attn.*`).
+Corollaire : `ultimaterex` est **plus petit** (39,40 Go contre 42,58 Go) **et** son attention est
+quantifiée. Contrepartie : `ultimaterex` ignore **646** modules (vision, `shared_expert`,
+hyper-connections, MTP non-experts) — donc `shared_expert` y reste **BF16**, alors que Tech2wild
+le quantifiait en g32.
+
+**4. Le format des experts est bien celui que le fork sait charger.** Recensement des 96 109
+tenseurs de `ultimaterex` : `experts.<i>.<proj>.weight_packed` / `.weight_scale` / `.weight_shape`
+— **exactement le naming de Tech2wild**, dont le chargement 6/6 est déjà prouvé. (Le format
+« par expert avec `qweight` » de `derikn`/`chwar102145` reste, lui, non vérifié.) ⇒ **le point
+(c) « format des experts » est tranché pour le rang 1** : il ne l'est pas pour les dépôts
+`auto-round`/`GPTQ`, qui restent donc au rang 3.
+
+**5. Ce qui change pour l'hôte : la PLE est une seule couche.** `ple_layer_ids = [2]`,
+`ple_embed_dim = 2048`, `ple_embedding_dtype = float8_e4m3fn` ⇒ la table PLE est attachée à **la
+couche 2 seulement**, pas aux 40. C'est cohérent avec les 11 fichiers `model-fp8-ple-*`
+(19,07 Go) et c'est **la même table** que celle déjà maîtrisée en fenêtre 4 (classe T3, table
+épinglée en RAM hôte ≈ 32 GiB). ⇒ **pas de mur RAM nouveau** : le rang 1 a le **même coût hôte**
+que le checkpoint déjà évalué 6/6.
+
+### Le vrai verrou de la migration : notre fork ne sait pas nommer l'arch Qwen4
+
+Découverte de ce tour, **plus importante que le choix du quant**.
+
+Les checkpoints Qwen4 déclarent `architectures: ["Qwen4MoeForConditionalGeneration"]` et
+`model_type: "qwen4_moe"` (mesuré sur les trois finalistes). Or :
+
+| où | `Qwen4MoeForConditionalGeneration` | adaptateur `qwen4_moe` |
+|---|---|---|
+| **upstream `main`** | **présent** (`registry.py:653` → `vllm.models.qwen4_exp:Qwen4ExpForConditionalGeneration`) | **présent** (`transformers_utils/config.py:448-458`) |
+| **notre fork `HEAD`** | **absent** (l'alias `Qwen4ExpForConditionalGeneration` existe, pas le second) | **absent** (aucune occurrence de `qwen4_moe` dans `vllm/`) |
+| image **prod** `vllm-openai-v0340-fsadmit:v1` (fork v0.34.0) | **absent** (grep = 0) | — |
+| image **nightly** `vllm-openai-nightly-3d7020db-fsadmit:v1` (v0.35.0rc1.dev111) | **absent** (grep = 0) | — |
+| image **d'évaluation** `63a160daa7b2` (upstream) | **présent** | **présent** |
+
+⇒ **les fenêtres 3 et 4 ont réussi parce qu'elles ont utilisé l'image upstream**, qui sait nommer
+l'arch ; **le prod, lui, est sur l'overlay fork et ne pourrait pas charger Qwen4 tel quel** — il
+faudrait y porter l'alias + l'adaptateur. L'écart d'implémentation `qwen4_exp` entre le fork et
+upstream est par ailleurs de **3 116 lignes** (19 fichiers `nvidia/` + `common/`), dont le
+`ple_layer.py` côté fork — donc le support PLE existe déjà chez nous.
+
+`transformers` **5.22.2** (image prod) porte bien `Qwen4ExpConfig` et `qwen4_exp`, mais **pas**
+`qwen4_moe` ⇒ c'est exactement ce que l'adaptateur upstream comble (`model_type` →
+`qwen4_exp`, `text_config.model_type` → `qwen4_exp_text`, `vision_config` → `qwen4_exp_vision`).
+
+**Conséquence de migration, à traiter avant tout download de 39 Go** : deux hunks (alias de
+registre + adaptateur de config), **plus** la décision de la base d'image (reprendre l'overlay
+fork au-dessus d'un upstream qui porte l'arch, ou rester sur l'overlay v0.34.0). Le reste de
+l'écart `qwen4_exp` (3 116 lignes) n'est pas un préalable au chargement : il touche des chemins
+de performance et de spécialisation.
+
+**Recommandation, par ordre de coût croissant.**
+
+| rang | checkpoint | pourquoi | coût | risque restant |
+|---|---|---|---|---|
+| **1** | **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | Swift quantisé en **compressed-tensors 4 bits sym g128** sur **toute** la famille `Linear** (Marlin MoE **accepté** : `256 % 128 = 0` en TP=2), **PLE FP8 attachée à la seule couche 2** (même table que la fenêtre 4 ⇒ pas de mur RAM nouveau), **naming d'experts identique à Tech2wild** (chargement 6/6 déjà prouvé), **39,40 Go** (3,2 Go de moins que Tech2wild) et alignement « Swift » avec notre prod | 39,40 Go | **qualité du quant AutoRound non mesurée** (aucune porte de qualité sur ce dépôt) ; `shared_expert` reste BF16 (646 modules ignorés) |
+| **2** | **`ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound`** | idem sans le « Swift » | 39,40 Go | idem |
+| **3** | `chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE` | PLE FP8 + int4 g128, et **sa carte modèle donne la commande de référence** (`--engram-config.cpu_offload true`, `--tool-call-parser qwen4`, `--speculative-config mtp`) | 42,37 Go | **format des experts par expert** vs paramètres fusionnés : **non vérifié** ; MTP sur notre hôte = famille close 0/5 |
+| **4** | `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` | table PLE **divisée par deux** (11,52 Go) ⇒ la seule piste qui **dégage de la RAM hôte** | 35,31 Go | NVFP4 sur Ada **jamais mesuré** bout en bout ici |
+| — | `derikn/…int4-AutoRound-experts` | PLE **BF16 38,19 Go** | 61,44 Go | **mur RAM hôte** ⇒ écarté |
+| — | `cyankiwi/Qwen4-…-QAT-HAWQ` | PLE FP8, mais **groupe 5 bits** ⇒ kernel Humming au lieu de Marlin sur 35 % des experts | 43,99 Go | débit Humming 5 bits **non mesuré** ; image non prod |
+| — | `Nanbeige4.3-3B`, `MiniCPM5-15B-A2.5B`, `SenseNova-Loop-9B` (cyankiwi) | voir tableau précédent | 3,93 / 9,64 / 9,60 Go | backend Transformers / nightly non validée / arch absente |
+
+**Ce qui reste à mesurer, dans l'ordre du coût.** (a) **Porter l'arch Qwen4 au fork** (alias +
+adaptateur) — 2 hunks, mais c'est le préalable à toute bascule prod ; (b) la **qualité du quant
+AutoRound g128** vs Tech2wild g32 — une porte de qualité par requête suffit ; (c) le **débit
+Humming 5 bits sur SM89** — un probe de kernel suffit, pas de checkpoint ; (d) le **format des
+experts par expert** des dépôts `auto-round` face aux paramètres Marlin fusionnés — un test de
+chargement suffit. Aucun de ces quatre ne justifie de télécharger 40 Go avant d'être tranché.

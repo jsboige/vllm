@@ -19,6 +19,8 @@ Fork vLLM + `myia_vllm/` : auto-hébergement d'LLM sur **3× RTX 4090** (72 Go d
 
 **Rejeté après mesure** (détail : `myia_vllm/_iteration_log/` et les fiches mémoire) : Genesis (retiré 08/11), TurboQuant k8v4 (−33 % N=1), toute la famille spec-dec — **CLOSE 0/5** (DFlash −15 % à 5 utilisateurs, DSpark −33 % N=16, MTP −36 % mono-flux), K2-Horizon (garé), Inkling 2 Mini (outils 81 vs 100 %).
 
+**Quants Qwen4 — tri mesuré le 12/12** (aucun download engagé) : le meilleur candidat est **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** — compressed-tensors 4 bits sym **g128** sur toute la famille `Linear` (Marlin MoE accepté : `256 % 128 = 0` en TP=2), **PLE FP8 attachée à la seule couche 2** (même table que la fenêtre 4 ⇒ pas de mur RAM nouveau), naming d'experts **identique** au checkpoint validé 6/6, **39,40 Go** (3,2 Go de moins que Tech2wild). Écartés : `derikn` (PLE BF16 = 38,19 Go ⇒ mur RAM hôte), `cyankiwi/Qwen4-…-QAT-HAWQ` (groupe 5 bits ⇒ kernel Humming, débit non mesuré), `Nanbeige4.3-3B` / `SenseNova-Loop-9B` (arch/backend absents). **Verrou de migration mesuré :** les checkpoints déclarent `Qwen4MoeForConditionalGeneration` / `model_type: qwen4_moe`, que **notre fork ne sait pas nommer** (ni l'alias de registre ni l'adaptateur de config) — l'overlay prod `vllm-openai-v0340-fsadmit:v1` comme le nightly `…3d7020db…` sont donc incapables de charger Qwen4 ; seuls l'**image upstream** d'évaluation (qui a servi les fenêtres 3-4) et `upstream/main` le peuvent. Deux hunks (alias + adaptateur) sont le préalable à toute bascule prod.
+
 **Chronologie, incidents, mesures historiques** : [`docs/history/project-overview-history.md`](myia_vllm/docs/history/project-overview-history.md).
 
 ## Key Directories
