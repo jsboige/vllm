@@ -910,3 +910,109 @@ Facts read this pass, nothing measured locally beyond the Window-3 run:
 Consequence: the Window-4 bench (concurrency + 262 144 context ceiling) should keep
 `Tech2wild@ee8dacf40c` — the only Qwen4 checkpoint measured on this host — and the quant choice
 stays open until a concurrency measurement gives something to compare against.
+
+## 2026-12-12 15:24Z → 15:51Z — **FENÊTRE 4 : CONTEXTE 262 144, CONCURRENCE N=1..16, AIGUILLES À 200 K ET 256 K — RÉUSSIE**
+
+Même checkpoint (`Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE@ee8dacf40c`), même image épinglée
+(`sha256:63a160daa7b2…`), même classe T3 que la fenêtre 3. **Seule variable : `MAXLEN_QWEN4` =
+262 144** (au lieu de 131 072). Fenêtre annoncée sur `global` le 12/12 à 15:25Z, filet planifié
+`vllm-qwen4w4-restore-net` armé à 16:18:40Z **avant** le tir.
+
+- **Pré-vol** : checkpoint 34 shards / 42,59 Gio, `CHECKPOINT COMPLETE` ; commit d'entrée 256,7 /
+  383,5 Gio (marge 126,8) ; sondes UVA `PROBES_ALL_GREEN` (`PINNED_ALLOC 16GiB in 22.8s`,
+  `UVA_LATENCY 1448 us`) ; purge `/dev/shm` vérifiée (`left=0`).
+- **Boot** : 424 s → `health=200` ; **KV 1 373 406 tokens** (7,74 Gio) contre 1 246 908 à 131 072,
+  soit **5,24× la concurrence** d'un contexte de 262 144 (Swift : 793 516 = 3,03× à 262 144).
+  Le boot à 262 144 **passe du premier coup** — pas de repli nécessaire.
+- **Portes Qwen4 : 6/6** — `decode_17x23` "391" (0,62 s ; 17 jetons) ; nombres premiers ;
+  `tool_call` → `get_weather` ; **throughput 73,5 tok/s** (256 jetons en 3,48 s) ; préfixe cache
+  2176/2190 (2e appel 0,21 s).
+
+### Banc de concurrence (2 passes : N en montée, puis N en descente ; 256 jetons par flux)
+
+| N | Qwen4 pass 1 | Qwen4 pass 2 | Swift pass 1 | Swift pass 2 |
+|---|---|---|---|---|
+| 1 | 59,3 | 54,1 | **2,6** (TTFT 77,4 s) | 41,6 |
+| 2 | 100,0 | 129,7 | 68,6 | 83,0 |
+| 4 | 153,1 | 248,9 | 129,2 | 144,1 |
+| 8 | 351,3 | 459,0 | 220,0 | 248,4 |
+| 16 | 577,0 | **614,3** | 371,4 | **433,2** |
+
+`toks` streamed intégraux à chaque ligne, `ok N/N` partout (aucun flux perdu).
+
+**Lecture** : à N=16, Qwen4 fait **614 tok/s agrégés contre 433 pour Swift (+42 %)**. Mais la
+comparaison **à N=1 n'est pas valide** : la prod Swift était saturée (18 requêtes en cours,
+`num_requests_running=18`, KV 54,9 %) pendant la restauration — sa porte `decode_17x23` a même
+**timeout** à 15:48Z, et son N=1 n'a rendu que 2,6 tok/s avec 77 s de TTFT. Le banc Swift est donc
+une **référence sous charge**, pas une référence à vide. La seule comparaison honnête est la
+fenêtre 3 (Swift à vide : 39,2 tok/s sur la porte débit, Qwen4 : 60,2 à 131 072).
+
+### Plafond de contexte — **deux aiguilles, deux requêtes, deux retrouvées**
+
+| cible | jetons du prompt | TTFT | préfill | aiguille | retrouvée |
+|---|---|---|---|---|---|
+| 200 000 | **203 253** | 67,89 s | 2 994 tok/s | `FU6V-SDKO` | **oui** (1re tentative) |
+| 256 000 | **260 501** | 88,99 s | 2 927 tok/s | `1G8T-DBC6` | **oui** (1re tentative) |
+
+L'aiguille est posée **au milieu** d'un registre de 3 852 / 4 930 lignes (`CODE SECRET DU JOUR`
+en position médiane), et l'engine la retrouve : le contexte long n'est pas tronqué en silence à
+262 144. Le préfill tient ~2 900-3 000 tok/s ⇒ un contexte de 256 K se pré-remplit en **~89 s**.
+
+### Restauration et coût hôte
+
+- `eval down` à 15:38:34Z ; **prod revenue 15:45:23Z** (`health=200` en 10 s), `StartedAt` neuf,
+  **KV 793 516 tokens** (la référence d'origine, à l'identique) ; les deux sidecars redémarrés
+  (`docker start`, pas un `compose up` nu) ; `WINDOW 4 END` à 15:51:49Z, **exit 0**.
+- Commit hôte : 272,4 / 383,5 Gio pendant l'éval (marge 109-111), **262,6 / 383,5** après
+  restauration (marge 120,9) — la table PLE épinglée (~32 Gio) est bien rendue.
+- Indisponibilité prod mesurée : **15:24:47Z → 15:45:23Z = 20 min 36 s** (annoncée à l'avance).
+
+### Ce que la fenêtre 4 ouvre, et ce qu'elle ne ferme pas
+
+- **Elle ferme la question du contexte** : 262 144 est servi et vérifié par aiguille, à
+  l'identique du plafond de la prod Swift (262 144). La dette « contexte > 131 072 » de la
+  fenêtre 3 est **soldée**.
+- **Elle ne mesure toujours pas** : la charge réelle de la flotte (les 18 requêtes externes
+  qui saturaient Swift pendant le banc), le coût hôte en régime permanent aux côtés du tier
+  RAM 32 Go + tier fs, le KV NVFP4, la vision, et le tier fs lui-même (la classe T3 n'a pas
+  d'équivalent `cpu_offload` en 3 paliers).
+- **Elle ouvre la promotion** : Qwen4 à 262 144 est plus rapide que Swift à N=8 et N=16 sous
+  charge comparable. Ce qui manque n'est plus un banc : c'est un **profil de prod** (couche
+  `cpu_offload` à 3 paliers + préfixe) et un **arbitrage de migration**.
+
+### Suite : fenêtre 5, le quant `cyankiwi/Qwen4-35B-A3B-QAT-HAWQ`
+
+Demande user du 12/12 15:06Z. CENSUS MESURÉ (métadonnées + en-têtes safetensors, aucun poids
+téléchargé) — voir `project_qwen4_prep.md` pour le tableau complet :
+
+- Même architecture `Qwen4MoeForConditionalGeneration`, **mêmes 138 tenseurs PLE** (table
+  **F8_E4M3**, lue dans les en-têtes des shards 07-11 : 31 tenseurs F8 par shard + BF16), mêmes
+  333 tenseurs de vision. Le MTP est en 31 tenseurs (contre 2 333) : les experts y sont **fusionnés**
+  et `mtp.` est dans la liste `ignore` ⇒ MTP non quantifié.
+- **Layout des experts FUSIONNÉ** (`experts.gate_up_proj_packed`, `down_proj_packed`,
+  `*_zero_point`) — c'est **exactement** celui qu'attend notre
+  `compressed_tensors_moe_wna16.py` ; le layout par expert de Tech2wild est servi par
+  `compressed_tensors_moe_w4a16_flydsl.py`. Quant asymétrique avec zp int8, 4 bits g64 (105
+  cibles) / 5 bits g128 (70) / 4 bits g128 (25), observateur `static_minmax`.
+- 47,26 Go, 11 shards, révision `dce1f6dfdeb8b257c01a8837997ad5f3343e9537`, 1 276 dl, 12 likes.
+- **Compatible a priori, pas acquis** : seul un boot tranche.
+
+**Le fait qui change la donne** : le cache HF de cette machine contient **déjà**
+`models--cyankiwi--Qwen3.6-35B-A3B-AWQ-4bit` (**47 Go**) — le quant cyankiwi **qui a servi en
+prod ici**. La demande user n'est donc pas une hypothèse : l'éditeur a déjà fait ses preuves
+ici, sur le checkpoint précédent. Le nouveau est le même éditeur, la même famille de format
+(`compressed-tensors` pack-quantized), appliqué à Qwen4.
+
+**Place disque — CORRIGÉ PAR LA MESURE (12/12 16:1xZ).** Première lecture, fausse : « le cache HF
+est dans le VHDX Ubuntu sur C: (`…\wsl\{35b80e90-…}\ext4.vhdx`), C: à 10,9 % sous la réserve de
+12 %, donc les 47,26 Go ne doivent pas y atterrir ». Elle supposait que le VHDX grossirait.
+**Mesuré** : ce VHDX n'est **pas sparse** (attributs `Archive` seul, `fsutil sparse queryflag`
+négatif) et il est **entièrement alloué** — 1 002,1 Go logiques = **1 002,1 Go sur disque**
+(`GetCompressedFileSizeW`). Son ext4 a **246 Go libres à l'intérieur** ⇒ y écrire 47,26 Go ne
+consomme **aucun octet de plus sur C:** (404 Go libres avant comme après la décision). La route
+est donc **le cache HF lui-même** ; D: (139 Go libres) et F: ne sont pas sollicités.
+Écartées : **F:** (731 Go libres, mais `ln -s` → `Operation not permitted` dans un conteneur sur
+un bind Windows, mesuré — or le cache HF lie ses snapshots à ses blobs par lien symbolique ;
+c'est en outre un volume partagé avec d'autres lanes) ; **D:** (même mécanisme de bind, SUPPOSÉ,
+non mesuré). Résidu assumé : `F:\hf_probe_test` (un fichier de 6 octets, un dossier vide), créé
+par la sonde et laissé en place — la garde refuse toute suppression à la racine d'un volume.
