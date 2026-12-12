@@ -1231,7 +1231,7 @@ servables par vLLM. Les finalistes **non-GGUF** compatibles vLLM (`quant_method`
    `ultimaterex/*` stocke en revanche `experts.<i>.<proj>.weight_packed` (compressed-tensors), le
    **même format que Tech2wild**, dont le chargement 6/6 est déjà prouvé.
 
-### Vérification du candidat n° 1 contre le moteur (12/12 22:0xZ → 22:3xZ)
+### Vérification du candidat n° 1 contre le moteur (12/12 21:50Z → 22:02Z)
 
 Mesures faite **sans téléchargement et sans bind mount** (configs passées par variable d'env
 compressée, headers de shards lus en HTTP `Range`), sur l'image d'évaluation épinglée
@@ -1311,7 +1311,7 @@ de performance et de spécialisation.
 
 | rang | checkpoint | pourquoi | coût | risque restant |
 |---|---|---|---|---|
-| **1** | **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | Swift quantisé en **compressed-tensors 4 bits sym g128** sur **toute** la famille `Linear** (Marlin MoE **accepté** : `256 % 128 = 0` en TP=2), **PLE FP8 attachée à la seule couche 2** (même table que la fenêtre 4 ⇒ pas de mur RAM nouveau), **naming d'experts identique à Tech2wild** (chargement 6/6 déjà prouvé), **39,40 Go** (3,2 Go de moins que Tech2wild) et alignement « Swift » avec notre prod | 39,40 Go | **qualité du quant AutoRound non mesurée** (aucune porte de qualité sur ce dépôt) ; `shared_expert` reste BF16 (646 modules ignorés) |
+| **1** | **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | Swift quantisé en **compressed-tensors 4 bits sym g128** sur **toute** la famille `Linear` (Marlin MoE **accepté** : `256 % 128 = 0` en TP=2), **PLE FP8 attachée à la seule couche 2** (même table que la fenêtre 4 ⇒ pas de mur RAM nouveau), **naming d'experts identique à Tech2wild** (chargement 6/6 déjà prouvé), **39,40 Go** (3,2 Go de moins que Tech2wild) et alignement « Swift » avec notre prod | 39,40 Go | **qualité du quant AutoRound non mesurée** (aucune porte de qualité sur ce dépôt) ; `shared_expert` reste BF16 (646 modules ignorés) |
 | **2** | **`ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound`** | idem sans le « Swift » | 39,40 Go | idem |
 | **3** | `chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE` | PLE FP8 + int4 g128, et **sa carte modèle donne la commande de référence** (`--engram-config.cpu_offload true`, `--tool-call-parser qwen4`, `--speculative-config mtp`) | 42,37 Go | **format des experts par expert** vs paramètres fusionnés : **non vérifié** ; MTP sur notre hôte = famille close 0/5 |
 | **4** | `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` | table PLE **divisée par deux** (11,52 Go) ⇒ la seule piste qui **dégage de la RAM hôte** | 35,31 Go | NVFP4 sur Ada **jamais mesuré** bout en bout ici |
