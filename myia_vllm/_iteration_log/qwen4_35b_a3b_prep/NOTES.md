@@ -1364,8 +1364,10 @@ Restant à télécharger : **37,46 Go** sur 47,24 (9,78 Go déjà en cache).
 préflight `:ro` puis conteneur détaché `qwen4-w5-dl`, `--memory 6g`, `hf download … --max-workers 3` ;
 `dl_guard.sh` s'exécute **dans** le conteneur et sort en `exit 3` si `/proc/mounts` ne rend pas
 `/dev/sd* ext4` pour `/root/.cache/huggingface`. Mesuré : préflight puis lancement →
-`/dev/sde /root/.cache/huggingface ext4 rw`, 222,7 Gio libres ; ≈ 4 Gio écrits en 7 min (≈ 8,4 Mo/s,
-comme à la mesure d'origine), **sans** toucher `/run`. Durée attendue ≈ 75 min.
+`/dev/sde /root/.cache/huggingface ext4 rw`, 222,7 Gio libres. **Mesuré à 23:28:50Z : 215,4 Gio
+libres** ⇒ 7,3 Gio écrits en 9 min 39 s ≈ **13 Mo/s** ; et `/run` de docker-desktop est resté à
+**596 Ko** (0 %) pendant l'écriture — la garde et la forme du montage tiennent. Reste ≈ 30 Go à ce
+débit ⇒ fin ≈ 00:0xZ (estimation, non mesurée).
 
 **Reste, dans l'ordre.** (1) laisser finir le téléchargement ; contrôle `cksum.py` des 12 fichiers
 LFS contre `lfs.oid` ; (2) `W5_DRY=1 bash window5.sh` puis `register_window5.ps1` ; **annonce
