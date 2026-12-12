@@ -1325,3 +1325,51 @@ AutoRound g128** vs Tech2wild g32 — une porte de qualité par requête suffit 
 Humming 5 bits sur SM89** — un probe de kernel suffit, pas de checkpoint ; (d) le **format des
 experts par expert** des dépôts `auto-round` face aux paramètres Marlin fusionnés — un test de
 chargement suffit. Aucun de ces quatre ne justifie de télécharger 40 Go avant d'être tranché.
+
+## 2026-12-12 22:39Z → 23:25Z — INCIDENT CLOS par le redémarrage de Docker Desktop ; cache cyankiwi remis en état
+
+**Clôture (geste du user, Q95).** Le user a redémarré Docker Desktop (arrêt propre du moteur à
+22:39:06Z, `aborting in-flight requests count=3`). Mesuré avant/après : `/run` de docker-desktop
+**36 927 928 Ko → 596 Ko** ; swap de la VM 31/32 Go → 14/32 Go, disponible 29 Go ; `earlyoom`
+**muet depuis 22:39:00Z** ; liaisons `\\wsl.localhost\Ubuntu` rétablies (`/dev/sde /probe ext4`) ;
+PostgreSQL revenu seul (`pg_handshake_probe.ps1` rc=0). Prod : `StartedAt` 22:39:56Z, KV
+793 516 tokens à 22:42:37Z, `fs admission` actif à 22:43:33Z, `Application startup complete`
+≈ 22:43:35Z ⇒ coupure **≈ 4 min 30 s**, **1** requête en 500 (à l'arrêt, 22:39:07Z), puis
+uniquement 200/401/404. `RestartCount=0`.
+
+**Le porteur n'a jamais été identifié.** Dernier relevé avant le geste (22:38Z) : `df -i /run` =
+182 inodes vivants, 5 fichiers réguliers visibles, **aucun descripteur ni mapping** sur `/run`,
+`du -xk /run` = 596 Ko pour 36 927 928 Ko comptés. Le redémarrage a **réparé** sans expliquer ; ne pas
+écrire « cause trouvée ».
+
+**Cache cyankiwi — ce qui a été remis en état (et l'erreur de mon script de sauvetage).**
+`restore_salvage.sh` avait jugé un blob sain « corrompu » sur le critère *sha256(fichier) = nom du
+blob*, **faux** : le nom d'un blob du magasin partagé est le **hachage du hub (Xet)**, pas le sha256.
+Vérité mesurée : le blob `8eff0e07…` (4 960 116 176 o) a pour sha256 `7cab8c23…` = **fragment
+`model-00008-of-00011.safetensors`** de l'arbre HF à `dce1f6dfdeb8…` (`lfs.oid` + `lfs.size`
+identiques) ; le blob `91e93fac…` (4 819 930 616 o) a pour sha256 `c9d400cd…` = **fragment
+`model-00005-of-00011`**. Les deux sont complets et exacts. Deux faits de plus :
+
+- le magasin partagé contenait déjà un blob `8e/8eff…` **tronqué** (1 288 568 832 o, écrit à
+  18:19Z pendant l'incident) — il a été remplacé par la copie complète, après `cmp` ;
+- l'agencement réel du cache est `hub/blobs/<2 hex>/<hash du hub>` (+ `.refs`, `.lock`), et les
+  dépôts pointent par `models--X/blobs/<sha256> -> ../../blobs/<2 hex>/<hash du hub>` ; `refs/main`
+  posé à `dce1f6df…`. Contrôle (23:15Z) : 14 entrées du snapshot résolvent, dont les fragments 5
+  et 8 (4 819 930 616 o et 4 960 116 176 o) ; 3 sont **absentes** (fragments 6 et 7, index
+  `model.safetensors.index.json`) — c'est ce que le téléchargement rapporte.
+
+Restant à télécharger : **37,46 Go** sur 47,24 (9,78 Go déjà en cache).
+
+**Téléchargement relancé vers le disque (23:19:11Z).** `D:\vllm\.tmp\qwen4_w5\dl_cyankiwi2.sh` :
+préflight `:ro` puis conteneur détaché `qwen4-w5-dl`, `--memory 6g`, `hf download … --max-workers 3` ;
+`dl_guard.sh` s'exécute **dans** le conteneur et sort en `exit 3` si `/proc/mounts` ne rend pas
+`/dev/sd* ext4` pour `/root/.cache/huggingface`. Mesuré : préflight puis lancement →
+`/dev/sde /root/.cache/huggingface ext4 rw`, 222,7 Gio libres ; ≈ 4 Gio écrits en 7 min (≈ 8,4 Mo/s,
+comme à la mesure d'origine), **sans** toucher `/run`. Durée attendue ≈ 75 min.
+
+**Reste, dans l'ordre.** (1) laisser finir le téléchargement ; contrôle `cksum.py` des 12 fichiers
+LFS contre `lfs.oid` ; (2) `W5_DRY=1 bash window5.sh` puis `register_window5.ps1` ; **annonce
+`global` avant** la fenêtre, marge commit ≥ 60 Gio, éviter 01:33Z ± 10 min ; (3) retirer
+`ram_salvage` (9,2 Go sur D:) **seulement après** le contrôle (1) ; (4) les deux hunks d'arch du fork
+(alias `Qwen4MoeForConditionalGeneration` + adaptateur `qwen4_moe`) restent le préalable de toute
+bascule prod, quel que soit le quant retenu.
