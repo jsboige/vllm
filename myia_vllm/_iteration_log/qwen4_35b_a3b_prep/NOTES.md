@@ -1092,3 +1092,43 @@ le cache réel, relancer le téléchargement (~29 Go restants, ≈8,4 Mo/s mesur
    **docker-ce natif d'Ubuntu** (`/var/run/docker-ce.sock`, 21 conteneurs, dont les runners CI
    `myia-ai-01-wsl-waiterb-*`). `earlyoom` et `journalctl` sont côté **Ubuntu**, pas
    docker-desktop.
+
+### Suivi du 12/12 20:39Z → 20:52Z — qui retient les pages ?
+
+Le tmpfs de docker-desktop affiche **toujours 36 927 928 Ko occupés** (`df -k /run` à 20:39Z et
+20:47Z) alors que **le dossier ne contient plus rien** : `du -xk /run` = **596 Ko** (aucun
+fichier). Trois balayages, tous en lecture seule, **n'ont trouvé aucun porteur visible** :
+(1) `du` sur `/run` → 596 Ko ; (2) tous les descripteurs ouverts de docker-desktop et d'Ubuntu →
+les seuls `(deleted)` sont la mémoire partagée de PostgreSQL (1 108 Mio par processus), les
+sémaphores d'apache2 et les `memfd:` des workers vLLM, **aucun sur `/run`** ; (3) tous les mappings
+(`/proc/*/maps`) → rien sous `/run`, rien sous `wsl.localhost`. ⇒ le porteur n'est **ni un
+processus visible ni un mapping** : reste une référence hors de mes espaces de noms ou côté
+noyau. **Non résolu.** Le redémarrage de Docker Desktop reste le seul remède qui libère (il
+détruit le tmpfs avec la distribution).
+
+**État `earlyoom` à 20:52Z** (journal d'Ubuntu, depuis 16:50Z) : **1 058 SIGTERM, 0 SIGKILL**,
+574 « kill failed » ; **342** sur des processus uid 1001 (runners CI CoursIA) ; par heure locale :
+17h→12, 18h→373, 19h→614, 20h→41, 21h→18 (jusqu'à 20:45Z) ; dernier SIGTERM **20:45:06Z** sur un
+`python` uid 1001 (VmRSS 1 125 Mio). Mémoire à 20:44Z : `MemAvailable` 13 583 188 kB (10,3 %),
+`SwapFree` 284 kB (0 %), `Shmem` 59 155 200 kB, service `earlyoom` actif. Les tirs restent **calés
+sur les pics des jobs CI**.
+
+**Ce que les lanes voisines ont ajouté (RAPPORTÉ, non mesuré par moi).**
+
+- *qdrant* (19:50Z) : l'agent des montages a été **relancé à la main à 19:01:46Z** (annoncé
+  avant) ⇒ les *shims* de retour sont là ; la **création** d'un bind reste refusée
+  (`invalid cross distro token`) et le **redémarrage** d'un conteneur existant n'est pas testé ⇒
+  ma proscription de `compose up/down` tient ; ne pas tenter un `stop`/`start` de la prod sans GO.
+  Un redémarrage de Docker Desktop est compatible avec le filet de qdrant.
+- *postgres* (20:15Z) : le store des 9 sièges **sera coupé pendant le geste** (2 min 21 s lors de
+  la MAJ Docker du 11/12) et **revient seul** (`restart: unless-stopped`) ; **à éviter :
+  01:33Z ± 10 min** (dump quotidien) ; **l'heure du geste doit être écrite sur `global`** (leur
+  relevé de la fenêtre de coupure) ; sonde en lecture seule
+  `myia_postgres/scripts/monitoring/pg_handshake_probe.ps1` ; `PG FAIL` alors que le conteneur est
+  levé = règle du port perdue, réparation `docker restart postgres_production` par leur lane.
+- *Maintenance* : ma demande d'un `echo 2 > /proc/sys/vm/drop_caches` (19:21Z) est **sans
+  réponse** à 20:52Z (réponse attendue à son tick 12 h) ; l'accord du 11/12 ne couvre que `echo 1`.
+
+**Contrôle d'absence de récidive** : sur les **64 conteneurs** du moteur Docker Desktop, **aucun**
+ne porte une source de montage `/wsl.localhost` (mesuré 20:52Z) ⇒ l'erreur de forme n'est pas
+reproduite ailleurs.
