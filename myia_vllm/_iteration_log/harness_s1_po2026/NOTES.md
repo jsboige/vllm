@@ -1844,3 +1844,30 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   fingerprint of commit shas both times; the full suite passes 352 in 91 s. `subject_diff_bench.py` is not
   touched, so the frozen corpus and the readings of 11/12 and 12/12 stand as read. The n° 7 suite ranks by
   PR number and was never exposed.
+
+## F1 of n° 6-bis -- played in full: 29 of 96 exact, at the useful bar and under the proof bar; the verdict waits for the noise of F2 (2026-12-12, 19:52->19:59Z)
+
+- **The slot.** The engine owner cancelled its window 5 (host degraded since 19:19Z) and opened a soft hold
+  19:50Z -> 20:15Z (workspace `vllm`, 19:27:51Z). Replay launched from `main` `ffb8c08c09`, clean, frozen bench
+  checked, `health` 200. Start condition as amended met: three readings 20 s apart, all green, no request
+  waiting, no preemption; 4, 3, 4 running; KV 84.1 -> 60.8 -> 85.2 %. 96 calls + 96 probes, 0 failure, 0 stop,
+  443 s (7.4 min), 354 211 prompt + 2 832 completion tokens (the pre-registration estimated 255 to 340
+  thousands of prompt tokens). Scorer and independent recount agree (`n6b_recount.py`, kept outside the
+  repository).
+- **Read against the pre-registration (`7626256205`).** Exact 29/96 (30.2 %): at the useful bar (>= 29), under
+  the proof bar (48). Model-free floors on the same 96: last 24, head of the last comment 9, head of the body
+  4, longest 3. Inversion control: first passage shown picked 0 of 96 (content); no absent id, no text
+  answer; the pick sits at a median of 4 passages from the end. Descriptive, as announced: 26/63 on the units
+  whose gold is among the last 4 passages (window of 4: 38 and 40), 3/33 on the 33 others, which the window
+  could not reach.
+- **What F1 settles, and what it does not.** The noise is the number of answers changed between F1 and F2,
+  and a verdict within +- noise of a bar is inconclusive. At 29, reading 1 (both under the useful bar) can no
+  longer hold, and the proof bar is 19 away: reading 3 (stage held by the large model alone) cannot be
+  established on these numbers. What F2 decides: noise 0 -> reading 2 (line closed, proof stage held by no
+  measured reader, S1 stays a playlist); noise 1 to 18 -> inconclusive at the useful bar, under the proof
+  bar; noise 19 or more -> inconclusive at both bars, and F3 (reversed) is due.
+- **Budget on 12/12 for n° 6-bis**: 138 calls + 138 probes (42 + 42 on the stopped pass, 96 + 96 on F1).
+  n° 8: 168 + 169.
+- Next: F2 (same order, repeated) at the 21:47Z cycle, same start condition and per-call gate; the engine
+  owner opens no second hold tonight. Answers, reader log, score and sums stay outside the repository
+  (`20261212-n6-fullthread`, `SHA256SUMS-f1-c22.txt`).
