@@ -805,3 +805,82 @@ what was announced, 25 min of it for nothing.
   the prod down the window is at the mercy of a single cache release; the missing input is
   **host commit from another tenant** (CoursIA CI runners, `coursia-ci.slice` — Maintenance's
   infra: asked, not touched).
+
+## 2026-12-12 — Window 3 executed (10:45:01Z → 11:02:19Z): **Qwen4-35B-A3B BOOTS AND PASSES 6/6 GATES**
+
+The first Qwen4 generation that ever ran on this host. Exit 0, phase `gates-done`. Record of the
+run: `.tmp/qwen4_w3/window.log` (lines 282-360), `gates_qwen4.txt`, `eval_boot.log`,
+`eval_last80.log`.
+
+### What ran (class T3, unchanged from the plan)
+
+`ENGRAM_DISK_OFFLOAD_QWEN4=false` + `PIN_MEMORY_QWEN4=1` (⇒ `VLLM_WSL2_ENABLE_PIN_MEMORY=1`),
+plus the scratch override `mem_limit: 64g` (`.tmp/qwen4_w3/override.yml`). Image pinned by digest
+`sha256:63a160daa7b2…`, model `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE@ee8dacf40c`, TP=2, port 5023,
+`gpu-memory-utilization 0.90`, `max-model-len 131072`, `kv-cache-dtype fp8`, prefix caching on.
+
+### Measured, in order
+
+| Step | Measurement |
+|---|---|
+| Checkpoint | `CHECKPOINT COMPLETE` — 34/34 shards, 42.59 GiB, 95 849 tensors, 0 missing, 0 broken link |
+| Pre-window margin | **255.6 / 383.5 GiB, marge 127.9 GiB** (gate ≥ 60) — the reboot of 07:52Z had emptied the host |
+| Prod down | +10 s (10:45:14Z); `/dev/shm` purge `left=0` |
+| UVA probes | **ALL GREEN** — `PINNED_ALLOC 16GiB in 20.9s`, `H2D_FROM_PINNED first=7 last=7`, `UVA_GATHER [7,7,7,7,7]`, `UVA_LATENCY 295 us` |
+| Commit after stop+probes | 212.4 / 383.5 GiB, marge 171.1 GiB |
+| Boot | 424 s to `health=200 state=running/0`; `init engine … took 220.12 s` |
+| Architecture | `Qwen4MoeForConditionalGeneration`, `tokenizer_mode=qwen4`, PLE n-gram table `weight_device=cpu, pinned=True` (the T3 path, **no** `stage_host_rows`) |
+| Engram | `EngramConfig(cpu_offload=True, disk_offload=False, …)` |
+| KV pool | **1 246 908 tokens**, 9.51x concurrency at 131 072, 7.74 GiB of KV memory, lcm block 2112 |
+| CUDA graphs | PIECEWISE 11 + FULL 7 captured in 12 s, 0.38 GiB |
+| Commit during eval | 261.1 / 383.5 GiB, marge 122.5 GiB — the pinned table costs ~32 GiB of host commit, exactly as predicted |
+
+### Gates — Qwen4 (`gates_qwen4.txt`)
+
+6/6 PASS. `health` 200 · `decode_17x23` → "391" in 0.59 s (17 completion / 12 reasoning tokens) ·
+`decode_primes` → "2, 3, 5, 7, 11" · `tool_call` → `get_weather`, `finish=tool_calls` ·
+`throughput` 256 tokens in 4.25 s = **60.2 tok/s** · `prefix_cache` first [0, 0.75] → second
+[2176, 0.16], 2190 prompt tokens.
+
+### Gates — Swift, paired, right after the restore (`gates_swift.txt`)
+
+6/6 PASS. `decode_17x23` → "391" in 1.92 s (74 completion / 68 reasoning tokens) · `throughput`
+256 tokens in 6.53 s = **39.2 tok/s** · `prefix_cache` first [0, 2.09] → second [2176, 0.45].
+
+**Same script, same host, same minute ⇒ +53.6 % on the throughput gate (60.2 vs 39.2 tok/s).**
+The two `decode_17x23` durations are NOT comparable (17 vs 74 completion tokens — the reasoners
+take different paths); only tok/s is.
+
+### Restore
+
+`=== RESTORE (rc=0, phase=gates-done) ===` — eval down 10:53:12Z, prod up, `health=200` at
+11:01:59Z (`StartedAt 10:53:29Z RC=0`), commit 258.0 / 383.5 GiB (marge 125.5), paired Swift gates
+PASS, `WINDOW 3 END` 11:02:19Z. The in-stack watchdog saw the engine down 10:46:37Z → 11:06:41Z
+(**20 min of unavailability**, the price of the window). The scheduled safety net
+(`vllm-qwen4w3-restore-net`, armed at 11:20Z) had nothing to do: prod was already up.
+
+### What this proves — and what it does NOT
+
+**Proves**: the Qwen4 architecture runs on 2×4090 under WSL2 on this host; the `stage_host_rows`
+fault of Window 1 is avoidable and was avoided by the T3 class; the checkpoint is complete and
+usable; the tool-call and reasoning parsers of the pinned image work; prefix caching works.
+
+**Does NOT prove** (each is a measurement still owed, in the order that matters):
+1. **Concurrency.** 60.2 tok/s is a SINGLE request. Nothing was measured at N=2..16; the
+   spec-dec family died exactly there on the 27B.
+2. **Host cost in steady state.** The ~32 GiB pinned table was charged to a host that had just
+   been rebooted. Against a prod that also carries a 32 GiB RAM KV tier + an fs tier, the sum is
+   the binding question — and the host commit limit fell 427.3 → 383.5 GiB after the reboot.
+3. **Context.** 131 072, half of prod's 262 144.
+4. **KV dtype.** `fp8` here. NVFP4 is documented upstream for the native Qwen4Moe class on SM89
+   but has never booted with a local 4-bit candidate.
+5. **No fs tier.** `cpu_offload` stages the PLE table in host RAM; the prod tier chain
+   (GPU→RAM→fs) has no equivalent here.
+6. **Vision.** `--limit-mm-per-prompt` was set but no image was sent.
+
+### Consequence for the migration
+
+The blocker of §11-§18 ("no release carries the architecture", "no local candidate boots") is
+**cleared**: there is now a measured, working Qwen4 configuration on this host. What remains is a
+**promotion** decision, not a discovery: a prod profile, a concurrency bench, the host-cost
+question, and the context ceiling. Those are the items of the next window, not of this one.
