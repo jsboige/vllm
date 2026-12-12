@@ -773,3 +773,35 @@ what was announced, 25 min of it for nothing.
   pools 17.6 GiB.
 - **Re-armed:** window of 12/12 05:10Z → 06:00Z, announced on `global` at 15:28Z, tasks
   registered from a dry-run (`vllm-qwen4w3-window`, `-restore-net` 06:04Z then every 10 min).
+
+## 12/12 — accidental real run (prod down 01:34:03Z → 01:42:35Z) + `echo 1` alignment
+
+- **What happened (self-inflicted, measured):** to check the syntax of `window.sh` after the
+  `echo 3` → `echo 1` edit, I ran `bash -n … && echo "syntaxe OK"; bash window.sh` — the second
+  command **ran the window for real** (`W3_DRY` unset). Timeline: prod down + container removed
+  01:34:03Z → shm tier purged (`removed=[…vllm_offload_21417941-5a0c-….mmap] left=0`, the fixed
+  purge works) → dry UVA probes **green** (`PROBES_ALL_GREEN`: `PINNED_ALLOC 16GiB in 15.3s`,
+  `H2D_FROM_PINNED first=7 last=7`, `UVA_GATHER values=[7,7,7,7,7]`, `UVA_LATENCY 140 us`) →
+  margin phase at 45.1 GiB (< 60). My `TaskStop` killed the script, and with it the
+  `trap restore EXIT` → the built-in restore never ran.
+- **Recovery (measured):** the scheduled safety net `vllm-qwen4w3-restore-net`
+  (`restore_prod.sh`, idempotent, independent of the session) fired on its own at 01:36:08Z
+  (`SAFETY NET START pid 1508787`) → `prod health=200 (<= 10s)` at 01:42:35Z → `SAFETY NET END`.
+  Prod back with `StartedAt 2026-12-12T01:36:12.253259733Z`, RC=0, `GPU KV cache size:
+  793,516 tokens` (reference), fs admission active, 0 preemptions, `/dev/shm` 32/63 Go, 13/13
+  in-stack probes `OK health=200 decode=200` from 01:42:36Z, no eval container left behind.
+  **Client impact:** `error_sources.jsonl` shows the gap 01:33:49Z → 01:42:36Z (≈ 8 min 47 s of
+  refused connections; 15 requests reached the engine in 01:30–01:45Z — 10 curl/8.23.0,
+  3 Bun/1.4.5, 2 AsyncOpenAI/Python 1.109).
+- **Three lessons, now in the spec** (`.claude/commands/vllm-surveillance.md` §5sexies):
+  syntax check = `bash -n` **alone**; any manual run = `W3_DRY=1`; **never `TaskStop` a window
+  script** — it kills the `EXIT` trap, and only the scheduled net restores the prod.
+- **`echo 1` alignment:** the two `drop_caches` of `window.sh` now use `echo 1` (page cache only —
+  never the shared cache, never dentries/inodes) per the bounds Maintenance agreed in writing on
+  11/12 22:58Z. Backup `window.sh.pre-echo1-20261212`; diff = 3 lines; `bash -n` OK.
+- **Host margin, measured with the prod down:** 44.8–48.5 GiB (382.5–391.3 / 427.3), rising to
+  **66.19 GiB** (361.2 / 427.3) at 01:37:18Z after one `drop_caches`. The window's gate demands
+  **≥ 60 GiB** (T3 ~32 GiB + eval ~9 GiB; failures measured above 95 % commit on 24/11) ⇒ with
+  the prod down the window is at the mercy of a single cache release; the missing input is
+  **host commit from another tenant** (CoursIA CI runners, `coursia-ci.slice` — Maintenance's
+  infra: asked, not touched).
