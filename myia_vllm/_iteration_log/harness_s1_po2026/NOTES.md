@@ -1748,3 +1748,37 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - **Seat lesson.** The end of the pass was read at 03:18Z: on this seat a background task's
   completion notice reaches the session at its next wake, not when it exits. A pass is waited
   for inside the turn.
+
+## The verifier alone of n° 8 -- the harness with verifier 68 of 96 (B2 true); the verifier alone, read on the 96, 80 of 96; 96 Swift calls, 96 probes (2026-12-12, 12:09->12:13Z)
+
+- **Played as pre-registered** (`7623006163` points 5 and 6, amended by `7632896990` then
+  `7647241201`). Replay from the start of the pass stopped on its probe at 72 of 96. Launcher
+  `.tmp/s6/sd8v_run.py` from `main` `06d20ed874`, clean; frozen corpus checked by its sha256;
+  `health` 200 at the start. 213 s; capacity gate and 8-token probe before each call; no stop.
+  The scorer and a recount that imports nothing of the bench agree.
+- **Readings.** Without a verifier 48; best member 55; **with the verifier 68** = 31 agreements
+  right without a call + 37 right answers of the verifier on the 46 disagreements (41 delivered,
+  4 wrong, 5 without a verdict, counted wrong). **B2 true** under both readings (the scorer's
+  rule; at least 60 of 96, so 29 right of 46). B1 false, B3 false; deaths (a) to (e): none.
+- **The verifier alone, descriptive, outside every bar** (one greedy pass; its noise is not
+  measured): 88 delivered, **80 right** (46 of 48 `match`, 34 of 48 `mismatch`), 8 wrong, 8
+  without a verdict. On the 50 agreements, where the harness makes no call, the two producers
+  agree and are wrong 19 times; the verifier alone is right on 13 of them. On the 46
+  disagreements it takes the right producer 33 times of 41, the wrong one 3, no verdict 5; both
+  producers wrong 5 times, right 4.
+- **What it says.** The verifier lifts the harness by 20 over itself and 13 over its best member
+  for 46 calls; read alone on the 96 it scores 80. The collaboration of the two local producers
+  with the verifier does not catch the verifier alone (12 fewer), and the whole gap is the
+  "no call on an agreement" rule. On this bench the stage buys a cost-against-score compromise
+  (68 for 46 calls, 80 for 96), not exactness. Same direction as the 07/12 reading on the
+  synergy bench (Swift alone 82 of 83, mount and routing 80 of 83).
+- **Budget.** For n° 8 on this day: 168 calls, 169 probes (72 + 73 on the stopped pass, 96 + 96
+  on the replay), 24 calls over the 144 of the 11/12 agreement, by the replay-from-the-start
+  rule. This reader records no tokens: an answer file holds `id`, `verdict`, `evidence`.
+- sha256, first 16: answers `1130209cfb1f614a`, log `8cb8f1131f82cdbe`; scorer log, independent
+  recount, descriptive counts, launcher and its log outside the repository with their sums.
+  Result on #663: `7652051065`.
+- **Seat lesson, measured again.** The notices of the two background tasks of this cycle (the
+  organ at 12:05Z, the verifier at 12:13Z) reached the session inside the turn that had launched
+  them. The one of 01:25Z waited for the next wake only because its turn had ended three minutes
+  after the launch. A pass is still waited for inside its turn.
