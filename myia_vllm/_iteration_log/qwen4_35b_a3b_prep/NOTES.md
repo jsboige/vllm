@@ -884,3 +884,29 @@ The blocker of §11-§18 ("no release carries the architecture", "no local candi
 **cleared**: there is now a measured, working Qwen4 configuration on this host. What remains is a
 **promotion** decision, not a discovery: a prod profile, a concurrency bench, the host-cost
 question, and the context ceiling. Those are the items of the next window, not of this one.
+
+## 2026-12-12 13:47Z — HF census of Qwen4-35B-A3B candidates (API, by name and by base_model filter)
+
+Facts read this pass, nothing measured locally beyond the Window-3 run:
+
+- **Official Qwen org: exactly two repos.** `Qwen/Qwen4-35B-A3B` (269 386 dl) and
+  `Qwen/Qwen4-35B-A3B-FP8` (186 128 dl). **Still no official `Qwen4-27B`**; the `Qwen4-27B`
+  repos on the Hub are community derivatives (Heretic / REAP / uncensored), not an official base.
+- **AWQ exists now.** The 05/12 question ("quid des quants AWQ ?") had no answer then; as of
+  today: `Brian6145/Qwen4-35B-A3B-AWQ-INT4` (1 903 dl), `Mohammed-nabulsi/…-AWQ-W4A16` (1 033),
+  `Ar4ikov/…-AWQ-INT4-W4A16-ASYM` (999, same author as the Inkling-2 compressed-tensors PR
+  upstream), `philbert440/…-AWQ` (603). All small download counts; **none measured here.**
+- **W4A16 family**: our evaluated `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE@ee8dacf40c` remains the
+  most downloaded (4 310 dl, 15 likes), ahead of `ultimaterex/…-W4A16-AutoRound` (2 330) and
+  `intel-ai/…-W4A16-BF16PLE-AutoRound` (1 820). No reason to switch without a measurement.
+- **Two adjacent candidates worth a dossier line, not a test yet**:
+  `kenwaylabs/Qwen4-35B-A3B-NVFP4` (76 648 dl) — the first NVFP4 *weight* quant of Qwen4 seen
+  here (NVFP4 weights were previously "kept for capacity, −13/−17 %"); and
+  `RadixArk/Qwen4-35B-A3B-Dflash2` (193 722 dl) — spec-dec family, **CLOSED 0/5**, do not test
+  without a fresh GO.
+- **Not observed**: any `compressed-tensors`-named repo on that base; any second Tech2wild Qwen4
+  checkpoint newer than `ee8dacf40c` (their org lists no other Qwen4 repo).
+
+Consequence: the Window-4 bench (concurrency + 262 144 context ceiling) should keep
+`Tech2wild@ee8dacf40c` — the only Qwen4 checkpoint measured on this host — and the quant choice
+stays open until a concurrency measurement gives something to compare against.
