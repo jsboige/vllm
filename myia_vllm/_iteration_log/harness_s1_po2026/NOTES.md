@@ -1871,3 +1871,33 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - Next: F2 (same order, repeated) at the 21:47Z cycle, same start condition and per-call gate; the engine
   owner opens no second hold tonight. Answers, reader log, score and sums stay outside the repository
   (`20261212-n6-fullthread`, `SHA256SUMS-f1-c22.txt`).
+
+## F2 of n° 6-bis -- played in full: 29 of 96 again, six answers changed; the useful bar is inconclusive at that noise, the proof bar is cleanly under, F3 not due (2026-12-12, 21:48->21:56Z)
+
+- **The slot.** Start condition as amended met at 21:47:40Z -> 21:48:21Z: three readings green, no request
+  waiting, no preemption; 4, 4, 3 running; KV 59.6 -> 59.9 -> 59.0 %. No engine window announced (window 5
+  cancelled by its owner, no hold tonight). Launched from `main` `bafa50bcdb`, clean, frozen bench checked,
+  `health` 200. 96 calls + 96 probes, 0 failure, 0 stop, 474 s (7.9 min), 354 211 prompt + 2 828 completion
+  tokens -- the same prompt token count as F1, to the token. Scorer and independent recount agree.
+- **Result (aggregates only).** Exact 29/96 (30.2 %), the same aggregate as F1: 26/63 on the units whose gold
+  is among the last 4 passages, 3/33 on the others; inversion control "content" (first passage shown picked
+  0 of 96); no absent id, no text answer; rank of the pick from the end median 4.5 (F1: 4). One unit moved
+  between decisions (pause 7/21 -> 6/21, relancer 22/68 -> 23/68).
+- **The same-order noise.** Six answers changed between F1 and F2 (6.25 % of 96) while the exact count did not
+  move. The pre-registration defines the noise as the number of changed answers, so the verdict is read at
+  +- 6.
+- **Read against the pre-registration (`7626256205`).** Both passes sit at the useful bar (29) and 29 +- 6
+  spans it: by its own rule ("a verdict within +- noise of a bar is inconclusive, whatever the case"),
+  readings 1 and 2 cannot be applied -- the useful bar is **inconclusive**. The proof bar (48) is cleanly out
+  of reach: 29 + 6 = 35 < 48, so the copy stage is **not held by the large model alone** on this bench.
+  Readings 3 to 5 need both passes at 48 or more: excluded. F3 (reversed) is **not due** (its condition, both
+  passes at 48 - noise = 42 or more, is false); no call was made. No variant of the prompt is opened.
+- **What this leaves.** The "copie" line stays neither closed nor attributed at the useful bar. Any further
+  step would be a **new pre-registration before any call** (a third repeated pass, more units, or a declared
+  reading rule are all new designs); none is opened here. The clean part stands: on 96 units the reference
+  reader is within 6 of the model-free floor (24) and 19 under the proof stage, with a content control.
+- **Budget on 12/12 for n° 6-bis**: 234 calls + 234 probes (42 + 42 stopped pass, 96 + 96 F1, 96 + 96 F2).
+  n° 8: 168 + 169.
+- Files: `f2.jsonl`, `f2.log`, `score.txt`, `n6b-launch-c23-f2.log`, sums in `SHA256SUMS-f2-c23.txt`
+  (instrument unchanged between the passes: same hashes for the launcher, the config, the start gate and the
+  recount), outside the repository.
