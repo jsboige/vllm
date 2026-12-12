@@ -66,10 +66,12 @@ engine-error (transient), à re-POSTer — jamais une réponse d'un modèle non
 demandé.
 Preuve restreinte (12/12, #663) : `evidence_prefixes` dans la tâche classify —
 seules les lignes de `data` commençant par l'un de ces préfixes sont recevables
-comme `ligne_cle` (ex. ["+", "-"] : les lignes modifiées d'un diff). L'étape
-preuve ne numérote qu'elles, la gate exige l'égalité avec l'une d'elles (≥8
-caractères) ; un `data` sans telle ligne est un reject à zéro appel. Absent =
-comportement d'avant, inchangé (sous-chaîne de `data`).
+comme `ligne_cle` (ex. ["+", "-"] : les lignes modifiées d'un diff ; un en-tête
+de diff unifié `--- a/…` / `+++ b/…` n'en est pas une). L'étape preuve ne
+numérote que celles d'au moins 8 caractères — les seules que le gate accepte
+(égalité avec l'une d'elles) ; un `data` sans ligne de preuve recevable est un
+reject à zéro appel. Le champ sur un autre type est refusé avant exécution.
+Absent = comportement d'avant, inchangé (sous-chaîne de `data`).
 Bind par défaut 127.0.0.1:5029 (usage local machine, même politique que l'engine d'éval :
 keyless en boucle locale). VOLTRON_BIND hors loopback (hub claudish, 28/11) exige
 VOLTRON_INBOUND_KEY : sans clé le démarrage est REFUSÉ, et les appels distants
@@ -184,6 +186,21 @@ USAGE_PATH = os.environ.get("VOLTRON_USAGE_PATH") or os.path.join(_data_root, "u
 MAX_DATA_CHARS = 20000  # garde contexte 32K : data + prompt + réponse
 MAX_DEFS_CHARS = 4000   # class_definitions sérialisées (contexte, pas corpus)
 MAX_EVIDENCE_PREFIXES = 16  # classify : evidence_prefixes (préfixes de lignes de preuve)
+# Longueur minimale de ligne_cle au gate du classify — et, à preuve restreinte,
+# des lignes numérotées à l'étape preuve (relecture #797, remarque 2 : une
+# ligne plus courte ne peut pas passer le gate, donc n'est pas proposée).
+# Seuil 8 (était 15, héritage FrogNano) : une ligne de code juste fait souvent
+# 8-14 chars — à 15, les cellules courtes sont structurellement ingatables en
+# stage a (mesuré 20/11 : queue stage c 17 % sur cellules C# réelles).
+MIN_LIGNE_CLE = 8
+# En-tête de diff unifié (`--- a/chemin`, `+++ b/chemin`, `--- /dev/null`,
+# `+++ "b/chemin avec espace"`, suffixe d'horodatage après tabulation). La ligne
+# COMMENCE par `-` ou `+`, donc les préfixes ["+", "-"] la prenaient pour une
+# ligne de preuve — elle ne décrit aucun changement (relecture #797, remarque 1 ;
+# mesuré 12/12 sur les 96 unités du banc n° 8 : 262 en-têtes parmi 3 547 lignes).
+# Un contenu retiré dont le texte est `-- <un seul mot>` ressemble à un en-tête :
+# cas accepté — il perd son N°, il n'est jamais falsifié.
+_DIFF_HEADER = re.compile(r'^(--- |\+\+\+ )(?:"(?:[^"\\]|\\.)*"|\S+)(?:\t.*)?$')
 MAX_BODY_BYTES = 2 * 1024 * 1024  # borne POST (CHANGES_REQUESTED §6)
 # Attribution d'un appel (26/11). `X-Voltron-Caller` est DÉCLARATIF : l'appelant
 # se nomme pour être distingué dans `by_caller` (/v1/usage) et dans le journal
@@ -715,11 +732,30 @@ def _cap_fallback_note(cap):
     return f" ; repli hub non tenté : plafond max_stage={cap!r} demandé"
 
 
+def evidence_lines(data, prefixes):
+    """Lignes de preuve d'un classify à preuve restreinte : celles de `data`
+    qui commencent par l'un des `prefixes`, HORS en-têtes de diff unifié
+    (relecture #797, remarque 1 — `+`/`-` les prenaient pour des lignes de
+    preuve, et l'étape B les numérotait). Unique source pour la gate et pour
+    la numérotation de l'étape B : le calcul était dupliqué."""
+    return [ln for ln in data.splitlines()
+            if ln.startswith(tuple(prefixes)) and not _DIFF_HEADER.match(ln)]
+
+
 def build_contract(t):
     """Valide la tâche entrante → (contract, prompt, gate_fn, feedback_fn, max_tokens)."""
     _, cap_err = _stage_cap(t)
     if cap_err:
         return None, cap_err
+    # `evidence_prefixes` n'a de sens que pour classify (relecture #797,
+    # remarque 3) : sur un autre type il était IGNORÉ — un appelant qui croit
+    # restreindre la preuve recevait un verdict non contraint. Refus avant
+    # exécution (zéro appel) : un lot entier en 400, une tâche en `reject`.
+    # `null` = absent (même règle que max_stage) : un appelant qui sérialise
+    # le champ optionnel à vide n'est pas un appelant qui se trompe de type.
+    if t.get("evidence_prefixes") is not None and t.get("type") != "classify":
+        return None, ("evidence_prefixes n'est pris en charge que par type=classify "
+                      f"(type={t.get('type')!r})")
     ty = t.get("type")
     if ty == "extract":
         data, fields = t.get("data", ""), t.get("fields")
@@ -845,8 +881,7 @@ def build_contract(t):
         prefixes_txt = ", ".join(f"« {p} »" for p in (prefixes or []))
         # lignes de preuve, et leur ensemble : la gate exige l'ÉGALITÉ avec
         # l'une d'elles — une sous-chaîne d'une ligne de preuve n'en est pas une
-        preuves = ([ln for ln in data.splitlines() if ln.startswith(tuple(prefixes))]
-                   if prefixes else [])
+        preuves = evidence_lines(data, prefixes) if prefixes else []
         preuves_set = set(preuves)  # égalité, pas sous-chaîne (liste = `in` partiel)
 
         def gate(out):
@@ -858,22 +893,19 @@ def build_contract(t):
             if cls not in classes:
                 return False, f"classe '{cls}' hors taxonomie autorisée"
             ev = str(obj.get("ligne_cle", ""))
-            # seuil 8 (était 15, héritage FrogNano) : une ligne de code juste
-            # fait souvent 8-14 chars — à 15, les cellules courtes sont
-            # structurellement ingatables en stage a (mesuré 20/11 : queue
-            # stage c 17 % sur cellules C# réelles)
             if prefixes:
-                if len(ev) < 8 or ev not in preuves_set:
-                    return False, ("ligne_cle <8 caractères ou absente des lignes de preuve "
-                                   f"(préfixes {prefixes_txt})")
-            elif len(ev) < 8 or ev not in data:
-                return False, "ligne_cle introuvable mot pour mot dans le texte (ou <8 caractères)"
+                if len(ev) < MIN_LIGNE_CLE or ev not in preuves_set:
+                    return False, (f"ligne_cle <{MIN_LIGNE_CLE} caractères ou absente des lignes "
+                                   f"de preuve (préfixes {prefixes_txt})")
+            elif len(ev) < MIN_LIGNE_CLE or ev not in data:
+                return False, (f"ligne_cle introuvable mot pour mot dans le texte "
+                               f"(ou <{MIN_LIGNE_CLE} caractères)")
             return True, ""
 
         prompt = (f"Texte :\n{data}\n\nClasse ce texte dans EXACTEMENT une de ces classes : "
                   f"{classes}. Renvoie UNIQUEMENT un JSON {{\"classe\": ..., \"ligne_cle\": ...}} "
                   f"où ligne_cle est la ligne la plus diagnostique du texte, recopiée mot pour "
-                  f"mot (au moins 8 caractères).")
+                  f"mot (au moins {MIN_LIGNE_CLE} caractères).")
         if prefixes:
             contract["evidence_prefixes"] = list(prefixes)
             prompt += (f" ligne_cle doit être l'UNE des lignes du texte commençant par "
@@ -1071,14 +1103,26 @@ def run_classify(t, allow_hub_fallback=False):
     contract, prompt, gate, feedback, _ = built
     data, classes = contract["data"], contract["classes"]
     prefixes = contract.get("evidence_prefixes") or []
-    preuves = ([ln for ln in data.splitlines() if ln.startswith(tuple(prefixes))]
-               if prefixes else [])
+    preuves = evidence_lines(data, prefixes) if prefixes else []
     if prefixes and not preuves:
         # contrat honorable mais vide POUR CE TEXTE : rejet à zéro appel modèle
         # (un lot garde un résultat par élément — pas un 400 du lot entier)
         return {"ok": False, "stage": "reject", "answer": "",
                 "detail": "classify: aucune ligne de data ne commence par "
                           "evidence_prefixes", "turns": 0, "dt_s": 0.0}
+    # à preuve restreinte, l'étape B ne numérote QUE les lignes que le gate peut
+    # accepter (relecture #797, remarque 2 : 13 % des lignes `+`/`-` du banc
+    # subject/diff ont < 8 caractères — une ligne courte ne peut pas être
+    # choisie, donc n'est pas proposée)
+    lignes_b = ([ln for ln in preuves if len(ln) >= MIN_LIGNE_CLE]
+                if prefixes else data.splitlines())
+    if prefixes and not lignes_b:
+        # des lignes de preuve, mais AUCUNE recevable : b et c recopient une
+        # ligne de preuve sous le même seuil — aucun étage ne peut passer le
+        # gate. Rejet à zéro appel plutôt qu'une chaîne payée pour l'impossible.
+        return {"ok": False, "stage": "reject", "answer": "",
+                "detail": (f"classify: aucune ligne de preuve (evidence_prefixes) de "
+                           f"{MIN_LIGNE_CLE} caractères ou plus"), "turns": 0, "dt_s": 0.0}
     t0 = time.time()
 
     cap = t.get("max_stage")
@@ -1159,9 +1203,10 @@ def run_classify(t, allow_hub_fallback=False):
         # Mesuré avant : la recopie exacte échouait sur 43/96 unités du banc
         # subject/diff (28 « presque verbatim », 15 fragments < 8 chars).
         # preuve restreinte : seules les lignes de preuve sont numérotées — le
-        # N° rendu ne peut désigner qu'une ligne recevable ; le texte entier
-        # reste sous les yeux du modèle (le verdict de A porte sur lui)
-        lignes = preuves if prefixes else data.splitlines()
+        # N° rendu ne peut désigner qu'une ligne recevable — et de longueur
+        # recevable ; le texte entier reste sous les yeux du modèle (le verdict
+        # de A porte sur lui)
+        lignes = lignes_b
         numerote = "\n".join(f"{i}| {ln}" for i, ln in enumerate(lignes, 1))
         if prefixes:
             p_b = (f"Texte :\n{data}\n\nLignes de preuve numérotées :\n{numerote}\n\n"
@@ -1223,7 +1268,7 @@ def run_classify(t, allow_hub_fallback=False):
                 # un N°. Seules causes possibles : ligne pointée trop courte,
                 # N° illisible ou hors du texte.
                 ligne = step_b("\nTa réponse précédente ne désigne pas une ligne "
-                               "valable (au moins 8 caractères). Réponds UNIQUEMENT "
+                               f"valable (au moins {MIN_LIGNE_CLE} caractères). Réponds UNIQUEMENT "
                                "le N° d'une autre ligne.")
         except Exception as exc:
             if _is_engine_blip(exc):
@@ -2053,8 +2098,9 @@ CAPABILITIES = {
                             "dans la source (aucun nombre inventé, même permis par un enum)"},
         "classify": {"champs": "data, classes [str] ; class_definitions {classe: definition} "
                                "OPTIONNEL (désambiguïsation fine — axe consommateur 20/11) ; "
-                               "evidence_prefixes [str] OPTIONNEL (ligne_cle restreinte aux lignes "
-                               "de data commençant par l'un d'eux)",
+                               "evidence_prefixes [str] OPTIONNEL (classify seul : refusé sur un "
+                               "autre type ; ligne_cle restreinte aux lignes de data commençant "
+                               "par l'un d'eux, hors en-têtes de diff)",
                      "gate": "classe dans la taxonomie ; ligne_cle verbatim ≥8 chars"},
         "numbers": {"champs": "data, report_prompt, numbers [str|int]",
                     "gate": "chaque nombre cité (bornes digits) ; aucun nombre inventé"},
@@ -2128,10 +2174,14 @@ _TASK_SCHEMA = {
                               "items": {"type": "string", "minLength": 1, "maxLength": 64},
                               "description": "classify, optionnel : préfixes des lignes de "
                                              "data recevables comme ligne_cle (ex. [\"+\", \"-\"] "
-                                             "pour les lignes modifiées d'un diff). L'étape preuve "
-                                             "ne propose que ces lignes, et la gate exige l'égalité "
-                                             "avec l'une d'elles (≥8 caractères) — plus une "
-                                             "sous-chaîne. data sans aucune telle ligne = reject. "
+                                             "pour les lignes modifiées d'un diff ; les en-têtes "
+                                             "de diff `--- a/…` / `+++ b/…` sont exclus). L'étape "
+                                             f"preuve ne propose que ces lignes d'au moins "
+                                             f"{MIN_LIGNE_CLE} caractères, et la gate exige l'égalité "
+                                             f"avec l'une d'elles (≥{MIN_LIGNE_CLE} caractères) — "
+                                             "plus une sous-chaîne. data sans aucune ligne de "
+                                             "preuve recevable = reject. Refusé sur un autre type "
+                                             "que classify. "
                                              "Absent : comportement d'avant (sous-chaîne de data)."},
         "report_prompt": {"type": "string", "description": "numbers : la consigne de rédaction."},
         "numbers": {"type": "array", "items": {"type": ["string", "integer"]},
