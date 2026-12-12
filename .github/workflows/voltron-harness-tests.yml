@@ -61,9 +61,11 @@ jobs:
       # need the full package) — measured on a Windows seat, exit 4 — and a
       # listed file set would silently skip the next suite.
       # --confcutdir: the harness suites never inherit tests/conftest.py.
+      # python_files carries several patterns: the copy-bench reader and its
+      # scorer are named without the test_voltron_ prefix.
       - name: Run the voltron harness suites
         run: >
           python -m pytest myia_vllm/scripts/testing
-          -o python_files=test_voltron_*.py
+          -o "python_files=test_voltron_*.py test_copy_bench_reader.py test_s1_copy_bench.py"
           --rootdir=. --confcutdir=myia_vllm/scripts/testing
           -q -p no:cacheprovider

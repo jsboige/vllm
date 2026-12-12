@@ -6,6 +6,7 @@ what a reader is asked and how its answer is read, so they are the parts pinned.
 import importlib.util
 import json
 import os
+import socket
 import urllib.error
 from pathlib import Path
 
@@ -238,6 +239,12 @@ def test_a_probe_the_engine_does_not_answer_is_closed(monkeypatch):
         raise urllib.error.URLError("refused")
 
     monkeypatch.setattr(reader, "call", refused)
+    assert reader.probe("http://h/v1", "k", "m") is False
+
+    def old_seat(*args, **kwargs):
+        raise socket.timeout("timed out")
+
+    monkeypatch.setattr(reader, "call", old_seat)
     assert reader.probe("http://h/v1", "k", "m") is False
 
 

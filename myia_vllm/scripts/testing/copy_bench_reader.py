@@ -42,6 +42,7 @@ import argparse
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -144,6 +145,9 @@ DEFAULT_GATE = (Path(__file__).resolve().parents[1] / "adoption"
                 / "swift_capacity_gate.py")
 OPEN_VERDICTS = ("green", "yellow", "not-applicable")
 PROBE_TOKENS, PROBE_SECONDS = 8, 30.0
+# socket.timeout became TimeoutError in Python 3.10; a seat may run older.
+CALL_ERRORS = (urllib.error.URLError, TimeoutError, socket.timeout,
+               json.JSONDecodeError, KeyError)
 
 
 def _run_gate(script, env):
@@ -192,7 +196,7 @@ def probe(base_url, key, model):
     answer within PROBE_SECONDS, and the caller stops as on a closed gate."""
     try:
         call(base_url, key, model, "1", 0.0, PROBE_SECONDS, False, PROBE_TOKENS)
-    except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError):
+    except CALL_ERRORS:
         return False
     return True
 
@@ -255,8 +259,7 @@ def main(argv=None):
                                       build_prompt(row, a.window, a.reverse),
                                       a.temperature, a.timeout, a.thinking,
                                       a.max_tokens)
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError,
-                    KeyError) as exc:
+            except CALL_ERRORS as exc:
                 failed += 1
                 print("%3d/%d %-32s FAILED %s" % (index, len(rows), row["id"],
                                                   type(exc).__name__), flush=True)
