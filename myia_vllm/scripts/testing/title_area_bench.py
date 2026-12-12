@@ -51,7 +51,6 @@ import json
 import re
 import subprocess
 import sys
-import urllib.error
 from collections import Counter
 from pathlib import Path
 
@@ -326,7 +325,7 @@ def read_mellum(a, rows):
                     print("%3d/%d %-14s no-json finish=%s tokens=%s"
                           % (index, len(rows), row["id"], finish,
                              usage.get("completion_tokens")), flush=True)
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError) as exc:
+            except reader.CALL_ERRORS as exc:
                 answer = {"id": row["id"], "area": None}
                 print("%3d/%d %-14s FAILED %s" % (index, len(rows), row["id"],
                                                   type(exc).__name__), flush=True)

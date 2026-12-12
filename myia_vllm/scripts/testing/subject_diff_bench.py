@@ -57,7 +57,6 @@ import json
 import math
 import re
 import sys
-import urllib.error
 from collections import Counter
 from pathlib import Path
 
@@ -469,7 +468,7 @@ def read_mellum(a, rows):
                     print("%3d/%d %-12s gated-out finish=%s tokens=%s"
                           % (index, len(rows), row["id"], finish, usage.get("completion_tokens")),
                           flush=True)
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError) as exc:
+            except title.reader.CALL_ERRORS as exc:
                 answer = dict(id=row["id"], verdict=None, evidence=False)
                 print("%3d/%d %-12s FAILED %s" % (index, len(rows), row["id"],
                                                   type(exc).__name__), flush=True)
