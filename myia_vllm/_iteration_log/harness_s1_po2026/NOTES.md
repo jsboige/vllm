@@ -1808,4 +1808,39 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   next cycle, the strict condition stands.
 - **Budget on 12/12 for n° 6-bis**: 42 calls + 42 probes, both on the stopped pass; 0 call since.
   n° 8: 168 + 169. No call between 05:05Z and 06:15Z.
-- Next: F1 at the 17:47Z cycle, F2 after, F3 if its condition holds (>= 48 - noise on F1 and F2).
+- **Second shift** (17:52:12Z, cycle 17:47Z). The amendment was accepted by the engine owner (#663 comment
+  `7655937194`), with two conditions of its own: no engine window announced during the pass, and a stop
+  beyond 30 s on the 8-token probe. The start gate of the launcher now reads the amended clause
+  (`n6b_start_gate-v2-amended.py`, kept outside the repository with its sum). Replay launched from `main`
+  `2e8040789b`, clean, `health` 200. Readings 20 s apart: `[('yellow', 1.0, None), ('red', 1.0, 0.0),
+  ('green', 0.0, 0.0)]` -- 6 running throughout, KV 95.2 -> 98.7 -> 98.4 %. Reading 2 is red on the
+  gate's third rule alone (a request waiting on two consecutive probes, `swift_capacity_gate.py:152`),
+  not on a preemption: the counter went 0 (16:07Z) -> 4 with no call from this seat since 14:19:52Z.
+  Read at 18:08:42Z: 4 running, 0 waiting, KV 66.7 %, preemptions still 4 -- the gate closed on a
+  transient. `SHIFT`, 0 call (#663 comment `7657273601`; launch log `n6b-launch-c21-f1-shift.log`, with
+  its sum). Asked of the engine owner in closed form: name a quiet slot of about 25 minutes, or keep
+  shifting cycle by cycle -- a dated pause after two more shifts.
+- Next: F1 at the 19:47Z cycle, after the restore of the engine owner's window 5 (18:50Z -> 19:35Z); F2
+  after, F3 if its condition holds (>= 48 - noise on F1 and F2).
+
+## The test suite of the n° 8 bench drew its corpus from the clock -- fixed; the bench itself is untouched (2026-12-12, 18:1x->18:4xZ)
+
+- **Seen.** po-2028:vllm reports `test_voltron_subject_diff_bench.py::test_score_prints_the_floors_the_readers_the_readings_and_the_bars`
+  failing once in two runs of the harness suite on `main`, and passing alone. The run of `main` at
+  `06d20ed874` (48962815319, 10:23:56Z) failed on the same line:
+  `assert "B1 member >= floor+10 points and gap > noise: True" in report`.
+- **Cause.** The `repo` fixture of the suite commits at the clock, and `build` ranks a commit in the sample
+  by a seeded hash of its sha: every run drew another corpus. The score test asks B1 to hold, which needs a
+  floor under 5 of 5; on a draw where the lexical floor is right on all 5 units (the two mutated units
+  among `vigie`, `score` and `floor`, with a decoy that leaves them right) B1 reads False. Nothing to do
+  with the order of the suite.
+- **Measured.** The fixture rebuilt 96 times from one content, only the commit date varying: 25 dates were
+  valid (hours 00 to 24 of 2026-12-09) and gave 25 draws, lexical 3, 4 and 5 of 5 on 15, 8 and 2 of them,
+  B1 false on those last 2 (`floor,vigie` and `score,vigie`); the 71 later dates carried an hour above 23,
+  which git reads as the same midnight, and are not draws. One run of the full suite here before the fix:
+  352 passed.
+- **Fix.** The fixture dates its commits (`GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE`, 2026-12-09T12:00:00+00:00).
+  The file passes 18/18 under two external dates, one of them the draw that fails on the clock, with the same
+  fingerprint of commit shas both times; the full suite passes 352 in 91 s. `subject_diff_bench.py` is not
+  touched, so the frozen corpus and the readings of 11/12 and 12/12 stand as read. The n° 7 suite ranks by
+  PR number and was never exposed.

@@ -64,8 +64,12 @@ OUTSIDE = {  # in the universe but without a decoy, or outside the size limits
 
 
 @pytest.fixture
-def repo(tmp_path):
-    """Seven usable lane commits, one without a decoy, five outside the universe or its limits."""
+def repo(tmp_path, monkeypatch):
+    """Seven usable lane commits, one without a decoy, five outside the universe or its limits.
+    Dated: the sha of a commit ranks it in the sample, so the clock would draw another corpus
+    at every run -- and on some draws no floor is wrong on 5 units, which turns B1 to False."""
+    for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(name, "2026-12-09T12:00:00+00:00")
     repo = tmp_path / "repo"
     repo.mkdir()
     git(repo, "init", "-q", "-b", "main")
