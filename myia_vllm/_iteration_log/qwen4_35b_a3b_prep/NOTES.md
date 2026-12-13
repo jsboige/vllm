@@ -1436,3 +1436,77 @@ réécrit **62 fichiers** de `vllm/v1/kv_offload/` depuis v0.34.0 (+6 456 / −1
 la prod capable de Qwen4 : trois voies, **non tranchées** — (a) servir sur l'image amont telle qu'évaluée
 (perdrait tier fs et filtre d'admission ; à vérifier), (b) porter filtre + correctif sur une base amont,
 (c) construire depuis le fork synchronisé.
+
+## 2026-12-13 03:00Z → 06:47Z — FENÊTRE 6 (`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`) REÇUE : le finetune Swift-Qwen4 se sert, mais n'apporte rien en requête unique
+
+**Préparation.** Liste des quants de `ukisai/Swift-Qwen4-35B-A3B` revue (60 ids, 56 la veille ; aucun
+nouveau candidat vLLM W4A16 propre — les nouveaux sont MLX / HINT / GGUF). Téléchargement
+**03:00:14Z → 05:05:39Z** (7 525 s, **42 323 946 998 o**, débit moyen **5,6 Mo/s**) ; la fin « ≈ 04:25Z »
+annoncée à la flotte supposait 8,3 Mo/s ⇒ **+40 min** d'écart (le débit des premières minutes ne vaut pas
+le débit moyen). Garde fail-closed : `montage de /root/.cache/huggingface = /dev/sde ext4` ; `/run` de
+docker-desktop à 596 Ko avant et après. `cksum` → `CHECKPOINT COMPLETE` (16 shards, 96 109 tenseurs, 33
+entrées résolues) ; essai à blanc `W6_DRY=1` rc=0 à 05:16Z (préconditions seules, **prod intacte**).
+Pendant le transfert, IISManagement (po-2023) a signalé la **latence de la box pour tout le LAN**
+(RAPPORTÉ par lui, non mesuré ici) : une annonce de téléchargement porte désormais cette ligne et une fin
+calculée sur 5,6 Mo/s.
+
+**Créneau manqué (mesuré, lesson).** Dry-run d'enregistrement à 05:17Z, annonce `global` 05:18Z (départ
+05:27Z), `-Apply` lancé **après** 05:27Z ⇒ déclencheur passé, jamais rattrapé (`StartWhenAvailable=False`) :
+tâche `Ready`, `NextRunTime` nul, `LastTaskResult=267011`, **prod jamais arrêtée**. Réenregistré à
+05:36:21Z pour 05:38:00Z (fin dure 06:12Z, filet 06:17Z), décalage corrigé sur `global` à 05:37Z.
+
+**Fenêtre (mesuré, `window.log`).** Prod arrêtée 05:38:22Z, tier shm purgé (`left=0`), sondes UVA vertes,
+marge de commit **152,0 Gio** après l'arrêt (231,5 / 383,5). Boot **631 s** ; **262 144 servi du premier
+coup** (pas de repli), **KV 1 681 140 jetons** (concurrence max 6,41× à 262 144), GPU 0/1 22 956 / 22 200 MiB,
+`EngramConfig(cpu_offload=True, disk_offload=False)` ; **tour vision chargée** (« Multi-modal warmup
+completed in 5.042s »). `eval down` 05:54:52Z (907 s de service). **Prod rendue à 06:02:31Z**
+(`Application startup complete`, horodatage `docker logs -t`) ⇒ **coupure 24 min 09 s**. Filet : 4 passages
+(06:17Z → 06:47Z), tous « prod already up and healthy ».
+
+| Porte / banc (0 requête en cours aux deux moteurs, deux passes) | ultimaterex Swift-Qwen4 W4A16 | Swift 1.5-27B (même fenêtre, après restauration) | écart |
+|---|---|---|---|
+| Portes `gates.py` | **6/6 PASS** | 6/6 PASS | — |
+| Porte débit (256 jetons) | 46,6 tok/s | 51,3 tok/s | −9 % |
+| N=1 | 46,9 / 45,2 | 48,4 / 48,9 | −3 % / −8 % |
+| N=2 | 79,8 / 96,1 | 80,7 / 96,0 | ≈ 0 |
+| N=4 | 155,6 / 161,6 | 160,3 / 170,6 | −3 % / −5 % |
+| N=8 | 294,3 / 300,7 | 283,9 / 294,3 | +4 % / +2 % |
+| **N=16** (agrégé) | **612,4 / 655,6** | 458,2 / 509,1 | **+34 % / +29 %** |
+
+62 flux du banc, 0 erreur. **Contexte** : aiguille à **203 253** jetons (TTFT 66,8 s, prefill 3 042 tok/s) et
+à **260 501** jetons (TTFT 84,6 s, 3 080 tok/s), toutes deux retrouvées au 1er essai, `cached_tokens` 0.
+
+**Lecture, avec ses limites.** (1) **Le finetune Swift-Qwen4 se sert** : 6/6 portes, 262 144, 0 erreur. (2) Il
+n'apporte **rien en requête unique** (−3 à −8 %) et **+29 à +34 % à N=16** seulement. (3) Face au quant de
+base de la fenêtre 5 (**autre créneau** : 01:46Z ; chacun avec son jumeau Swift dans sa fenêtre) :
+cyankiwi QAT-HAWQ = ×1,63 en requête unique et ×1,54-1,56 à N=16 ; ultimaterex = ×0,92-0,97 et
+×1,29-1,34. Les jumeaux Swift diffèrent eux-mêmes entre les deux fenêtres (57,1/53,4 contre 48,4/48,9 à
+N=1) : **les écarts entre fenêtres se lisent sur les ratios, pas sur les tok/s bruts**. **Cause de l'écart
+non établie** (recette de quant, noyau Marlin, table PLE, routage des experts : aucune hypothèse mesurée) ;
+la KV GPU plus grande (1 681 140 contre 1 356 310) n'est pas expliquée non plus. (4) **Qualité non
+mesurée** pour l'un et l'autre (2 questions de contrôle, 1 appel d'outil, 2 aiguilles). (5) Non mesuré :
+charge réelle de la flotte, coût hôte en régime permanent avec tier fs, NVFP4, vision.
+
+**Contrôle d'approvisionnement (mesuré avant la fenêtre).** `encoding_qwen4.py`, `processing_qwen4.py`,
+`qwen4_detector.py`, `tiktoken.model`, `tokenization_qwen4.py`, `generation_config.json`, `LICENSE` : `oid`
+**identiques** dans ultimaterex, ukisai, Qwen et cyankiwi ⇒ **aucun code nouveau ne s'exécute** par rapport
+aux fenêtres 3-5 ; propres au quant : `scripts/*`, `vllm-patch/mtp.py`, `vllm-patch/mtp-meta-init.patch`,
+non référencés par `config.json`. `language_model_only=false`, 333 tenseurs vision, 2 333 tenseurs MTP.
+
+**Ce que la synchro amont (#814) change — et ce qu'elle ne change pas (mesuré, lecture seule dans
+l'image).** L'image d'évaluation `vllm/vllm-openai@sha256:63a160da…` est la révision amont
+`f247de72ba79…` **du 03/12** : antérieure à #71363 (07/12) et #59848 (10/12). Elle garde la pile d'offload
+amont (`vllm/v1/kv_offload/`, connecteur `offloading/`, `kv_offloading_size`,
+`VLLM_WSL2_ENABLE_PIN_MEMORY`) et **aucune de nos trois pièces** : `MYIA_FS_ADMIT_MIN_HITS` 0 occurrence,
+`_record_fs_admit_hit` 0, `TouchOnHitFsTier` 0. ⇒ Réponse à « avec une synchro amont peut-on utiliser un de
+ces quants ? » : **le quant, oui (prouvé sur l'image amont) ; notre prod, pas encore** — rien n'a été
+construit depuis l'arbre du fork synchronisé, et la bascule reste les voies (a)/(b)/(c). Les fenêtres 3-6
+ont donc servi **sans** tier fs ni filtre d'admission : c'est le prix de l'image d'évaluation.
+⚠ Le « `compose up/down` proscrit » du 12/12 20:52Z est **levé** depuis le redémarrage de 22:39Z (fenêtres 5
+et 6 restaurées par `compose down` + `up -d`).
+
+**Restauration.** `StartedAt` 05:54:56Z, RC=0, KV 793 516 (05:59:28Z), `fs admission` actif, 3 conteneurs,
+`/dev/shm` 32/63 Go, 0 OOM, GPU 0/1 20 382 / 19 598 MiB ; portes Swift 6/6 ; `WINDOW 6 END` 06:04:25Z.
+Nettoyage : 2 copies de sauvetage (9,2 Go) retirées **après** preuve que les blobs sont dans le magasin
+(4 960 116 176 et 4 819 930 616 o, tailles complètes, relu dans Ubuntu) ; conteneur `qwen4-swift-dl` retiré
+(journal sauvegardé) ; 2 tâches planifiées exportées en XML puis retirées.
