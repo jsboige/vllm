@@ -1901,3 +1901,26 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - Files: `f2.jsonl`, `f2.log`, `score.txt`, `n6b-launch-c23-f2.log`, sums in `SHA256SUMS-f2-c23.txt`
   (instrument unchanged between the passes: same hashes for the launcher, the config, the start gate and the
   recount), outside the repository.
+
+## The builder of the n° 8 bench takes a lower bound -- a second lot leaves lot 1 out; lot 1's three fingerprints become a test; 0 model call (2026-12-13, 02:5x->04:3xZ)
+
+- **The need.** B4 (the "livrable" gate, pre-registered in #663 comment `7544470539`; its execution in `7663133319`)
+  reads a second lot of 40 lane commits built by the same rule. `build` read every lane commit of the clone up to
+  the freeze, so a lot built at a later freeze would have drawn from lot 1 again. The lot is not played before
+  2026-12-16 04:20:00Z.
+- **The change** (`subject_diff_bench.py`). `build --since SHA` leaves out the commits reachable from SHA, the
+  freeze of a former lot; `corpus.json` records `since`. Two refusals, before any file is written: a `--since` that
+  is no ancestor of `--freeze` (it would exclude nothing and hand the former lot back) and a range without a lane
+  commit. `floors` and `score` take no bound: they only read subjects by sha.
+- **A latent crash, fixed on the way** (the new test met it): a calibration set that separates nothing returns a
+  `None` threshold, and `floors_of` raised `TypeError` where the floor reads "not calibrated". Lot 1 is not
+  affected: its threshold is defined.
+- **Checks.** Without `--since`, the builder rebuilds lot 1 at `0b62bfa62a` with its three published sha256 --
+  `units.jsonl` `6d0b32219a1ee622`, `gold.jsonl` `28d8ffb016291b75`, `oos.jsonl` `a87799fd18feb30b` -- in 37 s
+  before the change and 38 s after (this seat). That reproduction is now a test, skipped where the clone is shallow
+  (CI). On the throwaway repository: a bounded lot holds the later commits only and its floors are calibrated; a
+  non-ancestor bound and an empty range are refused. Suite as CI runs it: see the PR.
+- **Not done here.** Lot 2 is not built. The reading rule of B4 applies lot 1's TF-IDF threshold (0.0789) to lot 2,
+  and `score` can only recalibrate: an option that calibrates on a former lot comes in a separate PR, before the
+  lot is played.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.

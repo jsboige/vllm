@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests du banc « sujet ↔ diff » (subject_diff_bench.py) : nombre et identifiant
-forts, leurre proche, tirage au hash semé, constructeur sur un dépôt git jetable,
-exclusions, planchers sans modèle, gate commune au lecteur direct et à la façade,
+forts, leurre proche, tirage au hash semé, constructeur sur un dépôt git jetable
+(bornes d'un lot : un lot ancien en reste exclu, lot 1 publié reproduit), exclusions,
+planchers sans modèle, gate commune au lecteur direct et à la façade,
 plafond d'étage, invite, harnais, bruit et inversion. SANS modèle et SANS réseau.
 
 Exécution : pytest myia_vllm/scripts/testing/test_voltron_subject_diff_bench.py
@@ -179,6 +180,67 @@ def test_the_units_outside_the_sample_keep_the_fingerprint_of_their_diff(repo, t
         bench.patch_of(repo, row["sha"]).encode("utf-8")).hexdigest() for row in outside)
 
 
+def test_a_lower_bound_keeps_a_former_lot_out_of_the_next_one(repo, tmp_path, capsys):
+    repo, shas = repo
+    # the fixture's last lane commit stands after the bound and has no decoy
+    tail = git(repo, "rev-parse", "HEAD").stdout.strip()
+    new = {key: commit(repo, "fix(bench): add the %s" % key,
+                       {TESTING + "bench/%s.py" % key: "x\n"})
+           for key in ("report", "table", "chart")}
+    freeze = new["chart"]
+    former = {shas[k] for k in USABLE} | {shas["moved"]}
+    # no bound: the former lot is the universe again
+    assert former | {tail} | set(new.values()) <= set(bench.lane_commits(repo, freeze))
+    later = bench.lane_commits(repo, freeze, shas["moved"])
+    assert set(later) == {tail} | set(new.values()) and \
+        not former & set(bench.sized(repo, freeze, shas["moved"]))
+    out = tmp_path / "lot2"
+    assert bench.main(["build", "--repo", str(repo), "--freeze", freeze,
+                       "--since", shas["moved"], "--out", str(out),
+                       "--sample", "1", "--mutated", "1"]) == 0
+    corpus = json.loads((out / "corpus.json").read_text(encoding="utf-8"))
+    assert (corpus["since"], corpus["lane_commits"], corpus["eligible"],
+            corpus["sample_size"], corpus["out_of_sample"]) == \
+        (shas["moved"], 4, 3, 1, 2)
+    rows = read_jsonl(out / "gold.jsonl") + read_jsonl(out / "oos.jsonl")
+    targets = {row.get("target", row.get("sha")) for row in rows}
+    assert targets | {row["decoy"] for row in rows} == set(new.values())
+    # the floors ask the clone for subjects by sha: they need no bound
+    assert bench.main(["floors", "--dir", str(out), "--repo", str(repo),
+                       "--freeze", freeze]) == 0
+    assert "not calibrated" not in capsys.readouterr().out
+
+    # a bound that is no ancestor excludes nothing, and an empty range: both are refused
+    git(repo, "checkout", "-q", "-b", "side", shas["moved"])
+    side = commit(repo, "docs(side): off the main line", {"side.txt": "x\n"})
+    git(repo, "checkout", "-q", "main")
+    for bound, message in ((side, "ancestor"), (freeze, "no lane commit")):
+        with pytest.raises(SystemExit, match=message):
+            bench.main(["build", "--repo", str(repo), "--freeze", freeze,
+                        "--since", bound, "--out", str(tmp_path / "refused")])
+    assert not (tmp_path / "refused").exists()
+
+
+LOT1 = "0b62bfa62abbad6aa1d85a910687d80d4f052790"
+ROOT = os.path.normpath(os.path.join(os.path.dirname(SRC), "..", "..", ".."))
+
+
+@pytest.mark.skipif(git(ROOT, "cat-file", "-e", LOT1).returncode,
+                    reason="a shallow clone: lot 1 is not in its history")
+def test_the_builder_still_reproduces_lot_1(tmp_path):
+    """Lot 1 is published with the sha256 of its corpus: the instrument cannot drift
+    from it without a test failing. About 40 s on a Windows seat: one git show per
+    commit."""
+    out = tmp_path / "lot1"
+    assert bench.main(["build", "--repo", ROOT, "--freeze", LOT1,
+                       "--out", str(out)]) == 0
+    frozen = os.path.join(os.path.dirname(SRC), "subject_diff", "corpus.json")
+    with open(frozen, encoding="utf-8") as source:
+        published = json.load(source)["sha256"]
+    rebuilt = json.loads((out / "corpus.json").read_text(encoding="utf-8"))
+    assert rebuilt["sha256"] == published
+
+
 def test_the_scope_word_or_two_content_words_of_the_subject_read_as_a_match():
     diff = "--- a/x/vigie.py\n-def retry_search(): cold start\n"
     assert bench.predict_lexical("fix(vigie): anything at all", diff) == "match"
@@ -203,6 +265,9 @@ def test_the_tfidf_threshold_separates_the_true_subjects_from_the_decoys_it_is_c
     assert bench.floors_of(units, labels, pairs) == (dict(always_match=2, lexical=3, tfidf=4),
                                                     threshold)
     assert bench.floors_of(units, labels, []) == (dict(always_match=2, lexical=3, tfidf=None), None)
+    flat = [dict(true="fix(x): a b", decoy="fix(x): a b", diff="+a b")]
+    assert bench.floors_of(units, labels, flat) == \
+        (dict(always_match=2, lexical=3, tfidf=None), None)
 
 
 def test_the_prompt_shows_the_subject_and_the_whole_diff_in_one_order_or_the_other():
