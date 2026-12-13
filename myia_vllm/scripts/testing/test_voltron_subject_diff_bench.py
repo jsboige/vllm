@@ -408,6 +408,31 @@ def test_a_former_lot_fixes_the_tfidf_floor_and_this_lot_s_own_reading_is_descri
             "threshold %.4f" % (local[0], len(units), local[1])) in pinned
 
 
+def test_the_threshold_still_says_whose_it_is_when_this_lot_s_calibrates_nothing(
+        repo, tmp_path, capsys):
+    repo, shas = repo
+    first, whole = tmp_path / "lot1", tmp_path / "lot2"
+    assert build(repo, shas, first, "--sample", "5", "--mutated", "2") == 0
+    new = {key: commit(repo, "fix(bench): add the %s" % key,
+                       {TESTING + "bench/%s.py" % key: "x\n"})
+           for key in ("report", "table", "chart")}
+    # the whole universe in the sample: no pair is left to calibrate this lot on
+    assert bench.main(["build", "--repo", str(repo), "--freeze", new["chart"],
+                       "--since", shas["moved"], "--out", str(whole),
+                       "--sample", "3", "--mutated", "1"]) == 0
+    assert read_jsonl(whole / "oos.jsonl") == []
+    args = ["floors", "--dir", str(whole), "--repo", str(repo),
+            "--freeze", new["chart"]]
+    assert bench.main(args) == 0
+    assert "floor tfidf        not calibrated" in capsys.readouterr().out
+    assert bench.main([*args, "--calibration", str(first)]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[2].startswith("floor tfidf") and "not calibrated" not in lines[2]
+    assert lines[3].endswith("(a former lot's, applied as is)")
+    assert lines[4] == ("floor tfidf of this lot's own calibration, descriptive: "
+                        "not calibrated")
+
+
 def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answers(
         repo, tmp_path, monkeypatch):
     repo, shas = repo
