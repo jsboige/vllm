@@ -563,16 +563,17 @@ def own_floor(a, units, labels):
     return None if floors["tfidf"] is None else (floors["tfidf"], threshold)
 
 
-def print_floors(floors, threshold, n, own=None):
+def print_floors(floors, threshold, n, own=None, former=False):
     for name, ok in floors.items():
         print("floor %-12s %s" % (name, "not calibrated (give --repo and --freeze)"
                                   if ok is None else "%3d/%d = %.1f %%" % (ok, n, 100.0 * ok / max(1, n))))
     if threshold is not None:
-        suffix = " (a former lot's, applied as is)" if own else ""
+        suffix = " (a former lot's, applied as is)" if former else ""
         print("tfidf threshold: %.4f%s" % (threshold, suffix))
-    if own:
-        print("floor tfidf of this lot's own calibration, descriptive: %d/%d, "
-              "threshold %.4f" % (own[0], n, own[1]))
+    if former:
+        print("floor tfidf of this lot's own calibration, descriptive: %s" % (
+            "not calibrated" if own is None
+            else "%d/%d, threshold %.4f" % (own[0], n, own[1])))
 
 
 def cmd_floors(a):
@@ -581,7 +582,8 @@ def cmd_floors(a):
     labels = {row["id"]: row["label"] for row in title.read_jsonl(d / "gold.jsonl")}
     pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
     floors, threshold = floors_of(units, labels, pairs)
-    print_floors(floors, threshold, len(units), own_floor(a, units, labels))
+    print_floors(floors, threshold, len(units), own_floor(a, units, labels),
+                 bool(a.calibration))
     return 0
 
 
@@ -602,7 +604,7 @@ def cmd_score(a):
     print("units: %d, noise max %d" % (n, corpus["noise_max"]))
     pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
     floors, threshold = floors_of(units, labels, pairs)
-    print_floors(floors, threshold, n, own_floor(a, units, labels))
+    print_floors(floors, threshold, n, own_floor(a, units, labels), bool(a.calibration))
     measured = [ok for ok in floors.values() if ok is not None]
     best_floor = max(measured)
 

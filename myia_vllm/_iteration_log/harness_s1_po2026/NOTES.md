@@ -1946,3 +1946,20 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
 - **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z, after PR #816 (build
   side) and this option (reading side) are merged.
 - Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## The threshold line keeps saying whose calibration it is -- the reviewer's remark on #818, fixed; 0 model call (2026-12-13, 09:45->10:2xZ)
+
+- **Merged.** PR #816 (`435965f518`, 09:27:23Z) and PR #818 (`320361fb0b`, 09:33:36Z) are on `main`: the two
+  prerequisites of B4, build side and reading side, are in. Their two branches were removed after the ancestor proof.
+- **The remark** (ai-01:vllm, `workspace-vllm`, 09:37:54Z; non-blocking). The suffix "(a former lot's, applied as
+  is)" was printed when this lot's own calibration gave a descriptive reading, not when `--calibration` was given.
+  A lot whose own pairs separate nothing, or that has none (every unit in the sample), left its threshold line
+  unlabelled although the former lot's calibration was the one applied -- and B4 reads that line as evidence.
+- **Change** (`subject_diff_bench.py`). The suffix and the descriptive line follow `--calibration`; when this lot's
+  own calibration gives no reading, the descriptive line says "not calibrated". No number changes.
+- **Unit test.** A lot built with its whole universe in the sample: uncalibrated on its own; under
+  `--calibration`, its threshold line carries the suffix and its descriptive line says "not calibrated".
+- **Checks.** `test_voltron_subject_diff_bench.py`: 23 passed in 82.4 s (this seat); suite as CI runs it: 357
+  passed in 166.9 s; added lines all <= 88 chars.
+- **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
