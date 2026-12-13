@@ -1587,3 +1587,14 @@ Les quants W4A16 évalués (Tech2wild, ultimaterex, cyankiwi 4 bits) ne posent p
 qualité non mesurée. Pour le servir un jour : soit un quant W4A16 de ce finetune (le dépôt n'en publie
 pas), soit mesurer le NVFP4 via Humming dans une fenêtre annoncée (20-25 min, après un téléchargement
 de 43,7 Gio — C: à 10,7 %, sous la réserve).
+
+**Vague du soir n° 2 (13/12 22:0xZ, passe de veille du cycle AP)** — 18 SAME, réveils `ms-2169*` (APPROVE
+`MyIA-Web1` sur `be885893` ⇒ **fusionnée `e711aa2f`**) et Hub. Ids neufs qualifiés, **reco inchangée** :
+`Echo9Zulu/Swift-Qwen4-35B-A3B-Heretic-Autoround-W4A16-g64-PLE-INT8` (**auto-round 4 bits g64, 43,2 Go**,
+herétique — le seul W4A16 Swift neuf, à trier sur le papier si une fenêtre s'ouvre), `changliu8541/…-4bit-dflash`
+(4 bits g64, **32,5 Go**, famille spec-dec **CLOSE** — ne pas tester), `dendriteholdings/Ingot-VI-35B-Q2`
+(Q2, hors sujet), `Lukasz7/…-OBLITERATED` (finetune), `exploitnet/…-MTP1207-INT4` (spec-dec), `SergiioB/
+Glimpse-Qwen4-35B-A3B` (draft `XeDraftModel` 0,4 B, spec-dec), `nahuelgenchi/genesis`, `wallawalla47/…`,
+`scottlowry/…oQ4e-ngram-mtp`, `SharkQuant/…XeBit4.9`, `drcain/…NInfer-V100`, `blackfan23/…MLX-4bit-patched`,
+`kataguru/…HessianMX8-Basalt`, `naiss-se/hemma-…v0.8`, `eaddario/…JQK`, `yyrgzn/…FP8-ninfer-v3` ; un config
+illisible (404) : `erythropygia/…DFlash2-Turkish` — **jamais lu comme « rien de neuf »**.
