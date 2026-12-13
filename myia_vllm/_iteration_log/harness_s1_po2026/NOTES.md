@@ -1963,3 +1963,28 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   passed in 166.9 s; added lines all <= 88 chars.
 - **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z.
 - Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## B4's reading in `score` -- its bar, its cost and the noise it is read against; lot 1's reading unchanged; 0 model call (2026-12-13, 13:1x->14:0xZ)
+
+- **The gap, found while preparing the play.** `score` printed lot 1's bars only. B2's two call limits (48 and 24)
+  were lot 1's size written as constants, so on a lot of 40 they could not fail; nothing printed B4's own bar (the
+  harness with verifier at the best floor plus 5 % of the lot, 2 units on 40) nor the cost amendment accepted by the
+  engine owner (20 Swift calls or fewer on 40); and every verdict was read against reader a's noise alone, where
+  B4's execution pre-registration (`7663133319`) reads a lot against the larger of the two readers' noises.
+- **The change** (`subject_diff_bench.py`). Under `--calibration` (a lot read against a former lot, B4's setting),
+  `score` prints three lines: the B4 bar, the cost, and "livrable" (the bar read and the cost held; a reading within
+  the noise of the bar is INCONCLUSIF; without the verifier's pass, a line says "not read"). Under `--calibration`
+  the verdicts and death (b) are read against the larger of the two readers' noises. B2's limits become half and a
+  quarter of the lot: 48 and 24 on 96, as before. Without `--calibration`, nothing changes.
+- **Unit test.** A second lot of 3 units read against a first one: no B4 line without `--calibration`; with it, a
+  reading within b's noise (a's is 0) is INCONCLUSIF and death (b) turns; the cost over half the lot makes the lot
+  not livrable; a clean run reads True, True, True; `b4_bar` is pinned at (37, 20) for a best floor of 35 on 40
+  and at (75, 48) on 96.
+- **Checks.** Lot 1's published reading, same command on its answer files, bench of `main` against this one: 29
+  lines identical (sha256 `03a585613fcc0bbf`); under `--calibration`, three lines more (B4 False, 68 is under 75;
+  cost True, 46 calls of 48; not livrable). 24 tests of the bench file; suite as CI runs it: 358 passed in 156.5 s;
+  added lines all <= 88 chars.
+- **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z. The runner of the play
+  (two passes of A and of B, then the disagreements to Swift behind the capacity gate and the amended start
+  condition) is a scratch tool of this seat, not written yet.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.

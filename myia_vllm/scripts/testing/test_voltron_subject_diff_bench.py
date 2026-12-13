@@ -433,6 +433,64 @@ def test_the_threshold_still_says_whose_it_is_when_this_lot_s_calibrates_nothing
                         "not calibrated")
 
 
+def test_a_lot_read_against_a_former_lot_gets_b4_s_bar_and_cost(repo, tmp_path, capsys):
+    repo, shas = repo
+    first, second = tmp_path / "lot1", tmp_path / "lot2"
+    assert build(repo, shas, first, "--sample", "5", "--mutated", "2") == 0
+    new = {key: commit(repo, "fix(bench): add the %s" % key,
+                       {TESTING + "bench/%s.py" % key: "x\n"})
+           for key in ("report", "table", "chart")}
+    assert bench.main(["build", "--repo", str(repo), "--freeze", new["chart"],
+                       "--since", shas["moved"], "--out", str(second),
+                       "--sample", "3", "--mutated", "1"]) == 0
+    gold = {row["id"]: row["label"] for row in read_jsonl(second / "gold.jsonl")}
+    one, two, three = [u["id"] for u in read_jsonl(second / "units.jsonl")]
+    other = {"match": "mismatch", "mismatch": "match"}
+    exact = {i: gold[i] for i in gold}
+
+    def score(passes, *more):
+        args = ["score", "--dir", str(second), "--repo", str(repo),
+                "--freeze", new["chart"]]
+        for name, verdicts in passes.items():
+            path = tmp_path / (name + ".jsonl")
+            bench.title.write_jsonl(
+                path, [dict(id=i, verdict=v) for i, v in verdicts.items()])
+            args += ["--answers", "%s=%s" % (name, path)]
+        assert bench.main([*args, *more]) == 0
+        return capsys.readouterr().out.splitlines()
+
+    def b4(lines):
+        return [line for line in lines if line.startswith(("B4", "livrable"))]
+
+    noisy = dict(  # a is exact twice; b is wrong on two units, and once on the first
+        a=exact, a2=exact,
+        b={one: gold[one], two: other[gold[two]], three: other[gold[three]]},
+        b2={one: other[gold[one]], two: other[gold[two]], three: other[gold[three]]},
+        v={two: gold[two]})  # nothing delivered on the third unit: it counts wrong
+    alone = score(noisy)
+    assert "B3 harness without verifier >= best floor: True" in alone
+    assert not b4(alone)
+    # against the larger of the two readers' noise (b's, 1); lot 1's rule reads a's
+    pinned = score(noisy, "--calibration", str(first))
+    assert ("B3 harness without verifier >= best floor: "
+            "INCONCLUSIF (1 units from the bar, noise 1)") in pinned
+    assert "death (b) noise over max: True" in pinned
+    assert b4(pinned) == ["B4 harness >= best floor + 5 points (0 on 3): "
+                          "INCONCLUSIF (0 units from the bar, noise 1)",
+                          "B4 cost: 2 Swift calls on 3, 1 at most: False",
+                          "livrable: False"]
+    wrong = {one: gold[one], two: gold[two], three: other[gold[three]]}
+    clean = score(dict(a=exact, a2=exact, b=wrong, b2=wrong, v={three: gold[three]}),
+                  "--calibration", str(first))
+    assert b4(clean) == ["B4 harness >= best floor + 5 points (0 on 3): True",
+                         "B4 cost: 1 Swift calls on 3, 1 at most: True",
+                         "livrable: True"]
+    assert "B4 not read: no verifier pass (--answers v=FILE)" in b4(
+        score(dict(a=exact, b=wrong), "--calibration", str(first)))
+    assert bench.b4_bar(35, 40) == (37, 20)  # 2 units on 40, 20 calls at most
+    assert bench.b4_bar(70, 96) == (75, 48)
+
+
 def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answers(
         repo, tmp_path, monkeypatch):
     repo, shas = repo
