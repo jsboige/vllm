@@ -1538,3 +1538,16 @@ un **WAKE** d'ids suivi de sa qualification, un **ERR 404** rendu comme erreur (
 « inchangé »). Aucun jeton requis (API GitHub anonyme, 60 lectures/h par adresse ; `GITHUB_TOKEN`
 optionnel) ⇒ il tourne sur le harnais de po-2028. Réveil = ligne `WAKE <id>` postée au workspace avec
 mention d'`ai-01:vllm`.
+
+**Première passe en service (13/12, cycle de 20:17Z)** : le script devient la veille du cycle de
+surveillance (`CLAUDE.md` + spec §5quinquies pointent dessus). Résultat : **26 artefacts lus, 6 WAKE,
+exit 1** — `fork-open-prs` (po-2026 a reciblé #820 sur `main`, `updated` 19:54:53Z), `ms-2112`
+(`blocked -> clean` ; revue `MyIA-Web1:APPROVED` sur `725d8894`) ⇒ **PR fusionnée `1d366c7533b` à
+20:12Z**, et la vague du soir du Hub (`hf-quants-base` newest 19:39:15Z, `hf-quants-swift` 19:41:16Z).
+**6 ids nouveaux qualifiés** : `asf0/Qwen4-35B-A3B-Strix-W4-G16` (compressed-tensors, 56,8 B params
+lus, **48,9 Go**, tag vllm — seul 4 bits du lot), `asf0/…-Strix-W8` (61,0 Go), `asf0/…-Strix-Mixed16`
+(53,8 Go, 39,9 B), `addiesam/…_n-gram_5e-3` (51,4 Go, 0,8 B params, sans tag vllm),
+`mph/Swift-…-MXFP8` (modelopt, 62,0 Go) et `…-MXFP8-BF16` (82,5 Go). **Aucun ne change la reco
+(a + ii)** : tous au-dessus du quant de base mesuré en taille, aucun débit mesuré, et les `params`
+lus divergent entre les trois dépôts `asf0` (56,8 / 56,8 / 39,9 B — non expliqué). `Strix-W4-G16` est
+le seul à trier sur le papier si une fenêtre s'ouvre.
