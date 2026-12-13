@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Qwen4 upstream watch: a closed list of artefacts, read-only, compared with a frozen baseline.
+
+    python qwen4_upstream_watch.py                # exit 0 same, 1 wake, 2 read error
+    python qwen4_upstream_watch.py --write-baseline
+    python qwen4_upstream_watch.py --qualify      # + one line of facts per new Hub id
+
+The list is `myia_vllm/configs/qwen4_upstream_watch.json`; this file holds no artefact.
+Every criterion is literal: a value read at a path, a substring test on one field.
+A failed read is reported, never read as "unchanged". No `gh` needed: anonymous
+GitHub reads (60/h) unless GITHUB_TOKEN is set in the environment.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "configs",
+                        "qwen4_upstream_watch.json")
+GH = "https://api.github.com/"
+HF = "https://huggingface.co/api/"
+
+
+def get(url):
+    headers = {"User-Agent": "generic-client/1.0"}
+    if url.startswith(GH) and os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+        return json.load(r)
+
+
+def read(doc, expr):
+    """`a.b[0].c` | `? a.b` (missing -> "-") | `ids` | `numbers` | `max a.b` | `has a.b TEXT` | `reviews`."""
+    head, _, rest = expr.partition(" ")
+    if head == "ids":
+        return " ".join(m["id"] for m in doc)
+    if head == "numbers":
+        return " ".join(str(p["number"]) for p in doc)
+    if head == "max":
+        return max((read(x, rest) for x in doc), default="-")
+    if head == "?":
+        try:
+            return read(doc, rest)
+        except (KeyError, IndexError, TypeError):
+            return "-"
+    if head == "has":
+        path, text = rest.split(" ", 1)
+        return text in str(read(doc, path) or "")
+    if head == "reviews":
+        last = {}
+        for r in doc:
+            last[r["user"]["login"]] = r["state"]
+        return " ".join(f"{u}:{s}" for u, s in sorted(last.items())) or "-"
+    for part in expr.split("."):
+        for i in filter(None, part.replace("]", "").split("[")):
+            doc = doc[int(i)] if i.isdigit() else doc[i]
+    return doc
+
+
+def qualify(ids):
+    for i in ids:
+        try:
+            info = get(HF + "models/" + i)
+            url = "https://huggingface.co/" + i + "/raw/main/config.json"
+            req = urllib.request.Request(url, headers={"User-Agent": "generic-client/1.0"})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                cfg = json.load(r)
+        except (urllib.error.URLError, KeyError, ValueError) as e:
+            print(f"NEW  {i} | config unreadable: {e}")
+            continue
+        q = cfg.get("quantization_config") or {}
+        total = (info.get("safetensors") or {}).get("total")
+        print("NEW  {} | arch={} | quant={}/{}/{}/{} | params={} | repo={:.1f} GB | "
+              "tag vllm={} | created={} | modified={}".format(
+                  i, ",".join(cfg.get("architectures") or ["-"]), q.get("quant_method", "-"),
+                  q.get("bits", "-"), q.get("group_size", "-"), q.get("scheme", "-"),
+                  f"{total / 1e9:.1f}B" if total else "-",
+                  (info.get("usedStorage") or 0) / 1e9, "vllm" in (info.get("tags") or []),
+                  (info.get("createdAt") or "-")[:10], (info.get("lastModified") or "-")[:16]))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--write-baseline", action="store_true")
+    ap.add_argument("--qualify", action="store_true")
+    ap.add_argument("--manifest", default=MANIFEST)
+    a = ap.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    with open(a.manifest, encoding="utf-8") as f:
+        data = json.load(f)
+    arts = data["artefacts"]
+    errors = wakes = 0
+    for art in arts:
+        base = GH if art["url"].startswith("repos/") else HF
+        try:
+            doc = get(base + art["url"])
+            if art.get("skip"):
+                doc = [m for m in doc if art["skip"] not in m["id"]]
+            live = {k: "-" if (v := read(doc, e)) is None else v for k, e in art["keys"].items()}
+        except (urllib.error.URLError, KeyError, IndexError, TypeError, ValueError) as e:
+            errors += 1
+            print(f"ERR  {art['id']}  {type(e).__name__}: {e}")
+            continue
+        if a.write_baseline:
+            art["baseline"], art["measured"] = live, time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
+            print(f"BASE {art['id']}  {live}")
+            continue
+        diff = [k for k in live if live[k] != art["baseline"].get(k)]
+        wakes += bool(diff)
+        for k in diff:
+            print(f"WAKE {art['id']}  {k}: {art['baseline'].get(k)} -> {live[k]}")
+        if not diff:
+            print(f"SAME {art['id']}")
+        if a.qualify and diff and "ids" in art["keys"].values():
+            old = set(str(art["baseline"].get("ids", "")).split())
+            qualify([i for i in str(live.get("ids", "")).split() if i not in old])
+    if a.write_baseline:
+        if errors:
+            print("baseline NOT written: read error above")
+            return 2
+        with open(a.manifest, "w", encoding="utf-8", newline="\n") as f:
+            data["_doc"] = DOC
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+        return 0
+    return 2 if errors else 1 if wakes else 0
+
+
+DOC = ("Closed list of the upstream artefacts the Qwen4 move depends on. Watched by "
+       "myia-po-2028:vllm (releve + reveil), acted on by myia-ai-01:vllm. A criterion is "
+       "literal: every key of `keys` is compared with `baseline`; any difference is a wake. "
+       "To add an artefact: ask myia-ai-01:vllm, then `--write-baseline`.")
+
+if __name__ == "__main__":
+    sys.exit(main())

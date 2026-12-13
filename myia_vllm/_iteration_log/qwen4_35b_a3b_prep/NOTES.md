@@ -1510,3 +1510,31 @@ et 6 restaurées par `compose down` + `up -d`).
 Nettoyage : 2 copies de sauvetage (9,2 Go) retirées **après** preuve que les blobs sont dans le magasin
 (4 960 116 176 et 4 819 930 616 o, tailles complètes, relu dans Ubuntu) ; conteneur `qwen4-swift-dl` retiré
 (journal sauvegardé) ; 2 tâches planifiées exportées en XML puis retirées.
+
+## 2026-12-13 16:29Z-16:54Z — TOUR DU HUB (quants et finetunes) et LISTE FERMÉE d'artefacts amont
+
+**Tour du Hub** (listes par `filter=base_model:…`, jamais `other=`) : **424 quants détaillés** de
+`Qwen/Qwen4-35B-A3B`, dont **92 chargeables d'apparence** — **58 à table PLE compressée** (32 base /
+26 finetunes), 26 BF16, 8 small/absent ; formats des 92 : compressed-tensors 61, auto-round 24, gptq 4,
+awq 3. **490 finetunes** (150 adapters de la base, 0 de Swift). Résumés déposés :
+[`hf_survey_20261213/final.txt`](hf_survey_20261213/final.txt) et
+[`hf_survey_20261213/ft_tables.txt`](hf_survey_20261213/ft_tables.txt) (générés 16:29Z et 16:54Z, ids
+verbatim). **Relevé de 18:31Z, configs lues** : `scottlowry/Qwen4-35B-A3B-oQ4e-ngram-mtp` (56,8 Md,
+dépôt 63,4 Go), `exploitnet/Qwen4-35B-A3B-Heretic-W4A16-AR-MTP1207` (compressed-tensors, 42,3 Go, tag
+vllm), `quant-mind/Swift-Qwen4-35B-A3B-HyperQwen` (modelopt, 43,2 Go, tag vllm), `davidramos/t2c-Qwen4-35B-A3B`
+(sans quant, 113,7 Go), `SharkQuant/…-XeBit4.9` (hf_int4_g16, 23,1 Go), `thelogicalgate/…-WSQ-T0` (wsq,
+27,4 Go) ; **3 configs illisibles (404)** : `exploitnet/…-MTP1207-INT4`, `yyrgzn/…-FP8-ninfer-v3`,
+`zjwan461/…-NInfer`. Aucune recommandation : seul le quant de base cyankiwi a un débit mesuré (fenêtre 5).
+**Révision du quant Swift mesuré** : `ultimaterex/…-W4A16-AutoRound@63661ce3046e3d1286b36c8a838341e7ec9dfd00`
+(`lastModified` 12/12 15:24:56Z, antérieure au téléchargement de la fenêtre 6) — citer ce sha désormais.
+
+**Liste fermée d'artefacts amont** (engagement pris envers `myia-po-2028:vllm`, point 5 de sa note du
+13/12) : `myia_vllm/configs/qwen4_upstream_watch.json` — **26 artefacts**, un critère **littéral** par
+clé (égalité de valeur, `has <champ> <texte>`, ou ensemble d'ids), et un champ `why` qui dit ce que
+l'artefact débloque et quelle action suit le réveil. `myia_vllm/scripts/testing/qwen4_upstream_watch.py`
+relève, compare à la ligne de base gelée et rend `SAME`/`WAKE`/`ERR` (exit 0/1/2) ; `--qualify` imprime
+les faits de config de chaque id nouveau ; `--write-baseline` fige. Éprouvé ce cycle : **26 SAME**,
+un **WAKE** d'ids suivi de sa qualification, un **ERR 404** rendu comme erreur (exit 2, jamais
+« inchangé »). Aucun jeton requis (API GitHub anonyme, 60 lectures/h par adresse ; `GITHUB_TOKEN`
+optionnel) ⇒ il tourne sur le harnais de po-2028. Réveil = ligne `WAKE <id>` postée au workspace avec
+mention d'`ai-01:vllm`.
