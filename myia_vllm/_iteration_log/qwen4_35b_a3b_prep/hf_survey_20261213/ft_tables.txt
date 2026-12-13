@@ -1,0 +1,140 @@
+generated 2026-12-13T16:54:10Z
+finetunes listed: 490 (status: {'complete': 490})
+adapters (base_model:adapter): {"Qwen/Qwen4-35B-A3B": {"n": 150, "status": "complete"}, "ukisai/Swift-Qwen4-35B-A3B": {"n": 0, "status": "complete"}}
+finetunes by library: {'transformers': 199, None: 141, 'mlx': 30, 'basalt': 26, 'gguf': 20, 'trellis': 10, 'tensorfold': 8, 'ninfer': 6, 'vllm': 5, 'safetensors': 4, 'llama.cpp': 3, 'flm': 3, 'cortiq': 2, 'latentport': 2, 'sglang': 2, 'openvino': 2, 'radiance': 2, 'heavymetal': 2, 'finchmoe': 2, 'Model Optimizer': 1, 'custom-cuda': 1, 'coastline-mlx': 1, 'basert': 1, 'hrx-loom': 1, 'qwen4-mlx': 1, 'amafloat': 1, 'clover-hg': 1, 'runbare': 1, 'dudz-kestrel': 1, 'fitq': 1, 'invram-gauss8d': 1, 'vinver-engine': 1, 'malleus': 1, 'strata': 1, 'hipfire': 1, 'exllamav3': 1, 'paradox-engine': 1, 'trihelix': 1, 'halogen': 1, 'tarkh': 1}
+finetunes having >=1 quant tagged against them: 100 of 490
+classes over ALL finetune-quants (with duplicates across finetunes): {'gguf': 287, 'mlx': 152, 'native': 91, 'fp4': 56, 'basalt': 49, 'exl3': 38, 'other': 22}
+top finetunes by number of quants:
+   160  OpenUncensored/Qwen4-35B-A3B-Uncensored                        dl=15363   2026-12-04  {'mlx': 72, 'gguf': 44, 'native': 17, 'fp4': 9, 'other': 9, 'basalt': 5, 'exl3': 4}
+    65  ukisai/Swift-Qwen4-35B-A3B                                     dl=2184    2026-12-07  {'gguf': 25, 'native': 14, 'basalt': 7, 'mlx': 7, 'fp4': 6, 'other': 5, 'exl3': 1}
+    48  nokeepai/Qwen4-35B-A3B-Unbound                                 dl=3104    2026-12-05  {'gguf': 14, 'mlx': 9, 'basalt': 7, 'native': 7, 'exl3': 5, 'fp4': 4, 'other': 2}
+    38  Blackfrost-AI/Cyber-Frost-35B                                  dl=2926    2026-12-04  {'exl3': 15, 'gguf': 10, 'basalt': 6, 'native': 4, 'mlx': 2, 'fp4': 1}
+    28  bottlecapai/ThinkingCap-Qwen4-35B-A3B                          dl=550     2026-12-09  {'gguf': 10, 'basalt': 6, 'native': 6, 'fp4': 3, 'exl3': 2, 'mlx': 1}
+    19  orcarouter/Qwen4-35B-A3B-abliterated                           dl=2421    2026-12-04  {'fp4': 5, 'mlx': 4, 'native': 4, 'basalt': 3, 'gguf': 2, 'exl3': 1}
+    16  0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B                           dl=0       2026-12-05  {'mlx': 6, 'exl3': 6, 'native': 2, 'fp4': 1, 'gguf': 1}
+    14  huihui-ai/Huihui-Qwen4-35B-A3B-abliterated                     dl=3128    2026-12-09  {'gguf': 6, 'mlx': 4, 'fp4': 3, 'basalt': 1}
+    12  sergiogmn/Qwen4-35B-A3B-Cyber                                  dl=872     2026-12-07  {'gguf': 4, 'mlx': 4, 'basalt': 2, 'native': 2}
+    10  Blackfrost-AI/Dark-Frost-35B                                   dl=427     2026-12-06  {'gguf': 6, 'mlx': 3, 'basalt': 1}
+     9  yanauto/Qwen4-35B-A3B-Heretic                                  dl=187752  2026-12-04  {'fp4': 4, 'gguf': 2, 'exl3': 2, 'basalt': 1}
+     9  iapp/OpenThai2.2-Qwen4-35b-a3b                                 dl=452     2026-12-05  {'gguf': 5, 'fp4': 2, 'mlx': 1, 'native': 1}
+     8  pbomaster/Qwen4-35B-A3B-KO-Gate                                dl=1656    2026-12-04  {'mlx': 6, 'gguf': 1, 'basalt': 1}
+     8  synthetic0x/Qwen4-35B-A3B-Heretic                              dl=1654    2026-12-04  {'fp4': 3, 'mlx': 3, 'native': 1, 'gguf': 1}
+     8  aimeri/Qwen4-35B-A3B-heretic                                   dl=462     2026-12-04  {'mlx': 4, 'native': 2, 'gguf': 1, 'exl3': 1}
+     8  InterpreticAI/Qwen4-35B-A3B-Uncensored-v3_3                    dl=292     2026-12-06  {'gguf': 5, 'fp4': 1, 'native': 1, 'mlx': 1}
+     8  InterpreticAI/Qwen4-35B-A3B-Uncensored-v2                      dl=163     2026-12-04  {'gguf': 5, 'mlx': 1, 'native': 1, 'fp4': 1}
+     8  expedient-ai/CTRL-35B-A3B                                      dl=94      2026-12-05  {'gguf': 3, 'native': 3, 'mlx': 2}
+     7  pbomaster/Qwen4-35B-A3B-Heretic-v3-KO-Gate                     dl=1403    2026-12-04  {'mlx': 6, 'gguf': 1}
+     7  kitaniai/Qwen4-35B-A3B-Uncensored                              dl=1264    2026-12-04  {'gguf': 5, 'basalt': 2}
+     7  AnyuLabs/Qwen4-35B-A3B-AnyuLabsEdition1.0                      dl=66      2026-12-08  {'gguf': 3, 'mlx': 3, 'fp4': 1}
+     7  expedient-ai/CTRL-35B-A3B-Preview                              dl=65      2026-12-04  {'native': 3, 'gguf': 2, 'mlx': 2}
+     6  Quat3rnion/Qwen4-35B-A3B-BF16-abliterated                      dl=596     2026-12-04  {'gguf': 2, 'basalt': 2, 'other': 2}
+     6  Egzakta/Kvark-Sparkle-2.0-35B-A3B                              dl=380     2026-12-04  {'gguf': 5, 'native': 1}
+     6  InterpreticAI/Qwen4-35B-A3B-Uncensored-v3_4                    dl=55      2026-12-11  {'gguf': 4, 'fp4': 1, 'native': 1}
+
+== finetunes having >=1 SERVABLE-LOOKING quant (int4 weights, ct/awq/gptq/autoround, safetensors, standard arch, not fp4) ==
+   (finetune dl / created / library; then its servable quants by downloads: size, PLE class, family, format)
+[OpenUncensored/Qwen4-35B-A3B-Uncensored] dl=15363 2026-12-04 lib=transformers quants=160 servable=3
+    ultimaterex/Qwen4-35B-A3B-Uncensored-W4A16-AutoRound         dl=660   2026-12-05 st=42.3GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g128 sym, int4 g32 sym] A[16] | PLE in ignore (model.language_model.l
+    gabxav/Qwen4-35B-A3B-Uncensored-W4A16-AutoRound              dl=422   2026-12-04 st=42.3GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g128 sym, int4 g32 sym] A[16] | PLE in ignore (model.language_model.l
+    chimingw/Qwen4-35B-A3B-Uncensored-GPTQ-MIX48-FP8PLE          dl=159   2026-12-06 st=49.6GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym, int8 ch sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore
+[nokeepai/Qwen4-35B-A3B-Unbound] dl=3104 2026-12-05 lib=None quants=48 servable=1
+    mariovata/Qwen4-35B-A3B-Unbound-W4A16-AutoRound              dl=215   2026-12-08 st=42.3GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g128 sym, int4 g32 sym] A[16] | PLE in ignore (model.language_model.l
+[Blackfrost-AI/Cyber-Frost-35B] dl=2926 2026-12-04 lib=transformers quants=38 servable=2
+    Tech2wild/Cyber-Frost-35B-W4A16-FP8PLE                       dl=96    2026-12-06 st=45.7GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore=9 | kv_cache
+    chimingw/Cyber-Frost-35B-GPTQ-MIX48-FP8PLE                   dl=39    2026-12-06 st=49.6GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym, int8 ch sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore
+[orcarouter/Qwen4-35B-A3B-abliterated] dl=2421 2026-12-04 lib=transformers quants=19 servable=1
+    chimingw/Qwen4-35B-A3B-Abliterated-OrcaRouter-GPTQ-MIX48-FP8PLE dl=109   2026-12-07 st=49.6GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym, int8 ch sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore
+[ukisai/Swift-Qwen4-35B-A3B] dl=2184 2026-12-07 lib=transformers quants=65 servable=5
+    ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound              dl=51    2026-12-12 st=42.3GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g128 sym, int4 g32 sym] A[16] | PLE in ignore (model.language_model.l
+    derikn/Swift-Qwen4-35B-A3B-B-Line-int4                       dl=46    2026-12-12 st=44.5GB PLE-compress autoround auto-round/ W int4 g128 sym=True | ignore=0
+    ultimaterex/Swift-Qwen4-35B-A3B-Uncensored-W4A16-AutoRound   dl=43    2026-12-12 st=42.3GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g128 sym, int4 g32 sym] A[16] | PLE in ignore (model.language_model.l
+    derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts            dl=33    2026-12-12 st=66.0GB PLE-BF16 autoround auto-round/ W int4 g128 sym=True | ignore=0
+    JRamirez-UAB/Swift-Qwen4-35B-A3B-GPTQ-W4A16-A-32GB           dl=32    2026-12-12 st=23.5GB PLE-small/absent ct        compressed-tensors/pack-quantized W[int4 g64 sym, int8 ch sym, int8 g128 sym] A[16] | PLE in ignore (model.lan
+[electroglyph/Qwen4-35B-A3B-uncensored] dl=1232 2026-12-04 lib=transformers quants=2 servable=1
+    electroglyph/Qwen4-35B-A3B-uncensored-AutoRound-W4A16-G128   dl=129   2026-12-05 st=62.8GB PLE-BF16 autoround auto-round/ W int4 g128 sym=True | ignore=0
+[DavidAU/Qwen4-35B-A3B-Heavy-Deckard-UNCENSORED-Turbo-Brilliance-2.0-200x] dl=732 2026-12-11 lib=transformers quants=3 servable=1
+    grandfso/Qwen4-35B-A3B-Heavy-Deckard-int4-AutoRound-MTP      dl=22    2026-12-13 st=42.4GB PLE-compress autoround auto-round/ W int4 g128 sym=True | ignore=0
+[OpenferenceLabs/Qwen4-35B-A3B-Uncensored] dl=649 2026-12-04 lib=transformers quants=2 servable=1
+    OpenferenceLabs/Qwen4-35B-A3B-Uncensored-W4A16               dl=419   2026-12-05 st=45.7GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore=9 | kv_cache
+[aimeri/Qwen4-35B-A3B-heretic] dl=462 2026-12-04 lib=transformers quants=8 servable=1
+    greglechin/Qwen4-35B-A3B-W4A16-g64-heretic                   dl=358   2026-12-06 st=43.2GB PLE-compress autoround auto-round/ W int4 g64 sym=True | ignore=0
+[darrellbest/Qwen4-35B-A3B-Heretic] dl=320 2026-12-04 lib=transformers quants=4 servable=1
+    grandfso/Qwen4-35B-A3B-Heretic-ARA-int4-AutoRound-MTP        dl=43    2026-12-12 st=42.6GB PLE-compress autoround auto-round/ W int4 g128 sym=True | ignore=0
+[jakejb53/Qwen4-35B-A3B-heretic] dl=293 2026-12-08 lib=transformers quants=2 servable=1
+    jakejb53/Qwen4-35B-heretic-A3B-W4A16-G32-asym-AutoRound      dl=230   2026-12-08 st=66.1GB PLE-BF16 autoround auto-round/ W int4 g32 sym=False | ignore=0
+[OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic] dl=118 2026-12-12 lib=None quants=3 servable=1
+    EuLocal-Ai/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GPTQ-INT4-3090 dl=0     2026-12-13 st=33.5GB PLE-small/absent ct        compressed-tensors/pack-quantized W[int4 g128 asym, int8 ch sym] A[16] | PLE in ignore (re:.*\.ple\..*) | igno
+[0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B] dl=0 2026-12-05 lib=safetensors quants=16 servable=1
+    0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B-W4A16                   dl=203   2026-12-05 st=45.8GB PLE-compress ct        compressed-tensors/pack-quantized W[int4 g32 sym] A[16] | PLE in ignore (re:.*\.ple\..*) | ignore=9 | kv_cache
+total servable-looking quants found through finetunes: 20 (in 13 finetunes)
+
+== SERVABLE-LOOKING quants in the BASE list whose id carries a finetune/variant keyword ==
+    lewismac/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE               dl=605   2026-12-05 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    darrellbest/Qwen4-35B-A3B-Heretic-W4A16                      dl=542   2026-12-04 st=45.4GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    nxtlvltech/Qwen4-35B-A3B-B-Line-int4                         dl=511   2026-12-05 st=45.0GB PLE-compress autoround parents=Qwen/Qwen4-35B-A3B
+    master-is-six/Qwen4-35B-A3B-RP-Uncensored-W4A16-FP8PLE       dl=416   2026-12-09 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    Wrapzii/Qwen4-35B-A3B-Abliterated-W4A16-AutoRound            dl=288   2026-12-05 st=44.9GB PLE-compress autoround parents=Qwen/Qwen4-35B-A3B
+    master-is-six/Jumping-Omni-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE dl=286   2026-12-09 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    master-is-six/Web-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE      dl=243   2026-12-09 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    master-is-six/Prompt-Omni-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE dl=237   2026-12-09 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    yjsp1/Qwen4-35B-A3B-Uncensored-Abliterated-W4A16-INT4-g32    dl=179   2026-12-05 st=67.4GB PLE-BF16 ct        parents=Qwen/Qwen4-35B-A3B
+    jeonghyeon00/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE-MTP-Updated dl=175   2026-12-07 st=45.7GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    LeereNix/Qwen4-35B-A3B-Unbound-v1.2-W4A16                    dl=56    2026-12-10 st=45.4GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound              dl=51    2026-12-12 st=42.3GB PLE-compress ct        parents=ukisai/Swift-Qwen4-35B-A3B
+    derikn/Swift-Qwen4-35B-A3B-B-Line-int4                       dl=46    2026-12-12 st=44.5GB PLE-compress autoround parents=ukisai/Swift-Qwen4-35B-A3B
+    ultimaterex/Swift-Qwen4-35B-A3B-Uncensored-W4A16-AutoRound   dl=43    2026-12-12 st=42.3GB PLE-compress ct        parents=ukisai/Swift-Qwen4-35B-A3B
+    nxtlvltech/Qwen4-35B-A3B-B-Line-int4-std                     dl=42    2026-12-09 st=66.0GB PLE-BF16 autoround parents=Qwen/Qwen4-35B-A3B
+    BarraHome/Qwen4-35B-A3B-W4A16-Kosken                         dl=40    2026-12-09 st=42.3GB PLE-compress ct        parents=Qwen/Qwen4-35B-A3B
+    derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts            dl=33    2026-12-12 st=66.0GB PLE-BF16 autoround parents=ukisai/Swift-Qwen4-35B-A3B
+    JRamirez-UAB/Swift-Qwen4-35B-A3B-GPTQ-W4A16-A-32GB           dl=32    2026-12-12 st=23.5GB PLE-small/absent ct        parents=ukisai/Swift-Qwen4-35B-A3B
+count: 18
+
+== all servable-looking quants (base list + finetune lists, deduplicated) by PLE class ==
+total distinct: 92 ; by PLE class: {'PLE-compress': 58, 'PLE-BF16': 26, 'PLE-small/absent': 8}
+of which created since 2026-12-12: 6
+
+== keyword families among the 490 finetunes (by id, approximate) ==
+   coder        2
+   coding       4
+   code         10
+   agent        4
+   rust         0
+   uncensored   83
+   heretic      22
+   abliterated  45
+   rp           8
+   roleplay     0
+   math         0
+   reason       0
+   lora         4
+transformers-library finetunes (full weights, top 30 by downloads):
+    yanauto/Qwen4-35B-A3B-Heretic                                  dl=187752  2026-12-04 quants=9
+    OpenUncensored/Qwen4-35B-A3B-Uncensored                        dl=15363   2026-12-04 quants=160
+    xCloudinfo/Qwen4-35B-A3B-xCloudinfo-abliterated-GGUF           dl=11175   2026-12-05 quants=0
+    Theunixroot/Qwen4-9B-A3B                                       dl=6056    2026-12-07 quants=0
+    Jitheswar/Qwen4-35B-A3B-Ludwig                                 dl=3866    2026-12-07 quants=0
+    huihui-ai/Huihui-Qwen4-35B-A3B-abliterated                     dl=3128    2026-12-09 quants=14
+    Blackfrost-AI/Cyber-Frost-35B                                  dl=2926    2026-12-04 quants=38
+    EphAsad/SatellaCortex-35B-A3B-v0.1                             dl=2776    2026-12-04 quants=0
+    mr-andrey-isachenko/Tenet-Qwen4-35B-A3B-Abliterated-Unslop-v3  dl=2536    2026-12-04 quants=2
+    orcarouter/Qwen4-35B-A3B-abliterated                           dl=2421    2026-12-04 quants=19
+    ukisai/Swift-Qwen4-35B-A3B                                     dl=2184    2026-12-07 quants=65
+    GaryHung/Qwen4-35B-A3B-Uncensored-MLX-4bit                     dl=1906    2026-12-04 quants=0
+    davetha/Qwen4-35B-A3B-Heretic                                  dl=1855    2026-12-04 quants=2
+    synthetic0x/Qwen4-35B-A3B-Heretic                              dl=1654    2026-12-04 quants=8
+    MubitLabs/Mubit-Qwen4-35B-A3B-NGram-Memory-512                 dl=1472    2026-12-05 quants=0
+    kitaniai/Qwen4-35B-A3B-Uncensored                              dl=1264    2026-12-04 quants=7
+    ECS/Qwen4-35B-A3B-Multilingual-Enhanced                        dl=1261    2026-12-06 quants=0
+    electroglyph/Qwen4-35B-A3B-uncensored                          dl=1232    2026-12-04 quants=2
+    benthecarman/Qwen4-35B-A3B-uncensored                          dl=1173    2026-12-04 quants=5
+    cortex-ai-nova/NOVA-Spark-6-A3B                                dl=1166    2026-12-04 quants=2
+    ChangyuLiu/qwen4-vision-large                                  dl=1119    2026-12-04 quants=0
+    master-is-six/Qwen4-35B-A3B-RP-Uncensored                      dl=1047    2026-12-04 quants=3
+    FoolDev/Legion-35B-A3B-MONK                                    dl=1039    2026-12-06 quants=0
+    OrkhonAI/Tonyukuk-1                                            dl=839     2026-12-07 quants=4
+    DavidAU/Qwen4-35B-A3B-Heavy-Deckard-UNCENSORED-Turbo-Brilliance-2.0-200x dl=732     2026-12-11 quants=3
+    master-is-six/Jumping-Omni-Qwen4-35B-A3B-Uncensored            dl=724     2026-12-07 quants=2
+    benthecarman/Qwen4-35B-A3B-uncensored-FP8                      dl=714     2026-12-04 quants=0
+    OpenferenceLabs/Qwen4-35B-A3B-Uncensored                       dl=649     2026-12-04 quants=2
+    MubitLabs/Mubit-Qwen4-35B-A3B-CodeSec-REAP-25pct               dl=616     2026-12-05 quants=0
+    master-is-six/Qwen4-35B-A3B-Uncensored                         dl=602     2026-12-04 quants=1

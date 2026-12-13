@@ -1,0 +1,141 @@
+detailed ids: 424 ; servable-looking: 92
+by PLE class: {'compress': 58, 'BF16': 26, 'small/absent': 8}
+by kind x PLE class: {('BASE', 'compress'): 32, ('BASE', 'BF16'): 21, ('BASE', 'small/absent'): 6, ('FINETUNE', 'compress'): 26, ('FINETUNE', 'BF16'): 5, ('FINETUNE', 'small/absent'): 2}
+by format (all 92): {'compressed-tensors': 61, 'gptq': 4, 'awq': 3, 'auto-round': 24}
+
+== BASE-model quants, PLE compressed (40-50 GB), by downloads ==
+Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE                       dl=4474  c=12-04 m=12-04  45.7GB compressed-tensors W[int4 g32 sym] mtp=-
+ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound                  dl=2471  c=12-04 m=12-12  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] mtp=Y
+cyankiwi/Qwen4-35B-A3B-QAT-HAWQ                            dl=1341  c=12-07 m=12-08  47.2GB compressed-tensors W[int4 g128 asym, int4 g64 asym, int5 g128 asym] mtp=-
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM                  dl=1037  c=12-07 m=12-07  45.5GB compressed-tensors W[int4 g128 asym] mtp=Y
+Twu31/Qwen4-35B-A3B-INT4-GPTQ-LowLatency                   dl=975   c=12-04 m=12-12  44.7GB compressed-tensors W[int4 g128 sym, int4 g32 sym, int8 g128 sym] mtp=-
+halt95/Qwen4-35B-A3B-W4A16-Merlin                          dl=658   c=12-04 m=12-07  45.4GB compressed-tensors W[int4 g128 sym] mtp=-
+philbert440/Qwen4-35B-A3B-AWQ                              dl=646   c=12-05 m=12-06  47.4GB awq                W[?] mtp=-
+chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE      dl=642   c=12-04 m=12-09  45.5GB auto-round         W[?] mtp=-
+Avesed/Qwen4-35B-A3B-INT4-W4A16                            dl=632   c=12-05 m=12-08  46.9GB compressed-tensors W[int4 g32 sym] mtp=-
+wasifb/Qwen4-35B-A3B-AutoRound-W4A16                       dl=506   c=12-04 m=12-07  42.4GB auto-round         W[?] mtp=-
+urakozz/Qwen4-35B-A3B-W4A16-g64-AutoRound-GPTQ             dl=493   c=12-05 m=12-07  43.2GB auto-round         W[?] mtp=-
+TSUKINOKAN-STUDIO/Qwen4-35B-A3B-W4A16-AutoRound-FP8PLE     dl=466   c=12-04 m=12-06  43.6GB auto-round         W[?] mtp=-
+Nicolassuez/Qwen4-35B-A3B-W4A16                            dl=463   c=12-04 m=12-04  45.7GB compressed-tensors W[int4 g32 sym] mtp=Y
+asf0/Qwen4-35B-A3B-GPTQ-Int4                               dl=336   c=12-08 m=12-08  45.4GB compressed-tensors W[int4 g128 sym] mtp=-
+MKRWW/Qwen4-35B-A3B-int4-AutoRound                         dl=312   c=12-04 m=12-13  41.6GB auto-round         W[?] mtp=-
+bowmanslayer/Qwen4-35B-A3B-W4A16                           dl=298   c=12-04 m=12-04  45.7GB compressed-tensors W[int4 g32 sym] mtp=-
+jeonghyeon00/Qwen4-35B-A3B-W4A16-FP8PLE-MTP-Updated        dl=226   c=12-07 m=12-08  45.7GB compressed-tensors W[int4 g32 sym] mtp=-
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-FP8        dl=158   c=12-07 m=12-07  45.5GB compressed-tensors W[int4 g128 asym] mtp=Y
+chuck9/Qwen4-35B-A3B-W4A16-1x3090                          dl=150   c=12-07 m=12-07  42.1GB compressed-tensors W[int4 g128 sym, int4 g32 sym] mtp=-
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-FP8         dl=134   c=12-07 m=12-07  45.4GB compressed-tensors W[int4 g128 sym] mtp=Y
+qda-lab/QDA-Qwen4-35B-A3B-W4A16                            dl=128   c=12-06 m=12-07  43.9GB compressed-tensors W[int4 g128 asym, int4 g128 sym, int8 g128 sym] mtp=-
+Nicolassuez/Qwen4-35B-A3B-W4A16-Dense                      dl=127   c=12-04 m=12-04  43.2GB compressed-tensors W[int4 g32 sym, int8 g128 sym] mtp=Y
+chimingw/Qwen4-35B-A3B-GPTQ-MIX48-FP8PLE                   dl=109   c=12-06 m=12-06  49.6GB compressed-tensors W[int4 g32 sym, int8 ch sym] mtp=-
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8          dl=93    c=12-09 m=12-10  42.9GB compressed-tensors W[int4 g128 asym, int8 g128 sym] mtp=Y
+abdulaziz-almalki/Qwen4-35B-A3B-INT4-W4A16-AutoRound       dl=91    c=12-05 m=12-05  45.7GB compressed-tensors W[int4 g32 sym] mtp=Y
+DamiaPoquet/Qwen4-35B-A3B-Ampere-W4W8-Universal            dl=79    c=12-09 m=12-09  41.7GB compressed-tensors W[int4 g128 sym, int8 g128 sym] mtp=-
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-FP8 dl=70    c=12-09 m=12-10  42.9GB compressed-tensors W[int4 g128 asym, int8 g128 sym] mtp=Y
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW4          dl=70    c=12-09 m=12-10  42.2GB compressed-tensors W[int4 g128 asym] mtp=Y
+DamiaPoquet/Qwen4-35B-A3B-Ampere-W3W4W8-Humming            dl=65    c=12-09 m=12-09  40.5GB compressed-tensors W[int3 g128 sym, int4 g128 sym, int8 g128 sym] mtp=-
+supercairos/Qwen4-35B-A3B-W4A16-FP8NG                      dl=61    c=12-07 m=12-07  44.2GB compressed-tensors W[int4 g128 sym] mtp=-
+DamiaPoquet/Qwen4-35B-A3B-RDNA3-W4g128-W8g32               dl=51    c=12-09 m=12-09  41.7GB compressed-tensors W[int4 g128 sym, int8 g32 sym] mtp=-
+Lumnus/Qwen4-35B-A3B-W4A8-AutoRound                        dl=33    c=12-08 m=12-11  42.9GB compressed-tensors W[int4 g128 sym, int8 ch sym] mtp=-
+
+== BASE-model quants, PLE small/absent (<40 GB) ==
+palmfuture/Qwen4-35B-A3B-GPTQ-Int4                         dl=2306  c=12-04  66.9GB ple-by-name=41.0GB gptq W[?]
+intel-ai/Qwen4-35B-A3B-W4A16-BF16PLE-AutoRound             dl=1876  c=12-11  65.8GB ple-by-name=0.0GB compressed-tensors W[int4 g128 sym]
+Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16                   dl=1154  c=12-04  37.9GB ple-by-name=0.0GB compressed-tensors W[int4 g32 sym]
+OpenTensorLab/Qwen4-35B-A3B-GPTQ                           dl=976   c=12-04  65.8GB ple-by-name=0.0GB gptq W[?]
+Pilcothink/Qwen4-35B-A3B-int4-AutoRound                    dl=508   c=12-04  62.8GB ple-by-name=0.0GB auto-round W[?]
+chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound             dl=456   c=12-04  66.0GB ple-by-name=0.0GB auto-round W[?]
+ldd19/Qwen4-35B-A3B-W4A16-RTN                              dl=349   c=12-04  65.8GB ple-by-name=0.0GB compressed-tensors W[int4 g128 sym]
+JRamirez-UAB/Qwen4-35B-A3B-GPTQ-W4A16-g64-MTP-32-48GB      dl=310   c=12-05  64.4GB ple-by-name=41.0GB compressed-tensors W[int4 g64 sym, int8 ch sym, int8 g128 sym]
+JW-Hubs/Qwen4-35B-A3B-GPTQ                                 dl=296   c=12-04  65.8GB ple-by-name=0.0GB gptq W[?]
+chrizzn/Qwen4-35B-A3B-RTX3090-GPTQ-INT4                    dl=267   c=12-08  33.5GB ple-by-name=11.5GB compressed-tensors W[int4 g128 asym, int8 ch sym]
+stuchapin/Qwen4-35B-A3B-W4A16-AutoRound                    dl=234   c=12-04  65.6GB ple-by-name=0.0GB auto-round W[?]
+nchapman/Qwen4-35B-A3B-W4A16-HGPTQ                         dl=232   c=12-04  32.5GB ple-by-name=11.5GB compressed-tensors W[int4 ch sym, int4 g64 sym, int8 g64 sym]
+jakejb53/Qwen4-35B-A3B-W4A16-G32-asym-AutoRound            dl=198   c=12-05  67.9GB ple-by-name=0.0GB auto-round W[?]
+processreap/Qwen4-35B-A3B-W4A16                            dl=159   c=12-04  63.8GB ple-by-name=0.0GB compressed-tensors W[int4 g128 sym]
+chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-INT4PLE-G32 dl=146   c=12-06  37.8GB ple-by-name=12.8GB auto-round W[?]
+fdkevin/Qwen4-35B-A3B-W3GuW4Dn-AutoRound                   dl=101   c=12-06  63.7GB ple-by-name=0.0GB auto-round W[?]
+btbtyler09/Qwen4-35B-A3B-GPTQ-4bit                         dl=93    c=12-06  67.9GB ple-by-name=41.0GB gptq W[?]
+MyBrainz/Qwen4-35B-A3B-AWQ-W4A16                           dl=87    c=12-10  66.0GB ple-by-name=0.0GB awq W[?]
+wenhuach/Qwen4-35B-A3B-int4-AutoRound                      dl=84    c=12-07  62.8GB ple-by-name=0.0GB auto-round W[?]
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-BF16       dl=84    c=12-07  66.0GB ple-by-name=41.0GB compressed-tensors W[int4 g128 asym]
+Squishiba/Qwen4-35B-A3B-W4A16-GPTQ-g128                    dl=80    c=12-05  65.8GB ple-by-name=41.0GB compressed-tensors W[int4 g128 sym]
+muni501/Qwen4-35B-A3B-AutoRound-Xenithium-B70              dl=78    c=12-04   2.3GB ple-by-name=0.0GB auto-round W[?]
+supercairos/Qwen4-35B-A3B-W4A16                            dl=72    c=12-05  64.6GB ple-by-name=0.0GB compressed-tensors W[int4 g128 sym]
+fdkevin/Qwen4-35B-A3B-W4A16-AutoRound                      dl=70    c=12-05  66.0GB ple-by-name=0.0GB auto-round W[?]
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-BF16        dl=68    c=12-07  65.8GB ple-by-name=41.0GB compressed-tensors W[int4 g128 sym]
+Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-BF16 dl=67    c=12-09  63.4GB ple-by-name=41.0GB compressed-tensors W[int4 g128 asym, int8 g128 sym]
+777Radik/Qwen4-35B-A3B-Winnowed-W4A16                      dl=29    c=12-12  25.6GB ple-by-name=0.0GB awq W[?]
+
+== FINETUNE-derived quants, PLE compressed, by downloads ==
+ultimaterex/Qwen4-35B-A3B-Uncensored-W4A16-AutoRound       dl=None  c=  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] src=OpenUncensored/Qwen4-35B-A3B-Uncensored
+lewismac/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE             dl=605   c=12-05  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+darrellbest/Qwen4-35B-A3B-Heretic-W4A16                    dl=542   c=12-04  45.4GB compressed-tensors W[int4 g128 sym] src=base-list
+nxtlvltech/Qwen4-35B-A3B-B-Line-int4                       dl=511   c=12-05  45.0GB auto-round         W[?] src=base-list
+gabxav/Qwen4-35B-A3B-Uncensored-W4A16-AutoRound            dl=None  c=  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] src=OpenUncensored/Qwen4-35B-A3B-Uncensored
+OpenferenceLabs/Qwen4-35B-A3B-Uncensored-W4A16             dl=None  c=  45.7GB compressed-tensors W[int4 g32 sym] src=OpenferenceLabs/Qwen4-35B-A3B-Uncensored
+master-is-six/Qwen4-35B-A3B-RP-Uncensored-W4A16-FP8PLE     dl=416   c=12-09  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+greglechin/Qwen4-35B-A3B-W4A16-g64-heretic                 dl=None  c=  43.2GB auto-round         W[?] src=aimeri/Qwen4-35B-A3B-heretic
+Wrapzii/Qwen4-35B-A3B-Abliterated-W4A16-AutoRound          dl=288   c=12-05  44.9GB auto-round         W[?] src=base-list
+master-is-six/Jumping-Omni-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE dl=286   c=12-09  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+master-is-six/Web-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE    dl=243   c=12-09  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+master-is-six/Prompt-Omni-Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE dl=237   c=12-09  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+mariovata/Qwen4-35B-A3B-Unbound-W4A16-AutoRound            dl=None  c=  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] src=nokeepai/Qwen4-35B-A3B-Unbound
+0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B-W4A16                 dl=None  c=  45.8GB compressed-tensors W[int4 g32 sym] src=0xBakeer/Loop4-HC-v3.0-Qwen4-35B-A3B
+jeonghyeon00/Qwen4-35B-A3B-Uncensored-W4A16-FP8PLE-MTP-Updated dl=175   c=12-07  45.7GB compressed-tensors W[int4 g32 sym] src=base-list
+chimingw/Qwen4-35B-A3B-Uncensored-GPTQ-MIX48-FP8PLE        dl=None  c=  49.6GB compressed-tensors W[int4 g32 sym, int8 ch sym] src=OpenUncensored/Qwen4-35B-A3B-Uncensored
+chimingw/Qwen4-35B-A3B-Abliterated-OrcaRouter-GPTQ-MIX48-FP8PLE dl=None  c=  49.6GB compressed-tensors W[int4 g32 sym, int8 ch sym] src=orcarouter/Qwen4-35B-A3B-abliterated
+Tech2wild/Cyber-Frost-35B-W4A16-FP8PLE                     dl=None  c=  45.7GB compressed-tensors W[int4 g32 sym] src=Blackfrost-AI/Cyber-Frost-35B
+LeereNix/Qwen4-35B-A3B-Unbound-v1.2-W4A16                  dl=56    c=12-10  45.4GB compressed-tensors W[int4 g128 sym] src=base-list
+ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound            dl=51    c=12-12  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] src=ukisai/Swift-Qwen4-35B-A3B
+derikn/Swift-Qwen4-35B-A3B-B-Line-int4                     dl=46    c=12-12  44.5GB auto-round         W[?] src=ukisai/Swift-Qwen4-35B-A3B
+ultimaterex/Swift-Qwen4-35B-A3B-Uncensored-W4A16-AutoRound dl=43    c=12-12  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym] src=ukisai/Swift-Qwen4-35B-A3B
+grandfso/Qwen4-35B-A3B-Heretic-ARA-int4-AutoRound-MTP      dl=None  c=  42.6GB auto-round         W[?] src=darrellbest/Qwen4-35B-A3B-Heretic
+BarraHome/Qwen4-35B-A3B-W4A16-Kosken                       dl=40    c=12-09  42.3GB compressed-tensors W[int4 g128 sym, int4 g32 sym, int8 ch sym] src=base-list
+chimingw/Cyber-Frost-35B-GPTQ-MIX48-FP8PLE                 dl=None  c=  49.6GB compressed-tensors W[int4 g32 sym, int8 ch sym] src=Blackfrost-AI/Cyber-Frost-35B
+grandfso/Qwen4-35B-A3B-Heavy-Deckard-int4-AutoRound-MTP    dl=None  c=  42.4GB auto-round         W[?] src=DavidAU/Qwen4-35B-A3B-Heavy-Deckard-UNCENSORED-Turbo-Brilliance-2.0-200x
+
+== FINETUNE-derived, other PLE classes ==
+EuLocal-Ai/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GPTQ-INT4-3090  33.5GB PLE=small/absent compressed-tensors src=OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic
+JRamirez-UAB/Swift-Qwen4-35B-A3B-GPTQ-W4A16-A-32GB          23.5GB PLE=small/absent compressed-tensors src=ukisai/Swift-Qwen4-35B-A3B
+derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts           66.0GB PLE=BF16 auto-round src=ukisai/Swift-Qwen4-35B-A3B
+electroglyph/Qwen4-35B-A3B-uncensored-AutoRound-W4A16-G128  62.8GB PLE=BF16 auto-round src=electroglyph/Qwen4-35B-A3B-uncensored
+jakejb53/Qwen4-35B-heretic-A3B-W4A16-G32-asym-AutoRound     66.1GB PLE=BF16 auto-round src=jakejb53/Qwen4-35B-A3B-heretic
+nxtlvltech/Qwen4-35B-A3B-B-Line-int4-std                    66.0GB PLE=BF16 auto-round src=base-list
+yjsp1/Qwen4-35B-A3B-Uncensored-Abliterated-W4A16-INT4-g32   67.4GB PLE=BF16 compressed-tensors src=base-list
+
+== servable-looking created since 2026-12-12 (any kind) ==
+EuLocal-Ai/Swift-Qwen4-35B-A3B-Uncensored-Heretic-GPTQ-INT4-3090 c=2026-12-13 FINETUNE PLE=small/absent dl=None compressed-tensors
+grandfso/Qwen4-35B-A3B-Heavy-Deckard-int4-AutoRound-MTP    c=2026-12-13 FINETUNE PLE=compress dl=None auto-round
+777Radik/Qwen4-35B-A3B-Winnowed-W4A16                      c=2026-12-12 BASE PLE=small/absent dl=29 awq
+ultimaterex/Swift-Qwen4-35B-A3B-Uncensored-W4A16-AutoRound c=2026-12-12 FINETUNE PLE=compress dl=43 compressed-tensors
+ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound            c=2026-12-12 FINETUNE PLE=compress dl=51 compressed-tensors
+grandfso/Qwen4-35B-A3B-Heretic-ARA-int4-AutoRound-MTP      c=2026-12-12 FINETUNE PLE=compress dl=None auto-round
+JRamirez-UAB/Swift-Qwen4-35B-A3B-GPTQ-W4A16-A-32GB         c=2026-12-12 FINETUNE PLE=small/absent dl=32 compressed-tensors
+derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts          c=2026-12-12 FINETUNE PLE=BF16 dl=33 auto-round
+derikn/Swift-Qwen4-35B-A3B-B-Line-int4                     c=2026-12-12 FINETUNE PLE=compress dl=46 auto-round
+
+== Qwen4Exp class (int4, usual format, safetensors) ==
+BlairQ/qwen4-35b-a3b-idiotsavant_sm_86                      33.9GB compressed-tensors dl=1
+Brian6145/Qwen4-35B-A3B-AWQ-INT4                            45.7GB compressed-tensors dl=2037
+Chungulus/Qwen4-35B-A3B-GPTQ-INT4-G128                      64.1GB gptq dl=94
+Chungulus/Qwen4-35B-A3B-GPTQ-INT4-G32                       66.1GB gptq dl=96
+Chungulus/Qwen4-35B-A3B-Uncensored-GPTQ-INT4-G128           64.1GB gptq dl=None
+Minachist/Qwen4-35B-A3B-W4A16-EfficientQAT                  62.6GB compressed-tensors dl=249
+Mochgolf/Qwen4-35B-A3B-W4A16-AutoRound-G128-INT8PLE-BF16MTP-SGLang  45.8GB auto-round dl=98
+NotoriousH2/Qwen4-35B-A3B-W4A16                             45.7GB compressed-tensors dl=61
+quant-mind/Qwen4-35B-A3B-AutoRound-W4G32-SM86-Fast-Pi       67.6GB gptq dl=188
+quant-mind/Qwen4-35B-A3B-AutoRound-W4G32-SM86-Fast-Pi-Uncensored  67.6GB gptq dl=None
+quant-mind/Qwen4-35B-A3B-SM86-Fast                          65.7GB gptq dl=447
+
+== unreadable configs among native/other quants of the BASE+Swift lists ==
+87 of 330 detailed base/Swift quants ; of which by class: {'other': 44, 'native': 43}
+unreadable config BUT >30GB of safetensors (could hide a servable quant): 9
+   kaitchup/Qwen4-35B-A3B-dokidoki-humming                    129.7GB native dl=0
+   hletrd/Qwen4-35B-A3B-Uncensored-Tenstorrent-Tensix         113.6GB native dl=0
+   Xylolabs/Qwen4-35B-A3B-Tenstorrent-Tensix                  113.6GB native dl=0
+   SceneWorks/qwen4-35b-a3b-candle                             94.9GB native dl=0
+   zackfairsldrfrst/ckpt-k4                                    66.9GB native dl=9
+   zackfairsldrfrst/ckpt-k5                                    66.9GB native dl=4
+   bowmanslayer/Qwen4-35B-A3B-Uncensored-W4A16                 45.7GB native dl=63
+   tsolful/Qwen4-35B-A3B-INT4GPTQ-test                         44.4GB native dl=0
+   LogicalKeizaiMan/Logi-CoFr-E8                               43.8GB other dl=0
