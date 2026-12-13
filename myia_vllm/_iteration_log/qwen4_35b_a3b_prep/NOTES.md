@@ -1375,3 +1375,64 @@ LFS contre `lfs.oid` ; (2) `W5_DRY=1 bash window5.sh` puis `register_window5.ps1
 `ram_salvage` (9,2 Go sur D:) **seulement après** le contrôle (1) ; (4) les deux hunks d'arch du fork
 (alias `Qwen4MoeForConditionalGeneration` + adaptateur `qwen4_moe`) restent le préalable de toute
 bascule prod, quel que soit le quant retenu.
+
+## 2026-12-13 00:17Z → 02:00Z — FENÊTRE 5 (cyankiwi QAT-HAWQ) REÇUE ; synchro amont du fork (PR #814)
+
+**Préparation.** Téléchargement fini à 00:17Z (58 min ; 12/12 fichiers, 47 237 196 076 o) ;
+`cksum.py` → `CHECKPOINT COMPLETE` (11 shards nommés, 32 347 tenseurs, 0 manquant) ; essai à blanc
+`W5_DRY=1` rc=0 à 00:28Z. Annonce `global` 01:37Z (début + durée) ; tâches enregistrées 01:45:40Z
+(départ 01:46:00Z, fin dure 02:31Z, filet 02:36Z) ; départ décalé de 01:22Z à 01:46Z pour éviter le
+vidage PostgreSQL de 01:33Z ± 10 min.
+
+**Fenêtre (mesuré, `window.log`).** Prod arrêtée 01:46:14Z → relancée ; **coupure 12 min 12 s**
+(01:46:14Z → 01:58:26Z, health 200 en ≤ 10 s). Boot du quant : 260 s, **262 144 servi du premier
+coup** (pas de repli 131 072), **KV 1 356 310 jetons** (concurrence max 5,17× à 262 144), commit hôte
+jamais sous 115,7 Gio de marge (min. à 01:51Z ; 162,3 après l'arrêt de l'éval). `eval down` 01:54:25Z.
+
+| Porte / banc (moteur au repos) | cyankiwi QAT-HAWQ | Swift 1.5-27B (même fenêtre, après restauration) |
+|---|---|---|
+| Portes `gates.py` | **6/6 PASS** (`391`, nombres premiers, appel d'outil, cache de préfixe 2 176/2 190) | 6/6 PASS |
+| Porte débit (256 jetons) | **95,7 tok/s** | 57,8 tok/s |
+| N=1 (2 passes) | 93,3 / 90,0 | 57,1 / 53,4 |
+| N=4 | 296,1 / 294,0 | 185,0 / 184,1 |
+| N=8 | 494,2 / 524,1 | 315,2 / 326,0 |
+| **N=16** (agrégé) | **814,7 / 872,0** | 530,3 / 559,3 |
+| Flux N=16 (moyenne par flux) | 51,0 / 54,6 | 33,2 / 35,0 |
+| TTFT N=16 | 0,59 / 0,26 s | 0,70 / 0,44 s |
+
+Ratio à N=16 : 814,7/530,3 = **1,54** et 872,0/559,3 = **1,56** (+54 à +56 %) ; en requête unique
+93,3/57,1 = 1,63. Les 16 flux ont abouti à chaque passe (0 erreur). **Contexte** : aiguille à
+**203 253** jetons (TTFT 47,2 s, prefill 4 305 tok/s) et à **260 501** jetons (TTFT 61,2 s, 4 257 tok/s),
+toutes deux retrouvées au 1er essai, `cached_tokens` 0.
+
+**Lecture, avec ses limites.** (1) Le doute noté au tri (« groupe 5 bits ⇒ kernel Humming, débit non
+mesuré ») est **levé côté débit** : le quant est plus rapide que Swift et que ce que la fenêtre 4 a
+mesuré pour Tech2wild, mais **les deux quants Qwen4 n'ont pas été comparés dans les mêmes conditions**
+(fenêtre 4 sous charge externe) — ne pas poser un classement entre eux. (2) **Qualité non mesurée** :
+2 questions de contrôle, 1 appel d'outil, 2 aiguilles ; aucun banc de raisonnement ni de code.
+(3) Non mesuré : charge réelle de la flotte, coût hôte en régime permanent avec tier fs, NVFP4, vision.
+(4) Le Swift de comparaison tournait juste après sa recréation (cache froid, moteur au repos).
+
+**Restauration.** Portes Swift 6/6, KV 793 516, `fs admission` actif, 3 conteneurs, commit hôte 256,9 /
+383,5 Gio, `/dev/shm` 32/63 Go ; `WINDOW 5 END` 02:00:08Z. Le filet de 02:36Z est idempotent (prod déjà
+saine ⇒ rien à faire).
+
+**Liste des quants de la base `ukisai/Swift-Qwen4-35B-A3B` (13/12, API Hub `filter=base_model:quantized:…`,
+56 modèles, 0 intrus ; le paramètre `other=` est **ignoré en silence** — 96 sur 100 ids hors sujet).**
+GGUF / MLX / EXL3 : hors vLLM. Chargeables par vLLM : `ultimaterex/…-W4A16-AutoRound` (compressed-tensors,
+4 bits sym g128 sur `Linear`, 42,31 Go = 39,40 Gio) et sa variante *Uncensored* ; `AdrienBrault/…-NVFP4A16-4o6`
+(46,87 Go) ; `TheUnderscore/…-NVFP4` (modelopt, 46,88 Go) ; `ukisai/…-FP8` (60,17 Go) ; `mph/…-MXFP8` (61,69 Go) ;
+`derikn/…-int4-AutoRound-experts` (65,97 Go) et `derikn/…-B-Line-int4` (auto-round g128, 44,52 Go, PLE non lue).
+Meilleur candidat pour nos cartes : **`ultimaterex/…-W4A16-AutoRound`** — **non chargé, donc supposé**.
+
+**Synchro amont du fork — PR jsboige/vllm#814.** Compare API : `diverged`, fork +1 911 / amont **+726**,
+base `302831b2da` (2026-12-03) ; le « merge-base vide » du matin était un artefact du clone superficiel
+(`git fetch --deepen=800` le retrouve). `git merge-tree --write-tree` : **propre, 0 conflit** ; 3 fichiers
+touchés des deux côtés fusionnés seuls (`.gitignore`, `requirements/common.txt`, `vllm/connections.py`) ;
+l'empreinte du fork hors `myia_vllm/` = 46 fichiers, intacte. L'alias et l'adaptateur Qwen4 arrivent avec la
+fusion (`registry.py:653`, `config.py:448`, amont #71659 du 04/12). **Mais la prod n'est pas construite depuis
+l'arbre du fork** : `overlay_v0340_fsadmit` = image v0.34.0 + 2 fichiers `kv_offload/…/manager.py` ; l'amont a
+réécrit **62 fichiers** de `vllm/v1/kv_offload/` depuis v0.34.0 (+6 456 / −1 748). La synchro ne rend donc pas
+la prod capable de Qwen4 : trois voies, **non tranchées** — (a) servir sur l'image amont telle qu'évaluée
+(perdrait tier fs et filtre d'admission ; à vérifier), (b) porter filtre + correctif sur une base amont,
+(c) construire depuis le fork synchronisé.
