@@ -1551,3 +1551,50 @@ lus, **48,9 Go**, tag vllm — seul 4 bits du lot), `asf0/…-Strix-W8` (61,0 Go
 (a + ii)** : tous au-dessus du quant de base mesuré en taille, aucun débit mesuré, et les `params`
 lus divergent entre les trois dépôts `asf0` (56,8 / 56,8 / 39,9 B — non expliqué). `Strix-W4-G16` est
 le seul à trier sur le papier si une fenêtre s'ouvre.
+
+## 2026-12-13 21:4xZ — TRI SUR LE PAPIER : `nokeepai/Qwen4-35B-A3B-Unbound-NVFP4`
+
+**Ce que c'est** (API Hub lue à 21:39Z, sha `2925ce097da1`) : quant **ModelOpt 0.48.0** du finetune
+**`nokeepai/Qwen4-35B-A3B-Unbound` v1.4** (base Qwen4-35B-A3B, « uncensored », tags `abliterated` /
+`roleplay` ; la fiche annonce moins de réponses en mauvaise langue et des appels d'outils plus stables —
+RAPPORTÉ par l'auteur, qui a testé sur **un B200**). 43,66 Gio en 11 shards ; 952 dl, 10 likes ; créé
+08/12, `lastModified` 13/12 14:47:48Z. Même recette que `RadixArk/Qwen4-35B-A3B-NVFP4` (43,66 Go, cité
+par la fiche comme référence de packing).
+
+**Ce que la config dit** : 40 couches × 256 experts en **NVFP4 g16**, mais c'est du **W4A4** —
+`config_groups.group_0.input_activations` = 4 bits float g16 (statique) ⇒ `quant_method` reste `NVFP4`,
+pas `W4A16_NVFP4` (la réécriture W4A16 de `modelopt.py:877-891` ne s'applique que si **tous** les
+groupes portent `input_activations: null`). Hors experts : `ignore` de 248 modules (attention,
+`linear_attn*`, `mlp.gate`, `shared_expert*`, hyper-connexions, `lm_head`, embeddings) et **la table
+n-gram du PLE en FP8** (`ple.ple_embedding.ngram_embedding`, 8 bits, groupe 1) — seul tenseur quantifié
+hors experts. Répartition des 43,66 Gio : ~18 Go d'experts NVFP4 (calcul : 32,2 Md de paramètres
+d'experts × 4,25 bits), + table PLE FP8 + reste BF16 ; la part exacte de la table n'est pas mesurée.
+
+**Chemin kernel sur SM89, lu dans le fork (`select_nvfp4_moe_backend`, `fused_moe/oracle/nvfp4.py`) —
+pas mesuré** : ordre FLASHINFER_TRTLLM → CUTEDSL → CUTEDSL_BATCHED → FLASHINFER_CUTLASS → VLLM_CUTLASS
+→ MARLIN → HUMMING → EMULATION. Les quatre premiers visent Blackwell (`flashinfer_cutlass_moe.py:279`
+`has_device_capability(100)` ; `cutlass_moe.py:1098` par `ops.mxfp4_experts_quant_supported`) ;
+**MARLIN exige `activation_key is None`** (`marlin_moe.py:591-610`) donc il **refuse un W4A4** ;
+**HUMMING** accepte le couple `(kNvfp4Static, kNvfp4Dynamic)` (`fused_humming_moe.py:554`) et seulement
+capability ≥ 7,5 (`:605`), mais son GEMM est WGMMA (SM90+) et « le débit réel de Humming sur SM89 »
+reste **non mesuré** (l.1168) ; **EMULATION** (Triton) est le dernier recours, lent par construction.
+⇒ sur les 4090, **aucun chemin rapide prouvé** pour ce checkpoint ; le charger relève de la mesure.
+Les quants W4A16 évalués (Tech2wild, ultimaterex, cyankiwi 4 bits) ne posent pas ce problème.
+
+**Verdict** : **ne change pas la reco (a + ii)**. Taille de la même classe que le QAT-HAWQ mesuré
+(43,99 Go) — ce n'est donc pas la taille qui bloque, c'est le couple W4A4/Humming sur Ada. C'est un
+**choix de finetune** (« Unbound », non censuré), pas un gain de format ; débit inconnu sur ce poste,
+qualité non mesurée. Pour le servir un jour : soit un quant W4A16 de ce finetune (le dépôt n'en publie
+pas), soit mesurer le NVFP4 via Humming dans une fenêtre annoncée (20-25 min, après un téléchargement
+de 43,7 Gio — C: à 10,7 %, sous la réserve).
+
+**Vague du soir n° 2 (13/12 22:0xZ, passe de veille du cycle AP)** — 18 SAME, réveils `ms-2169*` (APPROVE
+`MyIA-Web1` sur `be885893` ⇒ **fusionnée `e711aa2f`**) et Hub. Ids neufs qualifiés, **reco inchangée** :
+`Echo9Zulu/Swift-Qwen4-35B-A3B-Heretic-Autoround-W4A16-g64-PLE-INT8` (**auto-round 4 bits g64, 43,2 Go**,
+herétique — le seul W4A16 Swift neuf, à trier sur le papier si une fenêtre s'ouvre), `changliu8541/…-4bit-dflash`
+(4 bits g64, **32,5 Go**, famille spec-dec **CLOSE** — ne pas tester), `dendriteholdings/Ingot-VI-35B-Q2`
+(Q2, hors sujet), `Lukasz7/…-OBLITERATED` (finetune), `exploitnet/…-MTP1207-INT4` (spec-dec), `SergiioB/
+Glimpse-Qwen4-35B-A3B` (draft `XeDraftModel` 0,4 B, spec-dec), `nahuelgenchi/genesis`, `wallawalla47/…`,
+`scottlowry/…oQ4e-ngram-mtp`, `SharkQuant/…XeBit4.9`, `drcain/…NInfer-V100`, `blackfan23/…MLX-4bit-patched`,
+`kataguru/…HessianMX8-Basalt`, `naiss-se/hemma-…v0.8`, `eaddario/…JQK`, `yyrgzn/…FP8-ninfer-v3` ; un config
+illisible (404) : `erythropygia/…DFlash2-Turkish` — **jamais lu comme « rien de neuf »**.
