@@ -408,7 +408,15 @@ print('--- statut ---'); print(collections.Counter(r.get('status') for r in rec)
 **Règle** : une seule passe, **REST uniquement** (jamais GraphQL — seau partagé 5000/h par utilisateur), **1 requête par artefact**, en fin de cycle. Un artefact qui a bougé depuis le dernier relevé = un événement à qualifier dans le rapport ; un artefact inchangé = **une ligne, pas d'analyse**.
 
 ```bash
-# 1 seul appel par artefact, sortie compacte. `updated_at` change sur commentaire/review/label.
+# Passe nominale (depuis le 13/12) : le script de la liste fermée, une ligne par artefact.
+GITHUB_TOKEN="$(gh auth token)" python d:/vllm/myia_vllm/scripts/testing/qwen4_upstream_watch.py
+#   SAME <id> | WAKE <id>  <clé>: avant -> après | ERR <id>
+#   26 artefacts, un critère LITTÉRAL par clé (égalité de valeur, `has <champ> <texte>`, ensemble
+#   d'ids), ligne de base gelée dans myia_vllm/configs/qwen4_upstream_watch.json. Exit 0/1/2 :
+#   `2` = au moins une erreur — un ERR est une panne d'instrument, jamais « rien de neuf ».
+#   `--qualify` = faits de config de chaque id Hub nouveau ; `--write-baseline` ne se lance qu'APRÈS
+#   action, sur une branche + PR (jamais pour faire taire un réveil). Élargir la liste = un commit.
+# Repli manuel, 1 appel par artefact (`updated_at` change sur commentaire/review/label).
 # `issues/<n>` rend AUSSI les PR (sous-objet `pull_request`, `merged_at` dedans). Un artefact
 # dont on ignore la nature se lit par `issues/`, jamais par `pulls/` : un 404 sur `pulls/` veut dire
 # « c'est une issue », pas « l'artefact a disparu » (mesuré 25/11 sur #69715 et #69280).
