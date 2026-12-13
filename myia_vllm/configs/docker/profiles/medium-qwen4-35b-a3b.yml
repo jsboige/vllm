@@ -1,0 +1,409 @@
+# Docker Compose profile — PRODUCTION: Qwen4-35B-A3B (cyankiwi QAT-HAWQ) on GPUs 0/1, :5002
+# ============================================================================
+# Successor of medium-swift15-27b-fstier.yml (user GO 2026-12-13: "J'aimerais que
+# tu parviennes à lancer le nouvel hébergement ... sinon le modèle stock ira
+# bien" + "Fais toutes les sync upstream et MAJ d'images appropriées").
+#
+# WHAT IS MEASURED (record: myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md,
+# window 5, 2026-12-13 01:46Z, image vllm/vllm-openai@sha256:63a160da… = upstream
+# f247de72 of 03/12): this exact checkpoint + the engine flags below served
+# 262,144 tokens of context at the first boot, 6/6 gates (17x23=391, primes, tool
+# call, prefix cache), KV 1,356,310 tokens at gpu-util 0.90, N=16 815-872 tok/s
+# aggregate vs 530-559 for Swift-1.5-27B in the same window (x1.54-1.56), single
+# stream x1.63, needles at 203,253 and 260,501 tokens found. Quality beyond the
+# gates is NOT measured.
+#
+# IN PRODUCTION SINCE 2026-12-13 23:05:36Z (cutover 22:59:25Z -> 23:05:36Z, about
+# 6 min 11 s, announced; 6/6 gates on the image below). Measured on this image:
+# boot 365 s on a warm compile cache, KV 1,270,828 tokens at 0.88, throughput
+# gate 93.9 tok/s, GPU 0/1 at 22,595/21,662 MiB cold then 23,840-23,872/23,218 MiB
+# in steady state = ~690 MiB left on GPU 0 (23:12Z). About 2.25 GiB live outside
+# the vLLM budget, ~0.5 GiB more than on the window-5 image (cause not
+# established). If GPU 0 climbs past ~24,100 MiB: GPU_UTIL_QWEN4=0.85 at the
+# next restart, on user GO (never unannounced). NOT measured: the real fleet
+# load, behaviour over hours, vision.
+#
+# WHAT DIFFERS FROM THE MEASURED WINDOW (each one is a choice, not a measure):
+#   - image: the newest upstream nightly (5a571ad7, 13/12) by default. It carries
+#     #59848 (the PLE table is pinned at its exact size instead of the next
+#     power of two: ~20.5 GiB instead of ~32 GiB of host memory, read in the
+#     code, not measured here), the tiering race fixes #71363/#71362 and nine
+#     days of Qwen4 fixes. Fallback (measured): VLLM_IMAGE_QWEN4=<eval digest>
+#     together with COMPILE_CACHE_VOLUME_QWEN4=vllm-compile-cache-qwen4-35b-a3b.
+#   - gpu-util 0.88 instead of 0.90: GPU 0 carries the Windows desktop and read
+#     23,812 MiB under the window-5 bench at 0.90 (24,564 total). 0.88 gives
+#     ~490 MiB back for ~0.5 GiB of KV (estimate: ~1.27M tokens, still >4x the
+#     262K window).
+#   - API key, port 5002 on all interfaces (the proxy reaches it), served names.
+#
+# NO KV OFFLOAD TIER IN THIS PROFILE, AND THAT IS A HARD RULE WHILE PIN_MEMORY=1.
+#   The PLE table only works through Qwen4ExpPLEPinnedHostEmbedding, which needs
+#   UVA, which under WSL2 needs VLLM_WSL2_ENABLE_PIN_MEMORY=1 (windows 3-6, class
+#   T3). That same switch makes the KV offload path cudaHostRegister its /dev/shm
+#   region, which crashed this host twice (05/10, v0.30.0 and v0.31.0). So:
+#   never add --kv-offloading-* / an OffloadingConnector here while pin=1. The
+#   KV lives on the GPUs only (1.36M tokens measured, 1.7x Swift's 793K) plus
+#   the GPU prefix cache. Our three fs-tier pieces (MYIA_FS_ADMIT_MIN_HITS,
+#   _record_fs_admit_hit, TouchOnHitFsTier) only exist for that tier: nothing
+#   is written to C: by this engine.
+#
+# SERVED NAMES: qwen4-35b-a3b is the honest name; qwen3.6-35b-a3b and
+# swift-1.5-27b are KEPT as aliases so every consumer (claudish, sk-agent,
+# nb_coder, nbaudit, condensation, the watchdog probe, students) keeps working
+# unchanged. Drop an alias only once no consumer references it.
+#
+# ROLLBACK (armed, warm compile cache): compose down this profile, then
+#   docker compose -f medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d
+# (Swift-1.5-27B + RAM/fs tiers on vllm-openai-v0340-fsadmit:v1, ~4.5 min boot).
+#
+# ⚠ Operator traps: --env-file myia_vllm/.env on EVERY compose command · NO '#'
+# inside the backslash-continued command block · a new image = a cold compile
+# (10-25 min, health=000 meanwhile is normal) · start the engine alone first
+# (`up -d --no-deps vllm-medium-qwen4-35b-a3b`), sidecars after it is healthy ·
+# poll by 127.0.0.1, never `localhost`.
+# ============================================================================
+
+services:
+  vllm-medium-qwen4-35b-a3b:
+    image: ${VLLM_IMAGE_QWEN4:-vllm/vllm-openai:nightly-5a571ad7f7cbdfbd64085ec3302778e4de522409}
+    container_name: myia_vllm-medium-qwen4-35b-a3b
+    # The pinned PLE table lives in this cgroup: ~32 GiB on the 03/12 image
+    # (power-of-two rounding, measured: 40g killed it, window-3 override 64g),
+    # ~20.5 GiB once #59848 is in the image. 64g covers both images.
+    mem_limit: 64g
+    memswap_limit: 64g
+    pids_limit: 512
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        # This engine is the only ipc:host user of the host. Anything matching
+        # these patterns at entrypoint time is an orphan of a previous engine
+        # generation (Swift's 32 GiB RAM-tier region survives its process).
+        for f in /dev/shm/vllm_offload_* /dev/shm/psm_* /dev/shm/sem.mp-*; do
+          if [ -e "$$f" ]; then echo "[shm-orphan purge] rm $$f ($$(stat -c%s "$$f" 2>/dev/null) bytes)"; rm -f "$$f"; fi
+        done
+        echo "[shm-orphan purge] done: $$(df -h /dev/shm | tail -1)"
+        ok=0; big=0
+        for i in $$(seq 1 36); do
+          big=$$(find /root/.cache/huggingface -type f -size +4G -printf '%s\n' 2>/dev/null | sort -rn | head -1); big=$${big:-0}
+          if [ "$$big" -gt 4000000000 ]; then ok=1; break; fi
+          echo "[hf-mount-guard] largest blob $$big bytes (<4G), waiting for WSL HF bind ($$i/36)..."; sleep 5
+        done
+        if [ "$$ok" != 1 ]; then
+          echo "HF-CACHE-PHANTOM-MOUNT: no >4G blob after 3 min (largest=$$big). Refusing to start. Fix: 'wsl -l -v' (Ubuntu must be Running), then: docker compose -f <this-profile> down && up -d"
+          exit 1
+        fi
+        exec vllm serve \
+          --host 0.0.0.0 \
+          --port ${VLLM_PORT_GLM:-5002} \
+          --model ${VLLM_MODEL_QWEN4:-cyankiwi/Qwen4-35B-A3B-QAT-HAWQ} \
+          --revision ${VLLM_REVISION_QWEN4:-dce1f6dfdeb8b257c01a8837997ad5f3343e9537} \
+          --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b \
+          --api-key ${VLLM_API_KEY_MEDIUM} \
+          --tensor-parallel-size 2 \
+          --disable-custom-all-reduce \
+          --engram-config.disk_offload false \
+          --trust-remote-code \
+          --limit-mm-per-prompt '{"image":4,"video":0}' \
+          --dtype auto \
+          --gpu-memory-utilization ${GPU_UTIL_QWEN4:-0.88} \
+          --max-model-len 262144 \
+          --kv-cache-dtype ${KV_DTYPE_QWEN4:-fp8} \
+          --attention-config.indexer_kv_dtype fp8 \
+          --no-enable-extensible-kv-cache \
+          --no-enable-flashinfer-autotune \
+          --max-num-batched-tokens 8192 \
+          --max-num-seqs ${MAX_SEQS_QWEN4:-32} \
+          --enable-chunked-prefill \
+          --enable-prefix-caching \
+          --enable-prompt-tokens-details \
+          --prefix-caching-hash-algo sha256 \
+          --prefix-match-unit 16 \
+          --enable-auto-tool-choice \
+          --tool-call-parser qwen4 \
+          --reasoning-parser qwen4 \
+          --speculative-config '${VLLM_SPEC_CONFIG_QWEN4:-null}' \
+          --distributed-executor-backend mp \
+          --middleware error_source_capture.ErrorSourceCapture
+    labels:
+      - "autoheal=False"
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0', '1']
+              capabilities: [gpu]
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+      - NVIDIA_VISIBLE_DEVICES=0,1
+      - CUDA_VISIBLE_DEVICES=0,1
+      - CUDA_DEVICE_ORDER=PCI_BUS_ID
+      - NCCL_P2P_DISABLE=1
+      - NCCL_CUMEM_ENABLE=0
+      - VLLM_WORKER_MULTIPROC_METHOD=spawn
+      - OMP_NUM_THREADS=1
+      - VLLM_LOG_DIR=/logs
+      - PYTHONPATH=/middleware
+      - VLLM_MAX_REQUEST_BODY_BYTES=0
+      - VLLM_MEMORY_PROFILER_ESTIMATE_CUDAGRAPHS=0
+      - VLLM_FLOAT32_MATMUL_PRECISION=high
+      - VLLM_ALLOW_LONG_MAX_MODEL_LEN=1
+      - VLLM_USE_FLASHINFER_SAMPLER=0
+      - VLLM_WSL2_ENABLE_PIN_MEMORY=1 # T3 class: UVA for the pinned PLE table. FORBIDS any KV offload flag in this profile (see header).
+    volumes:
+      - ${VLLM_MODELS_PATH:-./models}:/models:ro
+      - type: bind
+        source: ${HF_CACHE_PATH:-~/.cache/huggingface}
+        target: /root/.cache/huggingface
+        bind:
+          create_host_path: false
+      # Compile cache is per image: the nightly gets its own volume; the measured
+      # 03/12 image keeps the warm window-5 volume (vllm-compile-cache-qwen4-35b-a3b).
+      - ${COMPILE_CACHE_VOLUME_QWEN4:-vllm-compile-cache-qwen4-35b-a3b-n5a571ad7}:/root/.cache/vllm
+      - ${VLLM_LOG_PATH:-./../../../logs}:/logs
+      - ./../../../middleware:/middleware:ro
+    ports:
+      - "${VLLM_PORT_GLM:-5002}:${VLLM_PORT_GLM:-5002}"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:${VLLM_PORT_GLM:-5002}/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 1800s
+    restart: unless-stopped
+
+  watchdog-qwen4-35b-a3b:
+    image: docker:cli
+    container_name: myia_vllm-watchdog-qwen4-35b-a3b
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+    entrypoint: ["/bin/sh", "-c"]
+    # Same logic as the Swift watchdog v6.2 (medium-swift15-27b-fstier.yml): only
+    # the container/service names and the boot-stall hint change. It never
+    # restarts an engine whose counters advance or cannot be read.
+    command:
+      - |
+        apk add --no-cache curl >/dev/null 2>&1
+
+        CONTAINER="myia_vllm-medium-qwen4-35b-a3b"
+        SERVICE="vllm-medium-qwen4-35b-a3b"
+        PORT="$${VLLM_PORT_GLM:-5002}"
+        INTERVAL=30
+        HEALTH_TIMEOUT=5
+        GEN_TIMEOUT=90
+        PROBE_MAX_TOKENS=8
+        GEN_TIMEOUT_WARM=120
+        WARMUP_PROBES=3
+        WARMUP_LEFT=$$WARMUP_PROBES
+        WEDGE_MAX=2
+        UNHEALTHY_MAX=4
+        DOWN_MAX=24
+        WEDGE_FAIL=0
+        DOWN_FAIL=0
+        STARTING_MAX=3
+        PREV_RC=-1
+        STARTING_CHURN=0
+        STALL_MAX=24
+        STARTING_CYCLES=0
+        BUSY_MAX=10
+        BUSY_COUNT=0
+        SNAP_PTOKS=-1
+        SNAP_GTOKS=-1
+        METRICS_KO=0
+        METRICS_KO_MAX=3
+
+        read_counters() {
+          curl -s --max-time 15 "http://host.docker.internal:$$PORT/metrics" 2>/dev/null \
+            | awk '/^vllm:prompt_tokens_total\{/{p=$$2} /^vllm:generation_tokens_total\{/{g=$$2} END{if (p=="" || g=="") printf "-1 -1"; else printf "%d %d", p, g}'
+        }
+
+        echo "Watchdog v6.2 for Qwen4-35B-A3B (same logic as the Swift v6.2: no restart while counters advance or are unreadable)"
+        echo "  Interval: $${INTERVAL}s (a WEDGE cycle lasts ~2 min). Probes host.docker.internal. BUSY alert every $${BUSY_MAX} cycles."
+
+        while true; do
+          TS=$$(date '+%Y-%m-%d %H:%M:%S')
+
+          H=$$(curl -s -o /dev/null -w "%{http_code}" --max-time $$HEALTH_TIMEOUT \
+            "http://host.docker.internal:$$PORT/health" 2>/dev/null)
+
+          if [ "$$H" = "200" ]; then
+            if [ $$WARMUP_LEFT -gt 0 ]; then GT=$$GEN_TIMEOUT_WARM; else GT=$$GEN_TIMEOUT; fi
+            G=$$(curl -s -o /dev/null -w "%{http_code}" --max-time $$GT \
+              -X POST "http://host.docker.internal:$$PORT/v1/chat/completions" \
+              -H "Content-Type: application/json" \
+              -H "Authorization: Bearer $${VLLM_API_KEY_MEDIUM}" \
+              -d '{"model":"qwen3.6-35b-a3b","messages":[{"role":"user","content":"Reply with the single word: ok"}],"max_tokens":'$$PROBE_MAX_TOKENS',"temperature":0,"chat_template_kwargs":{"enable_thinking":false}}' 2>/dev/null)
+            DOWN_FAIL=0
+            STARTING_CHURN=0; PREV_RC=-1
+            STARTING_CYCLES=0
+            if [ "$$G" = "200" ]; then
+              if [ $$WEDGE_FAIL -gt 0 ]; then
+                echo "$$TS RECOVERED (decode ok after $$WEDGE_FAIL wedge fails, BUSY streak was $$BUSY_COUNT)"
+              elif [ $$WARMUP_LEFT -gt 0 ]; then
+                echo "$$TS OK health=200 decode=200 (warm-up grace consumed — engine is warm)"
+              else
+                echo "$$TS OK health=200 decode=200"
+              fi
+              WEDGE_FAIL=0
+              BUSY_COUNT=0
+              SNAP_PTOKS=-1
+              METRICS_KO=0
+              WARMUP_LEFT=0
+            elif [ $$WARMUP_LEFT -gt 0 ]; then
+              WARMUP_LEFT=$$((WARMUP_LEFT - 1))
+              echo "$$TS WARMUP health=200 decode=$$G — post-boot grace, $$WARMUP_LEFT probe(s) left, NOT counted as wedge"
+            else
+              NEWFAIL=$$((WEDGE_FAIL + 1))
+              if [ $$NEWFAIL -ge $$WEDGE_MAX ]; then
+                CT="$$(read_counters)"
+                PT="$${CT%% *}"; GT="$${CT##* }"
+                UNREAD=0
+                if [ "$$PT" -lt 0 ] || [ "$$SNAP_PTOKS" -lt 0 ]; then
+                  UNREAD=1
+                  METRICS_KO=$$((METRICS_KO + 1))
+                fi
+                if [ $$UNREAD -eq 1 ] && [ $$METRICS_KO -lt $$METRICS_KO_MAX ]; then
+                  echo "$$TS WEDGE-UNKNOWN health=200 decode=$$G — counters unreadable (now p=$$PT, snapshot p=$$SNAP_PTOKS), NOT restarting on a missing reading ($$METRICS_KO/$$METRICS_KO_MAX)"
+                  if [ "$$PT" -ge 0 ]; then
+                    SNAP_PTOKS=$$PT
+                    SNAP_GTOKS=$$GT
+                  fi
+                  WEDGE_FAIL=$$((WEDGE_MAX - 1))
+                elif [ $$UNREAD -eq 0 ] && { [ "$$PT" -gt "$$SNAP_PTOKS" ] || [ "$$GT" -gt "$$SNAP_GTOKS" ]; }; then
+                  METRICS_KO=0
+                  BUSY_COUNT=$$((BUSY_COUNT + 1))
+                  echo "$$TS WEDGE-BUSY health=200 decode=$$G — counters ADVANCED (p $$SNAP_PTOKS->$$PT g $$SNAP_GTOKS->$$GT), engine is working, NOT restarting (streak $$BUSY_COUNT, alert every $$BUSY_MAX)"
+                  SNAP_PTOKS=$$PT
+                  SNAP_GTOKS=$$GT
+                  WEDGE_FAIL=$$((WEDGE_MAX - 1))
+                  if [ $$((BUSY_COUNT % BUSY_MAX)) -eq 0 ]; then
+                    echo "$$TS BUSY-LONG ALERT $$CONTAINER busy $$BUSY_COUNT cycles (~$$((BUSY_COUNT * 2)) min) with counters advancing — overload, NOT restarting"
+                  fi
+                else
+                  if [ $$UNREAD -eq 1 ]; then
+                    echo "$$TS RESTARTING $$CONTAINER (WEDGE: API up but decode stuck, counters unreadable $$METRICS_KO cycles in a row)"
+                  else
+                    echo "$$TS RESTARTING $$CONTAINER (WEDGE: API up but decode stuck, counters flat p=$$PT g=$$GT)"
+                  fi
+                  docker exec $$CONTAINER sh -c 'for f in /dev/shm/vllm_offload_* /dev/shm/psm_* /dev/shm/sem.mp-*; do [ -e "$$f" ] && rm -f "$$f"; done' >/dev/null 2>&1 || true
+                  docker restart $$CONTAINER
+                  WEDGE_FAIL=0
+                  BUSY_COUNT=0
+                  METRICS_KO=0
+                  SNAP_PTOKS=-1
+                  WARMUP_LEFT=$$WARMUP_PROBES
+                  echo "$$TS Restart issued. Waiting 600s for boot..."
+                  sleep 600
+                  continue
+                fi
+              else
+                WEDGE_FAIL=$$NEWFAIL
+                CT="$$(read_counters)"
+                SNAP_PTOKS="$${CT%% *}"; SNAP_GTOKS="$${CT##* }"
+                echo "$$TS WEDGE health=200 decode=$$G (fail $$WEDGE_FAIL/$$WEDGE_MAX; snapshot p=$$SNAP_PTOKS g=$$SNAP_GTOKS)"
+              fi
+            fi
+          else
+            HS=$$(docker inspect --format '{{.State.Health.Status}}' $$CONTAINER 2>/dev/null)
+            WEDGE_FAIL=0
+            if [ "$$HS" = "starting" ]; then
+              DOWN_FAIL=0
+              STARTING_CYCLES=$$((STARTING_CYCLES + 1))
+              WARMUP_LEFT=$$WARMUP_PROBES
+              RC=$$(docker inspect --format '{{.RestartCount}}' $$CONTAINER 2>/dev/null)
+              RC=$${RC:-0}
+              if [ "$$PREV_RC" -ge 0 ] && [ "$$RC" -gt "$$PREV_RC" ]; then
+                STARTING_CHURN=$$((STARTING_CHURN + 1))
+              fi
+              PREV_RC=$$RC
+              if [ $$STARTING_CHURN -ge $$STARTING_MAX ]; then
+                OOMHITS=$$(docker logs --tail 500 $$CONTAINER 2>&1 | grep -ci "out of memory")
+                if [ "$${OOMHITS:-0}" -gt 0 ]; then
+                  echo "$$TS CRASH-LOOP $$CONTAINER docker=starting, RestartCount churning (=$$RC, +$$STARTING_CHURN), CUDA-OOM present in log ($$OOMHITS hits). NOT auto-restarting (futile)."
+                else
+                  echo "$$TS CRASH-LOOP $$CONTAINER docker=starting, RestartCount churning (=$$RC, +$$STARTING_CHURN), NO OOM in log — cause UNKNOWN. Read: docker logs $$CONTAINER. NOT auto-restarting."
+                fi
+              elif [ $$STARTING_CYCLES -ge $$STALL_MAX ]; then
+                LOADING=$$(docker logs --tail 2000 $$CONTAINER 2>&1 | grep -c "Starting to load model")
+                LOADED=$$(docker logs --tail 2000 $$CONTAINER 2>&1 | grep -c "Model loading took")
+                MINS=$$((STARTING_CYCLES * INTERVAL / 60))
+                if [ "$${LOADING:-0}" -gt 0 ] && [ "$${LOADED:-0}" -eq 0 ]; then
+                  echo "$$TS BOOT-STALL $$CONTAINER stuck LOADING WEIGHTS for $${MINS} min, RestartCount FLAT (=$$RC). Prime suspect: HF-cache bind resolved EMPTY (phantom). CHECK: docker exec $$CONTAINER du -sh /root/.cache/huggingface/hub -> must show the ~45G checkpoint. If empty/missing: confirm 'wsl -l -v' shows Ubuntu Running, then compose down && up -d. NOT auto-restarting."
+                else
+                  echo "$$TS BOOT-STALL $$CONTAINER docker=starting for $${MINS} min, RestartCount FLAT (=$$RC), weights loaded — stalled AFTER load (compile / KV alloc / graph capture). Read: docker logs $$CONTAINER. NOT auto-restarting."
+                fi
+              else
+                echo "$$TS BOOTING health=$$H (docker=starting, within 30-min grace; RestartCount=$$RC, cycle $$STARTING_CYCLES/$$STALL_MAX)"
+              fi
+              sleep $$INTERVAL
+              continue
+            fi
+            STARTING_CYCLES=0
+            HI=$$(curl -s -o /dev/null -w "%{http_code}" --max-time $$HEALTH_TIMEOUT \
+              "http://$$SERVICE:$$PORT/health" 2>/dev/null)
+            DOWN_FAIL=$$((DOWN_FAIL + 1))
+            if [ "$$HI" = "200" ]; then
+              THRESH=$$DOWN_MAX
+              echo "$$TS PORT-FWD-LOSS host=$$H internal=200 docker=$$HS (fail $$DOWN_FAIL/$$THRESH)"
+            elif [ "$$HS" = "unhealthy" ]; then
+              THRESH=$$UNHEALTHY_MAX
+              echo "$$TS ENGINE-HUNG host=$$H internal=$$HI docker=unhealthy (fail $$DOWN_FAIL/$$THRESH, ~2min fast-path)"
+            else
+              THRESH=$$DOWN_MAX
+              echo "$$TS ENGINE-DOWN host=$$H internal=$$HI docker=$$HS (fail $$DOWN_FAIL/$$THRESH)"
+            fi
+            if [ $$DOWN_FAIL -ge $$THRESH ]; then
+              echo "$$TS RESTARTING $$CONTAINER (unresponsive $$DOWN_FAIL cycles, docker=$$HS)"
+              docker restart $$CONTAINER
+              DOWN_FAIL=0
+              WARMUP_LEFT=$$WARMUP_PROBES
+              echo "$$TS Restart issued. Waiting 600s for boot..."
+              sleep 600
+              continue
+            fi
+          fi
+
+          sleep $$INTERVAL
+        done
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - VLLM_API_KEY_MEDIUM=${VLLM_API_KEY_MEDIUM}
+      - VLLM_PORT_GLM=${VLLM_PORT_GLM:-5002}
+    depends_on:
+      vllm-medium-qwen4-35b-a3b:
+        condition: service_healthy
+    restart: unless-stopped
+
+  wedge-telemetry-qwen4:
+    image: python:3-slim
+    container_name: myia_vllm-wedge-telemetry-qwen4
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    command: ["python", "/app/wedge_telemetry.py", "--interval", "60", "--out", "/out/wedge_telemetry.jsonl"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['0', '1']
+              capabilities: [gpu, utility]
+    environment:
+      - WEDGE_METRICS_URL=http://vllm-medium-qwen4-35b-a3b:${VLLM_PORT_GLM:-5002}/metrics
+      - NVIDIA_DRIVER_CAPABILITIES=utility
+    volumes:
+      - ./../../../scripts/monitoring/wedge_telemetry.py:/app/wedge_telemetry.py:ro
+      - ./../../../_iteration_log:/out
+    depends_on:
+      vllm-medium-qwen4-35b-a3b:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  vllm-compile-cache-qwen4-35b-a3b-n5a571ad7:
+  vllm-compile-cache-qwen4-35b-a3b: # warm volume of the measured 03/12 image (windows 3-6)

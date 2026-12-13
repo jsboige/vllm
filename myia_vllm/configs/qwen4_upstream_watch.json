@@ -439,6 +439,64 @@
         "modified": "2026-12-04T05:47:13.000Z"
       },
       "measured": "2026-12-13T22:09Z"
+    },
+    {
+      "id": "hf-quants-base-awq",
+      "why": "30 newest AWQ-named quants of Qwen/Qwen4-35B-A3B (the user's AWQ watch link, 13/12). AWQ/compressed-tensors W4A16 is the family that serves fast on SM89 here. Wake = new id; --qualify prints its config facts.",
+      "skip": "GGUF",
+      "url": "models?filter=base_model:quantized:Qwen/Qwen4-35B-A3B&search=awq&sort=createdAt&direction=-1&limit=30",
+      "keys": {
+        "ids": "ids",
+        "newest": "[0].createdAt"
+      },
+      "baseline": {
+        "ids": "MyBrainz/Qwen4-35B-A3B-AWQ-W4A16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW4 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-FP8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-FP8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-FP8 philbert440/Qwen4-35B-A3B-AWQ Brian6145/Qwen4-35B-A3B-AWQ-INT4 Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16",
+        "newest": "2026-12-10T11:11:39.000Z"
+      },
+      "measured": "2026-12-13T23:01Z"
+    },
+    {
+      "id": "hf-quants-thinkingcap",
+      "why": "30 newest quants of bottlecapai/ThinkingCap-Qwen4-35B-A3B, a finetune of the base the user asked to watch (13/12). A W4A16 quant of it is a candidate 'optimised finetune'. Wake = new id; --qualify prints its config facts.",
+      "skip": "GGUF",
+      "url": "models?filter=base_model:quantized:bottlecapai/ThinkingCap-Qwen4-35B-A3B&sort=createdAt&direction=-1&limit=30",
+      "keys": {
+        "ids": "ids",
+        "newest": "[0].createdAt"
+      },
+      "baseline": {
+        "ids": "scottlowry/ThinkingCap-Qwen4-35B-A3B-oQ4e-ngram-mtp thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T0 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T1 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T2 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8-BF16 Gabt123/ThinkingCap-Qwen4-35B-A3B-NVFP4-Ninfer-V3 DarkKitsune/ThinkingCap-Qwen4-35B-A3B-5Levels-UD-Q6_K_XL JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-48GB Trecto/ThinkingCap-Qwen4-35B-A3B-BCQ JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-EXL3-4.0bpw-MTP-48GB JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-EXL3-4.0bpw-48GB aliqaseef/ThinkingCap-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS.gguf MalyVitalosnik/ThinkingCap-Qwen4-35B-A3B-exl3 JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-mx16b-48GB AdrienBrault/ThinkingCap-Qwen4-35B-A3B-NVFP4A16-4o6-FP8-15-24 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8 johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-Basalt johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Basalt needmorevramog/ThinkingCap-Qwen4-35B-A3B-FITQ-4.00bpw geoffsym/bottlecapai_ThinkingCap-Qwen4-35B-A3B-basalt scottlowry/ThinkingCap-Qwen4-35B-A3B-oQ4e-mtp johnlockejrr/ThinkingCap-Qwen4-35B-A3B-ht4-HGN",
+        "newest": "2026-12-13T19:00:44.000Z"
+      },
+      "measured": "2026-12-13T23:01Z"
+    },
+    {
+      "id": "hf-rev-thinkingcap",
+      "why": "Revision of the ThinkingCap finetune itself (BF16 parent of the quants above). Wake = new revision: its quants may follow.",
+      "url": "models/bottlecapai/ThinkingCap-Qwen4-35B-A3B",
+      "keys": {
+        "sha": "sha",
+        "modified": "lastModified"
+      },
+      "baseline": {
+        "sha": "9273e6f8463052c255d8af74e48e11306859032c",
+        "modified": "2026-12-12T09:35:08.000Z"
+      },
+      "measured": "2026-12-13T23:01Z"
+    },
+    {
+      "id": "hf-rev-adaptive-looped",
+      "why": "rapid-mlx/Adaptive-Looped-Qwen4-35B-A3B, adapter the user asked to watch (13/12). Measured 13/12: not MLX weights but a 0.1 GB loop sidecar (loop_sidecar*.safetensors) for the base model plus third-party plugin code (vllm_looped_qwen4_exp/, sglang_, transformers_). Serving it means running that code in our image: read it before any window. Wake = new revision.",
+      "url": "models/rapid-mlx/Adaptive-Looped-Qwen4-35B-A3B",
+      "keys": {
+        "sha": "sha",
+        "modified": "lastModified"
+      },
+      "baseline": {
+        "sha": "ca472ca03b3ce3028adb041d2e768bde036cde47",
+        "modified": "2026-12-13T13:58:42.000Z"
+      },
+      "measured": "2026-12-13T23:01Z"
     }
   ]
 }
