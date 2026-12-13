@@ -99,6 +99,10 @@ def build(repo, shas, out, *more):
                        "--max-chars", "450", *more])
 
 
+def floor_line(name, right, n):
+    return "floor %-12s %3d/%d = %.1f %%" % (name, right, n, 100.0 * right / max(1, n))
+
+
 def test_a_number_or_an_identifier_of_six_characters_or_more_is_strong():
     assert bench.strong_tokens("MSYS_NO_PATHCONV v0_340 20261209 Qdrant a_b_c_d medium watchdog") == \
         {"msys_no_pathconv", "v0_340", "20261209", "qdrant", "a_b_c_d"}
@@ -241,6 +245,19 @@ def test_the_builder_still_reproduces_lot_1(tmp_path):
     assert rebuilt["sha256"] == published
 
 
+@pytest.mark.skipif(git(ROOT, "cat-file", "-e", LOT1).returncode,
+                    reason="a shallow clone: lot 1 is not in its history")
+def test_lot_1_s_published_tfidf_floor_and_threshold_are_reproduced(capsys):
+    """B4 applies lot 1's calibration to lot 2 as is: its two numbers are pinned here.
+    About 10 s on a Windows seat: one git show per out-of-sample commit."""
+    corpus = os.path.join(os.path.dirname(SRC), "subject_diff")
+    args = ["floors", "--dir", corpus, "--repo", ROOT, "--freeze", LOT1]
+    assert bench.main(args) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[2] for line in lines[:3]] == ["48/96", "57/96", "70/96"]
+    assert lines[3] == "tfidf threshold: 0.0789"
+
+
 def test_the_scope_word_or_two_content_words_of_the_subject_read_as_a_match():
     diff = "--- a/x/vigie.py\n-def retry_search(): cold start\n"
     assert bench.predict_lexical("fix(vigie): anything at all", diff) == "match"
@@ -352,6 +369,43 @@ def test_floors_are_calibrated_outside_the_sample_and_a_moved_clone_is_refused(
     bench.title.write_jsonl(out / "oos.jsonl", rows)
     with pytest.raises(SystemExit):
         bench.main(["floors", "--dir", str(out), "--repo", str(repo), "--freeze", shas["moved"]])
+
+
+def test_a_former_lot_fixes_the_tfidf_floor_and_this_lot_s_own_reading_is_descriptive(
+        repo, tmp_path, capsys):
+    repo, shas = repo
+    first, second = tmp_path / "lot1", tmp_path / "lot2"
+    assert build(repo, shas, first, "--sample", "5", "--mutated", "2") == 0
+    new = {key: commit(repo, "fix(bench): add the %s" % key,
+                       {TESTING + "bench/%s.py" % key: "x\n"})
+           for key in ("report", "table", "chart")}
+    freeze = new["chart"]
+    assert bench.main(["build", "--repo", str(repo), "--freeze", freeze,
+                       "--since", shas["moved"], "--out", str(second),
+                       "--sample", "1", "--mutated", "1"]) == 0
+    units = read_jsonl(second / "units.jsonl")
+    labels = {row["id"]: row["label"] for row in read_jsonl(second / "gold.jsonl")}
+
+    def floor_under(path):
+        idf, threshold = bench.calibrate(bench.calibration_pairs(repo, freeze, path))
+        assert threshold is not None
+        right = sum((bench.cosine(bench.weighted(u["subject"], idf),
+                                  bench.weighted(u["diff"], idf)) >= threshold)
+                    == (labels[u["id"]] == "match") for u in units)
+        return right, threshold
+
+    former, local = floor_under(first / "oos.jsonl"), floor_under(second / "oos.jsonl")
+    args = ["floors", "--repo", str(repo), "--freeze", freeze, "--dir", str(second)]
+    assert bench.main(args) == 0
+    alone = capsys.readouterr().out.splitlines()
+    assert "tfidf threshold: %.4f" % local[1] in alone
+    assert not any(line.startswith("floor tfidf of this lot") for line in alone)
+    assert bench.main([*args, "--calibration", str(first)]) == 0
+    pinned = capsys.readouterr().out.splitlines()
+    assert "tfidf threshold: %.4f (a former lot's, applied as is)" % former[1] in pinned
+    assert floor_line("tfidf", former[0], len(units)) in pinned
+    assert ("floor tfidf of this lot's own calibration, descriptive: %d/%d, "
+            "threshold %.4f" % (local[0], len(units), local[1])) in pinned
 
 
 def test_read_asks_mellum_once_per_unit_in_the_order_given_and_writes_gated_answers(

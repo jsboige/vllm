@@ -546,20 +546,42 @@ def read_voltron(a, rows):
     return 0 if no_answer == 0 else 1
 
 
-def print_floors(floors, threshold, n):
+def calibration_path(a):
+    """The oos.jsonl fixing the TF-IDF floor: a former lot's when --calibration gives
+    one (its weights and threshold apply as is, a term it never saw weighing nothing),
+    this lot's own otherwise."""
+    return Path(a.calibration or a.dir) / "oos.jsonl"
+
+
+def own_floor(a, units, labels):
+    """This lot's own TF-IDF floor, descriptive: (right, threshold), only when a former
+    lot's calibration fixes the one that counts."""
+    if not a.calibration:
+        return None
+    floors, threshold = floors_of(
+        units, labels, calibration_pairs(a.repo, a.freeze, Path(a.dir) / "oos.jsonl"))
+    return None if floors["tfidf"] is None else (floors["tfidf"], threshold)
+
+
+def print_floors(floors, threshold, n, own=None):
     for name, ok in floors.items():
         print("floor %-12s %s" % (name, "not calibrated (give --repo and --freeze)"
                                   if ok is None else "%3d/%d = %.1f %%" % (ok, n, 100.0 * ok / max(1, n))))
     if threshold is not None:
-        print("tfidf threshold: %.4f" % threshold)
+        suffix = " (a former lot's, applied as is)" if own else ""
+        print("tfidf threshold: %.4f%s" % (threshold, suffix))
+    if own:
+        print("floor tfidf of this lot's own calibration, descriptive: %d/%d, "
+              "threshold %.4f" % (own[0], n, own[1]))
 
 
 def cmd_floors(a):
     d = Path(a.dir)
     units = title.read_jsonl(d / "units.jsonl")
     labels = {row["id"]: row["label"] for row in title.read_jsonl(d / "gold.jsonl")}
-    floors, threshold = floors_of(units, labels, calibration_pairs(a.repo, a.freeze, d / "oos.jsonl"))
-    print_floors(floors, threshold, len(units))
+    pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
+    floors, threshold = floors_of(units, labels, pairs)
+    print_floors(floors, threshold, len(units), own_floor(a, units, labels))
     return 0
 
 
@@ -578,8 +600,9 @@ def cmd_score(a):
         return "%.1f %%" % (100.0 * ok / max(1, n))
 
     print("units: %d, noise max %d" % (n, corpus["noise_max"]))
-    floors, threshold = floors_of(units, labels, calibration_pairs(a.repo, a.freeze, d / "oos.jsonl"))
-    print_floors(floors, threshold, n)
+    pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
+    floors, threshold = floors_of(units, labels, pairs)
+    print_floors(floors, threshold, n, own_floor(a, units, labels))
     measured = [ok for ok in floors.values() if ok is not None]
     best_floor = max(measured)
 
@@ -674,6 +697,10 @@ def main(argv=None):
         p.add_argument("--dir", default=str(Path(__file__).with_name("subject_diff")))
         p.add_argument("--repo", default=None, help="calibrate the TF-IDF floor: the clone")
         p.add_argument("--freeze", default=None)
+        p.add_argument("--calibration", default=None, metavar="DIR",
+                       help="the directory of a former lot: its oos.jsonl fixes the "
+                            "TF-IDF floor (weights and threshold applied as is); "
+                            "this lot's own calibration is printed as descriptive")
         if name == "score":
             p.add_argument("--answers", action="append", default=[], metavar="NAME=FILE",
                            help="reader passes: a, a2 (noise), ar (reversed), b, b2, v (verifier)")

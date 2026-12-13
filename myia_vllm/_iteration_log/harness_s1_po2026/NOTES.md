@@ -1924,3 +1924,25 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   and `score` can only recalibrate: an option that calibrates on a former lot comes in a separate PR, before the
   lot is played.
 - Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## B4's reading option: a former lot's TF-IDF calibration applied as is -- 0 model call (2026-12-13, 07:1x->07:3xZ)
+
+- **Need.** The reading rule of B4, written before any unit of lot 2 exists (`#663` `7663133319`), applies lot 1's
+  TF-IDF calibration to lot 2 as is; `floors` and `score` could only recalibrate on the lot being read.
+- **Change.** `floors --calibration DIR` and `score --calibration DIR` read the calibration set (`oos.jsonl`) of a
+  former lot instead of this lot's own: its idf weights and its threshold then fix the TF-IDF floor, a term it
+  never saw weighing nothing. The threshold line says "(a former lot's, applied as is)", and the floor
+  recalibrated on this lot's own pairs is printed in addition, under "floor tfidf of this lot's own calibration,
+  descriptive: N/M, threshold X" -- the pinned reading is the pre-registered one, the recalibration is reported as
+  descriptive. Without `--calibration`, output unchanged.
+- **Pinned, measured here.** Lot 1's published numbers come from the committed corpus read at `0b62bfa62a` and are
+  now a test: `always_match 48/96`, `lexical 57/96`, `tfidf 70/96`, threshold `0.0789`. One manual run at
+  `--freeze HEAD` (07:17Z) and the test's runs at `--freeze LOT1` give the same counts and the same threshold.
+- **Unit test.** Two lots built from the fixture: the former lot's calibration is the one that counts (its
+  threshold on the pinned line, its floor count on the tfidf line), and the descriptive line equals the second
+  lot's own standalone reading exactly (same count, same threshold).
+- **Checks.** `test_voltron_subject_diff_bench.py`: 22 passed in 70.9 s (this seat), added lines all <= 88 chars;
+  suite as CI runs it: see the PR.
+- **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z, after PR #816 (build
+  side) and this option (reading side) are merged.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
