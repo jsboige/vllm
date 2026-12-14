@@ -1625,3 +1625,40 @@ Prod Qwen4 depuis le 13/12 23:05:36Z ; reboot Windows Update 02:11:36Z → moteu
 - Aucun geste moteur sans GO. Question posée au registre (Q98 rouverte) : redémarrage avec
   `GPU_UTIL_QWEN4=0,85` en fenêtre annoncée (rend ≈ 740 MiB) — GO user requis.
   Fiche mémoire détaillée : `project-qwen4-wedge-20261214`.
+
+## 2026-12-14 11:35Z → 11:47Z — FENÊTRE `GPU_UTIL_QWEN4=0,86` (GO user, Q98)
+
+**GO user verbatim (11:29Z)** : « OK Go pour 0.86 stp » — c'est **0,86**, pas le 0,85 que la lane
+recommandait. Même geste, un cran plus haut : KV attendu ≈ 1,19 M jetons au lieu de ≈ 1,14 M.
+
+- **Annonce** : `global` à 11:35Z, heure de début + durée attendue, `crossPost` workspace-vllm +
+  machine → **2/2 OK**. Le GO autorise le geste, il ne dispense pas d'annoncer.
+- **Avant le geste** : `.env` reçoit `GPU_UTIL_QWEN4=0.86` (la clé était **absente** ; le profil
+  retombait sur son défaut 0,88). Dry-run `docker compose config` : `--gpu-memory-utilization 0.86`.
+- **Geste 11:37:02Z** : `docker compose up -d` recrée le moteur **et** la télémétrie ; le watchdog
+  n'est pas touché (`Up 9 h`, RC=0, aucun sidecar resté en `Created`).
+- **Coupure** : `:5002` de **11:37:02Z à 11:42:29Z = 5 min 27 s** (health 200, 3,9 ms au premier
+  OK). `StartedAt` **11:37:13Z**, RC=0. La télémétrie démarre à 11:42:28Z seulement (`depends_on`
+  sur le healthcheck moteur) — un « Up 4 minutes » à 11:47Z n'est **pas** un restart de sidecar.
+- **Arguments vivants** : `--gpu-memory-utilization 0.86` lu sur le conteneur en marche.
+- **KV : 1 187 246 jetons** (−85 482 = **−6,7 %** face aux 1 272 728 des boots 0,88),
+  `Available KV cache memory: 6.69 GiB`, concurrence max **4,53×** pour des requêtes de 262 144.
+- **VRAM (24 564 MiB par GPU)** : à froid **22 483 / 21 694 MiB** ; en régime 1 requête
+  **23 207 / 22 406** (11:44Z), puis **23 223 / 22 418** à 11:47Z avec `run=3`, `kv=31,9 %`,
+  95,8 tok/s de génération ⇒ **marge GPU 0 = 1 341 MiB ≈ 1,3 GiB**. GPU 2 à 8 774 MiB (CoursIA,
+  sans rapport).
+- **Contenu vérifié** (une porte d'image ne se juge pas sur `health`) : `17×23` → **`391`** en
+  0,47 s ; une phrase complète en 0,21 s. 0 OOM, 0 ERROR dans le journal.
+- **Watchdog in-stack** : grâce `BOOTING` pendant la fenêtre, puis `OK health=200 decode=200`
+  à 11:43:08Z — il n'a jamais redémarré un moteur dont les compteurs avançaient.
+- **Ratio de préfixe au boot : 96 / 148 962 ≈ 0,06 %** — boot jeune, **non concluant**, à relire
+  au cycle suivant.
+- **Ce qui n'est PAS mesuré** : l'effet sur les WEDGE. Le lien pression VRAM ↔ blocage reste
+  **supposé, non établi** ; 0,86 achète ≈ +600 MiB de marge contre −6,7 % de capacité KV, et c'est
+  la tenue dans le temps (charge réelle de la flotte, 88,7 K jetons d'invite/requête) qui tranchera.
+- **Registre** : Q98 **close** (GO exécuté) ; **Q99 ouverte** — nouvelle IP externe
+  `92.184.113.233` avec 2 × 200 sur `/v1/chat/completions` (UA `OpenAI/JS 4.104.0`, alias
+  `qwen3.6-35b-a3b`, sans `x_claudish_machine`), non revendiquée.
+- **Organe des escalades** (flotte, 11:4xZ) : `overdue=58 waiting=6 repaired=1047`, 102 dashboards,
+  exit 2 — aucune escalade de cette lane ; 9 des dépassements sur un défaut d'hôte connu, 1 panne
+  du lecteur.
