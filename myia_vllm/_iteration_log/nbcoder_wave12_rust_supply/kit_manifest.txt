@@ -1,0 +1,37 @@
+# Manifeste du kit lot 12 (hors depot, non versionne) — D:/Production/nbcoder/rust_std_lot12
+# octets + sha256[:12] ; mesure : 2026-12-14T22:53:04Z
+fichier | octets | sha256[:12]
+BRIEF.md | 20109 | a266536b6f0f
+census12.py | 7592 | 3c1307aa1800
+skelgen12.py | 6723 | 27034f134e2e
+fill12.py | 4426 | 7afc87367511
+portable12.py | 3119 | 93b89e183bd5
+dumpcells.py | 2368 | b6052cc4855c
+check_Chaines-03-Mesure-Lavage-POVM.py | 10612 | 995b1ed8fa70
+check_Chaines-13-Spin-Helicite-Groupe-Spin-C.py | 11118 | 6d3fcde5d732
+check_Chaines-14-P-C-T-Et-CPT.py | 13340 | 1b3287e80f1a
+check_Chaines-15-Theoreme-D-Ordre.py | 8857 | 4798104a0294
+final_Chaines-03-Mesure-Lavage-POVM.md | 36469 | 7dbda23928eb
+final_Chaines-13-Spin-Helicite-Groupe-Spin-C.md | 31419 | 3ea23d70ef9b
+final_Chaines-14-P-C-T-Et-CPT.md | 54311 | 02bc586db4de
+final_Chaines-15-Theoreme-D-Ordre.md | 23607 | 5cda6b022148
+skel_Chaines-03-Mesure-Lavage-POVM.md | 4951 | c8b532714cac
+skel_Chaines-14-P-C-T-Et-CPT.md | 9664 | 4d2cfba50a2b
+skel_Chaines-15-Theoreme-D-Ordre.md | 7523 | 2d9916e3534e
+src_Chaines-03-Mesure-Lavage-POVM.ipynb | 37456 | 46554562515c
+src_Chaines-13-Spin-Helicite-Groupe-Spin-C.ipynb | 109138 | 4f3006d1eec8
+src_Chaines-14-P-C-T-Et-CPT.ipynb | 176854 | 9dd5ea8df473
+src_Chaines-15-Theoreme-D-Ordre.ipynb | 90965 | b78a108f9b98
+py03.ipynb | 37456 | 46554562515c
+cs03.ipynb | 74762 | 5bd14c4a6e17
+pub/build.py | 10748 | c81ee5242da8
+pub/feeder_lines.py | 1897 | b367867c473f
+pub/publish.py | 2677 | b760f5111cb2
+pub/replay.py | 2821 | 5670167d0122
+pub/specs.txt | 145 | 8e66b22e2479
+pub/lots.txt | 14 | 54c20e06344d
+pub/c_Chaines.md | 4106 | 34d0b99128c3
+pub/attach_Chaines-03-Mesure-Lavage-POVM.md | 11225 | 7e913824c1ce
+pub/attach_Chaines-13-Spin-Helicite-Groupe-Spin-C.md | 11758 | 1f3560e558d4
+pub/attach_Chaines-14-P-C-T-Et-CPT.md | 13935 | 5c2a9466b15d
+pub/attach_Chaines-15-Theoreme-D-Ordre.md | 9465 | a0fa2de73fc7
