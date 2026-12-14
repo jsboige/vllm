@@ -1598,3 +1598,30 @@ Glimpse-Qwen4-35B-A3B` (draft `XeDraftModel` 0,4 B, spec-dec), `nahuelgenchi/gen
 `scottlowry/…oQ4e-ngram-mtp`, `SharkQuant/…XeBit4.9`, `drcain/…NInfer-V100`, `blackfan23/…MLX-4bit-patched`,
 `kataguru/…HessianMX8-Basalt`, `naiss-se/hemma-…v0.8`, `eaddario/…JQK`, `yyrgzn/…FP8-ninfer-v3` ; un config
 illisible (404) : `erythropygia/…DFlash2-Turkish` — **jamais lu comme « rien de neuf »**.
+
+## 2026-12-14 07:57Z → 08:33Z — DEUX WEDGE EN 22 MIN SOUS CHARGE RÉELLE (post-bascule)
+
+Prod Qwen4 depuis le 13/12 23:05:36Z ; reboot Windows Update 02:11:36Z → moteur revenu seul
+02:17:42Z (Ubuntu `Running`). Puis :
+
+- **WEDGE n° 1** : 07:57:16Z (`fail 1/2`, compteurs plats p=118150607 g=2521188) →
+  `RESTARTING` 07:59:16Z (watchdog in-stack) → premier OK 08:10:56Z. Coupure ≈ 4 min.
+- **WEDGE n° 2, même signature, 22 min plus tard** : 08:18:59Z (p=4652252 g=93903) →
+  `RESTARTING` 08:20:59Z → `StartedAt` 08:22:36Z, KV 1 272 728 jetons alloués 08:24:59Z,
+  `EngineDeadError` 08:22:29Z (2 requêtes en 500) → premier OK 08:32:37Z. Coupure : entre
+  08:25Z (boot fini) et 08:32:37Z (confirmation watchdog).
+- **Signature moteur identique** : génération ~250-270 tok/s avec 3 requêtes en cours jusqu'à
+  08:18:49Z, puis 0,0 tok/s, puis `shm_broadcast: No available shared memory broadcast block
+  found in 60 seconds` ×3 (08:19:49, 08:20:49, 08:21:49). 0 OOM, 0 préemption.
+- **Charge réelle mesurée** (7 h, moteur journalisé) : 5,6 req/min, **88,7 K jetons d'invite en
+  moyenne par requête** (sessions Claude-Code de la flotte : po-2024 597 req/7 h, po-2027 340,
+  po-2023 204, po-2028 158), ratio de préfixe 95,6 %, 0 erreur client hors le 500 du redémarrage.
+  Depuis le boot n° 3 (08:22:36Z → 09:37Z) : 757 requêtes, 0 abandon, 0 préemption.
+- **VRAM GPU 0** (24 564 MiB au total) : 22 963-22 980 MiB juste après le restart n° 1 (≈ 08:06Z),
+  24 024 → 24 041 MiB en régime (09:36-10:02Z, marge 523-540 MiB) ; 24 030 MiB relevé avant le
+  WEDGE n° 1. GPU 1 : 23 540 MiB.
+- **Corrélation pression VRAM ↔ WEDGE : supposée, non établie** (2 échantillons avant-blocage
+  concordants ; GPU 0 a tenu 24 024-24 041 MiB pendant > 1 h sans nouveau blocage).
+- Aucun geste moteur sans GO. Question posée au registre (Q98 rouverte) : redémarrage avec
+  `GPU_UTIL_QWEN4=0,85` en fenêtre annoncée (rend ≈ 740 MiB) — GO user requis.
+  Fiche mémoire détaillée : `project-qwen4-wedge-20261214`.
