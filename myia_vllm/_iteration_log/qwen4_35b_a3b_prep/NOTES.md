@@ -1698,3 +1698,14 @@ mesure GPU faite ; rien n'a été exécuté.**
   préfixe est une **contrainte** ou un défaut prudent, (c) la comptabilité KV sous fp8 ; ensuite
   seulement, une fenêtre bornée de 20-30 min **sur GO**. Déjà dans la veille (`hf-rev-adaptive-looped`,
   wake = nouvelle révision).
+
+**Suite du 14/12 (revue complète faite)** : les trois questions ci-dessus sont tranchées dans
+[`LOOPED_ADAPTER_ASSESSMENT.md`](LOOPED_ADAPTER_ASSESSMENT.md) — (a) W4A16 **non prouvé** (le code de
+l'auteur vise FP8, `loop_quant_ignored_layers` le documente) ; (b) cache de préfixe = **contrainte
+structurelle** ; (c) la comptabilité KV **n'est pas** celle du README sur le chemin vLLM — `commit_p1`
+est une implémentation **SGLang**, le plugin vLLM ne pose pas `kv_sharing_target_layer_name` ⇒ **72
+entrées de cache** (≈ 0,56× de capacité), et le garde multi-couches est un **no-op sur CUDA**
+(`cuda.py:295`). Deux autres constats : l'adaptatif **ne court-circuite aucun calcul** (le `T̄` est une
+statistique de sortie), et le mode `T=1` est le canari de fidélité du wrapper. Verdict inchangé : pas de
+fenêtre. Comparaison Qwen4/Swift et implications Haiku/nb_audit/nb_coder :
+[`COMPARISON_QWEN4_VS_SWIFT.md`](COMPARISON_QWEN4_VS_SWIFT.md).
