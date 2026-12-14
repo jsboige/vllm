@@ -1016,3 +1016,696 @@ un bind Windows, mesuré — or le cache HF lie ses snapshots à ses blobs par l
 c'est en outre un volume partagé avec d'autres lanes) ; **D:** (même mécanisme de bind, SUPPOSÉ,
 non mesuré). Résidu assumé : `F:\hf_probe_test` (un fichier de 6 octets, un dossier vide), créé
 par la sonde et laissé en place — la garde refuse toute suppression à la racine d'un volume.
+
+## 2026-12-12 16:14Z → — INCIDENT : le téléchargement cyankiwi a écrit 35,2 Gio dans la RAM de la VM (fenêtre 5 annulée)
+
+**Cause première, mesurée.** Le script de téléchargement (`dl_cyankiwi.sh`, 16:14Z) montait le
+cache HF sous la forme `-v //wsl.localhost/Ubuntu/home/user/vllm/.cache/huggingface/hub:…`
+(barres obliques). Docker Desktop ne lie **pas** le chemin d'Ubuntu : c'est un chemin de sa
+**propre distribution**, dont la racine est un overlay (`lowerdir=/tmp/docker-desktop-root-ro`,
+**`upperdir=/run/rootfs.upper`**), et **`/run` y est un tmpfs en RAM** (65,9 Go). Trois
+conséquences, toutes mesurées :
+
+- **Les octets vont en RAM, pas sur disque** : `df -k /run` (docker-desktop) = **36 927 928 Ko
+  utilisés** à 17:19Z, tout entier sous `/run/rootfs.upper/wsl.localhost/Ubuntu/home/user/vllm/
+  .cache/huggingface/hub/…`. `C:` ne bouge pas — je l'avais observé à 16:1xZ et je l'avais
+  attribué à tort au VHDX « non sparse ».
+- **Ils survivent à la suppression du conteneur** : `docker diff` ne montre rien (la couche vit
+  hors du graphdriver) ; `df /run` est resté à la même valeur après `docker rm` (17:50Z) **et**
+  après la suppression de tous les fichiers (18:12Z, 18:43Z).
+- **Seule la forme antislash lie vraiment Ubuntu** : `'\\wsl.localhost\Ubuntu\…'` (celle du
+  `.env` et de compose) ⇒ `/dev/sde … ext4` dans `/proc/mounts`.
+
+**Conséquences sur la VM** (un seul noyau pour toutes les distributions ; heures UTC).
+
+| Heure | Fait mesuré |
+|---|---|
+| ~16:55Z | swap de la VM plein (32 768 Mio), `MemAvailable` sous 10 % |
+| 16:56:33Z → | **earlyoom** (service systemd d'**Ubuntu** : `-m 10,5 -s 50,25 -r 3600 --prefer ^lean$ --avoid ^(...\|Runner.Listener\|Runner.Worker\|...)$`) envoie des SIGTERM toutes les 10 s |
+| 16:56Z → 18:59Z | **993 SIGTERM à 437 processus, 0 SIGKILL** : uid 1001 (jobs CI `coursia-linux-runner`) **299** (`MainThread` 111, `python` 66, `gh` 47, `git` 44, `du` 22…) ; `bash` root 403 (un shell de login interactif, qui ignore SIGTERM) ; `docker` 268 ; `wsl-pro-service` 4 ; `dbus-daemon`, `rsyslogd`, `unattended-upgrades` 1 chacun |
+| 17:20:06Z → 17:23:45Z | passage de **mon** élagueur `fstier-prune` tué (status 143) ; idem 17:50:09Z → 17:50:40Z |
+| **17:23:24Z** | earlyoom tue **`docker-desktop-user-distro`** (pid 1775, uid 0) : l'agent qui sert les liaisons `\\wsl.localhost\Ubuntu` |
+| 17:23Z → | **plus aucun montage `\\wsl.localhost\Ubuntu\…` ne se crée** : `Post "http://ipc/add-mount": dial unix /run/guest-services/distro-services/ubuntu.sock: connect: connection refused` (mesuré 18:07Z) ⇒ **la prod tourne mais ne peut plus être recréée** (même effet que §5septies de la spec) |
+| 18:12Z, 18:43Z | suppression des fichiers de la couche RAM (5 shards `.incomplete` = 18 935 634 672 o, puis 62 fichiers + 22 liens = 16,28 Gio), **après** contrôle SHA-256 de 4 blobs complets |
+| 18:19:06Z | `echo 1 > drop_caches` (levier convenu avec Maintenance) : cache 78,5 → 68,3 Gio, aucun effet sur `/run` |
+| 18:23:39Z | relance manuelle de l'agent : la commande nue n'imprime que son aide, aucun listener |
+| 19:42Z | swap **0,01 % libre** (3 Mio sur 32 768), `MemAvailable` 13,4 Gio (10,4 %) ⇒ earlyoom ne tire plus que par à-coups (2 SIGTERM en 10 min, contre 143 à 18:56Z) |
+
+**Ce qui est préservé.** 4 blobs complets du checkpoint
+`cyankiwi/Qwen4-35B-A3B-QAT-HAWQ@dce1f6df…` (17 350 596 482 o = 16,16 Gio sur 47,26 Go),
+SHA-256 vérifiés entre 18:36Z et 18:40Z :
+
+| blob (nom de fichier = etag) | octets | sha256 | où |
+|---|---|---|---|
+| `08d469d3…` | 4 960 116 322 | `9c7b7024…` | cache HF réel (`…/huggingface/hub/hub/blobs/08/`) |
+| `30e66e49…` | 2 610 433 368 | `cd842e36…` | cache HF réel (`…/hub/blobs/30/`) |
+| `8eff0e07…` | 4 960 116 176 | `7cab8c23…` | `D:\vllm\.tmp\qwen4_w5\ram_salvage\blobs\8e\` |
+| `91e93fac…` | 4 819 930 616 | `c9d400cd…` | `D:\vllm\.tmp\qwen4_w5\ram_salvage\blobs\91\` |
+
+plus `ram_salvage\meta.tgz` (61 entrées : `.locks`, `CACHEDIR.TAG`, petits fichiers du dépôt,
+liens des snapshots, refs). Le cache réel porte encore un `blobs/8e/8eff0e…` **partiel**
+(1 288 568 832 o) que la copie de D: doit écraser.
+
+**Ce qui n'est pas résolu à l'heure de cette note.** Les pages des fichiers supprimés restent
+retenues : `df /run` inchangé, `Shmem` 60,2 Go (le tier prod en fait 34,4 ; le reste est la
+couche orpheline, en partie repoussée en swap), `dentry-state` = 1 361 611 entrées dont
+790 813 inutilisées. Porteur non identifié (hypothèse non vérifiée : dentries obsolètes
+d'overlayfs). Un fichier témoin de 256 Mio, créé puis supprimé dans le même tmpfs, se libère
+normalement. Deux remèdes proposés, **aucun exécuté** : un `echo 2 > /proc/sys/vm/drop_caches`
+(accord de Maintenance requis — celui du 11/12 porte `echo 1` seul) ; un **redémarrage de
+Docker Desktop** (GO user requis, Q95 au registre : vide `/run`, relance l'agent, redémarre
+~55 conteneurs, `:5002` coupé ~5-7 min — effet SUPPOSÉ d'après le précédent du 11/12).
+
+**Fenêtre 5 : ANNULÉE** (créneau annoncé 18:50Z → 19:35Z, rien tiré, aucune coupure de
+`:5002`). Elle reprend quand l'incident est clos : remettre les 2 blobs de `ram_salvage` dans
+le cache réel, relancer le téléchargement (~29 Go restants, ≈8,4 Mo/s mesurés), `cksum`,
+`W5_DRY=1`, annoncer.
+
+**Règles retenues.**
+
+1. Une source de montage vers une distribution WSL s'écrit **avec antislashs**, et le script
+   **contrôle `/proc/mounts` avant la première écriture** (`grep ' /root/.cache/huggingface '
+   /proc/mounts` doit rendre `/dev/sde … ext4`).
+2. Avant tout téléchargement en conteneur sur ce poste : `df -k /run` dans docker-desktop doit
+   être proche de zéro. `//wsl.localhost/…` et tout chemin sous `/run` sont de la RAM.
+3. Deux moteurs Docker cohabitent sur ai-01 : Docker Desktop (`docker` depuis Windows) et le
+   **docker-ce natif d'Ubuntu** (`/var/run/docker-ce.sock`, 21 conteneurs, dont les runners CI
+   `myia-ai-01-wsl-waiterb-*`). `earlyoom` et `journalctl` sont côté **Ubuntu**, pas
+   docker-desktop.
+
+### Suivi du 12/12 20:39Z → 20:52Z — qui retient les pages ?
+
+Le tmpfs de docker-desktop affiche **toujours 36 927 928 Ko occupés** (`df -k /run` à 20:39Z et
+20:47Z) alors que **le dossier ne contient plus rien** : `du -xk /run` = **596 Ko** (aucun
+fichier). Trois balayages, tous en lecture seule, **n'ont trouvé aucun porteur visible** :
+(1) `du` sur `/run` → 596 Ko ; (2) tous les descripteurs ouverts de docker-desktop et d'Ubuntu →
+les seuls `(deleted)` sont la mémoire partagée de PostgreSQL (1 108 Mio par processus), les
+sémaphores d'apache2 et les `memfd:` des workers vLLM, **aucun sur `/run`** ; (3) tous les mappings
+(`/proc/*/maps`) → rien sous `/run`, rien sous `wsl.localhost`. ⇒ le porteur n'est **ni un
+processus visible ni un mapping** : reste une référence hors de mes espaces de noms ou côté
+noyau. **Non résolu.** Le redémarrage de Docker Desktop reste le seul remède qui libère (il
+détruit le tmpfs avec la distribution).
+
+**État `earlyoom` à 20:52Z** (journal d'Ubuntu, depuis 16:50Z) : **1 058 SIGTERM, 0 SIGKILL**,
+574 « kill failed » ; **342** sur des processus uid 1001 (runners CI CoursIA) ; par heure locale :
+17h→12, 18h→373, 19h→614, 20h→41, 21h→18 (jusqu'à 20:45Z) ; dernier SIGTERM **20:45:06Z** sur un
+`python` uid 1001 (VmRSS 1 125 Mio). Mémoire à 20:44Z : `MemAvailable` 13 583 188 kB (10,3 %),
+`SwapFree` 284 kB (0 %), `Shmem` 59 155 200 kB, service `earlyoom` actif. Les tirs restent **calés
+sur les pics des jobs CI**.
+
+**Ce que les lanes voisines ont ajouté (RAPPORTÉ, non mesuré par moi).**
+
+- *qdrant* (19:50Z) : l'agent des montages a été **relancé à la main à 19:01:46Z** (annoncé
+  avant) ⇒ les *shims* de retour sont là ; la **création** d'un bind reste refusée
+  (`invalid cross distro token`) et le **redémarrage** d'un conteneur existant n'est pas testé ⇒
+  ma proscription de `compose up/down` tient ; ne pas tenter un `stop`/`start` de la prod sans GO.
+  Un redémarrage de Docker Desktop est compatible avec le filet de qdrant.
+- *postgres* (20:15Z) : le store des 9 sièges **sera coupé pendant le geste** (2 min 21 s lors de
+  la MAJ Docker du 11/12) et **revient seul** (`restart: unless-stopped`) ; **à éviter :
+  01:33Z ± 10 min** (dump quotidien) ; **l'heure du geste doit être écrite sur `global`** (leur
+  relevé de la fenêtre de coupure) ; sonde en lecture seule
+  `myia_postgres/scripts/monitoring/pg_handshake_probe.ps1` ; `PG FAIL` alors que le conteneur est
+  levé = règle du port perdue, réparation `docker restart postgres_production` par leur lane.
+- *Maintenance* : ma demande d'un `echo 2 > /proc/sys/vm/drop_caches` (19:21Z) est **sans
+  réponse** à 20:52Z (réponse attendue à son tick 12 h) ; l'accord du 11/12 ne couvre que `echo 1`.
+
+**Contrôle d'absence de récidive** : sur les **64 conteneurs** du moteur Docker Desktop, **aucun**
+ne porte une source de montage `/wsl.localhost` (mesuré 20:52Z) ⇒ l'erreur de forme n'est pas
+reproduite ailleurs.
+
+### Quatre quants cyankiwi — faisabilité mesurée (12/12 21:00Z → 21:16Z)
+
+Demande user du 12/12 15:06Z : « regarder pour toi ou les autres machines l'opportunité d'utiliser »
+`cyankiwi/Qwen4-35B-A3B-QAT-HAWQ`, `cyankiwi/Nanbeige4.3-3B-QAT-HAWQ`,
+`cyankiwi/MiniCPM5-15B-A2.5B-QAT-HAWQ`, `cyankiwi/SenseNova-Loop-9B-QAT-HAWQ`.
+Méthode : métadonnées HF (API REST), en-têtes `safetensors` lus **en Range** (aucun download),
+`registry.py` + `compressed_tensors` **dans les images locales**, et des **probes GPU de 1 s** sur
+l'image d'évaluation épinglée. Aucun poids téléchargé, aucun moteur lancé.
+
+**Le fait général, réutilisable — la famille « QAT-HAWQ » est un `compressed-tensors`
+`pack-quantized` à groupes asymétriques (zero-point) de largeurs mixtes.** Ce qui est mesuré :
+- la **couche config** du fork accepte ces largeurs (`WNA16_SUPPORTED_TYPES_MAP` et
+  `WNA16_ZP_SUPPORTED_TYPES_MAP` couvrent 2→8 bits ; `vllm/scalar_type.py` définit `uint5..uint7`) ;
+- la **bibliothèque** `compressed_tensors` de l'image d'éval (**0.20.1**) **valide** la config
+  HAWQ telle quelle (version déclarée `0.17.2.dev50+gab2084cf` — non bloquante) ;
+- **Marlin ne couvre que 4 et 8 bits** : sur GPU 0 (SM 8.9), `check_marlin_supported` donne
+  `uint4` g64 = **True**, `uint4` g128 = **True**, `uint4b8` g32 = **True** (contrôle Tech2wild),
+  **`uint5` g128 = False** ; côté source, `marlin_utils.py:87-113` ne connaît que
+  `uint4`/`uint4b8`, et le repack CUDA exige `num_bits == 4 || num_bits == 8`
+  (`csrc/quantization/marlin/awq_marlin_repack.cu:209`) ;
+- **les largeurs 2/3/5/6/7 bits tombent sur Humming**, et c'est *voulu* : le commentaire
+  `inc_wna16_scheme.py:20-24` du fork l'écrit noir sur blanc — « On CUDA the Marlin/GPTQ/AWQ
+  kernels only cover 4/8-bit. The remaining widths (2/3/5/6/7) have no dedicated CUDA kernel, so
+  they are dispatched to the humming kernel instead. This mirrors compressed-tensors WNA16, whose
+  5/6/7-bit biased scalar types also fall back to humming at kernel selection. »
+  **Mesuré** : `choose_mp_linear_kernel` (image d'éval, GPU 0) renvoie
+  `MarlinLinearKernel` en 4 bits et **`HummingLinearKernel` en 5, 6, 7 et 8 bits asymétriques
+  g128** ; côté MoE, `_is_supported_wna16_weight_key` (`fused_humming_moe.py:99-121`) accepte tout
+  scalaire entier non signé de 2 à 8 bits ⇒ **le groupe 5 bits n'est pas un bloqueur de
+  compatibilité**, c'est un **changement de kernel** (Humming au lieu de Marlin), donc un
+  **risque de performance**, pas une impossibilité. *Correction par rapport à une première
+  rédaction de cette note, qui concluait à tort « pas de kernel ».*
+  ⚠️ Reste **non mesuré** : le débit réel de Humming sur SM89 en 5 bits (le kernel Humming est
+  attendu sur SM90+ ; `prioritize_humming` ne le met devant Marlin que sur cc 90, mais
+  `HummingLinearKernel.get_min_capability()` = 75, donc il reste *éligible* ici).
+
+| dépôt | arch / `model_type` | quant (déclaré) | taille | support dans les images locales | verdict |
+|---|---|---|---|---|---|
+| `Qwen4-35B-A3B-QAT-HAWQ` (`dce1f6df`) | `Qwen4MoeForConditionalGeneration` / `qwen4_moe` | 3 groupes : **4 bits asym g64** (105 cibles), **5 bits asym g128** (70 cibles), **4 bits asym g128** (25 cibles), observateur `static_minmax` ; ignore `visual`/`mtp`/`.ple.` | 43,99 Go (11 shards) | **OK seulement dans `vllm/vllm-openai@sha256:63a160daa7b2…`** (l'image qui a passé 6/6 sur Tech2wild) ; **MANQUE** dans l'image prod `vllm-openai-v0340-fsadmit:v1` et dans la nightly | **candidat conditionnel** : 100 % des cibles quantifiées sont des experts MoE ; le groupe 5 bits (70 cibles = 35 % des experts) bascule sur **Humming** ⇒ à mesurer avant d'engager un download de 44 Go |
+| `Nanbeige4.3-3B-QAT-HAWQ` (`e1ccd49d`) | `NanbeigeForCausalLM` / `nanbeige`, `custom_code`, 22 couches, ctx 512 K | 7 groupes 4→7 bits, observateur `memoryless_mse` | 3,93 Go | **backend Transformers seul** (`registry.py` : `"NanbeigeForCausalLM": ("transformers", "TransformersForCausalLM")`) — donc **pas de chemin kernel compressed-tensors** | **dépriorisé** : 3B = baisse de gamme sur ai-01 ; utile seulement pour un siège qui veut un petit modèle pas cher |
+| `MiniCPM5-15B-A2.5B-QAT-HAWQ` (`11439297`) | `MiniCPM5MoEForCausalLM` / `minicpm5_moe`, 160 experts (16 actifs), 28 couches, ctx 512 K | 8 groupes 4→8 bits, observateur `memoryless_mse` ; cibles mêlant **attention, shared_expert (dense) et experts MoE** | 9,64 Go | **natif `vllm.models.minicpm5_moe`** mais **seulement dans la nightly** `vllm-openai-nightly-3d7020db-fsadmit:v1` (MANQUE dans l'image épinglée et dans l'image prod) | **candidat fenêtre**, le moins cher des quatre : 9,64 Go, pas de table PLE, pas de vision, 2,5 B actifs — **mais** même réserve de kernel (groupes 5/6/7 bits ⇒ Humming), et image nightly **non validée** sur ce poste |
+| `SenseNova-Loop-9B-QAT-HAWQ` (`88a25de3`) | `SenseNovaLoopForConditionalGeneration` / `sensenova_loop`, `custom_code`, `mhc`, `loop_settings`, `patch_conv3d`, + `mtp.safetensors` (486 Mo) | 5 groupes 4→6 bits, observateur `static_minmax` | 9,60 Go | **MANQUE partout** : ni dans les images locales, ni dans le registre du fork | **écarté** : il faudrait écrire l'implémentation du modèle, et il dépend de MTP — famille spec-dec **CLOSE 0/5** sur ce poste |
+
+**Le point qui lie les quatre au checkpoint Qwen4.** Les tenseurs **non quantifiés** (donc BF16/FP8
+en clair) pèsent, mesurés par en-tête de shard :
+- **table PLE / n-gram : 19,07 Go en FP8 (`F8_E4M3`)** — **exactement** le volume de la table
+  `model-fp8-ple-*` de Tech2wild (11 fichiers, 19,07 GiB mesurés), mais ici **inline** dans les
+  11 shards au lieu de fichiers séparés ;
+- MTP BF16 1,60 Go · vision BF16 0,83 Go · `embed_tokens`/`lm_head` BF16 1,89 Go ·
+  reste du modèle quantifié 20,55 Go (dont 16,50 Go d'I32 packé) · BF16 hors experts 4,04 Go.
+⇒ le checkpoint HAWQ a la **même classe de coût hôte** que le checkpoint déjà évalué : il
+faudrait la même table PLE épinglée en RAM hôte (≈ 32 GiB, `VLLM_WSL2_ENABLE_PIN_MEMORY=1`,
+`disk_offload=false` — classe T3), donc **le même obstacle RAM que l'incident du 12/12**. Le
+modèle « utile » ne fait que ~28 Go ; le reste est la table PLE.
+
+### Catalogue Qwen4-35B-A3B : sélection du meilleur quant (12/12 21:20Z → 22:0xZ)
+
+Question user du 12/12 (« il y a du choix, tu dois pouvoir sélectionner le meilleur quant ») :
+tri du catalogue `base_model:quantized:Qwen/Qwen4-35B-A3B` (200 repos, API REST) puis
+**contrôle de compatibilité vLLM de chaque finaliste** (config + image + kernel).
+
+**Le tri par `downloads` est trompeur** : les 200 résultats sont majoritairement des **GGUF**
+(unsloth 26 M downloads, `ggml-org` 1,5 M, `lmstudio-community` 1,3 M …), qui ne sont pas
+servables par vLLM. Les finalistes **non-GGUF** compatibles vLLM (`quant_method` connu) :
+
+| dépôt | `quant_method` | format / groupes | PLE (mesuré) | taille | chemin kernel |
+|---|---|---|---|---|---|
+| `Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE` | `compressed-tensors` | pack-quantized, 4 bits sym g32 | **19,07 Go FP8** (fichiers `model-fp8-ple-*` séparés) | 42,58 Go | Marlin 4 bits — **déjà évalué 6/6 le 12/12** (614 tok/s à N=16) |
+| **`ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound`** | `compressed-tensors` | pack-quantized, **4 bits sym g128** (« Linear ») + 4 bits sym g32 (experts MTP) | **19,07 Go FP8** | 39,40 Go | Marlin 4 bits (`uint4b8` g128 = **True** mesuré) — **naming de tenseurs identique à Tech2wild** (`weight_packed`/`weight_scale`/`weight_shape` par expert) |
+| **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | `compressed-tensors` | idem | **19,07 Go FP8** (11 fichiers `model-fp8-ple-*` + `model-mtp.safetensors` 0,52 Go) | 39,40 Go | Marlin 4 bits ; **base = `ukisai/Swift-Qwen4-35B-A3B`** ⇒ c'est un **Swift** quantisé, aligné sur notre prod (Swift-1.5-Qwen3.8-27B) |
+| `chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE` | `auto-round` ⇒ **remappé `inc`** | `auto_round:auto_gptq`, 4 bits g128 sym | **19,07 Go FP8** | 42,37 Go | INC → Marlin 4 bits ; **Attention** : ce dépôt stocke les experts **par expert** (`experts.0.gate_proj.qweight`) alors que le chemin Marlin attend du **fusionné** (`w13_qweight`/`w2_qweight`) ⇒ à vérifier |
+| `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` | `compressed-tensors` | `nvfp4-pack-quantized`, 4 bits g16 | **11,52 Go NVFP4** (table PLE divisée par deux) | 35,31 Go | NVFP4 sur SM89 **supposé**, jamais mesuré bout en bout ici |
+| `RadixArk/Qwen4-35B-A3B-NVFP4` | `modelopt` | 4 bits g16 + 8 bits | — | 43,66 Go | NVFP4/ModelOpt |
+| `intel-ai/Qwen4-35B-A3B-MXFP4-AutoRound` | `compressed-tensors` | `mixed-precision`, 8 bits g32 + 4 bits g32 | — | 43,31 Go | MXFP4 (non supporté sur Ada) |
+| `Qwen/Qwen4-35B-A3B-FP8` | `fp8` | FP8 pur | BF16 ? | 56,03 Go | FP8 — trop gros pour 2×4090 avec PLE |
+| `amd/Qwen4-35B-A3B-Quark-MXFP4` | `quark` | MXFP4 | — | 61,79 Go | MXFP4 |
+
+**Les deux pistes du user, tranchées.**
+
+1. `derikn/Swift-Qwen4-35B-A3B-int4-AutoRound-experts` — **pas plus adapté, et un point dur** :
+   - `quant_method: "auto-round"` n'est **pas** un `quant_method` connu de vLLM (`get_quantization_config`
+     lève « Invalid quantization method ») — mais le loader **INC** le remappe explicitement
+     (`INCConfig.override_quantization_method` : « Override the `auto-round` method to `inc` »),
+     et `INCConfig.from_config` **accepte** sa config ⇒ **le format se charge** ;
+   - experts en **int4 g128 symétrique** `auto_round:auto_gptq`, **par expert** ;
+   - **mais la table PLE y est en BF16 = 38,19 Go** (mesuré) au lieu de FP8 ⇒ c'est exactement le
+     « mur RAM hôte » déjà documenté dans ces notes (« tout checkpoint qui garde la table PLE en
+     bf16 (41 GB) — mur RAM hôte sur cette machine ») ;
+   - et **61,44 Go** à télécharger (le plus gros des finalistes) ;
+   ⇒ **écarté** : le FP8PLE de la même famille (`chwar102145`, `TSUKINOKAN-STUDIO`) garde la PLE en
+   FP8 (19,07 Go mesurés) pour 40-42 Go.
+2. La famille **AutoRound + FP8PLE** est la bonne famille, mais **attention au format des experts** :
+   `derikn` et `chwar102145` stockent `experts.<i>.gate_proj.qweight` (par expert), alors que le
+   chemin Marlin du fork enregistre des paramètres **fusionnés** `w13_qweight`/`w2_qweight`
+   (`moe_wna16.py:309-332`) et ne sait mapper que les noms **fussés** (`gate_up_proj`/`w13`) ;
+   `ultimaterex/*` stocke en revanche `experts.<i>.<proj>.weight_packed` (compressed-tensors), le
+   **même format que Tech2wild**, dont le chargement 6/6 est déjà prouvé.
+
+### Vérification du candidat n° 1 contre le moteur (12/12 21:50Z → 22:02Z)
+
+Mesures faite **sans téléchargement et sans bind mount** (configs passées par variable d'env
+compressée, headers de shards lus en HTTP `Range`), sur l'image d'évaluation épinglée
+`vllm/vllm-openai@sha256:63a160daa7b2` (vLLM `0.1.dev26393+gf247de72b`, `compressed_tensors`
+0.20.1, `transformers` 5.24.1).
+
+**1. La config `ultimaterex` est acceptée telle quelle.** `QuantizationConfig.model_validate` puis
+`CompressedTensorsConfig.from_config` passent sans erreur ; `target_scheme_map` = `Linear` +
+`re:^mtp\..*\.experts\..*`, et `_add_fused_moe_to_target_scheme_map()` y ajoute `RoutedExperts`
+(le chemin MoE fusionné du fork). **Le groupe `Linear` = 4 bits `int` symétriques g128** (le
+groupe MTP = g32).
+
+**2. g128 passe les contraintes du Marlin MoE fusionné.** `check_moe_marlin_supports_config`
+(`marlin_utils.py:355-386`) exige `group_size ∈ [-1,32,64,128]` **et**
+`intermediate_size_per_partition % group_size == 0` avec `allow_tile_padding=True`.
+Qwen4-35B-A3B : `hidden_size = 2048` (2048 % 128 = 0 ✓), `moe_intermediate_size = 512` ⇒ **256
+par partition en TP=2, et 256 % 128 = 0 ✓**. ⇒ g128 est **accepté**, pas seulement g32.
+`check_marlin_supported` renvoie True pour `uint4` g128 sur SM89 (mesuré sur GPU 0).
+
+**3. Correction d'une affirmation de la section précédente.** J'avais écrit que « le groupe
+`Linear` couvre d'autres tenseurs que les seuls experts » comme un **risque** ; la mesure montre
+que c'est un **atout**, à condition de le comprendre : `ultimaterex` quantifie en g128 **toute**
+la famille `Linear` — y compris `linear_attn.in_proj_qkv` (mesuré : `weight_packed` I32
+[8192, 256] + `weight_scale` F16 [8192, 16], 16 = 2048/128 ✓) — là où **Tech2wild laisse
+`linear_attn` en BF16** (son `ignore` ne contient que 9 entrées, dont `re:.*linear_attn.*`).
+Corollaire : `ultimaterex` est **plus petit** (39,40 Go contre 42,58 Go) **et** son attention est
+quantifiée. Contrepartie : `ultimaterex` ignore **646** modules (vision, `shared_expert`,
+hyper-connections, MTP non-experts) — donc `shared_expert` y reste **BF16**, alors que Tech2wild
+le quantifiait en g32.
+
+**4. Le format des experts est bien celui que le fork sait charger.** Recensement des 96 109
+tenseurs de `ultimaterex` : `experts.<i>.<proj>.weight_packed` / `.weight_scale` / `.weight_shape`
+— **exactement le naming de Tech2wild**, dont le chargement 6/6 est déjà prouvé. (Le format
+« par expert avec `qweight` » de `derikn`/`chwar102145` reste, lui, non vérifié.) ⇒ **le point
+(c) « format des experts » est tranché pour le rang 1** : il ne l'est pas pour les dépôts
+`auto-round`/`GPTQ`, qui restent donc au rang 3.
+
+**5. Ce qui change pour l'hôte : la PLE est une seule couche.** `ple_layer_ids = [2]`,
+`ple_embed_dim = 2048`, `ple_embedding_dtype = float8_e4m3fn` ⇒ la table PLE est attachée à **la
+couche 2 seulement**, pas aux 40. C'est cohérent avec les 11 fichiers `model-fp8-ple-*`
+(19,07 Go) et c'est **la même table** que celle déjà maîtrisée en fenêtre 4 (classe T3, table
+épinglée en RAM hôte ≈ 32 GiB). ⇒ **pas de mur RAM nouveau** : le rang 1 a le **même coût hôte**
+que le checkpoint déjà évalué 6/6.
+
+### Le vrai verrou de la migration : notre fork ne sait pas nommer l'arch Qwen4
+
+Découverte de ce tour, **plus importante que le choix du quant**.
+
+Les checkpoints Qwen4 déclarent `architectures: ["Qwen4MoeForConditionalGeneration"]` et
+`model_type: "qwen4_moe"` (mesuré sur les trois finalistes). Or :
+
+| où | `Qwen4MoeForConditionalGeneration` | adaptateur `qwen4_moe` |
+|---|---|---|
+| **upstream `main`** | **présent** (`registry.py:653` → `vllm.models.qwen4_exp:Qwen4ExpForConditionalGeneration`) | **présent** (`transformers_utils/config.py:448-458`) |
+| **notre fork `HEAD`** | **absent** (l'alias `Qwen4ExpForConditionalGeneration` existe, pas le second) | **absent** (aucune occurrence de `qwen4_moe` dans `vllm/`) |
+| image **prod** `vllm-openai-v0340-fsadmit:v1` (fork v0.34.0) | **absent** (grep = 0) | — |
+| image **nightly** `vllm-openai-nightly-3d7020db-fsadmit:v1` (v0.35.0rc1.dev111) | **absent** (grep = 0) | — |
+| image **d'évaluation** `63a160daa7b2` (upstream) | **présent** | **présent** |
+
+⇒ **les fenêtres 3 et 4 ont réussi parce qu'elles ont utilisé l'image upstream**, qui sait nommer
+l'arch ; **le prod, lui, est sur l'overlay fork et ne pourrait pas charger Qwen4 tel quel** — il
+faudrait y porter l'alias + l'adaptateur. L'écart d'implémentation `qwen4_exp` entre le fork et
+upstream est par ailleurs de **3 116 lignes** (19 fichiers `nvidia/` + `common/`), dont le
+`ple_layer.py` côté fork — donc le support PLE existe déjà chez nous.
+
+`transformers` **5.22.2** (image prod) porte bien `Qwen4ExpConfig` et `qwen4_exp`, mais **pas**
+`qwen4_moe` ⇒ c'est exactement ce que l'adaptateur upstream comble (`model_type` →
+`qwen4_exp`, `text_config.model_type` → `qwen4_exp_text`, `vision_config` → `qwen4_exp_vision`).
+
+**Conséquence de migration, à traiter avant tout download de 39 Go** : deux hunks (alias de
+registre + adaptateur de config), **plus** la décision de la base d'image (reprendre l'overlay
+fork au-dessus d'un upstream qui porte l'arch, ou rester sur l'overlay v0.34.0). Le reste de
+l'écart `qwen4_exp` (3 116 lignes) n'est pas un préalable au chargement : il touche des chemins
+de performance et de spécialisation.
+
+**Recommandation, par ordre de coût croissant.**
+
+| rang | checkpoint | pourquoi | coût | risque restant |
+|---|---|---|---|---|
+| **1** | **`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`** | Swift quantisé en **compressed-tensors 4 bits sym g128** sur **toute** la famille `Linear` (Marlin MoE **accepté** : `256 % 128 = 0` en TP=2), **PLE FP8 attachée à la seule couche 2** (même table que la fenêtre 4 ⇒ pas de mur RAM nouveau), **naming d'experts identique à Tech2wild** (chargement 6/6 déjà prouvé), **39,40 Go** (3,2 Go de moins que Tech2wild) et alignement « Swift » avec notre prod | 39,40 Go | **qualité du quant AutoRound non mesurée** (aucune porte de qualité sur ce dépôt) ; `shared_expert` reste BF16 (646 modules ignorés) |
+| **2** | **`ultimaterex/Qwen4-35B-A3B-W4A16-AutoRound`** | idem sans le « Swift » | 39,40 Go | idem |
+| **3** | `chwar102145/Qwen4-35B-A3B-W4A16-G128-AutoRound-FP8PLE` | PLE FP8 + int4 g128, et **sa carte modèle donne la commande de référence** (`--engram-config.cpu_offload true`, `--tool-call-parser qwen4`, `--speculative-config mtp`) | 42,37 Go | **format des experts par expert** vs paramètres fusionnés : **non vérifié** ; MTP sur notre hôte = famille close 0/5 |
+| **4** | `primitive-ai/Qwen4-35B-A3B-NVFP4-PLE-NVFP4` | table PLE **divisée par deux** (11,52 Go) ⇒ la seule piste qui **dégage de la RAM hôte** | 35,31 Go | NVFP4 sur Ada **jamais mesuré** bout en bout ici |
+| — | `derikn/…int4-AutoRound-experts` | PLE **BF16 38,19 Go** | 61,44 Go | **mur RAM hôte** ⇒ écarté |
+| — | `cyankiwi/Qwen4-…-QAT-HAWQ` | PLE FP8, mais **groupe 5 bits** ⇒ kernel Humming au lieu de Marlin sur 35 % des experts | 43,99 Go | débit Humming 5 bits **non mesuré** ; image non prod |
+| — | `Nanbeige4.3-3B`, `MiniCPM5-15B-A2.5B`, `SenseNova-Loop-9B` (cyankiwi) | voir tableau précédent | 3,93 / 9,64 / 9,60 Go | backend Transformers / nightly non validée / arch absente |
+
+**Ce qui reste à mesurer, dans l'ordre du coût.** (a) **Porter l'arch Qwen4 au fork** (alias +
+adaptateur) — 2 hunks, mais c'est le préalable à toute bascule prod ; (b) la **qualité du quant
+AutoRound g128** vs Tech2wild g32 — une porte de qualité par requête suffit ; (c) le **débit
+Humming 5 bits sur SM89** — un probe de kernel suffit, pas de checkpoint ; (d) le **format des
+experts par expert** des dépôts `auto-round` face aux paramètres Marlin fusionnés — un test de
+chargement suffit. Aucun de ces quatre ne justifie de télécharger 40 Go avant d'être tranché.
+
+## 2026-12-12 22:39Z → 23:25Z — INCIDENT CLOS par le redémarrage de Docker Desktop ; cache cyankiwi remis en état
+
+**Clôture (geste du user, Q95).** Le user a redémarré Docker Desktop (arrêt propre du moteur à
+22:39:06Z, `aborting in-flight requests count=3`). Mesuré avant/après : `/run` de docker-desktop
+**36 927 928 Ko → 596 Ko** ; swap de la VM 31/32 Go → 14/32 Go, disponible 29 Go ; `earlyoom`
+**muet depuis 22:39:00Z** ; liaisons `\\wsl.localhost\Ubuntu` rétablies (`/dev/sde /probe ext4`) ;
+PostgreSQL revenu seul (`pg_handshake_probe.ps1` rc=0). Prod : `StartedAt` 22:39:56Z, KV
+793 516 tokens à 22:42:37Z, `fs admission` actif à 22:43:33Z, `Application startup complete`
+≈ 22:43:35Z ⇒ coupure **≈ 4 min 30 s**, **1** requête en 500 (à l'arrêt, 22:39:07Z), puis
+uniquement 200/401/404. `RestartCount=0`.
+
+**Le porteur n'a jamais été identifié.** Dernier relevé avant le geste (22:38Z) : `df -i /run` =
+182 inodes vivants, 5 fichiers réguliers visibles, **aucun descripteur ni mapping** sur `/run`,
+`du -xk /run` = 596 Ko pour 36 927 928 Ko comptés. Le redémarrage a **réparé** sans expliquer ; ne pas
+écrire « cause trouvée ».
+
+**Cache cyankiwi — ce qui a été remis en état (et l'erreur de mon script de sauvetage).**
+`restore_salvage.sh` avait jugé un blob sain « corrompu » sur le critère *sha256(fichier) = nom du
+blob*, **faux** : le nom d'un blob du magasin partagé est le **hachage du hub (Xet)**, pas le sha256.
+Vérité mesurée : le blob `8eff0e07…` (4 960 116 176 o) a pour sha256 `7cab8c23…` = **fragment
+`model-00008-of-00011.safetensors`** de l'arbre HF à `dce1f6dfdeb8…` (`lfs.oid` + `lfs.size`
+identiques) ; le blob `91e93fac…` (4 819 930 616 o) a pour sha256 `c9d400cd…` = **fragment
+`model-00005-of-00011`**. Les deux sont complets et exacts. Deux faits de plus :
+
+- le magasin partagé contenait déjà un blob `8e/8eff…` **tronqué** (1 288 568 832 o, écrit à
+  18:19Z pendant l'incident) — il a été remplacé par la copie complète, après `cmp` ;
+- l'agencement réel du cache est `hub/blobs/<2 hex>/<hash du hub>` (+ `.refs`, `.lock`), et les
+  dépôts pointent par `models--X/blobs/<sha256> -> ../../blobs/<2 hex>/<hash du hub>` ; `refs/main`
+  posé à `dce1f6df…`. Contrôle (23:15Z) : 14 entrées du snapshot résolvent, dont les fragments 5
+  et 8 (4 819 930 616 o et 4 960 116 176 o) ; 3 sont **absentes** (fragments 6 et 7, index
+  `model.safetensors.index.json`) — c'est ce que le téléchargement rapporte.
+
+Restant à télécharger : **37,46 Go** sur 47,24 (9,78 Go déjà en cache).
+
+**Téléchargement relancé vers le disque (23:19:11Z).** `D:\vllm\.tmp\qwen4_w5\dl_cyankiwi2.sh` :
+préflight `:ro` puis conteneur détaché `qwen4-w5-dl`, `--memory 6g`, `hf download … --max-workers 3` ;
+`dl_guard.sh` s'exécute **dans** le conteneur et sort en `exit 3` si `/proc/mounts` ne rend pas
+`/dev/sd* ext4` pour `/root/.cache/huggingface`. Mesuré : préflight puis lancement →
+`/dev/sde /root/.cache/huggingface ext4 rw`, 222,7 Gio libres. **Mesuré à 23:28:50Z : 215,4 Gio
+libres** ⇒ 7,3 Gio écrits en 9 min 39 s ≈ **13 Mo/s** ; et `/run` de docker-desktop est resté à
+**596 Ko** (0 %) pendant l'écriture — la garde et la forme du montage tiennent. Reste ≈ 30 Go à ce
+débit ⇒ fin ≈ 00:0xZ (estimation, non mesurée).
+
+**Reste, dans l'ordre.** (1) laisser finir le téléchargement ; contrôle `cksum.py` des 12 fichiers
+LFS contre `lfs.oid` ; (2) `W5_DRY=1 bash window5.sh` puis `register_window5.ps1` ; **annonce
+`global` avant** la fenêtre, marge commit ≥ 60 Gio, éviter 01:33Z ± 10 min ; (3) retirer
+`ram_salvage` (9,2 Go sur D:) **seulement après** le contrôle (1) ; (4) les deux hunks d'arch du fork
+(alias `Qwen4MoeForConditionalGeneration` + adaptateur `qwen4_moe`) restent le préalable de toute
+bascule prod, quel que soit le quant retenu.
+
+## 2026-12-13 00:17Z → 02:00Z — FENÊTRE 5 (cyankiwi QAT-HAWQ) REÇUE ; synchro amont du fork (PR #814)
+
+**Préparation.** Téléchargement fini à 00:17Z (58 min ; 12/12 fichiers, 47 237 196 076 o) ;
+`cksum.py` → `CHECKPOINT COMPLETE` (11 shards nommés, 32 347 tenseurs, 0 manquant) ; essai à blanc
+`W5_DRY=1` rc=0 à 00:28Z. Annonce `global` 01:37Z (début + durée) ; tâches enregistrées 01:45:40Z
+(départ 01:46:00Z, fin dure 02:31Z, filet 02:36Z) ; départ décalé de 01:22Z à 01:46Z pour éviter le
+vidage PostgreSQL de 01:33Z ± 10 min.
+
+**Fenêtre (mesuré, `window.log`).** Prod arrêtée 01:46:14Z → relancée ; **coupure 12 min 12 s**
+(01:46:14Z → 01:58:26Z, health 200 en ≤ 10 s). Boot du quant : 260 s, **262 144 servi du premier
+coup** (pas de repli 131 072), **KV 1 356 310 jetons** (concurrence max 5,17× à 262 144), commit hôte
+jamais sous 115,7 Gio de marge (min. à 01:51Z ; 162,3 après l'arrêt de l'éval). `eval down` 01:54:25Z.
+
+| Porte / banc (moteur au repos) | cyankiwi QAT-HAWQ | Swift 1.5-27B (même fenêtre, après restauration) |
+|---|---|---|
+| Portes `gates.py` | **6/6 PASS** (`391`, nombres premiers, appel d'outil, cache de préfixe 2 176/2 190) | 6/6 PASS |
+| Porte débit (256 jetons) | **95,7 tok/s** | 57,8 tok/s |
+| N=1 (2 passes) | 93,3 / 90,0 | 57,1 / 53,4 |
+| N=4 | 296,1 / 294,0 | 185,0 / 184,1 |
+| N=8 | 494,2 / 524,1 | 315,2 / 326,0 |
+| **N=16** (agrégé) | **814,7 / 872,0** | 530,3 / 559,3 |
+| Flux N=16 (moyenne par flux) | 51,0 / 54,6 | 33,2 / 35,0 |
+| TTFT N=16 | 0,59 / 0,26 s | 0,70 / 0,44 s |
+
+Ratio à N=16 : 814,7/530,3 = **1,54** et 872,0/559,3 = **1,56** (+54 à +56 %) ; en requête unique
+93,3/57,1 = 1,63. Les 16 flux ont abouti à chaque passe (0 erreur). **Contexte** : aiguille à
+**203 253** jetons (TTFT 47,2 s, prefill 4 305 tok/s) et à **260 501** jetons (TTFT 61,2 s, 4 257 tok/s),
+toutes deux retrouvées au 1er essai, `cached_tokens` 0.
+
+**Lecture, avec ses limites.** (1) Le doute noté au tri (« groupe 5 bits ⇒ kernel Humming, débit non
+mesuré ») est **levé côté débit** : le quant est plus rapide que Swift et que ce que la fenêtre 4 a
+mesuré pour Tech2wild, mais **les deux quants Qwen4 n'ont pas été comparés dans les mêmes conditions**
+(fenêtre 4 sous charge externe) — ne pas poser un classement entre eux. (2) **Qualité non mesurée** :
+2 questions de contrôle, 1 appel d'outil, 2 aiguilles ; aucun banc de raisonnement ni de code.
+(3) Non mesuré : charge réelle de la flotte, coût hôte en régime permanent avec tier fs, NVFP4, vision.
+(4) Le Swift de comparaison tournait juste après sa recréation (cache froid, moteur au repos).
+
+**Restauration.** Portes Swift 6/6, KV 793 516, `fs admission` actif, 3 conteneurs, commit hôte 256,9 /
+383,5 Gio, `/dev/shm` 32/63 Go ; `WINDOW 5 END` 02:00:08Z. Le filet de 02:36Z est idempotent (prod déjà
+saine ⇒ rien à faire).
+
+**Liste des quants de la base `ukisai/Swift-Qwen4-35B-A3B` (13/12, API Hub `filter=base_model:quantized:…`,
+56 modèles, 0 intrus ; le paramètre `other=` est **ignoré en silence** — 96 sur 100 ids hors sujet).**
+GGUF / MLX / EXL3 : hors vLLM. Chargeables par vLLM : `ultimaterex/…-W4A16-AutoRound` (compressed-tensors,
+4 bits sym g128 sur `Linear`, 42,31 Go = 39,40 Gio) et sa variante *Uncensored* ; `AdrienBrault/…-NVFP4A16-4o6`
+(46,87 Go) ; `TheUnderscore/…-NVFP4` (modelopt, 46,88 Go) ; `ukisai/…-FP8` (60,17 Go) ; `mph/…-MXFP8` (61,69 Go) ;
+`derikn/…-int4-AutoRound-experts` (65,97 Go) et `derikn/…-B-Line-int4` (auto-round g128, 44,52 Go, PLE non lue).
+Meilleur candidat pour nos cartes : **`ultimaterex/…-W4A16-AutoRound`** — **non chargé, donc supposé**.
+
+**Synchro amont du fork — PR jsboige/vllm#814.** Compare API : `diverged`, fork +1 911 / amont **+726**,
+base `302831b2da` (2026-12-03) ; le « merge-base vide » du matin était un artefact du clone superficiel
+(`git fetch --deepen=800` le retrouve). `git merge-tree --write-tree` : **propre, 0 conflit** ; 3 fichiers
+touchés des deux côtés fusionnés seuls (`.gitignore`, `requirements/common.txt`, `vllm/connections.py`) ;
+l'empreinte du fork hors `myia_vllm/` = 46 fichiers, intacte. L'alias et l'adaptateur Qwen4 arrivent avec la
+fusion (`registry.py:653`, `config.py:448`, amont #71659 du 04/12). **Mais la prod n'est pas construite depuis
+l'arbre du fork** : `overlay_v0340_fsadmit` = image v0.34.0 + 2 fichiers `kv_offload/…/manager.py` ; l'amont a
+réécrit **62 fichiers** de `vllm/v1/kv_offload/` depuis v0.34.0 (+6 456 / −1 748). La synchro ne rend donc pas
+la prod capable de Qwen4 : trois voies, **non tranchées** — (a) servir sur l'image amont telle qu'évaluée
+(perdrait tier fs et filtre d'admission ; à vérifier), (b) porter filtre + correctif sur une base amont,
+(c) construire depuis le fork synchronisé.
+
+## 2026-12-13 03:00Z → 06:47Z — FENÊTRE 6 (`ultimaterex/Swift-Qwen4-35B-A3B-W4A16-AutoRound`) REÇUE : le finetune Swift-Qwen4 se sert, mais n'apporte rien en requête unique
+
+**Préparation.** Liste des quants de `ukisai/Swift-Qwen4-35B-A3B` revue (60 ids, 56 la veille ; aucun
+nouveau candidat vLLM W4A16 propre — les nouveaux sont MLX / HINT / GGUF). Téléchargement
+**03:00:14Z → 05:05:39Z** (7 525 s, **42 323 946 998 o**, débit moyen **5,6 Mo/s**) ; la fin « ≈ 04:25Z »
+annoncée à la flotte supposait 8,3 Mo/s ⇒ **+40 min** d'écart (le débit des premières minutes ne vaut pas
+le débit moyen). Garde fail-closed : `montage de /root/.cache/huggingface = /dev/sde ext4` ; `/run` de
+docker-desktop à 596 Ko avant et après. `cksum` → `CHECKPOINT COMPLETE` (16 shards, 96 109 tenseurs, 33
+entrées résolues) ; essai à blanc `W6_DRY=1` rc=0 à 05:16Z (préconditions seules, **prod intacte**).
+Pendant le transfert, IISManagement (po-2023) a signalé la **latence de la box pour tout le LAN**
+(RAPPORTÉ par lui, non mesuré ici) : une annonce de téléchargement porte désormais cette ligne et une fin
+calculée sur 5,6 Mo/s.
+
+**Créneau manqué (mesuré, lesson).** Dry-run d'enregistrement à 05:17Z, annonce `global` 05:18Z (départ
+05:27Z), `-Apply` lancé **après** 05:27Z ⇒ déclencheur passé, jamais rattrapé (`StartWhenAvailable=False`) :
+tâche `Ready`, `NextRunTime` nul, `LastTaskResult=267011`, **prod jamais arrêtée**. Réenregistré à
+05:36:21Z pour 05:38:00Z (fin dure 06:12Z, filet 06:17Z), décalage corrigé sur `global` à 05:37Z.
+
+**Fenêtre (mesuré, `window.log`).** Prod arrêtée 05:38:22Z, tier shm purgé (`left=0`), sondes UVA vertes,
+marge de commit **152,0 Gio** après l'arrêt (231,5 / 383,5). Boot **631 s** ; **262 144 servi du premier
+coup** (pas de repli), **KV 1 681 140 jetons** (concurrence max 6,41× à 262 144), GPU 0/1 22 956 / 22 200 MiB,
+`EngramConfig(cpu_offload=True, disk_offload=False)` ; **tour vision chargée** (« Multi-modal warmup
+completed in 5.042s »). `eval down` 05:54:52Z (907 s de service). **Prod rendue à 06:02:31Z**
+(`Application startup complete`, horodatage `docker logs -t`) ⇒ **coupure 24 min 09 s**. Filet : 4 passages
+(06:17Z → 06:47Z), tous « prod already up and healthy ».
+
+| Porte / banc (0 requête en cours aux deux moteurs, deux passes) | ultimaterex Swift-Qwen4 W4A16 | Swift 1.5-27B (même fenêtre, après restauration) | écart |
+|---|---|---|---|
+| Portes `gates.py` | **6/6 PASS** | 6/6 PASS | — |
+| Porte débit (256 jetons) | 46,6 tok/s | 51,3 tok/s | −9 % |
+| N=1 | 46,9 / 45,2 | 48,4 / 48,9 | −3 % / −8 % |
+| N=2 | 79,8 / 96,1 | 80,7 / 96,0 | ≈ 0 |
+| N=4 | 155,6 / 161,6 | 160,3 / 170,6 | −3 % / −5 % |
+| N=8 | 294,3 / 300,7 | 283,9 / 294,3 | +4 % / +2 % |
+| **N=16** (agrégé) | **612,4 / 655,6** | 458,2 / 509,1 | **+34 % / +29 %** |
+
+62 flux du banc, 0 erreur. **Contexte** : aiguille à **203 253** jetons (TTFT 66,8 s, prefill 3 042 tok/s) et
+à **260 501** jetons (TTFT 84,6 s, 3 080 tok/s), toutes deux retrouvées au 1er essai, `cached_tokens` 0.
+
+**Lecture, avec ses limites.** (1) **Le finetune Swift-Qwen4 se sert** : 6/6 portes, 262 144, 0 erreur. (2) Il
+n'apporte **rien en requête unique** (−3 à −8 %) et **+29 à +34 % à N=16** seulement. (3) Face au quant de
+base de la fenêtre 5 (**autre créneau** : 01:46Z ; chacun avec son jumeau Swift dans sa fenêtre) :
+cyankiwi QAT-HAWQ = ×1,63 en requête unique et ×1,54-1,56 à N=16 ; ultimaterex = ×0,92-0,97 et
+×1,29-1,34. Les jumeaux Swift diffèrent eux-mêmes entre les deux fenêtres (57,1/53,4 contre 48,4/48,9 à
+N=1) : **les écarts entre fenêtres se lisent sur les ratios, pas sur les tok/s bruts**. **Cause de l'écart
+non établie** (recette de quant, noyau Marlin, table PLE, routage des experts : aucune hypothèse mesurée) ;
+la KV GPU plus grande (1 681 140 contre 1 356 310) n'est pas expliquée non plus. (4) **Qualité non
+mesurée** pour l'un et l'autre (2 questions de contrôle, 1 appel d'outil, 2 aiguilles). (5) Non mesuré :
+charge réelle de la flotte, coût hôte en régime permanent avec tier fs, NVFP4, vision.
+
+**Contrôle d'approvisionnement (mesuré avant la fenêtre).** `encoding_qwen4.py`, `processing_qwen4.py`,
+`qwen4_detector.py`, `tiktoken.model`, `tokenization_qwen4.py`, `generation_config.json`, `LICENSE` : `oid`
+**identiques** dans ultimaterex, ukisai, Qwen et cyankiwi ⇒ **aucun code nouveau ne s'exécute** par rapport
+aux fenêtres 3-5 ; propres au quant : `scripts/*`, `vllm-patch/mtp.py`, `vllm-patch/mtp-meta-init.patch`,
+non référencés par `config.json`. `language_model_only=false`, 333 tenseurs vision, 2 333 tenseurs MTP.
+
+**Ce que la synchro amont (#814) change — et ce qu'elle ne change pas (mesuré, lecture seule dans
+l'image).** L'image d'évaluation `vllm/vllm-openai@sha256:63a160da…` est la révision amont
+`f247de72ba79…` **du 03/12** : antérieure à #71363 (07/12) et #59848 (10/12). Elle garde la pile d'offload
+amont (`vllm/v1/kv_offload/`, connecteur `offloading/`, `kv_offloading_size`,
+`VLLM_WSL2_ENABLE_PIN_MEMORY`) et **aucune de nos trois pièces** : `MYIA_FS_ADMIT_MIN_HITS` 0 occurrence,
+`_record_fs_admit_hit` 0, `TouchOnHitFsTier` 0. ⇒ Réponse à « avec une synchro amont peut-on utiliser un de
+ces quants ? » : **le quant, oui (prouvé sur l'image amont) ; notre prod, pas encore** — rien n'a été
+construit depuis l'arbre du fork synchronisé, et la bascule reste les voies (a)/(b)/(c). Les fenêtres 3-6
+ont donc servi **sans** tier fs ni filtre d'admission : c'est le prix de l'image d'évaluation.
+⚠ Le « `compose up/down` proscrit » du 12/12 20:52Z est **levé** depuis le redémarrage de 22:39Z (fenêtres 5
+et 6 restaurées par `compose down` + `up -d`).
+
+**Restauration.** `StartedAt` 05:54:56Z, RC=0, KV 793 516 (05:59:28Z), `fs admission` actif, 3 conteneurs,
+`/dev/shm` 32/63 Go, 0 OOM, GPU 0/1 20 382 / 19 598 MiB ; portes Swift 6/6 ; `WINDOW 6 END` 06:04:25Z.
+Nettoyage : 2 copies de sauvetage (9,2 Go) retirées **après** preuve que les blobs sont dans le magasin
+(4 960 116 176 et 4 819 930 616 o, tailles complètes, relu dans Ubuntu) ; conteneur `qwen4-swift-dl` retiré
+(journal sauvegardé) ; 2 tâches planifiées exportées en XML puis retirées.
+
+## 2026-12-13 16:29Z-16:54Z — TOUR DU HUB (quants et finetunes) et LISTE FERMÉE d'artefacts amont
+
+**Tour du Hub** (listes par `filter=base_model:…`, jamais `other=`) : **424 quants détaillés** de
+`Qwen/Qwen4-35B-A3B`, dont **92 chargeables d'apparence** — **58 à table PLE compressée** (32 base /
+26 finetunes), 26 BF16, 8 small/absent ; formats des 92 : compressed-tensors 61, auto-round 24, gptq 4,
+awq 3. **490 finetunes** (150 adapters de la base, 0 de Swift). Résumés déposés :
+[`hf_survey_20261213/final.txt`](hf_survey_20261213/final.txt) et
+[`hf_survey_20261213/ft_tables.txt`](hf_survey_20261213/ft_tables.txt) (générés 16:29Z et 16:54Z, ids
+verbatim). **Relevé de 18:31Z, configs lues** : `scottlowry/Qwen4-35B-A3B-oQ4e-ngram-mtp` (56,8 Md,
+dépôt 63,4 Go), `exploitnet/Qwen4-35B-A3B-Heretic-W4A16-AR-MTP1207` (compressed-tensors, 42,3 Go, tag
+vllm), `quant-mind/Swift-Qwen4-35B-A3B-HyperQwen` (modelopt, 43,2 Go, tag vllm), `davidramos/t2c-Qwen4-35B-A3B`
+(sans quant, 113,7 Go), `SharkQuant/…-XeBit4.9` (hf_int4_g16, 23,1 Go), `thelogicalgate/…-WSQ-T0` (wsq,
+27,4 Go) ; **3 configs illisibles (404)** : `exploitnet/…-MTP1207-INT4`, `yyrgzn/…-FP8-ninfer-v3`,
+`zjwan461/…-NInfer`. Aucune recommandation : seul le quant de base cyankiwi a un débit mesuré (fenêtre 5).
+**Révision du quant Swift mesuré** : `ultimaterex/…-W4A16-AutoRound@63661ce3046e3d1286b36c8a838341e7ec9dfd00`
+(`lastModified` 12/12 15:24:56Z, antérieure au téléchargement de la fenêtre 6) — citer ce sha désormais.
+
+**Liste fermée d'artefacts amont** (engagement pris envers `myia-po-2028:vllm`, point 5 de sa note du
+13/12) : `myia_vllm/configs/qwen4_upstream_watch.json` — **26 artefacts**, un critère **littéral** par
+clé (égalité de valeur, `has <champ> <texte>`, ou ensemble d'ids), et un champ `why` qui dit ce que
+l'artefact débloque et quelle action suit le réveil. `myia_vllm/scripts/testing/qwen4_upstream_watch.py`
+relève, compare à la ligne de base gelée et rend `SAME`/`WAKE`/`ERR` (exit 0/1/2) ; `--qualify` imprime
+les faits de config de chaque id nouveau ; `--write-baseline` fige. Éprouvé ce cycle : **26 SAME**,
+un **WAKE** d'ids suivi de sa qualification, un **ERR 404** rendu comme erreur (exit 2, jamais
+« inchangé »). Aucun jeton requis (API GitHub anonyme, 60 lectures/h par adresse ; `GITHUB_TOKEN`
+optionnel) ⇒ il tourne sur le harnais de po-2028. Réveil = ligne `WAKE <id>` postée au workspace avec
+mention d'`ai-01:vllm`.
+
+**Première passe en service (13/12, cycle de 20:17Z)** : le script devient la veille du cycle de
+surveillance (`CLAUDE.md` + spec §5quinquies pointent dessus). Résultat : **26 artefacts lus, 6 WAKE,
+exit 1** — `fork-open-prs` (po-2026 a reciblé #820 sur `main`, `updated` 19:54:53Z), `ms-2112`
+(`blocked -> clean` ; revue `MyIA-Web1:APPROVED` sur `725d8894`) ⇒ **PR fusionnée `1d366c7533b` à
+20:12Z**, et la vague du soir du Hub (`hf-quants-base` newest 19:39:15Z, `hf-quants-swift` 19:41:16Z).
+**6 ids nouveaux qualifiés** : `asf0/Qwen4-35B-A3B-Strix-W4-G16` (compressed-tensors, 56,8 B params
+lus, **48,9 Go**, tag vllm — seul 4 bits du lot), `asf0/…-Strix-W8` (61,0 Go), `asf0/…-Strix-Mixed16`
+(53,8 Go, 39,9 B), `addiesam/…_n-gram_5e-3` (51,4 Go, 0,8 B params, sans tag vllm),
+`mph/Swift-…-MXFP8` (modelopt, 62,0 Go) et `…-MXFP8-BF16` (82,5 Go). **Aucun ne change la reco
+(a + ii)** : tous au-dessus du quant de base mesuré en taille, aucun débit mesuré, et les `params`
+lus divergent entre les trois dépôts `asf0` (56,8 / 56,8 / 39,9 B — non expliqué). `Strix-W4-G16` est
+le seul à trier sur le papier si une fenêtre s'ouvre.
+
+## 2026-12-13 21:4xZ — TRI SUR LE PAPIER : `nokeepai/Qwen4-35B-A3B-Unbound-NVFP4`
+
+**Ce que c'est** (API Hub lue à 21:39Z, sha `2925ce097da1`) : quant **ModelOpt 0.48.0** du finetune
+**`nokeepai/Qwen4-35B-A3B-Unbound` v1.4** (base Qwen4-35B-A3B, « uncensored », tags `abliterated` /
+`roleplay` ; la fiche annonce moins de réponses en mauvaise langue et des appels d'outils plus stables —
+RAPPORTÉ par l'auteur, qui a testé sur **un B200**). 43,66 Gio en 11 shards ; 952 dl, 10 likes ; créé
+08/12, `lastModified` 13/12 14:47:48Z. Même recette que `RadixArk/Qwen4-35B-A3B-NVFP4` (43,66 Go, cité
+par la fiche comme référence de packing).
+
+**Ce que la config dit** : 40 couches × 256 experts en **NVFP4 g16**, mais c'est du **W4A4** —
+`config_groups.group_0.input_activations` = 4 bits float g16 (statique) ⇒ `quant_method` reste `NVFP4`,
+pas `W4A16_NVFP4` (la réécriture W4A16 de `modelopt.py:877-891` ne s'applique que si **tous** les
+groupes portent `input_activations: null`). Hors experts : `ignore` de 248 modules (attention,
+`linear_attn*`, `mlp.gate`, `shared_expert*`, hyper-connexions, `lm_head`, embeddings) et **la table
+n-gram du PLE en FP8** (`ple.ple_embedding.ngram_embedding`, 8 bits, groupe 1) — seul tenseur quantifié
+hors experts. Répartition des 43,66 Gio : ~18 Go d'experts NVFP4 (calcul : 32,2 Md de paramètres
+d'experts × 4,25 bits), + table PLE FP8 + reste BF16 ; la part exacte de la table n'est pas mesurée.
+
+**Chemin kernel sur SM89, lu dans le fork (`select_nvfp4_moe_backend`, `fused_moe/oracle/nvfp4.py`) —
+pas mesuré** : ordre FLASHINFER_TRTLLM → CUTEDSL → CUTEDSL_BATCHED → FLASHINFER_CUTLASS → VLLM_CUTLASS
+→ MARLIN → HUMMING → EMULATION. Les quatre premiers visent Blackwell (`flashinfer_cutlass_moe.py:279`
+`has_device_capability(100)` ; `cutlass_moe.py:1098` par `ops.mxfp4_experts_quant_supported`) ;
+**MARLIN exige `activation_key is None`** (`marlin_moe.py:591-610`) donc il **refuse un W4A4** ;
+**HUMMING** accepte le couple `(kNvfp4Static, kNvfp4Dynamic)` (`fused_humming_moe.py:554`) et seulement
+capability ≥ 7,5 (`:605`), mais son GEMM est WGMMA (SM90+) et « le débit réel de Humming sur SM89 »
+reste **non mesuré** (l.1168) ; **EMULATION** (Triton) est le dernier recours, lent par construction.
+⇒ sur les 4090, **aucun chemin rapide prouvé** pour ce checkpoint ; le charger relève de la mesure.
+Les quants W4A16 évalués (Tech2wild, ultimaterex, cyankiwi 4 bits) ne posent pas ce problème.
+
+**Verdict** : **ne change pas la reco (a + ii)**. Taille de la même classe que le QAT-HAWQ mesuré
+(43,99 Go) — ce n'est donc pas la taille qui bloque, c'est le couple W4A4/Humming sur Ada. C'est un
+**choix de finetune** (« Unbound », non censuré), pas un gain de format ; débit inconnu sur ce poste,
+qualité non mesurée. Pour le servir un jour : soit un quant W4A16 de ce finetune (le dépôt n'en publie
+pas), soit mesurer le NVFP4 via Humming dans une fenêtre annoncée (20-25 min, après un téléchargement
+de 43,7 Gio — C: à 10,7 %, sous la réserve).
+
+**Vague du soir n° 2 (13/12 22:0xZ, passe de veille du cycle AP)** — 18 SAME, réveils `ms-2169*` (APPROVE
+`MyIA-Web1` sur `be885893` ⇒ **fusionnée `e711aa2f`**) et Hub. Ids neufs qualifiés, **reco inchangée** :
+`Echo9Zulu/Swift-Qwen4-35B-A3B-Heretic-Autoround-W4A16-g64-PLE-INT8` (**auto-round 4 bits g64, 43,2 Go**,
+herétique — le seul W4A16 Swift neuf, à trier sur le papier si une fenêtre s'ouvre), `changliu8541/…-4bit-dflash`
+(4 bits g64, **32,5 Go**, famille spec-dec **CLOSE** — ne pas tester), `dendriteholdings/Ingot-VI-35B-Q2`
+(Q2, hors sujet), `Lukasz7/…-OBLITERATED` (finetune), `exploitnet/…-MTP1207-INT4` (spec-dec), `SergiioB/
+Glimpse-Qwen4-35B-A3B` (draft `XeDraftModel` 0,4 B, spec-dec), `nahuelgenchi/genesis`, `wallawalla47/…`,
+`scottlowry/…oQ4e-ngram-mtp`, `SharkQuant/…XeBit4.9`, `drcain/…NInfer-V100`, `blackfan23/…MLX-4bit-patched`,
+`kataguru/…HessianMX8-Basalt`, `naiss-se/hemma-…v0.8`, `eaddario/…JQK`, `yyrgzn/…FP8-ninfer-v3` ; un config
+illisible (404) : `erythropygia/…DFlash2-Turkish` — **jamais lu comme « rien de neuf »**.
+
+## 2026-12-14 07:57Z → 08:33Z — DEUX WEDGE EN 22 MIN SOUS CHARGE RÉELLE (post-bascule)
+
+Prod Qwen4 depuis le 13/12 23:05:36Z ; reboot Windows Update 02:11:36Z → moteur revenu seul
+02:17:42Z (Ubuntu `Running`). Puis :
+
+- **WEDGE n° 1** : 07:57:16Z (`fail 1/2`, compteurs plats p=118150607 g=2521188) →
+  `RESTARTING` 07:59:16Z (watchdog in-stack) → premier OK 08:10:56Z. Coupure ≈ 4 min.
+- **WEDGE n° 2, même signature, 22 min plus tard** : 08:18:59Z (p=4652252 g=93903) →
+  `RESTARTING` 08:20:59Z → `StartedAt` 08:22:36Z, KV 1 272 728 jetons alloués 08:24:59Z,
+  `EngineDeadError` 08:22:29Z (2 requêtes en 500) → premier OK 08:32:37Z. Coupure : entre
+  08:25Z (boot fini) et 08:32:37Z (confirmation watchdog).
+- **Signature moteur identique** : génération ~250-270 tok/s avec 3 requêtes en cours jusqu'à
+  08:18:49Z, puis 0,0 tok/s, puis `shm_broadcast: No available shared memory broadcast block
+  found in 60 seconds` ×3 (08:19:49, 08:20:49, 08:21:49). 0 OOM, 0 préemption.
+- **Charge réelle mesurée** (7 h, moteur journalisé) : 5,6 req/min, **88,7 K jetons d'invite en
+  moyenne par requête** (sessions Claude-Code de la flotte : po-2024 597 req/7 h, po-2027 340,
+  po-2023 204, po-2028 158), ratio de préfixe 95,6 %, 0 erreur client hors le 500 du redémarrage.
+  Depuis le boot n° 3 (08:22:36Z → 09:37Z) : 757 requêtes, 0 abandon, 0 préemption.
+- **VRAM GPU 0** (24 564 MiB au total) : 22 963-22 980 MiB juste après le restart n° 1 (≈ 08:06Z),
+  24 024 → 24 041 MiB en régime (09:36-10:02Z, marge 523-540 MiB) ; 24 030 MiB relevé avant le
+  WEDGE n° 1. GPU 1 : 23 540 MiB.
+- **Corrélation pression VRAM ↔ WEDGE : supposée, non établie** (2 échantillons avant-blocage
+  concordants ; GPU 0 a tenu 24 024-24 041 MiB pendant > 1 h sans nouveau blocage).
+- Aucun geste moteur sans GO. Question posée au registre (Q98 rouverte) : redémarrage avec
+  `GPU_UTIL_QWEN4=0,85` en fenêtre annoncée (rend ≈ 740 MiB) — GO user requis.
+  Fiche mémoire détaillée : `project-qwen4-wedge-20261214`.
+
+## 2026-12-14 11:35Z → 11:47Z — FENÊTRE `GPU_UTIL_QWEN4=0,86` (GO user, Q98)
+
+**GO user verbatim (11:29Z)** : « OK Go pour 0.86 stp » — c'est **0,86**, pas le 0,85 que la lane
+recommandait. Même geste, un cran plus haut : KV attendu ≈ 1,19 M jetons au lieu de ≈ 1,14 M.
+
+- **Annonce** : `global` à 11:35Z, heure de début + durée attendue, `crossPost` workspace-vllm +
+  machine → **2/2 OK**. Le GO autorise le geste, il ne dispense pas d'annoncer.
+- **Avant le geste** : `.env` reçoit `GPU_UTIL_QWEN4=0.86` (la clé était **absente** ; le profil
+  retombait sur son défaut 0,88). Dry-run `docker compose config` : `--gpu-memory-utilization 0.86`.
+- **Geste 11:37:02Z** : `docker compose up -d` recrée le moteur **et** la télémétrie ; le watchdog
+  n'est pas touché (`Up 9 h`, RC=0, aucun sidecar resté en `Created`).
+- **Coupure** : `:5002` de **11:37:02Z à 11:42:29Z = 5 min 27 s** (health 200, 3,9 ms au premier
+  OK). `StartedAt` **11:37:13Z**, RC=0. La télémétrie démarre à 11:42:28Z seulement (`depends_on`
+  sur le healthcheck moteur) — un « Up 4 minutes » à 11:47Z n'est **pas** un restart de sidecar.
+- **Arguments vivants** : `--gpu-memory-utilization 0.86` lu sur le conteneur en marche.
+- **KV : 1 187 246 jetons** (−85 482 = **−6,7 %** face aux 1 272 728 des boots 0,88),
+  `Available KV cache memory: 6.69 GiB`, concurrence max **4,53×** pour des requêtes de 262 144.
+- **VRAM (24 564 MiB par GPU)** : à froid **22 483 / 21 694 MiB** ; en régime 1 requête
+  **23 207 / 22 406** (11:44Z), puis **23 223 / 22 418** à 11:47Z avec `run=3`, `kv=31,9 %`,
+  95,8 tok/s de génération ⇒ **marge GPU 0 = 1 341 MiB ≈ 1,3 GiB**. GPU 2 à 8 774 MiB (CoursIA,
+  sans rapport).
+- **Contenu vérifié** (une porte d'image ne se juge pas sur `health`) : `17×23` → **`391`** en
+  0,47 s ; une phrase complète en 0,21 s. 0 OOM, 0 ERROR dans le journal.
+- **Watchdog in-stack** : grâce `BOOTING` pendant la fenêtre, puis `OK health=200 decode=200`
+  à 11:43:08Z — il n'a jamais redémarré un moteur dont les compteurs avançaient.
+- **Ratio de préfixe au boot : 96 / 148 962 ≈ 0,06 %** — boot jeune, **non concluant**, à relire
+  au cycle suivant.
+- **Ce qui n'est PAS mesuré** : l'effet sur les WEDGE. Le lien pression VRAM ↔ blocage reste
+  **supposé, non établi** ; 0,86 achète ≈ +600 MiB de marge contre −6,7 % de capacité KV, et c'est
+  la tenue dans le temps (charge réelle de la flotte, 88,7 K jetons d'invite/requête) qui tranchera.
+- **Registre** : Q98 **close** (GO exécuté) ; **Q99 ouverte** — nouvelle IP externe
+  `92.184.113.233` avec 2 × 200 sur `/v1/chat/completions` (UA `OpenAI/JS 4.104.0`, alias
+  `qwen3.6-35b-a3b`, sans `x_claudish_machine`), non revendiquée.
+- **Organe des escalades** (flotte, 11:4xZ) : `overdue=58 waiting=6 repaired=1047`, 102 dashboards,
+  exit 2 — aucune escalade de cette lane ; 9 des dépassements sur un défaut d'hôte connu, 1 panne
+  du lecteur.
+
+## 2026-12-14 12:0xZ — ADAPTATEUR « LOOPED » `rapid-mlx/Adaptive-Looped-Qwen4-35B-A3B` : revue sur pièces, PAS de fenêtre
+
+Question user : « quid de l'adaptateur pour transformer le modèle en version looped ? ». Lu : API HF +
+README + `loop_sidecar.json` + les 3 fichiers du plugin `vllm_looped_qwen4_exp/` (91 Ko). **Aucune
+mesure GPU faite ; rien n'a été exécuté.**
+
+- **Ce que c'est** (vérifié sur le dépôt) : un sidecar de **23,9 Mo** (11 747 328 paramètres : entrée
+  4 flux `rank=128` à L12 + `CrossPassMixer` avant les QSA L15/19/23/27) qui fait **rejouer le cœur
+  L12..27** du modèle gelé — `T ∈ {1,2,3}` passes ⇒ 40 / 56 / 72 couches effectives, sortie de boucle
+  pilotée par un syndrome sans paramètre à L27. Poids de base **inchangés** (0 LoRA, 0 drift). Plus du
+  **code tiers** : `vllm_looped_qwen4_exp/` (point d'entrée `vllm.general_plugins` qui **réenregistre
+  `Qwen4MoeForCausalLM`**), `sglang_looped_qwen4/`, `transformers_looped_qwen4/`. Apache-2.0,
+  `library_name: vllm`, révision du 13/12 13:58:42Z, **0 téléchargement**, 48 likes.
+- **Les chiffres sont ceux de l'éditeur** (RAPPORTÉ, non reproduits) : LiveCodeBench v6 32k 73,33 →
+  **78,33 %** (+15 pp sur Hard en T=3), AIME 2024 32k 90,0 → 91,1 % (Auto), GPQA-D 80,3 → 81,3 %,
+  IFEval +0,8 pp, MMLU-Pro non-STEM +4,16 pp (Philosophie +20 pp en T=3). Coût annoncé : latence
+  **×1,70-1,92 (vLLM, Auto)** sur ces mêmes tâches, `T̄ ≈ 1,8-2,2`.
+- **Trois blocages pour NOTRE rôle de service** :
+  1. **Chemin NVIDIA publié = base FP8** (`Qwen/Qwen4-35B-A3B-FP8`, 57 Go dans leur tableau) — ne tient
+     pas sur 2 × 24 Go. Notre quant W4A16 (`cyankiwi` QAT-HAWQ) n'est ni calibré ni testé par l'auteur ;
+     le plugin touche bien `quant_config` (`loop_quant_ignored_layers`), donc ce n'est pas impossible —
+     c'est **non mesuré**, et le syndrome de sortie a été calibré sur les poids FP8.
+  2. **Cache de préfixe désactivé dans les deux recettes** (`--no-enable-prefix-caching` vLLM,
+     `--disable-radix-cache` SGLang). Notre charge réelle est à **95,6 % de ratio de préfixe et 88,7 K
+     jetons d'invite par requête** : le désactiver est une régression de service majeure, pas un détail.
+  3. **Code tiers expérimental dans notre image** (`_exp`, `--trust-remote-code`, réenregistrement
+     global de l'architecture, cible `v0.34.0+` contre notre nightly `0.35.0rc1.dev892`) — revue de
+     code et test de non-régression à faire avant toute fenêtre.
+- **Verdict** : le gain est du **raisonnement mono-requête** ; notre goulot mesuré est le **débit agrégé
+  et la capacité KV** (KV 1 187 246, 526,9 tok/s à N=16, préfixe 95,6 %). Le troc est structurellement
+  inversé pour le rôle « Haiku de la flotte ». **Ne pas ouvrir de fenêtre maintenant.** Étape utile et
+  gratuite : lire les 3 fichiers en entier pour trancher (a) compatibilité W4A16, (b) si le cache de
+  préfixe est une **contrainte** ou un défaut prudent, (c) la comptabilité KV sous fp8 ; ensuite
+  seulement, une fenêtre bornée de 20-30 min **sur GO**. Déjà dans la veille (`hf-rev-adaptive-looped`,
+  wake = nouvelle révision).
+
+**Suite du 14/12 (revue complète faite)** : les trois questions ci-dessus sont tranchées dans
+[`LOOPED_ADAPTER_ASSESSMENT.md`](LOOPED_ADAPTER_ASSESSMENT.md) — (a) W4A16 **non prouvé** (le code de
+l'auteur vise FP8, `loop_quant_ignored_layers` le documente) ; (b) cache de préfixe = **contrainte
+structurelle** ; (c) la comptabilité KV **n'est pas** celle du README sur le chemin vLLM — `commit_p1`
+est une implémentation **SGLang**, le plugin vLLM ne pose pas `kv_sharing_target_layer_name` ⇒ **72
+entrées de cache** (≈ 0,56× de capacité), et le garde multi-couches est un **no-op sur CUDA**
+(`cuda.py:295`). Deux autres constats : l'adaptatif **ne court-circuite aucun calcul** (le `T̄` est une
+statistique de sortie), et le mode `T=1` est le canari de fidélité du wrapper. Verdict inchangé : pas de
+fenêtre. Comparaison Qwen4/Swift et implications Haiku/nb_audit/nb_coder :
+[`COMPARISON_QWEN4_VS_SWIFT.md`](COMPARISON_QWEN4_VS_SWIFT.md).

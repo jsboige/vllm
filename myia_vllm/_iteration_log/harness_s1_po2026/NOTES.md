@@ -1844,3 +1844,122 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   fingerprint of commit shas both times; the full suite passes 352 in 91 s. `subject_diff_bench.py` is not
   touched, so the frozen corpus and the readings of 11/12 and 12/12 stand as read. The n° 7 suite ranks by
   PR number and was never exposed.
+
+## F1 of n° 6-bis -- played in full: 29 of 96 exact, at the useful bar and under the proof bar; the verdict waits for the noise of F2 (2026-12-12, 19:52->19:59Z)
+
+- **The slot.** The engine owner cancelled its window 5 (host degraded since 19:19Z) and opened a soft hold
+  19:50Z -> 20:15Z (workspace `vllm`, 19:27:51Z). Replay launched from `main` `ffb8c08c09`, clean, frozen bench
+  checked, `health` 200. Start condition as amended met: three readings 20 s apart, all green, no request
+  waiting, no preemption; 4, 3, 4 running; KV 84.1 -> 60.8 -> 85.2 %. 96 calls + 96 probes, 0 failure, 0 stop,
+  443 s (7.4 min), 354 211 prompt + 2 832 completion tokens (the pre-registration estimated 255 to 340
+  thousands of prompt tokens). Scorer and independent recount agree (`n6b_recount.py`, kept outside the
+  repository).
+- **Read against the pre-registration (`7626256205`).** Exact 29/96 (30.2 %): at the useful bar (>= 29), under
+  the proof bar (48). Model-free floors on the same 96: last 24, head of the last comment 9, head of the body
+  4, longest 3. Inversion control: first passage shown picked 0 of 96 (content); no absent id, no text
+  answer; the pick sits at a median of 4 passages from the end. Descriptive, as announced: 26/63 on the units
+  whose gold is among the last 4 passages (window of 4: 38 and 40), 3/33 on the 33 others, which the window
+  could not reach.
+- **What F1 settles, and what it does not.** The noise is the number of answers changed between F1 and F2,
+  and a verdict within +- noise of a bar is inconclusive. At 29, reading 1 (both under the useful bar) can no
+  longer hold, and the proof bar is 19 away: reading 3 (stage held by the large model alone) cannot be
+  established on these numbers. What F2 decides: noise 0 -> reading 2 (line closed, proof stage held by no
+  measured reader, S1 stays a playlist); noise 1 to 18 -> inconclusive at the useful bar, under the proof
+  bar; noise 19 or more -> inconclusive at both bars, and F3 (reversed) is due.
+- **Budget on 12/12 for n° 6-bis**: 138 calls + 138 probes (42 + 42 on the stopped pass, 96 + 96 on F1).
+  n° 8: 168 + 169.
+- Next: F2 (same order, repeated) at the 21:47Z cycle, same start condition and per-call gate; the engine
+  owner opens no second hold tonight. Answers, reader log, score and sums stay outside the repository
+  (`20261212-n6-fullthread`, `SHA256SUMS-f1-c22.txt`).
+
+## F2 of n° 6-bis -- played in full: 29 of 96 again, six answers changed; the useful bar is inconclusive at that noise, the proof bar is cleanly under, F3 not due (2026-12-12, 21:48->21:56Z)
+
+- **The slot.** Start condition as amended met at 21:47:40Z -> 21:48:21Z: three readings green, no request
+  waiting, no preemption; 4, 4, 3 running; KV 59.6 -> 59.9 -> 59.0 %. No engine window announced (window 5
+  cancelled by its owner, no hold tonight). Launched from `main` `bafa50bcdb`, clean, frozen bench checked,
+  `health` 200. 96 calls + 96 probes, 0 failure, 0 stop, 474 s (7.9 min), 354 211 prompt + 2 828 completion
+  tokens -- the same prompt token count as F1, to the token. Scorer and independent recount agree.
+- **Result (aggregates only).** Exact 29/96 (30.2 %), the same aggregate as F1: 26/63 on the units whose gold
+  is among the last 4 passages, 3/33 on the others; inversion control "content" (first passage shown picked
+  0 of 96); no absent id, no text answer; rank of the pick from the end median 4.5 (F1: 4). One unit moved
+  between decisions (pause 7/21 -> 6/21, relancer 22/68 -> 23/68).
+- **The same-order noise.** Six answers changed between F1 and F2 (6.25 % of 96) while the exact count did not
+  move. The pre-registration defines the noise as the number of changed answers, so the verdict is read at
+  +- 6.
+- **Read against the pre-registration (`7626256205`).** Both passes sit at the useful bar (29) and 29 +- 6
+  spans it: by its own rule ("a verdict within +- noise of a bar is inconclusive, whatever the case"),
+  readings 1 and 2 cannot be applied -- the useful bar is **inconclusive**. The proof bar (48) is cleanly out
+  of reach: 29 + 6 = 35 < 48, so the copy stage is **not held by the large model alone** on this bench.
+  Readings 3 to 5 need both passes at 48 or more: excluded. F3 (reversed) is **not due** (its condition, both
+  passes at 48 - noise = 42 or more, is false); no call was made. No variant of the prompt is opened.
+- **What this leaves.** The "copie" line stays neither closed nor attributed at the useful bar. Any further
+  step would be a **new pre-registration before any call** (a third repeated pass, more units, or a declared
+  reading rule are all new designs); none is opened here. The clean part stands: on 96 units the reference
+  reader is within 6 of the model-free floor (24) and 19 under the proof stage, with a content control.
+- **Budget on 12/12 for n° 6-bis**: 234 calls + 234 probes (42 + 42 stopped pass, 96 + 96 F1, 96 + 96 F2).
+  n° 8: 168 + 169.
+- Files: `f2.jsonl`, `f2.log`, `score.txt`, `n6b-launch-c23-f2.log`, sums in `SHA256SUMS-f2-c23.txt`
+  (instrument unchanged between the passes: same hashes for the launcher, the config, the start gate and the
+  recount), outside the repository.
+
+## The builder of the n° 8 bench takes a lower bound -- a second lot leaves lot 1 out; lot 1's three fingerprints become a test; 0 model call (2026-12-13, 02:5x->04:3xZ)
+
+- **The need.** B4 (the "livrable" gate, pre-registered in #663 comment `7544470539`; its execution in `7663133319`)
+  reads a second lot of 40 lane commits built by the same rule. `build` read every lane commit of the clone up to
+  the freeze, so a lot built at a later freeze would have drawn from lot 1 again. The lot is not played before
+  2026-12-16 04:20:00Z.
+- **The change** (`subject_diff_bench.py`). `build --since SHA` leaves out the commits reachable from SHA, the
+  freeze of a former lot; `corpus.json` records `since`. Two refusals, before any file is written: a `--since` that
+  is no ancestor of `--freeze` (it would exclude nothing and hand the former lot back) and a range without a lane
+  commit. `floors` and `score` take no bound: they only read subjects by sha.
+- **A latent crash, fixed on the way** (the new test met it): a calibration set that separates nothing returns a
+  `None` threshold, and `floors_of` raised `TypeError` where the floor reads "not calibrated". Lot 1 is not
+  affected: its threshold is defined.
+- **Checks.** Without `--since`, the builder rebuilds lot 1 at `0b62bfa62a` with its three published sha256 --
+  `units.jsonl` `6d0b32219a1ee622`, `gold.jsonl` `28d8ffb016291b75`, `oos.jsonl` `a87799fd18feb30b` -- in 37 s
+  before the change and 38 s after (this seat). That reproduction is now a test, skipped where the clone is shallow
+  (CI). On the throwaway repository: a bounded lot holds the later commits only and its floors are calibrated; a
+  non-ancestor bound and an empty range are refused. Suite as CI runs it: see the PR.
+- **Not done here.** Lot 2 is not built. The reading rule of B4 applies lot 1's TF-IDF threshold (0.0789) to lot 2,
+  and `score` can only recalibrate: an option that calibrates on a former lot comes in a separate PR, before the
+  lot is played.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## B4's reading option: a former lot's TF-IDF calibration applied as is -- 0 model call (2026-12-13, 07:1x->07:3xZ)
+
+- **Need.** The reading rule of B4, written before any unit of lot 2 exists (`#663` `7663133319`), applies lot 1's
+  TF-IDF calibration to lot 2 as is; `floors` and `score` could only recalibrate on the lot being read.
+- **Change.** `floors --calibration DIR` and `score --calibration DIR` read the calibration set (`oos.jsonl`) of a
+  former lot instead of this lot's own: its idf weights and its threshold then fix the TF-IDF floor, a term it
+  never saw weighing nothing. The threshold line says "(a former lot's, applied as is)", and the floor
+  recalibrated on this lot's own pairs is printed in addition, under "floor tfidf of this lot's own calibration,
+  descriptive: N/M, threshold X" -- the pinned reading is the pre-registered one, the recalibration is reported as
+  descriptive. Without `--calibration`, output unchanged.
+- **Pinned, measured here.** Lot 1's published numbers come from the committed corpus read at `0b62bfa62a` and are
+  now a test: `always_match 48/96`, `lexical 57/96`, `tfidf 70/96`, threshold `0.0789`. One manual run at
+  `--freeze HEAD` (07:17Z) and the test's runs at `--freeze LOT1` give the same counts and the same threshold.
+- **Unit test.** Two lots built from the fixture: the former lot's calibration is the one that counts (its
+  threshold on the pinned line, its floor count on the tfidf line), and the descriptive line equals the second
+  lot's own standalone reading exactly (same count, same threshold).
+- **Checks.** `test_voltron_subject_diff_bench.py`: 22 passed in 70.9 s (this seat), added lines all <= 88 chars;
+  suite as CI runs it: see the PR.
+- **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z, after PR #816 (build
+  side) and this option (reading side) are merged.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## The threshold line keeps saying whose calibration it is -- the reviewer's remark on #818, fixed; 0 model call (2026-12-13, 09:45->10:2xZ)
+
+- **Merged.** PR #816 (`435965f518`, 09:27:23Z) and PR #818 (`320361fb0b`, 09:33:36Z) are on `main`: the two
+  prerequisites of B4, build side and reading side, are in. Their two branches were removed after the ancestor proof.
+- **The remark** (ai-01:vllm, `workspace-vllm`, 09:37:54Z; non-blocking). The suffix "(a former lot's, applied as
+  is)" was printed when this lot's own calibration gave a descriptive reading, not when `--calibration` was given.
+  A lot whose own pairs separate nothing, or that has none (every unit in the sample), left its threshold line
+  unlabelled although the former lot's calibration was the one applied -- and B4 reads that line as evidence.
+- **Change** (`subject_diff_bench.py`). The suffix and the descriptive line follow `--calibration`; when this lot's
+  own calibration gives no reading, the descriptive line says "not calibrated". No number changes.
+- **Unit test.** A lot built with its whole universe in the sample: uncalibrated on its own; under
+  `--calibration`, its threshold line carries the suffix and its descriptive line says "not calibrated".
+- **Checks.** `test_voltron_subject_diff_bench.py`: 23 passed in 82.4 s (this seat); suite as CI runs it: 357
+  passed in 166.9 s; added lines all <= 88 chars.
+- **Not done here.** Lot 2 is still not built; B4 is not played before 2026-12-16T04:20Z.
+- Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.

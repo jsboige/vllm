@@ -43,7 +43,10 @@ answer file does not say whether a pass repeated or reversed the order: `b vs b2
 when b2 repeats the order of b, as an order effect when it reverses it.
 
 usage (python -I, from the repository root):
-  subject_diff_bench.py build --repo . --freeze SHA --out myia_vllm/scripts/testing/subject_diff
+  subject_diff_bench.py build --repo . --freeze SHA [--since SHA]
+                            --out myia_vllm/scripts/testing/subject_diff
+      --since SHA: the freeze of a former lot, an ancestor of --freeze;
+                   its commits stay out of this lot
   subject_diff_bench.py floors [--dir DIR] [--repo . --freeze SHA]
   subject_diff_bench.py read --units DIR/units.jsonl --out DIR/a.jsonl [--producer mellum|voltron]
       [--max-stage a|b]
@@ -95,23 +98,29 @@ DEFINITIONS = {"match": "the subject describes the diff shown",
                "mismatch": "the subject describes another change"}
 
 
-def available(repo, freeze):
-    """The revision range of the clone: the freeze commit, without the grafted roots (a root of
-    a shallow clone has no readable diff)."""
+def available(repo, freeze, since=None):
+    """The revision range of a lot: the freeze commit, without the commits a former lot
+    brought (--since, the freeze of that lot: an ancestor of this one) and the
+    grafted roots (a root of a shallow clone has no readable diff)."""
     shallow = Path(title.git(repo, "rev-parse", "--git-path", "shallow").stdout.strip())
     if not shallow.is_absolute():
         shallow = Path(repo) / shallow
     roots = shallow.read_text(encoding="utf-8").split() if shallow.exists() else []
-    return [freeze] + (["--not"] + roots if roots else [])
+    if since and title.git(repo, "merge-base", "--is-ancestor", since,
+                           freeze).returncode:
+        raise SystemExit("--since must name an ancestor of --freeze: %s would leave "
+                         "the commits of the former lot in this one" % since)
+    bounds = roots + ([since] if since else [])
+    return [freeze] + (["--not"] + bounds if bounds else [])
 
 
-def lane_commits(repo, freeze):
+def lane_commits(repo, freeze, since=None):
     """{sha: {subject, lane, files}} of the non-merge commits that carry a Lane trailer."""
     commits, sha = {}, None
     fmt = "@@%H%x09%(trailers:key=Lane,valueonly,separator=%x3B)%x09%s"
     for line in title.git(repo, "-c", "core.quotepath=false", "log", "--no-merges",
                           "--format=" + fmt, "--name-only", "--no-renames",
-                          *available(repo, freeze)).stdout.splitlines():
+                          *available(repo, freeze, since)).stdout.splitlines():
         if line.startswith("@@"):
             sha, lane, subject = line[2:].split("\t", 2)
             if lane.strip():
@@ -121,11 +130,12 @@ def lane_commits(repo, freeze):
     return commits
 
 
-def sized(repo, freeze):
+def sized(repo, freeze, since=None):
     """{sha: [(added, deleted, renamed)]} of every non-merge commit; a binary count is None."""
     counts = {}
-    for line in title.git(repo, "log", "--no-merges", "--numstat", "--find-renames",
-                          "--format=@@%H", *available(repo, freeze)).stdout.splitlines():
+    numstat = title.git(repo, "log", "--no-merges", "--numstat", "--find-renames",
+                        "--format=@@%H", *available(repo, freeze, since))
+    for line in numstat.stdout.splitlines():
         if line.startswith("@@"):
             sha = line[2:]
             counts[sha] = []
@@ -188,10 +198,13 @@ def rank_of(seed, sha):
 def cmd_build(a):
     """The frozen corpus: the universe of small lane commits, the decoy of each -- the subject
     of another commit of that universe, where the scope is counted too -- and the sample."""
-    lane = lane_commits(a.repo, a.freeze)
+    lane = lane_commits(a.repo, a.freeze, a.since)
+    if not lane:
+        raise SystemExit("no lane commit between %s and %s"
+                         % (a.since or "the root", a.freeze))
     parsed = {sha: title.parse_title(c["subject"]) for sha, c in lane.items()}
     commits = {sha: c for sha, c in lane.items() if parsed[sha][0]}
-    counts = sized(a.repo, a.freeze)
+    counts = sized(a.repo, a.freeze, a.since)
     excluded, patches, universe = Counter(), {}, []
     for sha in sorted(commits):
         entries = counts.get(sha, [])
@@ -247,7 +260,7 @@ def cmd_build(a):
              diff_sha256=hashlib.sha256(patches[r["sha"]].encode("utf-8")).hexdigest())
         for r in outside])
     summary = dict(
-        freeze=a.freeze, seed=a.seed, sample=a.sample, mutated=a.mutated,
+        freeze=a.freeze, since=a.since, seed=a.seed, sample=a.sample, mutated=a.mutated,
         max_files=a.max_files, max_lines=a.max_lines, max_chars=a.max_chars, context=CONTEXT,
         scope_min=SCOPE_MIN, lane_commits=len(lane), conventional=conventional,
         eligible=len(universe), excluded=dict(excluded), sample_size=len(selected),
@@ -334,8 +347,10 @@ def floors_of(units, labels, pairs):
     tfidf = threshold = None
     if pairs:
         idf, threshold = calibrate(pairs)
-        tfidf = sum((cosine(weighted(r["subject"], idf), weighted(r["diff"], idf)) >= threshold)
-                    == (labels[r["id"]] == "match") for r in units)
+        # a calibration set that separates nothing leaves the floor uncalibrated
+        if threshold is not None:
+            tfidf = sum((cosine(weighted(r["subject"], idf), weighted(r["diff"], idf))
+                         >= threshold) == (labels[r["id"]] == "match") for r in units)
     return dict(always_match=sum(labels[r["id"]] == "match" for r in units), lexical=lexical,
                 tfidf=tfidf), threshold
 
@@ -531,20 +546,44 @@ def read_voltron(a, rows):
     return 0 if no_answer == 0 else 1
 
 
-def print_floors(floors, threshold, n):
+def calibration_path(a):
+    """The oos.jsonl fixing the TF-IDF floor: a former lot's when --calibration gives
+    one (its weights and threshold apply as is, a term it never saw weighing nothing),
+    this lot's own otherwise."""
+    return Path(a.calibration or a.dir) / "oos.jsonl"
+
+
+def own_floor(a, units, labels):
+    """This lot's own TF-IDF floor, descriptive: (right, threshold), only when a former
+    lot's calibration fixes the one that counts."""
+    if not a.calibration:
+        return None
+    floors, threshold = floors_of(
+        units, labels, calibration_pairs(a.repo, a.freeze, Path(a.dir) / "oos.jsonl"))
+    return None if floors["tfidf"] is None else (floors["tfidf"], threshold)
+
+
+def print_floors(floors, threshold, n, own=None, former=False):
     for name, ok in floors.items():
         print("floor %-12s %s" % (name, "not calibrated (give --repo and --freeze)"
                                   if ok is None else "%3d/%d = %.1f %%" % (ok, n, 100.0 * ok / max(1, n))))
     if threshold is not None:
-        print("tfidf threshold: %.4f" % threshold)
+        suffix = " (a former lot's, applied as is)" if former else ""
+        print("tfidf threshold: %.4f%s" % (threshold, suffix))
+    if former:
+        print("floor tfidf of this lot's own calibration, descriptive: %s" % (
+            "not calibrated" if own is None
+            else "%d/%d, threshold %.4f" % (own[0], n, own[1])))
 
 
 def cmd_floors(a):
     d = Path(a.dir)
     units = title.read_jsonl(d / "units.jsonl")
     labels = {row["id"]: row["label"] for row in title.read_jsonl(d / "gold.jsonl")}
-    floors, threshold = floors_of(units, labels, calibration_pairs(a.repo, a.freeze, d / "oos.jsonl"))
-    print_floors(floors, threshold, len(units))
+    pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
+    floors, threshold = floors_of(units, labels, pairs)
+    print_floors(floors, threshold, len(units), own_floor(a, units, labels),
+                 bool(a.calibration))
     return 0
 
 
@@ -563,8 +602,9 @@ def cmd_score(a):
         return "%.1f %%" % (100.0 * ok / max(1, n))
 
     print("units: %d, noise max %d" % (n, corpus["noise_max"]))
-    floors, threshold = floors_of(units, labels, calibration_pairs(a.repo, a.freeze, d / "oos.jsonl"))
-    print_floors(floors, threshold, n)
+    pairs = calibration_pairs(a.repo, a.freeze, calibration_path(a))
+    floors, threshold = floors_of(units, labels, pairs)
+    print_floors(floors, threshold, n, own_floor(a, units, labels), bool(a.calibration))
     measured = [ok for ok in floors.values() if ok is not None]
     best_floor = max(measured)
 
@@ -643,6 +683,8 @@ def main(argv=None):
     p = sub.add_parser("build")
     p.add_argument("--repo", default=".")
     p.add_argument("--freeze", required=True, help="the commit the corpus is frozen at")
+    p.add_argument("--since",
+                   help="the freeze of a former lot: its commits stay out of this one")
     p.add_argument("--out", required=True)
     p.add_argument("--sample", type=int, default=SAMPLE)
     p.add_argument("--mutated", type=int, default=MUTATED,
@@ -657,6 +699,10 @@ def main(argv=None):
         p.add_argument("--dir", default=str(Path(__file__).with_name("subject_diff")))
         p.add_argument("--repo", default=None, help="calibrate the TF-IDF floor: the clone")
         p.add_argument("--freeze", default=None)
+        p.add_argument("--calibration", default=None, metavar="DIR",
+                       help="the directory of a former lot: its oos.jsonl fixes the "
+                            "TF-IDF floor (weights and threshold applied as is); "
+                            "this lot's own calibration is printed as descriptive")
         if name == "score":
             p.add_argument("--answers", action="append", default=[], metavar="NAME=FILE",
                            help="reader passes: a, a2 (noise), ar (reversed), b, b2, v (verifier)")
