@@ -49,6 +49,9 @@ vendor or upstream claim, not measured here; **SUPPOSÉ** = inference.
 | `model-gptq/model.safetensors` (vendor "GPTQ", in fact AWQ) | 8 604 124 656 | `f4f8e3c0effef81eca54fc279896f64421676ddd42718f9b3b4766bb1737473c` |
 | `model-dspark/model.safetensors` | 857 273 722 | `62700e947e58759689945dfb4e216d2d7a2bcb4353b77478b8e7e099b437cbda` |
 
+These four files were removed from scratch on 2026-12-14 (18.1 GiB); the first command of
+"Reproduction" below downloads the first of them again, checking the same size and sha256.
+
 The vendor's `-GPTQ` repository declares **`quant_method: "awq"`** (4 bit, group 128, gemm,
 `modules_to_not_convert: ["lm_head"]`) — i.e. an AWQ checkpoint under a GPTQ name. That
 matters for vLLM: AWQ-4bit is the format this fleet already serves.
