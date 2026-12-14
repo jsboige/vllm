@@ -1662,3 +1662,39 @@ recommandait. Même geste, un cran plus haut : KV attendu ≈ 1,19 M jetons au l
 - **Organe des escalades** (flotte, 11:4xZ) : `overdue=58 waiting=6 repaired=1047`, 102 dashboards,
   exit 2 — aucune escalade de cette lane ; 9 des dépassements sur un défaut d'hôte connu, 1 panne
   du lecteur.
+
+## 2026-12-14 12:0xZ — ADAPTATEUR « LOOPED » `rapid-mlx/Adaptive-Looped-Qwen4-35B-A3B` : revue sur pièces, PAS de fenêtre
+
+Question user : « quid de l'adaptateur pour transformer le modèle en version looped ? ». Lu : API HF +
+README + `loop_sidecar.json` + les 3 fichiers du plugin `vllm_looped_qwen4_exp/` (91 Ko). **Aucune
+mesure GPU faite ; rien n'a été exécuté.**
+
+- **Ce que c'est** (vérifié sur le dépôt) : un sidecar de **23,9 Mo** (11 747 328 paramètres : entrée
+  4 flux `rank=128` à L12 + `CrossPassMixer` avant les QSA L15/19/23/27) qui fait **rejouer le cœur
+  L12..27** du modèle gelé — `T ∈ {1,2,3}` passes ⇒ 40 / 56 / 72 couches effectives, sortie de boucle
+  pilotée par un syndrome sans paramètre à L27. Poids de base **inchangés** (0 LoRA, 0 drift). Plus du
+  **code tiers** : `vllm_looped_qwen4_exp/` (point d'entrée `vllm.general_plugins` qui **réenregistre
+  `Qwen4MoeForCausalLM`**), `sglang_looped_qwen4/`, `transformers_looped_qwen4/`. Apache-2.0,
+  `library_name: vllm`, révision du 13/12 13:58:42Z, **0 téléchargement**, 48 likes.
+- **Les chiffres sont ceux de l'éditeur** (RAPPORTÉ, non reproduits) : LiveCodeBench v6 32k 73,33 →
+  **78,33 %** (+15 pp sur Hard en T=3), AIME 2024 32k 90,0 → 91,1 % (Auto), GPQA-D 80,3 → 81,3 %,
+  IFEval +0,8 pp, MMLU-Pro non-STEM +4,16 pp (Philosophie +20 pp en T=3). Coût annoncé : latence
+  **×1,70-1,92 (vLLM, Auto)** sur ces mêmes tâches, `T̄ ≈ 1,8-2,2`.
+- **Trois blocages pour NOTRE rôle de service** :
+  1. **Chemin NVIDIA publié = base FP8** (`Qwen/Qwen4-35B-A3B-FP8`, 57 Go dans leur tableau) — ne tient
+     pas sur 2 × 24 Go. Notre quant W4A16 (`cyankiwi` QAT-HAWQ) n'est ni calibré ni testé par l'auteur ;
+     le plugin touche bien `quant_config` (`loop_quant_ignored_layers`), donc ce n'est pas impossible —
+     c'est **non mesuré**, et le syndrome de sortie a été calibré sur les poids FP8.
+  2. **Cache de préfixe désactivé dans les deux recettes** (`--no-enable-prefix-caching` vLLM,
+     `--disable-radix-cache` SGLang). Notre charge réelle est à **95,6 % de ratio de préfixe et 88,7 K
+     jetons d'invite par requête** : le désactiver est une régression de service majeure, pas un détail.
+  3. **Code tiers expérimental dans notre image** (`_exp`, `--trust-remote-code`, réenregistrement
+     global de l'architecture, cible `v0.34.0+` contre notre nightly `0.35.0rc1.dev892`) — revue de
+     code et test de non-régression à faire avant toute fenêtre.
+- **Verdict** : le gain est du **raisonnement mono-requête** ; notre goulot mesuré est le **débit agrégé
+  et la capacité KV** (KV 1 187 246, 526,9 tok/s à N=16, préfixe 95,6 %). Le troc est structurellement
+  inversé pour le rôle « Haiku de la flotte ». **Ne pas ouvrir de fenêtre maintenant.** Étape utile et
+  gratuite : lire les 3 fichiers en entier pour trancher (a) compatibilité W4A16, (b) si le cache de
+  préfixe est une **contrainte** ou un défaut prudent, (c) la comptabilité KV sous fp8 ; ensuite
+  seulement, une fenêtre bornée de 20-30 min **sur GO**. Déjà dans la veille (`hf-rev-adaptive-looped`,
+  wake = nouvelle révision).
