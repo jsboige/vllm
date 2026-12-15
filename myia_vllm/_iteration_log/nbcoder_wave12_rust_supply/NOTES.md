@@ -366,3 +366,52 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   WEDGE ; 7 running, KV 74,7 %, préfixe 94,8 % (1 234 727 984 / 1 302 957 837) ; commit hôte
   73,0 % (279,9/383,5 GB, marge 103,6) ; organe exit 2 — overdue=34 waiting=7 repaired=1115, 0 de
   la lane ; veille amont exit 1, 0 ERR, rien d'actionnable (aucun AWQ ; finetunes BF16 du jour).
+
+## 15/12 23:34Z — surveillance (prod, hôte, tapis, veille), page 04d livrée, retrait Docker du Mainteneur
+
+- **Prod (23:52Z)** : health 200 (5,5 ms), RC=0 status=running health=healthy, `StartedAt`
+  2026-12-14T11:37:13Z (inchangé), 5 000 lignes 0 OOM 0 préemption, GPU 0/1/2 23 201 / 22 424 /
+  8 839 MiB (total 24 564), 3 conteneurs Up, `/dev/shm` 237 Mo / 63 Go (1 %), watchdog
+  3 988/4 000 `OK health=200 decode=200`, aucun WEDGE/CRASH-LOOP/RESTARTING/BOOT-STALL depuis le
+  boot, fstier âge 2 min tier 0,0 Go cap 0,0 Go guest 95,8 Go c_free 9,8 % 0 erreur. Metrics :
+  préfixe Σ cached 1 317 284 016 / 1 391 443 976 = **94,67 %**, préemptions 0, KV 66,3 %,
+  6 running, 0 attente.
+- **Hôte** : commit 269,5 / 383,5 GB = **70,3 %** (marge 114,0 GB) ; C: 365 Go libres (91 % occupé),
+  D: 139 Go (86 %), G: 347 Go probe OK ; watchdog hôte UP (health 200/125 ms, LastTaskResult 0,
+  aucun bloc non livré) ; **nbaudit** ok 23:12:44Z (runner_rc 0, deliver_rc 0, planned 0,
+  fresh_ahead 7, `19451:Texte/`).
+- **Sécurité** : 7 h — `?` 2 899 (2 873 × 200, dernier 23:52:54Z), site 90.65.170.144 31 × 200
+  (dernier 22:14:15Z), 92.184.113.4 4 × 200, 92.184.113.218 1 × 200, web1 51.75.200.22 1 × 200 ;
+  aucun inconnu en 200. Census 12 h : 5 087 lignes / 719,8 min ≈ 7,1 req/min ; clés MEDIUM
+  `be312daf7c1c` 4 948, refusée connue `1f7f6080cb65` 121, NONE 4, **fp `77445ece0b46` 1** = 401
+  seul sur `/v1/models`, UA Mozilla/5.0, IP 193.233.55.146 (14/12 22:28Z, 15/12 09:54Z, 12:46Z)
+  → clé refusée, la porte tient (ligne au rapport). Statuts 200 4 922 / 401 139 / 400 26.
+- **Condensation RSM** : vintage `build-59fd87b3d469ff25` sha `d6d8a036` (14 commits derrière
+  `origin/main` au `merge-base`, même vintage que les cycles précédents) ; 15/12 UTC : 40
+  déclencheurs / 28 troncatures (`applying deterministic truncation`) / 185 succès cloud (défaut
+  connu roo-extensions #4872). Workspace-vllm condensé à 23:53:16Z (13 archivés, 10 gardés).
+- **Veille amont** (exit 1, 0 ERR) : WAKE `vllm-69141`/`69181`/`69444` (Inkling 2, information
+  seule) ; `fork-open-prs` 820 792 → `844 827 824 820 792` (#827 MiniCPM5 bench read-out, #824
+  liste de veille po-2026, #844 pilote trio en revue) ; listes HF nouvelles (asf0 Strix-W8 /
+  Mixed16 / W4-G16 = compressed-tensors, Echo9Zulu Swift Heretic AutoRound W4A16 ; quants base et
+  Swift, finetunes) ; qualification : aucun AWQ propre ni W4A16 neuve qui déclenche un banc.
+  Passes par nom : `Qwen4-35B-A3B-AWQ` 15 ids, `Qwen4-35B-A3B-W4A16` 60 ids — rien de retenu.
+- **Organe** : **exit 4** (verrou mono-observateur tenu par une autre passe, pid 53768 siège
+  MYIA-AI-01 depuis 23:51:47Z) — cette passe n'a RIEN mesuré ; ne rien conclure.
+- **Tapis** : feeder a poussé #32373 (06l) à 23:43:42Z puis #32375 (04d) à 23:52:45Z ; dernier tick
+  23:52:11Z `held gate-yellow pending 0 active 1` ; state : running 1 (#32373, attempt 1, lancé
+  23:44:37Z, pid 5764), done 21, failed 49, withdrawn 2, queue 72, pending 0 ; 2 interpréteurs
+  scheduler ; keepalive Running, LastTaskResult 2147946720 (bénin documenté).
+- **Registre** : collecteur lit `myia-ai-01|vllm` entrée 22:22:35Z « live » (Q101, Q100, Q99,
+  Q94) — rien à re-poster. `global` : ERROR CoursIA-3 23:29:49Z (commentaire de claim #7752873931
+  publié sous le login partagé `jsboige` en lane DEGRADED ; Papermill 900 s sur
+  `fix/31464-ict24-paths`) — hors lane vllm, noté. Mention 23:53:48Z de po-2026:Embeddings :
+  #844 nouvelle tête `44434e13d1` (44 tests), relire points 1-4 au cycle suivant.
+- **Page 04d livrée (23:52Z)** : voir `[INFO] ai01-vllm-info-gt04d-publiee-20261215T2353Z` —
+  spec CoursIA #32375, ligne feeder poussée ; 2 pages ouvertes non livrées (#32373, #32375) ⇒
+  c0021 : 11e / 13b attendent une PR CoursIA.
+- **Maintenance / Docker (23:46Z)** : conteneur `gguf-serve-q4fix` (arrêté Exited(1)) et image
+  `63a160daa7b2` (= `vllm/vllm-openai@sha256:63a160…`, digest du registre amont, donc
+  récupérable par digest) retirés sans `--force` (rc 0) ; journaux q4fix conservés + inspect
+  archivé dans `.tmp/gguf/build/logs/` ; `tts-qwen-ai01` pas à la lane (préservé) ; réponse
+  `ai01-vllm-reply-docker-retrait-20261215T2346Z` sur le dashboard machine.
