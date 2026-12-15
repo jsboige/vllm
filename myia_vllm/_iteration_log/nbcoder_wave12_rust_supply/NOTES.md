@@ -288,3 +288,38 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   (blobs égaux à `main` : `26955e2c9348` / `f9b1b81ffec6`) ; leur liste de 536/509 fichiers est
   calculée contre une base périmée (`bf768f2e28` / `d827a7c6f0`) ; diff effectif vs `main` = 5
   fichiers (jumeaux Rust + nav + README). Réponse `msg-20261215T090420-ow32hj`, chemins libres.
+
+## Cycle surveillance 15/12 09:35Z — prod, PR #32256/#32259 réparées, réponse capacité/AWQ
+
+- **Prod (09:35-09:38Z)** : health 200 (4,5 ms), RC=0, StartedAt 14/12 11:37:13Z, 0 OOM (5 000 l.),
+  3 conteneurs Up, GPU 0/1/2 23 365 / 22 424 / 15 756 MiB (marge GPU 0 ≈ 1,2 GiB), `/dev/shm`
+  224 Mo (1 %), watchdog 3 971 `OK health=200 decode=200`, aucun WEDGE depuis le boot. Metrics :
+  6 running / 32, 0 attente, KV 81,7 % (71,3 % à 09:35Z), préfixe 841 993 840 / 886 201 709 =
+  **95,01 %**, 0 préemption, 9 210 requêtes.
+- **Hôte/disques** : commit 276,6/383,5 GB = **72,1 %** (106,9 GB libres) ; C: 369 Go, D: 110 Go,
+  G: probe OK (351 Go) ; fstier âge 7 min, cap 0, 0 erreur ; watchdog hôte UP (LastTaskResult 0) ;
+  RSM condensation : vintage `build-59fd87b3d469ff25` sha `d6d8a036`, 13 déclencheurs /
+  10 troncatures / 65 succès cloud (défaut connu roo-extensions #4872).
+- **Sécurité** : 200 externes = site 90.65.170.144 (20), web1 37.187.180.135 (2), 92.184.113.10 et
+  92.184.113.253 (2, famille Free mobile) — aucun inconnu. Census 12 h : 4 954 req (6,9/min),
+  4 sièges via hub (po-2023 981, po-2028 923, po-2024 811, po-2027 482), 1 755 sans en-tête
+  machine (sondes curl 1 417, condensation, scanner).
+- **Organe** : exit 0 — overdue=28 waiting=7 repaired=1101 (9 sur défaut connu de l'hôte), aucune
+  de la lane. **nbaudit** : ok (09:14Z), planned 0, fresh_ahead 7 (`19451:Texte/`). **Veille
+  amont** : exit 1 — 21 SAME, 15 WAKE, 0 ERR (vllm#69141/69181/69444, fork-open-prs 827/824,
+  listes HF, ThinkingCap `e13234b0`).
+- **PR #32256 / #32259** : rouges réels vus aux watchers — `Every PR-added notebook carries a
+  stable id` (carnet neuf sans `metadata.coursia.id`) sur les deux ; `Always-on guards -- metadata
+  + body` (« Grain tag absent ») sur #32259 était un run du 08:42Z antérieur au PATCH du body
+  (09:04Z), disparaît au re-run. **Frappe par l'organe** `scripts/notebook_tools/notebook_ids.py`
+  (insert_id_into_text, invariant I1) via Git Data API : **#32256 `nb-2386badb59` commit
+  `83ea36a9ab`** (Automata-04) ; **#32259 `nb-aedb03f441` commit `f31786c490`** (Complexity-06c).
+  Heads poussés 09:41Z, checks à re-vérifier au cycle suivant.
+- **Question user capacité (09:44Z)** : lanes Haiku servies = 4 sièges mesurés (hub) ; marge KV à
+  6 running (81,7 %) ≈ 1-2 sessions longues ; tapis plafonné par `--seat-cap 2` (2 running
+  #32253/#32258, 1 pending #32262, max-active 8) — 3 défendable, file = 1 grain (03c retenue
+  c0021) ; `nb_audit` planned 0. **AWQ maison** : précédent K2-Horizon (llm-compressor
+  GPTQModifier, checkpoint par couche) = 13,8 min/couche × 49 = 11-16 h GPU 2 ; Qwen4 40 couches
+  ⇒ ~9-12 h, une nuit GPU 2 suffit juste (2 nuits sûres) + ~1 j adaptation + ~2 h validation.
+- **ms#2205/2206/2192** : revues favorables postées, fusion bloquée faute de code owner ;
+  **vllm#835** fusionnée 08:42Z. **CoursIA** : #32255 et #32262 ouvertes ⇒ 03c toujours retenue.
