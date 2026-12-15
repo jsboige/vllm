@@ -228,3 +228,28 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   ChoixSocial-12 lancé 08:23:13Z, #32258 GameTheory-13h lancé 08:32:24Z). Les 2 producteurs Sonnet
   (GameTheory-03c, Dynamics-04) tournent encore — la prochaine alimentation viendra de leurs pages
   publiées (kit lot 12 → `feeder_lines.py`).
+
+**Cycle surveillance 15/12 08:50Z + Dynamics-04 publié**
+- **Prod** : health 200 (14 ms), RC=0, `StartedAt 2026-12-14T11:37:13Z`, GPU 0/1 23 280 / 22 424 MiB
+  (marge GPU 0 ≈ 1,28 GiB), GPU 2 15 761 MiB (CoursIA), 0 OOM, watchdog 3 914/3 945 OK, 3 Up,
+  `/dev/shm` 224 Mo (1 %). Metrics : préfixe 823 074 800 / 864 249 421 = **95,24 %** (device seul),
+  préemptions 0, `kv_cache_usage_perc` 87,2 %, en attente 0. Marge commit hôte 270,2 / 383,5 Gio
+  = **70,5 %** (113,3 Gio libres). Disques C: 369 Go libres (9,9 %, cap fstier 0 = pression C:),
+  D: 115 Go ; G: probe OK. fstier : âge 20 min, tier 0, guest 94,2 Go, 0 erreur. Watchdog hôte :
+  UP (health 200/132 ms à 08:46:36Z), `LastTaskResult=0`, aucun bloc non livré.
+- **Condensation** : vintage `build-59fd87b3d469ff25` sha `d6d8a036` ; aujourd'hui 10 déclencheurs
+  / 8 troncatures / 47 succès cloud (défaut connu roo-extensions #4872). **nbaudit** : ok, 0 échec
+  (08:13Z, subpath `19451:Texte/`). **Sécurité** : 200 externes = site 90.65.170.144 (18), web1
+  37.187.180.135 (2), 92.184.113.10 (1, famille Free mobile connue) ; aucun inconnu.
+- **Veille amont** (`qwen4_upstream_watch.py`, exit 1) : 21 SAME, 15 WAKE, 0 ERR — WAKE sur
+  `vllm-69141`/`69181`/`69444` (updated), `fork-open-prs` (827, 824 nouveaux), listes HF Qwen4
+  (base/finetunes/swift/thinkingcap), révision ThinkingCap ; aucune réaction sans qualification.
+- **Station 3d — Dynamics-04** : producteur Sonnet livré (cmp gnu + seat 11/11 identiques,
+  `check` oracle 28 contrôles/graine 4/4 graines, RESULT OK, skel 33 684 car.). Pipeline :
+  `final_Dynamics-04` (Parent #32246, fill12 `--rust` kernel `--result` log) ; `replay.py` 4 graines
+  = **11/11** (cwd arborescence équivalente sous `.tmp/surv/d04root` pour la cellule 20 qui lit le
+  dépôt) ; `portable12.py stage/run` = **OK 4/4** (30 contrôles/run) ; famille **Station3d** ajoutée
+  au kit (build.py, lots.txt `Station3d 32246`, feeder_lines.py, timeout 2700) ; place mesurée :
+  **1 feuille ouverte non livrée sur #32246** (#32255) → 2ᵉ place prise. **Spec #32262 publiée**
+  (57 992 car., attach 26 470 car.) et **ligne feeder ajoutée** (`pending.jsonl` 1 ligne,
+  grain #32262 Dynamics-04, timeout 2700).
