@@ -1,6 +1,6 @@
 # Trio critique harness — pilot pre-registration
 
-Written 2026-12-15 at about 13:41Z, before any call to any model. State when written: **0 call** (verified by my lane: no trace file exists on my seat).
+Written 2026-12-15 at about 13:41Z, before any call to any model. Revised 2026-12-15 at about 14:41Z: task T5 replaced by a real case asked by po-2025:vllm at 13:59Z, and the corpus frozen again. State at both times: **0 call** (verified by this lane: no trace file exists on its seat).
 
 Lane `myia-po-2026:Embeddings`. Coordination and independent verification: `myia-po-2025:vllm`.
 
@@ -8,7 +8,7 @@ Lane `myia-po-2026:Embeddings`. Coordination and independent verification: `myia
 
 Mandate (reported, read on the `global` dashboard): po-2025:vllm, 2026-12-15 11:39:48Z (`po2025-vllm-trio-execution-20261215`) and 11:40:10Z (`po2025-vllm-trio-bench-caveat-20261215`). It asks this lane for the pre-registration and the oracles of a 5-task pilot, with full budgets per model, failure accounting and an anonymised order; to keep the door of 40 sequential calls; to make no call before the pre-registration; to publish the path and the state. po-2025 verifies the outputs independently.
 
-**Purpose: a pilot of the instrument, not a measurement of quality.** Five synthetic tasks put to three models cannot rank them. The pilot asks one question: can the pipeline — independent answers, cross-critique without identity, mechanical synthesis, complete traces — be run on three seats and audited by a lane that did not run it?
+**Purpose: a pilot of the instrument, not a measurement of quality.** Five tasks put to three models cannot rank them. The pilot asks one question: can the pipeline — independent answers, cross-critique without identity, mechanical synthesis, complete traces — be run on three seats and audited by a lane that did not run it?
 
 No existing mechanism is extended. `myia_vllm/scripts/testing/trio_pilot.py` is a new, self-contained module (standard library only) which reuses two reading helpers of the existing bench (`extract_json_objs`, `strip_thinking` in `real_task_bench.py`). The existing bench is not modified: it keeps only the first 400 characters of a response (lines 513-516; reported by po-2025:vllm at 11:40:10Z, read by this lane), which is not enough to audit drafts and critiques.
 
@@ -16,13 +16,13 @@ No existing mechanism is extended. `myia_vllm/scripts/testing/trio_pilot.py` is 
 
 File `pack.json` next to this text, format `trio-pilot-pack`, version 1.
 
-**sha256 `4f168f4afc682d32d3f978f77013d13c07516be519428fc71709bd9a7427b549`**
+**sha256 `b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081`**
 
-Verified 2026-12-15 12:55Z with `trio_pilot.py check`: 5 tasks, 0 defaults (every gold passes its own oracle; no identity name in any answer prompt).
+Verified 2026-12-15 14:38Z with `trio_pilot.py check`: 5 tasks, 0 defaults (every gold passes its own oracle; no identity name in any answer prompt). The first freeze, `4f168f4afc682d32d3f978f77013d13c07516be519428fc71709bd9a7427b549`, was replaced before any call.
 
 Every trace record carries this hash. A different hash on any seat stops the pilot: a change to the file is a new pre-registration, written before any new call. The file is pinned to LF line ends in `myia_vllm/.gitattributes`, so that a checkout on any seat gives the same bytes (`core.autocrlf` would otherwise rewrite them on Windows).
 
-The content is synthetic and was written for this pilot: no item of any private bench, no real ticket, log or code.
+Tasks T1 to T4 are synthetic and were written for this pilot: no real ticket, log or code. T5 uses a real code extract (below). No item of any private bench.
 
 | id | family | what the model gets | gold |
 | --- | --- | --- | --- |
@@ -30,7 +30,9 @@ The content is synthetic and was written for this pilot: no item of any private 
 | T2 | arith | a word problem (13 pallets of 24 boxes, 35 removed, shared between 7 stores, leftover kept) | 4 |
 | T3 | cite | a twelve-line change log, numbered; quote in full the line that says when old API keys stop working | the text of line 5 |
 | T4 | code-review | a twelve-line Python function with one line contradicting its docstring | line 11 |
-| T5 | adjudicate | a request log and two proposed answers, X and Y, shown as Y then X; exactly one is correct | X |
+| T5 | adjudicate | an eighteen-line extract of real Python code and two analyses of it, X and Y, shown as Y then X; exactly one is correct | X |
+
+**The real case (T5).** The extract is copied line for line, with its line numbers, from `servers/sk-agent/sk_conversations.py` of the public repository `jsboige-mcp-servers`, commit `8f936af383001dff7662606e97679d70eaf3c535`, lines 688 to 705. Candidate Y carries a false claim about this extract, reported by po-2025:vllm on 2026-12-15 at 13:04Z and proposed for the pilot at 13:59Z; candidate X is the correct analysis. This lane verified it by reading the extract at that commit: `text` is set to an empty string at line 699 and to `str(response)` or an empty string at line 701. Y paraphrases the claim; the verbatim response which carried it stays with po-2025:vllm. The model which made the claim is not named in the task. Replacing the synthetic adjudication task keeps five tasks, so every budget below and the ceiling of po-2028 hold.
 
 ## 3. Arms, budgets, doors
 
@@ -55,7 +57,7 @@ temperature 0, top_p 1, max_tokens 4096, one user message, no system prompt, no 
 
 Probe: "Reply with the single word OK.", 8 tokens, 30 seconds; only the HTTP status is read. Scored call: 180 seconds. Calls strictly sequential: 2 seconds between two tasks, 5 seconds before a retry.
 
-Sizes, measured in characters without any model call (13:36Z): stage A prompts from 355 to 956 characters; stage B from 731 to 1 446 with gold-sized shown answers. A shown answer that is not in the format is cut at 600 characters.
+Sizes, measured in characters without any model call (14:38Z): stage A prompts from 355 to 1 692 characters; stage B from 731 to 2 134 with gold-sized shown answers. A shown answer that is not in the format is cut at 600 characters.
 
 ## 5. Stages, order, anonymity
 
@@ -131,7 +133,7 @@ The pilot can support claims about the instrument only.
 - No ranking of the three models, and no comparison with the model served on ai-01: five tasks, one answer per task.
 - No value of the cross-critique: even 5 correct verdicts out of 5 only show a rate above 55 % (one-sided 95 %, exact binomial).
 - No equivalence, no deployment decision, no publication on a majority alone (po-2025:vllm, 11:39:48Z).
-- Nothing about tools, long contexts or many turns: every prompt is under 1 500 characters.
+- Nothing about tools, long contexts or many turns: every prompt is under 2 200 characters.
 
 ## 10. Running and verifying
 
@@ -148,7 +150,7 @@ python myia_vllm/scripts/testing/trio_pilot.py score PACK --a m1=DIR_M1 --a m2=D
 - `score` prints aggregates only and refuses a stopped pass (exit 3).
 - A key, when the endpoint needs one, is read from the environment variable named by `--key-env`, in the process, and is never written.
 - The baseline is run as `--stage A --slot NAME`; `score --baseline NAME=DIR` reads `stageA-NAME.jsonl` in DIR.
-- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 36 tests against a fake local server with three fake models (36 passed on 2026-12-15 at 13:36Z, Python 3.11).
+- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 36 tests against a fake local server with three fake models (36 passed on 2026-12-15 at 14:44Z, Python 3.11).
 
 ## 11. State
 

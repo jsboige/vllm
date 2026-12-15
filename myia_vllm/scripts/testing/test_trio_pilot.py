@@ -23,7 +23,7 @@ pilot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pilot)
 
 PACK = os.path.join(HERE, "..", "..", "_iteration_log", "trio_pilot_20261215", "pack.json")
-FROZEN = "4f168f4afc682d32d3f978f77013d13c07516be519428fc71709bd9a7427b549"
+FROZEN = "b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081"
 TASKS, DIGEST = pilot.load_pack(PACK)
 
 # Ce que repond le modele factice « bad » : une autre ligne reelle (T3), du contenu invente
@@ -34,7 +34,7 @@ WRONG = {
     "T2": 5,
     "T3": "Administrators can list affected keys with `keys audit --before 2024`.",
     "T4": {"line": 7, "defect": "Wrong line."},
-    "T5": {"choice": "Y", "reason": "Two retries."},
+    "T5": {"choice": "Y", "reason": "No conversion."},
 }
 PROSE = "I would rather explain than answer in JSON."
 
