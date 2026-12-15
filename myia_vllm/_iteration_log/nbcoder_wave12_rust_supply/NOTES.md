@@ -278,3 +278,13 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **Tapis (08:55Z)** : queue 69 lignes ; running #32253 (ChoixSocial-12, 08:23:13Z) et #32258
   (GameTheory-13h, 08:32:24Z) ; `pending` #32262 ; `seat-full` cap 2 ; `pending.jsonl` 0 ligne
   (le feeder a vidé la ligne de #32262 à 08:53:44Z).
+- **Correctif body PR (c0354, 09:04Z)** : les bodies de #32256 et #32259 étaient un chemin littéral
+  (93 car.) — cause : mes scripts `pr32229_deliver.py` / `pr32252_deliver.py` passaient
+  `-F body=<chemin>` **sans `@`**, pas le convoyeur (`nb_coder_driver.py:9489` passe bien
+  `-F body=@{body_file}`, vérifié dans l'arbre de prod `harness-2b278448`). Bodies PATCHés par
+  `-F body=@<fichier>` et relus (2 204 / 3 763 car., `Grain:` en tête) ; les deux scripts sont
+  corrigés. Réponse `msg-20261215T090420-gu9a4g`.
+- **Collision #30941 (po-2026:CoursIA-3)** : #32186/#32207 ne touchent pas ICT-38 ni DecPyMC-07c
+  (blobs égaux à `main` : `26955e2c9348` / `f9b1b81ffec6`) ; leur liste de 536/509 fichiers est
+  calculée contre une base périmée (`bf768f2e28` / `d827a7c6f0`) ; diff effectif vs `main` = 5
+  fichiers (jumeaux Rust + nav + README). Réponse `msg-20261215T090420-ow32hj`, chemins libres.
