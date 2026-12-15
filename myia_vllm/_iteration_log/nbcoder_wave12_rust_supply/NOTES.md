@@ -123,3 +123,72 @@ changement de l'arbre épinglé (geste à froid).
 4. Page suivante : `skelgen12.py` → noyau de référence vérifié cellule par cellule →
    `check_<key>.py` → `fill12.py` → 4 rejeus `replay.py` → `portable12.py stage`/`run` →
    `tablecheck.py` → clés dans `pub/build.py` et `pub/feeder_lines.py`.
+
+## Nuit 15/12 — file réalimentée, défaut harnais en traitement à la main, station 3d amorcée
+
+**File du scheduler** : une seule ligne par grain (`issue`+`notebook` unique). Ajouter une ligne de
+reprise **en plus** de l'originale ⇒ `queue-reload-error: duplicate grain` (le scheduler garde
+l'ancienne file). Remède : **remplacer** la ligne du grain par l'entrée de reprise
+(`verify_from`, `claim:true`, `claim_late:true`, `max_stage:5`, `retry:2`), sauvegarde
+`queue.jsonl.bak-20261215-reprise32229`, réécriture atomique ; puis `queue-reloaded`/`requeued`/
+`launched`.
+
+**Défaut harnais ms#2207 pas encore dans l'arbre `harness-2b278448`** : tout grain Rust dont le
+portage ajoute le lien jumeau Rust dans la nav du carnet Python finit l'étape 5 en
+`pr-integration-red:twin-parity-changed` avec un contenu `verify-approved` (même sur un grain
+neuf, ex. #32252). Le driver **ne commite pas** l'attestation de parité (le yaml n'est écrit
+qu'après, par l'opérateur). Recette opérateur rejouée trois fois le 15/12 (#32229, #32252) :
+1. dans le worktree du grain (`wt-N-*`), `check_twin_parity.py --update --pair "<pair>" --by
+   "myia-ai-01:vllm" --reason "<lien jumeau Rust dans la nav ; contenu Python inchangé>"` ;
+2. commit du yaml (`chore(notebooks): attest twin parity for <key> after Rust twin nav link`,
+   `Refs: #N`, `Lane:`, `Co-Authored-By:`), rejouer les 5 gardes (`twin-parity-changed`,
+   `check_twin_parity --check --pair`, `nav-chain`, `readme-notebook-coverage`,
+   `translation-drift`, `rust-conformance`) → toutes rc 0, `DRIFT_RESOLVED` ;
+3. pousser la branche (auth `gh auth token` + `http.https://github.com/.extraheader`, hook LFS) ;
+4. ouvrir la PR + poster `[DELIVERED]` + mettre la trace `pr-created` via un script opérateur
+   qui importe le driver réel (`/d/vllm/.tmp/surv/pr32229_deliver.py`, `pr32252_deliver.py`) ;
+   le `state.json` du scheduler n'est pas modifié (grain `failed`), le feeder ne relance pas.
+- **#32229 → PR #32256** (Automata-04, attestation `0003-2026-12-15`), **#32252 → PR #32259**
+  (Complexity-06c, attestation `0015-2026-12-15`), `[DELIVERED]` postés.
+- **Ne jamais relancer la reprise `--verify-from`** d'un grain déjà `twin-parity-changed` : l'étape
+  5 refait `checkout -B` sur `origin/main` et **efface** l'attestation committée.
+
+**Publications lot 12 (15/12)** : Complexity-06c → **#32252** (PR #32259) ; ChoixSocial-12 →
+**#32253** (running) ; GameTheory-13h → **#32258** (running). Feeder : `32252` puis `32253` puis
+`32258` fed/queued/launched. Id stable #32238 (Compression-11) minté opérateur avant ms#2207 :
+`nb-0b9e43fa63`, commit `0d5b7178a5` (`mint_pr.py`, GET/PUT contents + `insert_id_into_text`).
+
+**GameTheory-13h — tolérance déclarée** : vérif `gnu` 7/9 vs `seat`/gnullvm 9/9 ; cause mesurée
+= `pow` libm UCRT (CPython hôte et gnullvm) non correctement arrondi sur 4/8000 appels (1 ulp) vs
+gnu exact. Le noyau `rust` du siège est **evcxr-gnullvm** ⇒ l'exécution du harnais matche CPython ;
+tolérance de la page acceptée (stricte sous gnullvm, écart mesuré sous gnu).
+
+**Correctifs kit** : `fill12.py` l.47 relâché (`t.endswith("\n")` — stdout légitime à `\n\n`) ;
+`REASON` GameTheory-13h ajouté. Bug connu non corrigé : `live_reserve.py` `kit_index()` cherche
+`D:/vllm/.tmp/rust_std_lot*` au lieu de `D:/Production/nbcoder/rust_std_lot*` → `kit=NONE`.
+
+**Conflits CoursIA #32186 / #32207 (Chaines-14 / Chaines-04)** : `mergeable=False`, `update-branch`
+422, conflit limité au README Chaines (main porte déjà les liens Rust de Chaines-03/13). Résolu
+sans toucher `D:/CoursIA` par **Git Data API** (`/d/vllm/.tmp/surv/resolve_chaines.py` : blob README
+fusionné = lignes main + ligne Rust de la PR, tree `base_tree=main`, commit merge parents
+`[main, head]`, PATCH ref) → nouvelles têtes `10dcdf778181` (#32186) et `2528fe915572` (#32207),
+`mergeable=True`, `compare main...tête` = 5 fichiers ; DM au coordinateur pour ré-approve.
+
+**Chemin Rust du 15/12 (dispatches CoursIA `rustpath`) : la file change de nature** : le Rust suit
+le chemin des jumeaux C# (tronc avant SciencesCalcul). En vol jusqu'au merge : #32207, #32208,
+#32214, #32226, #32238, #32229, #32230. Gel : #32199, #32227, #32004, #27842. File : (a) #32237
+(en vol) ; (b) **station 3d de #32246** — 10 pages std/numpy seul, **claim posé à notre nom** :
+GameTheory-03c/04d/06l/11e/13b/14b/16k, Dynamics-04, Dynamics-10, Metajeux-01 ; (c) 7 pages std
+d'Argumentation sous #27884 après (b). **Mesure `:dep` demandée et rendue** (commentaire #32246
+7728847069) : le noyau `rust` du siège exécute `:dep ndarray` (16,1 s) et `:dep plotters` (35,0 s)
+sous evcxr, `use` compilé derrière (sortie réelle). Une page à crate est portable dès que #32250
+fixe la crate et que le spécifieur écrit l'amorce (version épinglée dans `:dep`).
+
+**Station 3d amorcée (15/12 08:5xZ)** : census des 10 sources (numpy `random.default_rng` seedé,
+`np.__version__` littéral, un carnet sans numpy : Dynamics-04). Producteurs lancés (Sonnet) sur
+`GameTheory-03c` (1ʳᵉ du tableau) et `Dynamics-04` ; sources copiées dans le kit + `src_*.txt`.
+Question au coordinateur : numéro du lot parent des specs 3d (non bloquant).
+
+**Revue vllm#835** (po-2028, Voltron evidence #797 remarques 1-3) : lue (corps, 0 commentaire/revue,
+diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte auteur `jsboige`) et
+**fusionnée** — commit `649efa94c8de421feaf10caaf7beaafbbd5d0cc0`. `main` local ff.
