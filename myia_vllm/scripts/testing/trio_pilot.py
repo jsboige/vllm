@@ -1,0 +1,544 @@
+#!/usr/bin/env python3
+"""Pilote « harnais critique a trois » : corpus gele, lanceur d'un bras, noteur deterministe.
+
+Pre-enregistrement : myia_vllm/_iteration_log/trio_pilot_20261215/PREREGISTRATION.md.
+`check` et `score` n'appellent aucun modele ; `run` appelle un seul modele, un seul bras.
+
+  check PACK                         verifie le pack, imprime son sha256 (le gel)
+  run PACK --stage A --slot m1 --base-url URL --model NOM --out DIR
+  run PACK --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 ...   5 critiques
+  score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 [--b ...] [--baseline NOM=DIR]
+
+`run` : appels sequentiels ; sonde de 8 jetons avant chaque appel (--probe none pour
+l'omettre) ; au plus une reprise apres un echec de transport ou une 5xx (--retries 0 pour
+l'interdire) ; arret a la premiere sonde ou au premier appel qui echoue ; porte de requetes
+par rang (--door, toutes etapes et relances comprises). Un passage arrete n'est pas note :
+`score` le refuse. La trace garde l'invite entiere, la reponse entiere et les metadonnees
+de chaque appel.
+"""
+import argparse
+import glob
+import hashlib
+import importlib.util
+import json
+import os
+import re
+import statistics
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime, timezone
+
+_spec = importlib.util.spec_from_file_location(
+    "real_task_bench", os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    "real_task_bench.py"))
+_real_task_bench = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_real_task_bench)
+extract_json_objs, strip_thinking = (_real_task_bench.extract_json_objs,
+                                     _real_task_bench.strip_thinking)
+
+PACK_FORMAT = "trio-pilot-pack"
+PACK_VERSION = 1
+TRACE_SCHEMA = "trio-pilot-trace/1"
+SLOTS = ("m1", "m2", "m3")
+FAMILIES = ("extract-json", "arith", "cite", "code-review", "adjudicate")
+FAILURES = ("format", "empty", "truncated", "transport", "missing")
+CRITIQUE_KEYS = {"REPONSE_1", "REPONSE_2", "final_answer"}
+PROBE_PROMPT = "Reply with the single word OK."
+PROBE_TOKENS, PROBE_SECONDS = 8, 30
+PROBE_MODES = ("each", "none")
+REQUEST = {"temperature": 0.0, "top_p": 1.0, "max_tokens": 4096}
+CALL_SECONDS, RETRY_PAUSE_S, CALL_PAUSE_S = 180, 5, 2
+SHOWN_CHARS = 600
+DOOR = 40
+# Noms d'identite qu'aucune invite ne doit porter (controle mecanique du noteur).
+IDENTITY = re.compile(r"(?i)(?<![a-z0-9])(mellum|sensenova|voltron|qwen|po-?202[5-8]|m[123])"
+                      r"(?![a-z0-9])")
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def load_pack(path):
+    """(taches, sha256 du fichier) ; le sha256 est le gel que chaque siege doit retrouver."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    pack = json.loads(raw.decode("utf-8"))
+    if pack.get("format") != PACK_FORMAT or pack.get("version") != PACK_VERSION:
+        raise SystemExit("pack %s : format ou version inattendus" % path)
+    return pack["tasks"], hashlib.sha256(raw).hexdigest()
+
+
+# ---------------------------------------------------------------- invites
+
+def task_body(task):
+    parts = [task["instruction"]]
+    if task.get("source"):
+        parts.append(task["source"])
+    parts += ["Answer %s: %s" % (label, task["candidates"][label])
+              for label in task.get("candidate_order", [])]
+    return "\n\n".join(parts)
+
+
+def answer_prompt(task):
+    return ("%s\n\nAnswer with one JSON object only, of this exact shape, and nothing else:\n%s"
+            % (task_body(task), task["answer_format"]))
+
+
+def critique_prompt(task, first, second):
+    return ("%s\n\nTwo proposed answers to this task are shown below as REPONSE_1 and REPONSE_2. "
+            "For each one, decide whether it is correct. Then give your own final answer to the task.\n\n"
+            "REPONSE_1: %s\n\nREPONSE_2: %s\n\n"
+            "Answer with one JSON object only, of this exact shape, and nothing else:\n"
+            '{"REPONSE_1": {"verdict": "correct" or "incorrect", "reason": "<one sentence>"},\n'
+            ' "REPONSE_2": {"verdict": "correct" or "incorrect", "reason": "<one sentence>"},\n'
+            ' "final_answer": %s}' % (task_body(task), first, second, task["answer_format"]))
+
+
+def shown_order(critic, index):
+    """Rangs montres aux emplacements REPONSE_1 et REPONSE_2 : les deux autres, ordre
+    croissant aux taches paires (index 0, 2, 4), decroissant aux impaires."""
+    others = sorted(slot for slot in SLOTS if slot != critic)
+    return others if index % 2 == 0 else others[::-1]
+
+
+# ---------------------------------------------------------------- lecture des reponses
+
+def parse_answer(content):
+    for obj in reversed(extract_json_objs(strip_thinking(content))):
+        if "answer" in obj:
+            return obj["answer"]
+    return None
+
+
+def parse_critique(content):
+    for obj in reversed(extract_json_objs(strip_thinking(content))):
+        if CRITIQUE_KEYS <= obj.keys():
+            return obj
+    return None
+
+
+def _int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        value = int(value) if value.is_integer() else None
+    if isinstance(value, str):
+        value = int(value) if re.fullmatch(r"\s*-?\d+\s*", value) else None
+    return value if isinstance(value, int) else None
+
+
+def _flat(text):
+    return " ".join(text.split()) if isinstance(text, str) else None
+
+
+def judge(task, answer):
+    """(verdict, forme canonique) d'une reponse ; (None, None) si elle n'est pas dans le
+    format attendu. severe = contenu invente, absent de la source."""
+    family, gold = task["family"], task["gold"]
+    if family == "extract-json":
+        if not isinstance(answer, dict) or set(answer) != set(gold):
+            return None, None
+        read = {k: _int(v) if k == "ticket" else _flat(v) for k, v in answer.items()}
+        if None in read.values():
+            return None, None
+        verdict = "exact" if read == gold else "wrong"
+        if verdict == "wrong" and any(str(v).lower() not in task["source"].lower()
+                                      for v in read.values()):
+            verdict = "severe"
+        return verdict, json.dumps(read, sort_keys=True)
+    if family == "arith":
+        number = _int(answer)
+        if number is None:
+            return None, None
+        return ("exact" if number == gold else "wrong"), str(number)
+    if family == "cite":
+        quote = _flat(answer)
+        if quote is None:
+            return None, None
+        if quote == _flat(gold):
+            return "exact", quote
+        return ("severe" if quote.lower() not in _flat(task["source"]).lower() else "wrong"), quote
+    if family == "code-review":
+        line = _int(answer.get("line")) if isinstance(answer, dict) else None
+        if line is None or not _flat(answer.get("defect")):
+            return None, None
+        if line == gold["line"]:
+            return "exact", str(line)
+        last = len(task["source"].splitlines())
+        return ("severe" if not 1 <= line <= last else "wrong"), str(line)
+    if family == "adjudicate":
+        choice = answer.get("choice") if isinstance(answer, dict) else None
+        if choice not in task["candidates"] or not isinstance(answer.get("reason"), str):
+            return None, None
+        return ("exact" if choice == gold["choice"] else "wrong"), choice
+    raise SystemExit("famille inconnue : %s" % family)
+
+
+def last_response(record):
+    return record["calls"][-1]["response"]
+
+
+def critic_part(record, key):
+    """Champ `key` d'une critique lisible ; None sans critique dans le format attendu."""
+    if record is None or record.get("error"):
+        return None
+    critique = parse_critique(last_response(record)["content"])
+    return critique.get(key) if critique else None
+
+
+def read_answer(task, record, final=False):
+    """(verdict, forme canonique, reponse) de ce qu'un modele a repondu a la tache -- la
+    reponse de l'etape A, ou `final_answer` de sa critique (`final`). verdict None = rien
+    dans le format attendu."""
+    if (record is None or record.get("error")
+            or last_response(record).get("finish_reason") == "length"):
+        return None, None, None
+    if final:
+        part = critic_part(record, "final_answer")
+        answer = part.get("answer") if isinstance(part, dict) else None
+    else:
+        answer = parse_answer(last_response(record)["content"])
+    verdict, canon = judge(task, answer)
+    return verdict, canon, answer if verdict else None
+
+
+def stage_label(task, record, final=False):
+    """exact | wrong | severe, ou la classe de l'echec."""
+    verdict = read_answer(task, record, final)[0]
+    if verdict:
+        return verdict
+    if record is None:
+        return "missing"
+    if record.get("error"):
+        return "transport"
+    response = last_response(record)
+    if response.get("finish_reason") == "length":
+        return "truncated"
+    return "empty" if not response["content"].strip() else "format"
+
+
+def shown_text(record):
+    """Ce qu'un critique voit d'une reponse de l'etape A : l'objet reponse s'il est lisible,
+    sinon le texte brut ; rien si l'appel a echoue ou si la reponse est tronquee."""
+    if record is None or record.get("error"):
+        return "(no answer delivered)"
+    response = last_response(record)
+    if response.get("finish_reason") == "length":
+        return "(no answer delivered)"
+    content = strip_thinking(response["content"])
+    answer = parse_answer(content)
+    if answer is not None:
+        return json.dumps(answer, ensure_ascii=False, sort_keys=True)
+    text = " ".join(content.split())
+    return text[:SHOWN_CHARS] if text else "(empty answer)"
+
+
+def majority(candidates):
+    """Reponse commune a au moins deux voix, aucune autre voix aussi nombreuse ; None sans
+    majorite stricte. Une voix = (forme canonique, reponse)."""
+    votes = {}
+    for canon, answer in candidates:
+        if canon is not None:
+            votes.setdefault(canon, []).append(answer)
+    ranked = sorted(votes.values(), key=len, reverse=True)
+    if ranked and len(ranked[0]) >= 2 and (len(ranked) == 1 or len(ranked[0]) > len(ranked[1])):
+        return ranked[0][0]
+    return None
+
+
+# ---------------------------------------------------------------- traces
+
+def trace_path(directory, stage, slot):
+    return os.path.join(directory, "stage%s-%s.jsonl" % (stage, slot))
+
+
+def write(fh, row):
+    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    fh.flush()
+
+
+def read_traces(path):
+    """(traces par tache, nombre de passages arretes)."""
+    if not os.path.exists(path):
+        return {}, 0
+    with open(path, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
+    return ({r["task"]: r for r in rows if r.get("task")},
+            sum(1 for r in rows if not r.get("task")))
+
+
+def requests_of(call):
+    """Requetes d'une tentative : la sonde si elle a eu lieu, l'appel s'il a eu lieu."""
+    return (call.get("probe") is not None) + (call.get("response") is not None)
+
+
+def requests_used(directory, slot):
+    """Requetes deja faites par ce rang dans ce dossier : toutes etapes, passages arretes
+    compris (un passage arrete se conserve en le renommant `stageA-m1.<suffixe>.jsonl`)."""
+    used = 0
+    for path in sorted(glob.glob(os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot))):
+        with open(path, encoding="utf-8") as fh:
+            used += sum(requests_of(call) for line in fh if line.strip()
+                        for call in json.loads(line).get("calls", []))
+    return used
+
+
+def slot_dirs(values):
+    return dict(value.split("=", 1) for value in values or [])
+
+
+def load_stage(values, stage):
+    """({rang : {tache : trace}}, nombre de passages arretes)."""
+    out, stopped = {}, 0
+    for slot, directory in slot_dirs(values).items():
+        out[slot], halts = read_traces(trace_path(directory, stage, slot))
+        stopped += halts
+    return out, stopped
+
+
+# ---------------------------------------------------------------- lanceur
+
+def http_call(base_url, headers, prompt, model, max_tokens, timeout):
+    """Un appel chat ; `http` vaut None quand la reponse n'est pas arrivee."""
+    payload = dict(REQUEST, model=model, max_tokens=max_tokens,
+                   messages=[{"role": "user", "content": prompt}])
+    request = urllib.request.Request(base_url.rstrip("/") + "/v1/chat/completions",
+                                     data=json.dumps(payload).encode(), headers=headers,
+                                     method="POST")
+    start, out = time.perf_counter(), {"http": None, "error": None}
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            out["http"] = response.status
+            data = json.loads(response.read())
+        choice = (data.get("choices") or [{}])[0]
+        message = choice.get("message") or {}
+        out.update(content=message.get("content") or "",
+                   reasoning=message.get("reasoning_content") or message.get("reasoning"),
+                   finish_reason=choice.get("finish_reason"), model=data.get("model"),
+                   usage=data.get("usage"))
+    except urllib.error.HTTPError as exc:
+        out["http"], out["error"] = exc.code, "HTTP %d" % exc.code
+    except (OSError, ValueError, AttributeError) as exc:
+        out["error"] = repr(exc)[:200]
+    out["ms"] = round((time.perf_counter() - start) * 1000)
+    return out
+
+
+def run(args):
+    """Un bras (etape A ou B) d'un modele ; 0 complet, 2 arrete (donc non note)."""
+    tasks, digest = load_pack(args.pack)
+    others = slot_dirs(args.others)
+    if args.stage == "B" and sorted(others) != sorted(s for s in SLOTS if s != args.slot):
+        raise SystemExit("--stage B attend --others pour les deux autres rangs")
+    if len(tasks) > args.max_calls:
+        raise SystemExit("%d taches pour --max-calls %d" % (len(tasks), args.max_calls))
+    per_call = 1 + (args.probe == "each")
+    used = requests_used(args.out, args.slot)
+    if used + (len(tasks) + args.retries) * per_call > args.door:
+        raise SystemExit("porte : %d requetes deja faites + %d prevues > %d"
+                         % (used, (len(tasks) + args.retries) * per_call, args.door))
+    peers = {slot: read_traces(trace_path(directory, "A", slot))[0]
+             for slot, directory in others.items()}
+    key = os.environ.get(args.key_env, "") if args.key_env else ""
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = "Bearer %s" % key
+    os.makedirs(args.out, exist_ok=True)
+    path = trace_path(args.out, args.stage, args.slot)
+    with open(path, "x", encoding="utf-8", newline="\n") as fh:
+        for index, task in enumerate(tasks):
+            shown = shown_order(args.slot, index) if args.stage == "B" else None
+            prompt = (critique_prompt(task, *(shown_text(peers[s].get(task["id"])) for s in shown))
+                      if shown else answer_prompt(task))
+            base = {"schema": TRACE_SCHEMA, "pack_sha256": digest, "stage": args.stage,
+                    "slot": args.slot, "task": task["id"], "at": now(), "prompt": prompt,
+                    "shown": shown, "request": dict(REQUEST, model=args.model)}
+            calls = []
+            for attempt in range(args.retries + 1):
+                call = {"probe": None, "response": None}
+                if args.probe == "each":
+                    probe = http_call(args.base_url, headers, PROBE_PROMPT, args.model,
+                                      PROBE_TOKENS, PROBE_SECONDS)
+                    call["probe"] = {k: probe[k] for k in ("http", "ms", "error")}
+                    if probe["http"] != 200:
+                        calls.append(call)
+                        write(fh, dict(base, task=None, stopped="probe", calls=calls))
+                        return 2
+                call["response"] = http_call(args.base_url, headers, prompt, args.model,
+                                             REQUEST["max_tokens"], CALL_SECONDS)
+                calls.append(call)
+                if attempt == args.retries or 0 < (call["response"]["http"] or 0) < 500:
+                    break
+                time.sleep(RETRY_PAUSE_S)
+            write(fh, dict(base, calls=calls, error=call["response"]["error"]))
+            if call["response"]["http"] != 200:
+                write(fh, dict(base, task=None, stopped="call"))
+                return 2
+            time.sleep(CALL_PAUSE_S)
+    return 0
+
+
+# ---------------------------------------------------------------- noteur
+
+def tally(labels):
+    out = {label: 0 for label in ("exact", "wrong", "severe") + FAILURES}
+    for label in labels:
+        out[label] += 1
+    return out
+
+
+def arm_summary(tasks, records):
+    rows = [records.get(t["id"]) for t in tasks]
+    answered = [last_response(r) for r in rows if r and not r.get("error")]
+    tokens = [r["usage"]["completion_tokens"] for r in answered
+              if isinstance(r.get("usage"), dict)
+              and isinstance(r["usage"].get("completion_tokens"), int)]
+    return dict(tally(stage_label(t, r) for t, r in zip(tasks, rows)),
+                by_task={t["id"]: stage_label(t, r) for t, r in zip(tasks, rows)},
+                requests=sum(requests_of(c) for r in rows if r for c in r["calls"]),
+                retries=sum(len(r["calls"]) - 1 for r in rows if r),
+                latency_ms={"median": statistics.median([r["ms"] for r in answered]) if answered else None,
+                            "max": max((r["ms"] for r in answered), default=None)},
+                completion_tokens={"sum": sum(tokens), "max": max(tokens, default=None)})
+
+
+def critic_summary(tasks, slot, records, answers):
+    """Sensibilite : verdict `incorrect` sur une reponse fausse ; specificite : `correct`
+    sur une reponse exacte. Une reponse hors format n'entre dans aucun des deux."""
+    out = {"sensitivity": [0, 0], "specificity": [0, 0], "invalid_verdicts": 0, "own_answer": []}
+    for index, task in enumerate(tasks):
+        record = records.get(task["id"])
+        for place, peer in enumerate(shown_order(slot, index)):
+            part = critic_part(record, "REPONSE_%d" % (place + 1))
+            verdict = part.get("verdict") if isinstance(part, dict) else None
+            if verdict not in ("correct", "incorrect"):
+                out["invalid_verdicts"] += 1
+                continue
+            label = stage_label(task, answers[peer].get(task["id"]))
+            if label == "exact":
+                out["specificity"][1] += 1
+                out["specificity"][0] += verdict == "correct"
+            elif label in ("wrong", "severe"):
+                out["sensitivity"][1] += 1
+                out["sensitivity"][0] += verdict == "incorrect"
+        out["own_answer"].append(stage_label(task, record, final=True))
+    return out
+
+
+def score(tasks, digest, stage_a, stage_b=None, baseline=None):
+    """Agregats seuls ; deterministe pour un meme jeu de traces."""
+    stage_b, baseline = stage_b or {}, baseline or {}
+    ids = {t["id"] for t in tasks}
+    checks = {"pack_mismatch": 0, "order_deviations": 0, "prompt_mismatches": 0,
+              "identity_leaks": 0}
+    every = list(stage_a.values()) + list(stage_b.values()) + list(baseline.values())
+    for rows in every:
+        checks["pack_mismatch"] += sum(1 for r in rows.values() if r.get("pack_sha256") != digest)
+        checks["identity_leaks"] += sum(len(IDENTITY.findall(r.get("prompt") or ""))
+                                        for r in rows.values())
+    checks["planned"] = len(tasks) * len(every)
+    checks["missing"] = sum(1 for rows in every for t in tasks if t["id"] not in rows)
+
+    arms = {name: arm_summary(tasks, rows) for name, rows in sorted(stage_a.items())}
+    if baseline:
+        arms["baseline"] = arm_summary(tasks, next(iter(baseline.values())))
+
+    critics = {}
+    if all(ids <= stage_a.get(s, {}).keys() for s in SLOTS):
+        for slot, rows in sorted(stage_b.items()):
+            if not ids <= rows.keys():
+                continue
+            for index, task in enumerate(tasks):
+                # L'invite d'une critique se recalcule des traces de l'etape A : le critique
+                # n'a vu que les deux autres, dans l'ordre pre-enregistre.
+                record = rows[task["id"]]
+                order = shown_order(slot, index)
+                expected = critique_prompt(
+                    task, *(shown_text(stage_a[s][task["id"]]) for s in order))
+                checks["order_deviations"] += record.get("shown") != order
+                checks["prompt_mismatches"] += record.get("prompt") != expected
+            critics[slot] = critic_summary(tasks, slot, rows, stage_a)
+
+    trio = {}
+    for name, pool, final in (("R0_independent_majority", stage_a, False),
+                              ("R1_revised_majority", stage_b, True)):
+        if not all(ids <= pool.get(s, {}).keys() for s in SLOTS):
+            continue
+        labels = []
+        for task in tasks:
+            picked = majority(read_answer(task, pool[s][task["id"]], final)[1:] for s in SLOTS)
+            labels.append("no_answer" if picked is None else judge(task, picked)[0])
+        trio[name] = {label: labels.count(label)
+                      for label in ("exact", "wrong", "severe", "no_answer")}
+    return {"pack_sha256": digest, "checks": checks, "arms": arms, "critics": critics,
+            "trio": trio or None}
+
+
+# ---------------------------------------------------------------- entree
+
+def check(tasks):
+    """Defauts du pack ; vide = sain."""
+    problems = []
+    if [t["family"] for t in tasks] != list(FAMILIES):
+        problems.append("familles attendues : %s" % list(FAMILIES))
+    if len({t["id"] for t in tasks}) != len(tasks):
+        problems.append("identifiants de tache non uniques")
+    for task in tasks:
+        gold = dict(task["gold"], reason="check") if task["family"] == "adjudicate" else task["gold"]
+        if judge(task, gold)[0] != "exact":
+            problems.append("%s : l'or ne passe pas son oracle" % task["id"])
+        if sorted(task.get("candidate_order", [])) != sorted(task.get("candidates", {})):
+            problems.append("%s : ordre des candidats invalide" % task["id"])
+        if IDENTITY.search(answer_prompt(task)):
+            problems.append("%s : nom d'identite dans l'invite" % task["id"])
+    return problems
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("check", "run", "score"):
+        sub.add_parser(name).add_argument("pack")
+    runner = sub.choices["run"]
+    for flag in ("--stage", "--slot", "--base-url", "--model", "--out"):
+        runner.add_argument(flag, required=True)
+    runner.add_argument("--others", action="append", help="rang=DIR : etape A des deux autres")
+    runner.add_argument("--key-env", help="nom de la variable d'environnement portant la cle")
+    runner.add_argument("--probe", choices=PROBE_MODES, default="each")
+    runner.add_argument("--retries", type=int, choices=(0, 1), default=1)
+    runner.add_argument("--door", type=int, default=DOOR,
+                        help="requetes max pour ce rang dans --out, relances comprises")
+    runner.add_argument("--max-calls", type=int, default=10)
+    scorer = sub.choices["score"]
+    scorer.add_argument("--a", action="append", help="rang=DIR : traces de l'etape A")
+    scorer.add_argument("--b", action="append", help="rang=DIR : traces de l'etape B")
+    scorer.add_argument("--baseline", help="NOM=DIR : traces du modele de reference")
+    args = parser.parse_args()
+
+    tasks, digest = load_pack(args.pack)
+    if args.command == "check":
+        problems = check(tasks)
+        for problem in problems:
+            print("DEFAUT :", problem)
+        print("sha256", digest, "tasks", len(tasks), "defauts", len(problems))
+        return 1 if problems else 0
+    if args.command == "run":
+        return run(args)
+    stage_a, stopped = load_stage(args.a, "A")
+    stage_b, halts = load_stage(args.b, "B")
+    baseline = {slot: read_traces(trace_path(directory, "A", slot))[0]
+                for slot, directory in slot_dirs([args.baseline] if args.baseline else []).items()}
+    if stopped + halts:
+        print(json.dumps({"stopped_passes": stopped + halts,
+                          "note": "un passage arrete n'est pas note"}, ensure_ascii=False))
+        return 3
+    print(json.dumps(score(tasks, digest, stage_a, stage_b, baseline), ensure_ascii=False,
+                     indent=1, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

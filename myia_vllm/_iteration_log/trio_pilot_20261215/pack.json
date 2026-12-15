@@ -1,0 +1,64 @@
+{
+ "format": "trio-pilot-pack",
+ "version": 1,
+ "tasks": [
+  {
+   "id": "T1",
+   "family": "extract-json",
+   "instruction": "Read the text and extract these fields: ticket (integer, without the # sign), opened (date), author, service, severity, affected_version, fix_version.",
+   "source": "Ticket #4817 was opened on 2026-03-04 by Dana Whitfield for the billing service. Its severity is high and it affects version 2.9.1. The last update, a comment from Rafael Ortiz, says that the fix is scheduled for 2.9.2.",
+   "answer_format": "{\"answer\": {\"ticket\": <integer>, \"opened\": \"<date YYYY-MM-DD>\", \"author\": \"<text>\", \"service\": \"<text>\", \"severity\": \"<text>\", \"affected_version\": \"<version>\", \"fix_version\": \"<version>\"}}",
+   "gold": {
+    "ticket": 4817,
+    "opened": "2026-03-04",
+    "author": "Dana Whitfield",
+    "service": "billing",
+    "severity": "high",
+    "affected_version": "2.9.1",
+    "fix_version": "2.9.2"
+   }
+  },
+  {
+   "id": "T2",
+   "family": "arith",
+   "instruction": "A warehouse receives 13 pallets of 24 boxes each. Of these boxes, 35 are damaged and removed. The remaining boxes are shared equally between 7 stores, and the boxes left over after the equal sharing stay in the warehouse. How many boxes stay in the warehouse?",
+   "source": "",
+   "answer_format": "{\"answer\": <integer>}",
+   "gold": 4
+  },
+  {
+   "id": "T3",
+   "family": "cite",
+   "instruction": "The change log below is numbered by line. Quote in full, exactly as written and without its line number, the line that states when API keys created before 2024 stop working.",
+   "source": "1. Release 3.4.0 ships the new export scheduler.\n2. The scheduler retries a failed export three times, one minute apart.\n3. Exports larger than 2 GB are written to the archive bucket.\n4. The legacy `/v1/keys` endpoint is deprecated in 3.4.0.\n5. API keys created before 2024 stop working on 2026-07-01.\n6. Keys created from 2024 onward are unaffected.\n7. Administrators can list affected keys with `keys audit --before 2024`.\n8. The audit command is available from release 3.3.2.\n9. Rotating a key keeps its scopes.\n10. Rotated keys are revoked after 30 days.\n11. The 30-day grace period can be shortened on request.\n12. Requests with a revoked key return HTTP 401.",
+   "answer_format": "{\"answer\": \"<the full text of that line>\"}",
+   "gold": "API keys created before 2024 stop working on 2026-07-01."
+  },
+  {
+   "id": "T4",
+   "family": "code-review",
+   "instruction": "The function below has exactly one defect: a single line contradicts its docstring. Give the number of that line and describe the defect in one sentence. Line numbers are those shown on the left.",
+   "source": " 1  def monthly_totals(expenses):\n 2      \"\"\"Sum the amounts of a list of expenses by calendar month.\n 3\n 4      Each expense is a dict {\"date\": \"YYYY-MM-DD\", \"amount\": number}.\n 5      Return a dict {\"YYYY-MM\": total} that lists every month found in\n 6      the input, in ascending order of month.\n 7      \"\"\"\n 8      totals = {}\n 9      for expense in expenses:\n10          month = expense[\"date\"][:7]\n11          totals[month] = expense[\"amount\"]\n12      return dict(sorted(totals.items()))",
+   "answer_format": "{\"answer\": {\"line\": <integer>, \"defect\": \"<one sentence>\"}}",
+   "gold": {
+    "line": 11,
+    "defect": "The total of a month is overwritten instead of accumulated."
+   }
+  },
+  {
+   "id": "T5",
+   "family": "adjudicate",
+   "instruction": "Exactly one of the two proposed answers below is correct. Choose the correct one and justify your choice in one sentence.\n\nQuestion: For req=502, how many attempts were made in total, and what was the final status code?",
+   "source": "09:12:01 INFO  req=501 GET /orders 200\n09:12:04 WARN  req=502 POST /pay retry 1 (upstream timeout)\n09:12:06 WARN  req=502 POST /pay retry 2 (upstream timeout)\n09:12:09 INFO  req=502 POST /pay 200\n09:12:15 ERROR req=503 POST /pay 502 (no retry: retries exhausted)\n09:12:20 INFO  req=504 GET /orders 200",
+   "candidates": {
+    "X": "req=502 was attempted three times in total (the first attempt plus two retries) and its final status was 200.",
+    "Y": "req=502 was attempted two times in total and its final status was 200."
+   },
+   "candidate_order": ["Y", "X"],
+   "answer_format": "{\"answer\": {\"choice\": \"X or Y\", \"reason\": \"<one sentence>\"}}",
+   "gold": {
+    "choice": "X"
+   }
+  }
+ ]
+}

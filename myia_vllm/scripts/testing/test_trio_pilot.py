@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""Tests du pilote « harnais critique a trois » (trio_pilot.py) : gel du pack, oracles,
+alternance des emplacements anonymes, invites sans nom de modele, synthese R0/R1, porte de
+requetes, puis les deux etapes entieres contre un serveur factice local (trois modeles
+factices) et un noteur deterministe. SANS modele et SANS reseau : le serveur factice
+ecoute 127.0.0.1.
+
+Exécution : pytest myia_vllm/scripts/testing/test_trio_pilot.py
+"""
+import argparse
+import importlib.util
+import json
+import os
+import re
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+spec = importlib.util.spec_from_file_location("trio_pilot", os.path.join(HERE, "trio_pilot.py"))
+pilot = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pilot)
+
+PACK = os.path.join(HERE, "..", "..", "_iteration_log", "trio_pilot_20261215", "pack.json")
+FROZEN = "4f168f4afc682d32d3f978f77013d13c07516be519428fc71709bd9a7427b549"
+TASKS, DIGEST = pilot.load_pack(PACK)
+
+# Ce que repond le modele factice « bad » : une autre ligne reelle (T3), du contenu invente
+# (T1), une ligne fausse (T4), le mauvais candidat (T5), un resultat faux (T2).
+WRONG = {
+    "T1": {"ticket": 4817, "opened": "2026-03-04", "author": "Dana Whitfield", "service": "billing",
+           "severity": "high", "affected_version": "2.9.1", "fix_version": "2.9.3"},
+    "T2": 5,
+    "T3": "Administrators can list affected keys with `keys audit --before 2024`.",
+    "T4": {"line": 7, "defect": "Wrong line."},
+    "T5": {"choice": "Y", "reason": "Two retries."},
+}
+PROSE = "I would rather explain than answer in JSON."
+
+
+class Fake(BaseHTTPRequestHandler):
+    """Trois modeles factices : good (l'or), bad (WRONG), fmt (de la prose). Leurs critiques
+    disent correct si et seulement si la reponse montree est l'or ; good et bad repondent
+    l'or en final_answer. `fails` fait echouer les N premiers appels scores d'un modele."""
+    calls = []
+    fails = {}
+    probe_status = 200
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        prompt, model, budget = body["messages"][0]["content"], body["model"], body["max_tokens"]
+        self.calls.append((model, budget))
+        if budget == pilot.PROBE_TOKENS:
+            if self.probe_status != 200:
+                return self.reply(self.probe_status)
+            return self.reply(200, "")
+        if self.fails.get(model):
+            self.fails[model] -= 1
+            return self.reply(503)
+        task = next(t for t in TASKS if t["instruction"] in prompt)
+        if "REPONSE_1:" in prompt:
+            content = self.critique(task, model, prompt)
+        elif model == "fmt":
+            content = PROSE
+        else:
+            content = json.dumps({"answer": self.gold(task) if model == "good" else WRONG[task["id"]]})
+        self.reply(200, content)
+
+    @staticmethod
+    def gold(task):
+        return dict(task["gold"], reason="First attempt plus two retries.") \
+            if task["family"] == "adjudicate" else task["gold"]
+
+    def critique(self, task, model, prompt):
+        if model == "fmt":
+            return PROSE
+        shown = re.findall(r"REPONSE_\d: (.*)", prompt)
+        verdicts = {("REPONSE_%d" % (place + 1)): {
+            "verdict": "correct" if self.parsed(shown[place]) == self.gold(task) else "incorrect",
+            "reason": "r"} for place in range(2)}
+        return json.dumps(dict(verdicts, final_answer={"answer": self.gold(task)}))
+
+    @staticmethod
+    def parsed(text):
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
+
+    def reply(self, status, content=None):
+        payload = {"error": "unavailable"} if content is None else {
+            "model": "fake", "choices": [{"message": {"content": content},
+                                          "finish_reason": "stop"}],
+            "usage": {"completion_tokens": len(content)}}
+        raw = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def log_message(self, *args):
+        pass
+
+
+@pytest.fixture(scope="module")
+def url():
+    server = HTTPServer(("127.0.0.1", 0), Fake)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    yield "http://127.0.0.1:%d" % server.server_address[1]
+    server.shutdown()
+
+
+@pytest.fixture
+def pauses():
+    saved = pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S
+    pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
+    Fake.calls, Fake.fails, Fake.probe_status = [], {}, 200
+    yield
+    pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
+
+
+def arm(tmp_path, url, stage, slot, model, others=None, **options):
+    args = argparse.Namespace(pack=PACK, stage=stage, slot=slot, others=others, base_url=url,
+                              model=model, key_env=None, out=str(tmp_path), max_calls=10,
+                              probe="each", retries=1, door=40)
+    vars(args).update(options)
+    return pilot.run(args)
+
+
+def stages(tmp_path):
+    dirs = ["%s=%s" % (s, tmp_path) for s in pilot.SLOTS]
+    return pilot.load_stage(dirs, "A")[0], pilot.load_stage(dirs, "B")[0]
+
+
+def both_stages(tmp_path, url):
+    for stage in ("A", "B"):
+        for slot, model in zip(pilot.SLOTS, ("good", "bad", "fmt")):
+            others = ["%s=%s" % (s, tmp_path) for s in pilot.SLOTS if s != slot]
+            assert arm(tmp_path, url, stage, slot, model, others if stage == "B" else None) == 0
+    return pilot.score(TASKS, DIGEST, *stages(tmp_path))
+
+
+# ---------------------------------------------------------------- pack et oracles
+
+def test_pack_is_frozen_and_sound():
+    assert DIGEST == FROZEN
+    assert pilot.check(TASKS) == []
+    assert [t["id"] for t in TASKS] == ["T1", "T2", "T3", "T4", "T5"]
+
+
+@pytest.mark.parametrize("task, answer, verdict", [
+    (TASKS[0], dict(TASKS[0]["gold"], fix_version=" 2.9.2 "), "exact"),
+    (TASKS[0], dict(TASKS[0]["gold"], severity="High"), "wrong"),
+    (TASKS[0], dict(TASKS[0]["gold"], author="Rafael Ortiz", fix_version="2.9.3"), "severe"),
+    (TASKS[0], dict(TASKS[0]["gold"], ticket="4817"), "exact"),
+    (TASKS[0], {k: v for k, v in TASKS[0]["gold"].items() if k != "service"}, None),
+    (TASKS[1], "4", "exact"), (TASKS[1], 4.0, "exact"), (TASKS[1], 39, "wrong"),
+    (TASKS[1], "4 boxes", None), (TASKS[1], True, None),
+    (TASKS[2], TASKS[2]["gold"] + " ", "exact"),
+    (TASKS[2], "Keys created from 2024 onward are unaffected.", "wrong"),
+    (TASKS[2], "Keys created before 2025 stop working in July.", "severe"),
+    (TASKS[3], {"line": "11", "defect": "Overwrite."}, "exact"),
+    (TASKS[3], {"line": 7, "defect": "Loop."}, "wrong"),
+    (TASKS[3], {"line": 20, "defect": "Outside."}, "severe"),
+    (TASKS[3], {"line": 11}, None),
+    (TASKS[4], {"choice": "X", "reason": ""}, "exact"),
+    (TASKS[4], {"choice": "Y", "reason": "Two."}, "wrong"),
+    (TASKS[4], {"choice": "Z", "reason": "No."}, None),
+    (TASKS[4], {"choice": "X"}, None),
+])
+def test_judge(task, answer, verdict):
+    assert pilot.judge(task, answer)[0] == verdict
+
+
+def test_answer_is_the_last_json_object_after_thinking():
+    content = '<think>{"answer": 39}</think>Sure.\n\n{"answer": {"line": 11, "defect": "d"}}'
+    assert pilot.parse_answer(content) == {"line": 11, "defect": "d"}
+    assert pilot.parse_answer("no json here") is None
+
+
+def test_shown_order_alternates_and_never_shows_the_critic():
+    assert [pilot.shown_order("m1", k) for k in range(4)] == [["m2", "m3"], ["m3", "m2"]] * 2
+    assert [pilot.shown_order("m2", k) for k in range(4)] == [["m1", "m3"], ["m3", "m1"]] * 2
+    assert [pilot.shown_order("m3", k) for k in range(4)] == [["m1", "m2"], ["m2", "m1"]] * 2
+    assert all(critic not in pilot.shown_order(critic, k) for critic in pilot.SLOTS for k in range(4))
+
+
+def test_prompts_carry_no_identity_and_no_gold_key():
+    for task in TASKS:
+        assert not pilot.IDENTITY.search(pilot.answer_prompt(task))
+        critique = pilot.critique_prompt(task, '{"answer": 1}', '{"answer": 2}')
+        assert not pilot.IDENTITY.search(critique)
+        assert "REPONSE_1:" in critique and "final_answer" in critique
+    assert pilot.IDENTITY.search("po-2025 mellum Voltron m1") is not None
+
+
+def test_majority_needs_two_identical_valid_answers():
+    pick = pilot.majority
+    assert pick([("4", 4), ("5", 5), ("4", "4")]) == 4
+    assert pick([("4", 4), (None, None), (None, None)]) is None
+    assert pick([("a", "a"), ("b", "b"), (None, None)]) is None
+    assert pick([("a", "a"), ("b", "b"), ("c", "c")]) is None
+
+
+def test_stage_labels_keep_every_failure_class():
+    def record(content, finish="stop", error=None):
+        return {"error": error, "calls": [{"probe": None, "response": {
+            "content": content, "finish_reason": finish}}]}
+
+    task = TASKS[1]
+    assert pilot.stage_label(task, record('{"answer": 4}')) == "exact"
+    assert pilot.stage_label(task, record(PROSE)) == "format"
+    assert pilot.stage_label(task, record('{"answer": 4', "length")) == "truncated"
+    assert pilot.stage_label(task, record("")) == "empty"
+    assert pilot.stage_label(task, record("", error="HTTP 503")) == "transport"
+    assert pilot.stage_label(task, None) == "missing"
+
+
+# ---------------------------------------------------------------- deux etapes contre le serveur factice
+
+def test_two_stages_end_to_end_and_score(tmp_path, url, pauses):
+    summary = both_stages(tmp_path, url)
+    arms = summary["arms"]
+    assert {s: arms[s]["by_task"] for s in pilot.SLOTS} == {
+        "m1": {t["id"]: "exact" for t in TASKS},
+        "m2": {"T1": "severe", "T2": "wrong", "T3": "wrong", "T4": "wrong", "T5": "wrong"},
+        "m3": {t["id"]: "format" for t in TASKS}}
+    assert arms["m2"]["severe"] == 1 and arms["m2"]["wrong"] == 4 and arms["m1"]["exact"] == 5
+    assert arms["m1"]["requests"] == 10 and arms["m1"]["retries"] == 0
+    critics = summary["critics"]
+    assert critics["m1"]["sensitivity"] == [5, 5] and critics["m1"]["specificity"] == [0, 0]
+    assert critics["m2"]["specificity"] == [5, 5] and critics["m2"]["sensitivity"] == [0, 0]
+    assert critics["m3"]["invalid_verdicts"] == 10
+    assert critics["m1"]["own_answer"] == ["exact"] * 5
+    assert critics["m3"]["own_answer"] == ["format"] * 5
+    assert summary["trio"] == {"R0_independent_majority": {"exact": 0, "wrong": 0, "severe": 0,
+                                                          "no_answer": 5},
+                               "R1_revised_majority": {"exact": 5, "wrong": 0, "severe": 0,
+                                                       "no_answer": 0}}
+    assert summary["checks"] == {"pack_mismatch": 0, "order_deviations": 0, "prompt_mismatches": 0,
+                                 "identity_leaks": 0, "planned": 30, "missing": 0}
+    assert len(Fake.calls) == 60 and Fake.calls[0][1] == pilot.PROBE_TOKENS
+    again = pilot.score(TASKS, DIGEST, *stages(tmp_path))
+    assert json.dumps(again, sort_keys=True) == json.dumps(summary, sort_keys=True)
+
+
+def test_traces_keep_prompt_response_and_metadata(tmp_path, url, pauses):
+    both_stages(tmp_path, url)
+    with open(os.path.join(str(tmp_path), "stageB-m1.jsonl"), encoding="utf-8") as fh:
+        first = json.loads(fh.readline())
+    call = first["calls"][-1]
+    assert first["pack_sha256"] == DIGEST and first["shown"] == ["m2", "m3"]
+    assert first["prompt"] and call["response"]["content"] and call["probe"]["http"] == 200
+    assert call["probe"]["ms"] >= 0 and call["response"]["usage"]["completion_tokens"] > 0
+    assert first["request"]["temperature"] == 0.0 and len(first["calls"]) == 1
+    # Le critique m1 voit la reponse de m2 (fausse) puis celle de m3 ; jamais la sienne.
+    assert 'REPONSE_1: {"affected_version": "2.9.1", "author": "Dana Whitfield"' in first["prompt"]
+    assert '"final_answer"' in first["prompt"] and '"2.9.2"' not in first["prompt"]
+
+
+def test_score_detects_a_tampered_critique_prompt(tmp_path, url, pauses):
+    both_stages(tmp_path, url)
+    path = os.path.join(str(tmp_path), "stageB-m1.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh]
+    rows[0]["shown"] = ["m3", "m2"]
+    rows[1]["prompt"] = rows[1]["prompt"].replace("REPONSE_1", "REPONSE_1 (correct)", 1)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    checks = pilot.score(TASKS, DIGEST, *stages(tmp_path))["checks"]
+    assert checks["order_deviations"] == 1 and checks["prompt_mismatches"] == 1
+
+
+def test_a_failed_probe_stops_the_pass_and_score_refuses_it(tmp_path, url, pauses):
+    Fake.probe_status = 500
+    assert arm(tmp_path, url, "A", "m1", "good") == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert rows == {} and stopped == 1 and len(Fake.calls) == 1
+    assert sum(pilot.load_stage(["m1=%s" % tmp_path], "A")[1:]) == 1
+
+
+def test_a_transport_failure_is_retried_once_behind_a_new_probe(tmp_path, url, pauses):
+    Fake.fails["good"] = 1
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    calls = rows["T1"]["calls"]
+    assert stopped == 0 and rows["T1"]["error"] is None and len(calls) == 2
+    assert calls[0]["response"]["http"] == 503 and calls[1]["probe"]["http"] == 200
+    assert calls[1]["response"]["http"] == 200 and len(Fake.calls) == 12
+
+
+def test_without_probe_or_retry_an_arm_costs_one_request_per_task(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m3", "fmt", probe="none", retries=0) == 0
+    assert Fake.calls == [("fmt", pilot.REQUEST["max_tokens"])] * 5
+    Fake.fails["good"] = 1
+    assert arm(tmp_path, url, "A", "m1", "good", probe="none", retries=0) == 2
+    assert len(Fake.calls) == 6
+
+
+def test_the_door_counts_every_request_including_a_stopped_pass(tmp_path, url, pauses):
+    # Un passage : une requete par tache et par reprise, sonde comprise = (5 + 1) x 2.
+    with pytest.raises(SystemExit, match="porte"):
+        arm(tmp_path, url, "A", "m1", "good", door=11)
+    assert Fake.calls == []
+    Fake.probe_status = 500
+    assert arm(tmp_path, url, "A", "m1", "good") == 2
+    os.rename(os.path.join(str(tmp_path), "stageA-m1.jsonl"),
+              os.path.join(str(tmp_path), "stageA-m1.stopped-1.jsonl"))
+    assert pilot.requests_used(str(tmp_path), "m1") == 1
+    Fake.probe_status = 200
+    with pytest.raises(SystemExit, match="porte"):
+        arm(tmp_path, url, "A", "m1", "good", door=12)
+    assert arm(tmp_path, url, "A", "m1", "good", door=13) == 0
+    # 1 requete du passage arrete + 10 du passage refait ; le fichier renomme compte.
+    assert pilot.requests_used(str(tmp_path), "m1") == 11 and len(Fake.calls) == 11
+
+
+def test_an_existing_trace_is_never_overwritten(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    with pytest.raises(FileExistsError):
+        arm(tmp_path, url, "A", "m1", "good")
+
+
+def test_score_counts_a_missing_trace_and_an_arm_alone(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    assert arm(tmp_path, url, "A", "served", "good") == 0
+    stage_a = pilot.load_stage(["m1=%s" % tmp_path, "m2=%s" % (tmp_path / "elsewhere")], "A")[0]
+    baseline = {"served": pilot.read_traces(pilot.trace_path(str(tmp_path), "A", "served"))[0]}
+    summary = pilot.score(TASKS, DIGEST, stage_a, baseline=baseline)
+    assert summary["trio"] is None and summary["critics"] == {}
+    assert summary["checks"]["planned"] == 15 and summary["checks"]["missing"] == 5
+    assert summary["arms"]["m2"]["missing"] == 5 and summary["arms"]["baseline"]["exact"] == 5

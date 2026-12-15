@@ -1,2 +1,4 @@
 # Shell scripts run under bash (Git Bash, WSL, containers): CRLF breaks them.
 *.sh text eol=lf
+# A frozen corpus is hashed byte for byte: a checkout must not change its bytes.
+_iteration_log/trio_pilot_20261215/pack.json text eol=lf
