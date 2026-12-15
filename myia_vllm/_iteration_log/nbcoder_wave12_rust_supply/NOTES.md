@@ -323,3 +323,46 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   ⇒ ~9-12 h, une nuit GPU 2 suffit juste (2 nuits sûres) + ~1 j adaptation + ~2 h validation.
 - **ms#2205/2206/2192** : revues favorables postées, fusion bloquée faute de code owner ;
   **vllm#835** fusionnée 08:42Z. **CoursIA** : #32255 et #32262 ouvertes ⇒ 03c toujours retenue.
+
+## Cycle 15/12 21:34Z — schedulers à 0 (mesuré), alimentation de la station 3d relancée, dispatch c0358
+
+- **Question user (21:19Z)** : « tes schedulers nb_coder et nb_audit tirent-ils toujours toute la
+  capacité dispo du modèle ? » — **non** (mesures 21:19:58Z et 21:21:06Z) : moteur 6 puis 7
+  running / 32, 0 attente, KV 62 % → 77 %, décodage ≈ 242 jetons/s (16 452 jetons en 68 s ; banc
+  N=16 : 526,9). Census 30 min (252 req, 8,5/min) : hubs po-2023 75, po-2024 66, po-2028 32,
+  po-2027 14 (186 corps de 100 Ko à 1 Mo), 58 sondes curl, 5 × 401 Go-http-client ; **0 requête
+  nb_coder / nb_audit**. Tapis : dernier lancement 12:46:40Z, `pending 0`, feeder
+  `PENDING-EMPTY`, `nb_coder_reserve.py` 21:26Z `pool_a=0 pool_b=46 lots=37` ; nbaudit `planned 0`.
+- **Plafonds lus** (ligne de commande du scheduler + porte) : `--max-active 8` (ramp fixe `[8]` :
+  budget = 8 − max(actifs, running moteur)), `--seat-cap 2`, `--launch-gap-s 300` ; porte jaune à
+  running ≥ 8, rouge à ≥ 12 ; règle c0021 (station 3, point 5) : au plus 2 pages ouvertes non
+  livrées par lane. ⇒ la consommation nb_coder de la lane est bornée à 2 grains ; le levier est
+  l'alimentation, et la marge réelle est côté KV (23-38 % libres avec 7 sessions longues).
+- **Chaîne d'alimentation (relue)** : `scripts/coordination/rust_tapis.py` (CoursIA) ne voit une
+  page qu'avec son issue de spec (`Spec portage Rust -- <page>`, statut `[SPEC-…]`, ligne
+  `Grain: … -- lane …`, mention `evcxr` = amorce exécutée). Tableau du coordinateur (commentaire
+  7730275725 de #32246, mesure 10:11Z) : Dynamics-04 `SPEC-DRAFT`, les 9 autres pages 3d « à
+  spécifier ». Atelier des producteurs : `D:/Production/nbcoder/rust_std_lot12/`
+  (`PRODUCER_BRIEF.md`, `pub/build.py` station `Station3d`, `pub/feeder_lines.py`), noyaux et dumps
+  dans `D:/vllm/.tmp/rust_std_lot12_ref/`. Une page = noyau de référence (sorties identiques
+  octet pour octet, deux chaînes) + oracle 4 graines + squelette ; ≈ 1 h de producteur Sonnet.
+  Règle 7 (consolidation d'abord) vérifiée : 115 PR ouvertes, aucune sur les 8 pages 3d restantes.
+- **Relance 21:40Z** : deux producteurs Sonnet en arrière-plan, ordre du tableau — GameTheory-04d
+  (35 cell., 13 code ; numpy `mean`/`isfinite`/`clip`/`linspace`/`exp`/`default_rng`, `Fraction`)
+  et GameTheory-06l (24 cell., 10 code ; `inspect`, `itertools`, `pathlib`, `re`). Briefs générés
+  par `.tmp/harness/c0357/mk_briefs.py` depuis `PRODUCER_BRIEF.md` ; dump de source avec sorties
+  committées : `dump_page.py`. 04d n'est pas bloquée (le jugement de 16:2xZ tenait à l'échéance du
+  tour). Reprise : vérifier (`portable12.py`, `fill12.py`), publier (`publish.py Station3d
+  --only <clé>`), une ligne feeder par grain nouveau ; puis 11e et 13b.
+- **PR de la lane** : fusionnées #32256 (17:14:06Z), #32259 (17:24:25Z), #32208 (21:38:50Z),
+  #32214 (21:44:30Z), #32238 (21:55:20Z) ; ouvertes, PR gate PASS, approuvées, sans commentaire
+  depuis 19:30Z : #32281, #32282, #32305 (1 échec = Naming canon advisory, état de série connu).
+- **Dispatch c0358** (coordinateur CoursIA, 21:32:51Z, jusqu'à ~01:13Z) : les lots #27790, #27884
+  et #27948 marqués NEUF portent l'en-tête `chemin-rust-2026-12-15` qui ferme les pages neuves
+  (station 3 / station 4 non ouverte / station 7) ⇒ tour = station 3d + en-vol. `check_lane_claim`
+  CLEAR sur les 5.
+- **Prod (21:54Z)** : health 200 (3,4 ms), RC=0, même boot 14/12 11:37:13Z, 0 OOM, 0 préemption,
+  GPU 0/1/2 23 391 / 22 424 / 8 784 MiB (marge GPU 0 ≈ 1,15 Gio), watchdog 3 988/4 000 `OK`, aucun
+  WEDGE ; 7 running, KV 74,7 %, préfixe 94,8 % (1 234 727 984 / 1 302 957 837) ; commit hôte
+  73,0 % (279,9/383,5 GB, marge 103,6) ; organe exit 2 — overdue=34 waiting=7 repaired=1115, 0 de
+  la lane ; veille amont exit 1, 0 ERR, rien d'actionnable (aucun AWQ ; finetunes BF16 du jour).
