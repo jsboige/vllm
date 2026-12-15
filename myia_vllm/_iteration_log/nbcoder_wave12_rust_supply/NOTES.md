@@ -253,3 +253,28 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   **1 feuille ouverte non livrée sur #32246** (#32255) → 2ᵉ place prise. **Spec #32262 publiée**
   (57 992 car., attach 26 470 car.) et **ligne feeder ajoutée** (`pending.jsonl` 1 ligne,
   grain #32262 Dynamics-04, timeout 2700).
+
+**Station 3d — GameTheory-03c prête, publication retenue par c0021 (15/12 09:01Z)**
+- **Producteur Sonnet** livré (agent `a21ed42b6d690326e`) : cmp gnu + seat **9/9 identiques**
+  (cellule 14 : seule la ligne 8 d'horloge diffère), 0 avertissement aux deux chaînes, noyau
+  **1 346 lignes** avant `fn main()`, oracle `check_GameTheory-03c-Capstone-Metajeux.log` **36
+  contrôles/graine, 0 FAIL, 4/4 graines** (numpy shimé en Python pur dans l'oracle,
+  `np.__version__ = "2.5.3"` ; horloge masquée), skel 14 388 car. (12 placeholders seulement).
+- **Pipeline** : `final_GameTheory-03c-Capstone-Metajeux.md` (Parent #32246, fill12 `--rust`
+  kernel `--result` log) = **59 346 car.** ; `replay.py` 4 graines = **7/9 × 4** (écarts
+  déclarés : cellule 2 `import numpy` absent en `-s -P` ; cellule 14 ligne 8 d'horloge 3,7-4,3 s
+  contre `4.5s` committée ; aucune dépendance de graine) ; `portable12.py stage`/`run
+  GameTheory-03c-lane` = **OK 4/4, 36 contrôles/run** ; famille Station3d : build.py
+  (`specs`/`cs`/`REASON`), feeder_lines.py (`REL` GameTheory, `FAMS`, `TIMEOUT` 2700).
+- **Garde de taille** : payload bâti **62 520 car.** (62 828 o) — première page au-delà du plafond
+  kit de 60 000 ; `MAX_BODY_CHARS = 64000` dans `pub/build.py` (limite dure GitHub 65 536 car.,
+  marge 3 016), commentaire posé.
+- **Publication RETENUE (c0021)** : #32246 porte **2 feuilles ouvertes non livrées** — #32255
+  (po-2026, station 3c, 08:25:49Z, ouverte) et **#32262** (Dynamics-04, 08:52:53Z, `pending`
+  dans la queue du tapis). `payload_spec_GameTheory-03c-Capstone-Metajeux.json` + `attach_...md`
+  (20 894 car.) prêts dans `pub/`. **Reprise** : dès que #32255 ou #32262 est `[DELIVERED]`/fermée
+  (slot libre mesuré), lancer `publish.py Station3d --only GameTheory-03c-Capstone-Metajeux
+  --no-list` puis `feeder_lines.py Station3d` → ligne à ajouter à `pending.jsonl` (timeout 2700).
+- **Tapis (08:55Z)** : queue 69 lignes ; running #32253 (ChoixSocial-12, 08:23:13Z) et #32258
+  (GameTheory-13h, 08:32:24Z) ; `pending` #32262 ; `seat-full` cap 2 ; `pending.jsonl` 0 ligne
+  (le feeder a vidé la ligne de #32262 à 08:53:44Z).
