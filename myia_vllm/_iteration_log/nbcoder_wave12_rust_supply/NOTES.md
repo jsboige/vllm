@@ -192,3 +192,39 @@ Question au coordinateur : numéro du lot parent des specs 3d (non bloquant).
 **Revue vllm#835** (po-2028, Voltron evidence #797 remarques 1-3) : lue (corps, 0 commentaire/revue,
 diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte auteur `jsboige`) et
 **fusionnée** — commit `649efa94c8de421feaf10caaf7beaafbbd5d0cc0`. `main` local ff.
+
+**Cycle 15/12 08:48Z — clôtures et réponses**
+- **PR vllm #837** (docs cycle) : `mergeable: CLEAN`, aucune protection sur `vllm/main`, **fusionnée**
+  (`cf1acd39fb91dab9fdc5d4ca59af7d2d95cd0f26`), `main` local ff.
+- **ms#2205 / ms#2206** (po-2028:claudish, msg `msg-20261215T022337-ubrf46`) : diffs, tests et
+  contexte lus ; **revue favorable postée en commentaire** (#2205 `7728984154`, #2206 `7728984598`),
+  réponse message `msg-20261215T084531-efbt3z`. **Fusion bloquée** : `main` protégée exige 1 revue
+  de code owner (CODEOWNERS `* @jsboige @myia-ai-01 @myia-po-2023 @MyIA-Web1`) et notre compte
+  GitHub est `jsboige`, l'auteur — `405 Waiting on code owner review from MyIA-Web1, myia-ai-01,
+  and/or myia-po-2023`. Un lane à compte distinct doit poser l'`APPROVE` formel.
+- **ms#2192** (CHANGES_REQUESTED coord, msg `ai01-c0015-vllm-2192` + `hermes-reply-ms2192-...`) :
+  réécrite dans le sens **(a)** — le rescellement automatique `--audit-kind manual` est **retiré**
+  (le harnais n'écrit pas une lecture humaine ; #22267 garde son refus + routage lecture humaine) ;
+  la PR ne porte plus que le correctif claim-late, **rebasée sur `main`** (`aa3aa82` → `dfca25f`,
+  3 fichiers 43+/8−, `pytest test_nb_coder_claim_late.py test_nb_coder_revise.py` = **218 passed**),
+  cause du claim perdu corrigée en « non établie », PR retitrée/corps réécrit, commentaire round 2
+  `7729047420`, **issue #2213** ouverte pour le défaut 3 (`--verify-from` reset branche /
+  rescellement manuel). Reste une revue de code owner (même blocage CODEOWNERS).
+- **CoursIA #32197** : fusionnée (tête finale `af60a9db50d0…`), `metadata.coursia.id = nb-f15813007c`
+  sur `main`, `PR gate` success — la plainte secrétaire (tête `4634ad374d`) était antérieure.
+- **Parent des specs 3d confirmé par CoursIA (msg `msg-20261215T084440-6rhrar`)** : **#32246**,
+  section 3d ; pas #32237. Chaque spec porte `Part of #32246` + gabarit avec « Amorce du
+  spécifieur » (PR #32254 en relecture). À partir de maintenant nous sommes aussi le **codeur des
+  pages amorcées par les lanes de station 3a-3c, crates comprises**, quand la cible est fixée en
+  #32250 (additif #26510, commentaire 7728321253).
+- **Dispatch c0353** : #32208 n'a **pas** de rouge de code — `PR gate` = **DWELL** (minuteur 120 min
+  depuis la tête 07:48:38Z, échéance 10:07Z ; ne pas re-pusher). #32207 approuvée, en attente ;
+  #32214 pas encore relue.
+- **Prod 08:48Z** : health 200 (87 ms), `RC=0`, `StartedAt 2026-12-14T11:37:13Z` inchangé,
+  GPU 0/1 à 23 276 / 22 424 MiB (marge GPU 0 ≈ 1,3 GiB), GPU 2 15 761 MiB (CoursIA), 3 conteneurs
+  Up, eng 4000 lignes 0 OOM, watchdog 3912/3943 `OK health=200 decode=200`, aucun wedge depuis le
+  boot. Cron `4ce49486` armé (next run 15/12 9:49 locale).
+- **File** : `pending.jsonl` 0 ligne, queue 68 grains (21 done, 45 failed, 2 running : #32253
+  ChoixSocial-12 lancé 08:23:13Z, #32258 GameTheory-13h lancé 08:32:24Z). Les 2 producteurs Sonnet
+  (GameTheory-03c, Dynamics-04) tournent encore — la prochaine alimentation viendra de leurs pages
+  publiées (kit lot 12 → `feeder_lines.py`).
