@@ -45,6 +45,7 @@ class Fake(BaseHTTPRequestHandler):
     l'or en final_answer. `fails` fait echouer les N premiers appels scores d'un modele."""
     calls = []
     fails = {}
+    fail_once = set()
     probe_status = 200
 
     def do_POST(self):
@@ -55,10 +56,13 @@ class Fake(BaseHTTPRequestHandler):
             if self.probe_status != 200:
                 return self.reply(self.probe_status)
             return self.reply(200, "")
+        task = next(t for t in TASKS if t["instruction"] in prompt)
+        if task["id"] in self.fail_once:
+            self.fail_once.discard(task["id"])
+            return self.reply(503)
         if self.fails.get(model):
             self.fails[model] -= 1
             return self.reply(503)
-        task = next(t for t in TASKS if t["instruction"] in prompt)
         if "REPONSE_1:" in prompt:
             content = self.critique(task, model, prompt)
         elif model == "fmt":
@@ -117,7 +121,7 @@ def url():
 def pauses():
     saved = pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S
     pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
-    Fake.calls, Fake.fails, Fake.probe_status = [], {}, 200
+    Fake.calls, Fake.fails, Fake.fail_once, Fake.probe_status = [], {}, set(), 200
     yield
     pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
 
@@ -291,6 +295,31 @@ def test_a_transport_failure_is_retried_once_behind_a_new_probe(tmp_path, url, p
     assert stopped == 0 and rows["T1"]["error"] is None and len(calls) == 2
     assert calls[0]["response"]["http"] == 503 and calls[1]["probe"]["http"] == 200
     assert calls[1]["response"]["http"] == 200 and len(Fake.calls) == 12
+
+
+def test_the_retry_budget_is_shared_by_the_whole_launch(tmp_path, url, pauses):
+    # Deux taches dont la premiere tentative echoue : une seule reprise pour tout le
+    # lancement. T1 consomme le budget ; T2 echoue sans reprise et le passage s'arrete.
+    Fake.fail_once = {"T1", "T2"}
+    assert arm(tmp_path, url, "A", "m1", "good") == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert stopped == 1 and set(rows) == {"T1", "T2"}
+    assert [c["response"]["http"] for c in rows["T1"]["calls"]] == [503, 200]
+    assert [c["response"]["http"] for c in rows["T2"]["calls"]] == [503]
+    assert rows["T2"]["error"] == "HTTP 503"
+    # T1 : sonde + appel, sonde + reprise ; T2 : sonde + appel en 503. 6 requetes, pas 20.
+    assert len(Fake.calls) == 6 and pilot.requests_used(str(tmp_path), "m1") == 6
+
+
+def test_five_first_failures_never_exceed_the_reserved_door(tmp_path, url, pauses):
+    # Porte 12 / 5 taches / sondes / --retries 1 : l'ancienne boucle par tache pouvait
+    # envoyer jusqu'a 20 requetes ; le budget commun plafonne a la reserve (5 + 1) x 2.
+    Fake.fail_once = {t["id"] for t in TASKS}
+    assert arm(tmp_path, url, "A", "m1", "good", door=12) == 2
+    used = pilot.requests_used(str(tmp_path), "m1")
+    assert used == 6 and used <= (len(TASKS) + 1) * 2 and len(Fake.calls) == used
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert stopped == 1 and sum(len(r["calls"]) - 1 for r in rows.values()) == 1
 
 
 def test_without_probe_or_retry_an_arm_costs_one_request_per_task(tmp_path, url, pauses):

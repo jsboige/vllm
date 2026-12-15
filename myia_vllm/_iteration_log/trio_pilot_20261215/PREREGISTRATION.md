@@ -79,12 +79,12 @@ Anonymity: no prompt carries a model name, a seat name or a slot name (`m1`…).
 The pass stops, and is not scored, when:
 
 - a probe does not answer HTTP 200 within 30 seconds;
-- a scored call fails twice (no answer, or HTTP 5xx); once with `--retries 0`;
+- a scored call fails and no retry budget is left (no answer, or HTTP 5xx); at the first failure with `--retries 0`;
 - a scored call is refused (HTTP 4xx).
 
 A stopped pass is replayed in full: one launch per model per cycle, never overwritten, never scored.
 
-Retry: at most one per scored call, after a transport failure or a 5xx, and preceded by its own probe.
+Retry: at most one per launch (a single budget shared by all the tasks of the launch, set by `--retries`), after a transport failure or a 5xx, and preceded by its own probe. The door reserves `len(tasks) + retries` scored calls, probes counted, so a launch never exceeds it. Wording corrected on 2026-12-15 before any call (review of po-2025:vllm, `po2025-trio844-retry-gate-20261215`): the first text said "per scored call", which contradicted the door's reservation.
 
 Each scored call receives exactly one label:
 

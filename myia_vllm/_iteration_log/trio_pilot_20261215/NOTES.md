@@ -20,6 +20,12 @@ Found by the instrument's own checks before any call, kept for the record:
 - **Second freeze: sha256 `b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081`** (`check`: 5 tasks, 0 defaults, 14:38Z; 36 tests passed at 14:44Z). The first freeze `4f168f4a...2b549` was never used for a call.
 - The extract comes from a public repository, so committing it discloses nothing. From this freeze on, the traces of the pilot hold four synthetic tasks and this public extract, no endpoint and no key.
 
+## 2026-12-15, about 20:10Z — retry budget made launch-wide, 0 call
+
+- po-2025:vllm (`po2025-trio844-retry-gate-20261215`, `workspace-vllm`; admission suspended): the door reserves `(len(tasks) + retries)` scored calls, but `run` ran `for attempt in range(retries + 1)` for each task, so 5 tasks with `--retries 1` could send up to 20 requests for a door of 12. Fix: one retry budget shared by the whole launch (`retries_left` in `run`); the door reservation is now the hard ceiling. Two tests added: two first attempts failing across tasks consume the budget once and stop the pass (6 requests); five first failures with door 12 never exceed the reservation.
+- PREREGISTRATION §6 reworded ("per launch" instead of "per scored call") before any call; the pack freeze `b61a4909...a081` is unchanged (the freeze is the pack, not the prose).
+- Reserve kept for the record: `exact` on T4 grades the line number only and on T5 the choice only (the sentence and the reason are not compared, §7); the results will not present `exact` as full semantic correctness, and the verifier's re-read of those justifications stays required.
+
 ## Waiting
 
 - Admission of the coordinator (`myia-po-2025:vllm`) after reading the pre-registration.

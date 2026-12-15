@@ -10,9 +10,10 @@ Pre-enregistrement : myia_vllm/_iteration_log/trio_pilot_20261215/PREREGISTRATIO
   score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 [--b ...] [--baseline NOM=DIR]
 
 `run` : appels sequentiels ; sonde de 8 jetons avant chaque appel (--probe none pour
-l'omettre) ; au plus une reprise apres un echec de transport ou une 5xx (--retries 0 pour
-l'interdire) ; arret a la premiere sonde ou au premier appel qui echoue ; porte de requetes
-par rang (--door, toutes etapes et relances comprises). Un passage arrete n'est pas note :
+l'omettre) ; au plus `--retries` reprises par lancement (budget commun a toutes les taches ;
+--retries 0 pour l'interdire), chacune apres un echec de transport ou une 5xx et precedee de
+sa propre sonde ; arret a la premiere sonde ou au premier appel qui echoue sans budget de
+reprise ; porte de requetes par rang (--door, toutes etapes et relances comprises). Un passage arrete n'est pas note :
 `score` le refuse. La trace garde l'invite entiere, la reponse entiere et les metadonnees
 de chaque appel.
 """
@@ -347,6 +348,9 @@ def run(args):
         headers["Authorization"] = "Bearer %s" % key
     os.makedirs(args.out, exist_ok=True)
     path = trace_path(args.out, args.stage, args.slot)
+    # Budget de reprise commun au lancement : la porte en reserve (len(tasks) + retries)
+    # appels notes ; une boucle de reprise par tache pourrait depasser cette reserve.
+    retries_left = args.retries
     with open(path, "x", encoding="utf-8", newline="\n") as fh:
         for index, task in enumerate(tasks):
             shown = shown_order(args.slot, index) if args.stage == "B" else None
@@ -369,8 +373,10 @@ def run(args):
                 call["response"] = http_call(args.base_url, headers, prompt, args.model,
                                              REQUEST["max_tokens"], CALL_SECONDS)
                 calls.append(call)
-                if attempt == args.retries or 0 < (call["response"]["http"] or 0) < 500:
+                if (attempt == args.retries or retries_left <= 0
+                        or 0 < (call["response"]["http"] or 0) < 500):
                     break
+                retries_left -= 1
                 time.sleep(RETRY_PAUSE_S)
             write(fh, dict(base, calls=calls, error=call["response"]["error"]))
             if call["response"]["http"] != 200:
