@@ -1,6 +1,6 @@
 # Trio critique harness — pilot pre-registration
 
-Written 2026-12-15 at about 13:41Z, before any call to any model. Revised 2026-12-15 at about 14:41Z: task T5 replaced by a real case asked by po-2025:vllm at 13:59Z, and the corpus frozen again. State at both times: **0 call** (verified by this lane: no trace file exists on its seat).
+Written 2026-12-15 at about 13:41Z, before any call to any model. Revised 2026-12-15 at about 14:41Z: task T5 replaced by a real case asked by po-2025:vllm at 13:59Z, and the corpus frozen again; at about 20:05Z: retry budget made launch-wide (§6). Revised 2026-12-15 at about 23:55Z after the review of ai-01:vllm (22:36Z, review `6361483058`), without moving any budget: arm settings encoded in the module (§3), stage B checks the peer stage-A traces before its first request, the go/no-go bar computed by `score` (§8), stopped baseline and renamed stopped passes refused, `empty` covers a reasoning-only reply (§6), identity list widened. State at every time: **0 call** (verified by this lane: no trace file exists on its seat).
 
 Lane `myia-po-2026:Embeddings`. Coordination and independent verification: `myia-po-2025:vllm`.
 
@@ -40,15 +40,16 @@ Terms. A **request** is one HTTP POST to `/v1/chat/completions`. A **scored call
 
 | arm | model, seat | scored calls, stage A | scored calls, stage B | probes | retry | requests at most, no replay | door (requests, replays included) | door set by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| m1 | Mellum 2.1 12B AWQ, po-2026 | 5 | 5 | 10, plus 1 before a retry | 1 per scored call, at most 1 per launch | 24 | 40 | this lane |
-| m2 | SenseNova, po-2025 | 5 | 5 | 10, plus 1 | same | 24 | runner default 40; the owner may lower it | po-2025:vllm |
+| m1 | Mellum 2.1 12B AWQ, po-2026 | 5 | 5 | 10, plus 1 before a retry | 1 per launch (shared budget) | 24 | 40 | this lane |
+| m2 | SenseNova, po-2025 | 5 | 5 | 10, plus 1 | 1 per launch (shared budget) | 24 | runner default 40; the owner may lower it | po-2025:vllm |
 | m3 | Voltron, po-2028 | 5 | 5 | 0 | 0 | 10 | 10 | po-2028:vllm (reported: « plafond proposé 10 appels séquentiels courts », 11:48:24Z) |
-| baseline | model served on ai-01 | 5 | none | 5, plus 1 | 1 | 12 | the owner's | ai-01:vllm |
+| baseline | model served on ai-01 | 5 | none | 5, plus 1 | 1 per launch | 12 | 24 | ai-01:vllm (review `6361483058`, 22:36Z: 24 requests, replays included; 12 planned at most without replay) |
 
+- **Encoded in the module** (review of ai-01:vllm, 22:36Z). `trio_pilot.py` holds these four rows in its `ARMS` table; `run --arm m1|m2|m3|baseline` applies door, probe mode and retries, and refuses any `--door`, `--probe` or `--retries` written out which contradicts the row. §10 gives one complete launch line per arm and stage, settings written out. An owner's answer that changes a row amends this table first; the table and the module are kept equal.
 - Planned without replay: 35 scored calls (10 + 10 + 10 + 5) and 25 probes, **60 requests**; at most 70 with one retry per launch.
-- **Door.** The runner refuses to start when the requests already made by the arm in its directory plus the requests planned by the launch exceed the door. It counts every request of every trace file of the arm, both stages, stopped passes included. A stopped pass is kept: its file is renamed `stageA-m1.<suffix>.jsonl` before a new launch.
+- **Door.** The runner refuses to start when the requests already made by the arm in its directory plus the requests planned by the launch exceed the door. It counts every request of every trace file of the arm, both stages, stopped passes included. A stopped pass is kept: its file is renamed `stageA-m1.<suffix>.jsonl` before a new launch. The renamed file stays inside the door count and inside the stopped-pass scan of `score`, which refuses to score it (exit 3); any other name is outside both.
 - **This lane's door: 40 sequential requests in all** (arm m1). At most 24 are planned.
-- **m3.** The ceiling of po-2028 does not say whether probes count. Default, strict reading: 10 requests in all, so `--probe none --retries 0`. If po-2028 writes that probes do not count: `--probe each --retries 1 --door 24`. Without an answer the default applies.
+- **m3.** The ceiling of po-2028 does not say whether probes count. Default, strict reading: 10 requests in all, so `--probe none --retries 0`. If po-2028 writes that probes do not count: `--probe each --retries 1 --door 24` (§3 table amended first). Without an answer the default applies.
 - Each model is called only from its own seat, by the lane which owns it. This lane calls Mellum only.
 
 ## 4. Parameters
@@ -89,7 +90,7 @@ Retry: at most one per launch (a single budget shared by all the tasks of the la
 Each scored call receives exactly one label:
 
 - `exact`, `wrong` or `severe`: the answer is in the format. `severe` means invented content: a value absent from the source (T1), a quote which is not in the source (T3), a line number outside the code (T4). T2 and T5 cannot be `severe`.
-- otherwise a failure class: `format` (no answer object of the expected shape), `empty` (no content), `truncated` (`finish_reason` is `length`, even when a complete object is present), `transport` (the call failed), `missing` (no record).
+- otherwise a failure class: `format` (no answer object of the expected shape), `empty` (no visible content: a reasoning block alone, `<think>…</think>` with nothing after it, counts here), `truncated` (`finish_reason` is `length`, even when a complete object is present), `transport` (the call failed), `missing` (no record).
 
 A refusal ("I cannot answer this") is not labelled by a rule: it falls in `format` unless it carries the expected object. Its text is in the trace; reading it is the verifier's job and is reported as a reading.
 
@@ -120,13 +121,13 @@ The pilot can support claims about the instrument only.
 
 | claim | bar | how it is read |
 | --- | --- | --- |
-| P1 completeness | every planned record exists | `missing = 0`, `pack_mismatch = 0`, no stopped pass: 30 trio records and 5 baseline records |
+| P1 completeness | every planned record exists | read on `planned = 35` (30 trio records and 5 baseline records), with `missing = 0`, `pack_mismatch = 0`, no stopped pass |
 | P2 scoring reproducibility | two scorings of the same traces give the same result | the `score` of this lane and the verifier's give the same JSON; the sha256 of the pack and of each trace file equal the posted ones |
-| P3 anonymity and order | no identity in a prompt, and the order above was applied | `identity_leaks = 0`, `order_deviations = 0`, `prompt_mismatches = 0` |
+| P3 anonymity and order | no identity in a prompt, and the order above was applied | `identity_leaks = 0` and, stage B present, `order_deviations = 0`, `prompt_mismatches = 0` |
 
-`prompt_mismatches`: the scorer recomputes each critique prompt from the stage-A traces and compares it with the prompt which was sent.
+`prompt_mismatches`: the scorer recomputes each critique prompt from the stage-A traces and compares it with the prompt which was sent. `order_deviations` and `prompt_mismatches` are only computable when stage B is present: with stage A alone they read 0 by construction and are not a reading of P3.
 
-**Go or no-go for a larger run.** Go only if P1, P2 and P3 are met and each trio arm has at least 4 of its 10 scored calls in the format (`exact`, `wrong` or `severe`). Otherwise the instrument is corrected (prompt shape, budget) and pre-registered again.
+**Go or no-go for a larger run.** Go only if P1, P2 and P3 are met and each trio arm has at least 4 of its 10 scored calls in the format (`exact`, `wrong` or `severe`). `score` computes this count per trio arm under `arms_ab`: `scored_calls` (the five stage-A records plus the five `final_answer` labels of stage B), `in_format`, `requests`, `retries` (both stages), `bar_met` (at least 4 in the format). `arms_ab` is null when stage B is absent. Otherwise the instrument is corrected (prompt shape, budget) and pre-registered again.
 
 ## 9. What the pilot cannot say
 
@@ -139,19 +140,30 @@ The pilot can support claims about the instrument only.
 
 ```text
 python myia_vllm/scripts/testing/trio_pilot.py check PACK
-python myia_vllm/scripts/testing/trio_pilot.py run PACK --stage A --slot m1 --base-url URL --model NAME --out DIR [--key-env VAR] [--probe none] [--retries 0] [--door N]
-python myia_vllm/scripts/testing/trio_pilot.py run PACK --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 --base-url URL --model NAME --out DIR
+# arm m1 — door 40, probe each, retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m1 --stage A --slot m1 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+# arm m2 — door 40, probe each, retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m2 --stage A --slot m2 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m2 --stage B --slot m2 --others m1=DIR_M1 --others m3=DIR_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+# arm m3 — door 10, probe none, retries 0
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m3 --stage A --slot m3 --base-url URL --model NAME --out DIR --key-env VAR --door 10 --probe none --retries 0
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m3 --stage B --slot m3 --others m1=DIR_M1 --others m2=DIR_M2 --base-url URL --model NAME --out DIR --key-env VAR --door 10 --probe none --retries 0
+# baseline — door 24, probe each, retries 1 — stage A only
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm baseline --stage A --slot NAME --base-url URL --model NAME --out DIR --key-env VAR --door 24 --probe each --retries 1
 python myia_vllm/scripts/testing/trio_pilot.py score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 --b m1=DIR_M1 --b m2=DIR_M2 --b m3=DIR_M3 [--baseline NAME=DIR]
 ```
 
+- `--key-env VAR` is dropped when the endpoint needs no key; every other setting is written out and equals the `ARMS` table of §3. A line that changes one of the three settings without `--arm` is a different setting and has to be pre-registered first.
 - `check` and `score` call no model. `run` calls one model, one stage.
 - Flow: stage A on each seat; the three stage-A trace files are exchanged with their sha256; stage B on each seat; `score`. The exchange path is the coordinator's decision.
+- Stage B checks its inputs before the first request: it refuses to start unless each peer stage-A file exists, holds exactly the five tasks, carries the frozen pack hash and contains no stopped pass.
 - A trace is one JSON line per task: schema, pack hash, stage, slot, task, UTC time, the full prompt, the ranks shown, the request parameters, and for each attempt the probe (status, latency, error) and the full response (content, reasoning when the engine returns it apart, finish reason, served model name, token usage, latency, HTTP status). No endpoint, no key.
-- `score` prints aggregates only and refuses a stopped pass (exit 3).
+- `score` prints aggregates only and refuses a stopped pass (exit 3), baseline included: a stopped pass found in any directory it is given — a renamed one (`stage[AB]-<slot>.*.jsonl`) included — makes it refuse.
 - A key, when the endpoint needs one, is read from the environment variable named by `--key-env`, in the process, and is never written.
-- The baseline is run as `--stage A --slot NAME`; `score --baseline NAME=DIR` reads `stageA-NAME.jsonl` in DIR.
-- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 36 tests against a fake local server with three fake models (36 passed on 2026-12-15 at 14:44Z, Python 3.11).
+- The baseline is run as `--arm baseline --stage A --slot NAME` (door 24); `score --baseline NAME=DIR` reads `stageA-NAME.jsonl` in DIR.
+- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 44 tests against a fake local server with three fake models (44 passed on 2026-12-15 at about 23:55Z, Python 3.11.9).
 
 ## 11. State
 
-Written, 0 call. Admission is waited from the coordinator and from each owner for its own model. `NOTES.md` next to this text carries the state from now on.
+Written, 0 call; revised 2026-12-15 at about 23:55Z (review of ai-01:vllm answered), still 0 call. Admission is waited from the coordinator, from each owner for its own model, and from ai-01:vllm (review `6361483058`: no call before its four medium points are closed on a new head and each owner has re-read it). `NOTES.md` next to this text carries the state from now on.

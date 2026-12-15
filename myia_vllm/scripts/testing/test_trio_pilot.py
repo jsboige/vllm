@@ -8,6 +8,7 @@ ecoute 127.0.0.1.
 Exécution : pytest myia_vllm/scripts/testing/test_trio_pilot.py
 """
 import argparse
+import http.client
 import importlib.util
 import json
 import os
@@ -361,5 +362,120 @@ def test_score_counts_a_missing_trace_and_an_arm_alone(tmp_path, url, pauses):
     baseline = {"served": pilot.read_traces(pilot.trace_path(str(tmp_path), "A", "served"))[0]}
     summary = pilot.score(TASKS, DIGEST, stage_a, baseline=baseline)
     assert summary["trio"] is None and summary["critics"] == {}
+    assert summary["arms_ab"] is None
     assert summary["checks"]["planned"] == 15 and summary["checks"]["missing"] == 5
     assert summary["arms"]["m2"]["missing"] == 5 and summary["arms"]["baseline"]["exact"] == 5
+
+
+# ---------------------------------------------------------------- revue du 15/12 (ai-01:vllm)
+
+def test_a_named_arm_sets_its_door_probe_and_retries(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m3", "fmt", arm="m3", probe=None, retries=None,
+               door=None) == 0
+    assert Fake.calls == [("fmt", pilot.REQUEST["max_tokens"])] * 5
+    with pytest.raises(SystemExit, match="attend --slot m3"):
+        pilot.apply_arm(argparse.Namespace(stage="A", slot="m1", arm="m3", probe=None,
+                                           retries=None, door=None))
+    with pytest.raises(SystemExit, match="contredit le bras m3"):
+        pilot.apply_arm(argparse.Namespace(stage="A", slot="m3", arm="m3", probe="each",
+                                           retries=1, door=40))
+    with pytest.raises(SystemExit, match="contredit le bras m1"):
+        pilot.apply_arm(argparse.Namespace(stage="A", slot="m1", arm="m1", probe="each",
+                                           retries=1, door=39))
+    base = argparse.Namespace(stage="A", slot="served", arm="baseline", probe=None,
+                              retries=None, door=None)
+    assert pilot.apply_arm(base) is base
+    assert (base.door, base.probe, base.retries) == (24, "each", 1)
+    with pytest.raises(SystemExit):
+        pilot.apply_arm(argparse.Namespace(stage="B", slot="served", arm="baseline", probe=None,
+                                           retries=None, door=None))
+    with pytest.raises(SystemExit):
+        pilot.apply_arm(argparse.Namespace(stage="A", slot="m1", arm="baseline", probe=None,
+                                           retries=None, door=None))
+
+
+def test_stage_b_refuses_peer_traces_it_cannot_verify(tmp_path, url, pauses):
+    for slot, model in (("m2", "bad"), ("m3", "fmt")):
+        assert arm(tmp_path, url, "A", slot, model) == 0
+    others = ["m2=%s" % tmp_path, "m3=%s" % tmp_path]
+    path = os.path.join(str(tmp_path), "stageA-m2.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        saved = fh.read()
+    Fake.calls.clear()
+
+    def rewrite(text):
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+
+    def refused(match):
+        with pytest.raises(SystemExit, match=match):
+            arm(tmp_path, url, "B", "m1", "good", others)
+        assert Fake.calls == [] and not os.path.exists(
+            os.path.join(str(tmp_path), "stageB-m1.jsonl"))
+
+    lines = [line for line in saved.splitlines() if line.strip()]
+    rewrite("\n".join(lines[1:]) + "\n")                       # une tache manque
+    refused("4 tache")
+    rewrite(saved.replace(DIGEST, "0" * 64, 1))                # autre pack
+    refused("pack_sha256")
+    stopped = dict(json.loads(lines[0]), task=None, stopped="probe")
+    rewrite("\n".join(lines + [json.dumps(stopped)]) + "\n")   # passage arrete
+    refused("arrete")
+    os.remove(path)                                            # fichier absent
+    refused("absente")
+    rewrite(saved)                                             # traces reparees : l'etape B part
+    assert arm(tmp_path, url, "B", "m1", "good", others) == 0
+    assert len(Fake.calls) == 10
+
+
+def test_score_reports_the_go_no_go_bar_over_ten_calls(tmp_path, url, pauses):
+    summary = both_stages(tmp_path, url)
+    ab = summary["arms_ab"]
+    assert {s: ab[s]["in_format"] for s in pilot.SLOTS} == {"m1": 10, "m2": 10, "m3": 0}
+    assert all(ab[s]["scored_calls"] == 10 for s in pilot.SLOTS)
+    assert [ab[s]["bar_met"] for s in pilot.SLOTS] == [True, True, False]
+    assert ab["m1"]["requests"] == 20 and ab["m1"]["retries"] == 0
+    assert pilot.BAR_IN_FORMAT == 4
+
+
+def test_score_refuses_a_stopped_baseline_and_a_renamed_stopped_pass(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    assert arm(tmp_path, url, "A", "served", "good") == 0
+    ns = argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path], b=None,
+                            baseline="served=%s" % tmp_path)
+    code, out = pilot.score_cli(ns)
+    assert code == 0 and out["arms"]["baseline"]["exact"] == 5
+    path = os.path.join(str(tmp_path), "stageA-served.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        saved = fh.read()
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps({"schema": pilot.TRACE_SCHEMA, "stage": "A", "slot": "served",
+                             "task": None, "stopped": "call"}) + "\n")
+    code, out = pilot.score_cli(ns)
+    assert code == 3 and out["stopped_passes"] == 1 and out["renamed_stopped_passes"] == 0
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(saved)
+    os.rename(path, os.path.join(str(tmp_path), "stageA-served.20261216T000000Z.jsonl"))
+    code, out = pilot.score_cli(ns)
+    assert code == 3 and out["stopped_passes"] == 0 and out["renamed_stopped_passes"] == 1
+
+
+def test_reasoning_only_counts_as_empty_and_identity_covers_served_names():
+    task = TASKS[1]
+    record = {"error": None, "calls": [{"probe": None, "response": {
+        "content": "<think>4 boxes are left.</think>", "finish_reason": "stop"}}]}
+    assert pilot.stage_label(task, record) == "empty"
+    record["calls"][0]["response"]["content"] = "<think>draft</think> {\"answer\": 5}"
+    assert pilot.stage_label(task, record) == "wrong"
+    for name in ("qwen4-35b-a3b", "Qwen4", "qwen3.6-35b-a3b", "swift-1.5-27b", "lfm3",
+                 "ai-01", "po-2023", "mellum"):
+        assert pilot.IDENTITY.search("model " + name + " answered") is not None, name
+
+
+def test_an_http_protocol_error_is_a_transport_failure(monkeypatch):
+    def boom(*args, **kwargs):
+        raise http.client.BadStatusLine("bad")
+
+    monkeypatch.setattr(pilot.urllib.request, "urlopen", boom)
+    out = pilot.http_call("http://127.0.0.1:1", {}, "prompt", "model", 4096, 5)
+    assert out["http"] is None and "BadStatusLine" in out["error"]

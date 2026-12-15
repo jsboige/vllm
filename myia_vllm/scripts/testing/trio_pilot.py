@@ -5,21 +5,27 @@ Pre-enregistrement : myia_vllm/_iteration_log/trio_pilot_20261215/PREREGISTRATIO
 `check` et `score` n'appellent aucun modele ; `run` appelle un seul modele, un seul bras.
 
   check PACK                         verifie le pack, imprime son sha256 (le gel)
-  run PACK --stage A --slot m1 --base-url URL --model NOM --out DIR
-  run PACK --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 ...   5 critiques
+  run PACK --arm m1 --stage A --slot m1 --base-url URL --model NOM --out DIR
+  run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 ...
+  run PACK --arm baseline --stage A --slot NOM --base-url URL --model NOM --out DIR
   score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 [--b ...] [--baseline NOM=DIR]
 
 `run` : appels sequentiels ; sonde de 8 jetons avant chaque appel (--probe none pour
 l'omettre) ; au plus `--retries` reprises par lancement (budget commun a toutes les taches ;
 --retries 0 pour l'interdire), chacune apres un echec de transport ou une 5xx et precedee de
 sa propre sonde ; arret a la premiere sonde ou au premier appel qui echoue sans budget de
-reprise ; porte de requetes par rang (--door, toutes etapes et relances comprises). Un passage arrete n'est pas note :
-`score` le refuse. La trace garde l'invite entiere, la reponse entiere et les metadonnees
-de chaque appel.
+reprise ; porte de requetes par rang (--door, toutes etapes et relances comprises).
+`--arm` applique la table ARMS du pre-enregistrement (§3) et refuse un --door, --probe ou
+--retries qui la contredit. L'etape B refuse de partir avant tout appel si une trace de
+l'etape A d'un pair manque, porte un passage arrete, n'a pas exactement les taches du pack
+ou un autre pack_sha256. Un passage arrete n'est pas note : `score` le refuse (baseline et
+passage arrete renomme `stageA-<rang>.<suffixe>.jsonl` compris). La trace garde l'invite
+entiere, la reponse entiere et les metadonnees de chaque appel.
 """
 import argparse
 import glob
 import hashlib
+import http.client
 import importlib.util
 import json
 import os
@@ -52,9 +58,18 @@ REQUEST = {"temperature": 0.0, "top_p": 1.0, "max_tokens": 4096}
 CALL_SECONDS, RETRY_PAUSE_S, CALL_PAUSE_S = 180, 5, 2
 SHOWN_CHARS = 600
 DOOR = 40
+# Table des bras (pre-enregistrement §3) : porte, sonde et reprises de chaque rang.
+# `--arm` l'applique ; un --door, --probe ou --retries explicite qui la contredit est refuse.
+ARMS = {
+    "m1": {"door": 40, "probe": "each", "retries": 1},
+    "m2": {"door": 40, "probe": "each", "retries": 1},
+    "m3": {"door": 10, "probe": "none", "retries": 0},
+    "baseline": {"door": 24, "probe": "each", "retries": 1},  # porte fixee par ai-01:vllm, revue du 15/12 22:36Z
+}
+BAR_IN_FORMAT = 4  # §8 : au moins 4 appels notes sur 10 dans le format, pour chaque rang du trio
 # Noms d'identite qu'aucune invite ne doit porter (controle mecanique du noteur).
-IDENTITY = re.compile(r"(?i)(?<![a-z0-9])(mellum|sensenova|voltron|qwen|po-?202[5-8]|m[123])"
-                      r"(?![a-z0-9])")
+IDENTITY = re.compile(r"(?i)(?<![a-z0-9])(mellum|sensenova|voltron|qwen\d?|swift(?:-1\.5(?:-27b)?)?"
+                      r"|lfm3|ai-01|po-?202[3-8]|m[123])(?![a-z0-9])")
 
 
 def now():
@@ -217,7 +232,8 @@ def stage_label(task, record, final=False):
     response = last_response(record)
     if response.get("finish_reason") == "length":
         return "truncated"
-    return "empty" if not response["content"].strip() else "format"
+    # `empty` = aucun contenu visible : une trace de reflexion seule ne fait pas une reponse.
+    return "empty" if not strip_thinking(response["content"]).strip() else "format"
 
 
 def shown_text(record):
@@ -299,6 +315,55 @@ def load_stage(values, stage):
     return out, stopped
 
 
+def load_baseline(value):
+    """({nom : {tache : trace}}, nombre de passages arretes) du modele de reference."""
+    out, stopped = {}, 0
+    for slot, directory in slot_dirs([value] if value else []).items():
+        out[slot], halts = read_traces(trace_path(directory, "A", slot))
+        stopped += halts
+    return out, stopped
+
+
+def renamed_stopped(pairs):
+    """Passages arretes renommes `stage[AB]-<rang>.<suffixe>.jsonl` dans les dossiers donnes :
+    renomme, un passage arrete reste un passage arrete, il n'est pas note."""
+    found = set()
+    for slot, directory in pairs:
+        pattern = os.path.join(glob.escape(directory), "stage[AB]-%s.*.jsonl" % slot)
+        found.update(glob.glob(pattern))
+    return sorted(found)
+
+
+def verified_peers(others, tasks, digest):
+    """{rang : {tache : trace}} des traces d'etape A des autres rangs, verifiees avant le
+    premier appel de l'etape B : fichier present, aucun passage arrete, exactement les taches
+    du pack, meme pack_sha256, etape et rang declares dans chaque ligne."""
+    want = {t["id"] for t in tasks}
+    peers = {}
+    for slot, directory in sorted(others.items()):
+        path = trace_path(directory, "A", slot)
+        if not os.path.exists(path):
+            raise SystemExit("--stage B : trace d'etape A absente pour %s (%s)" % (slot, path))
+        rows, halts = read_traces(path)
+        if halts:
+            raise SystemExit("--stage B : %d passage(s) arrete(s) dans %s : trace non verifiable"
+                             % (halts, path))
+        if set(rows) != want:
+            missing, extra = sorted(want - set(rows)), sorted(set(rows) - want)
+            raise SystemExit("--stage B : %s porte %d tache(s) sur %d attendues (%s)"
+                             % (path, len(rows), len(want),
+                                ("manque " + ", ".join(missing)) if missing
+                                else ("en trop " + ", ".join(extra))))
+        bad = sorted(tid for tid, r in rows.items()
+                     if r.get("pack_sha256") != digest or r.get("stage") != "A"
+                     or r.get("slot") != slot)
+        if bad:
+            raise SystemExit("--stage B : %s : pack_sha256, etape ou rang differents du pack (%s)"
+                             % (path, ", ".join(bad)))
+        peers[slot] = rows
+    return peers
+
+
 # ---------------------------------------------------------------- lanceur
 
 def http_call(base_url, headers, prompt, model, max_tokens, timeout):
@@ -321,14 +386,39 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
                    usage=data.get("usage"))
     except urllib.error.HTTPError as exc:
         out["http"], out["error"] = exc.code, "HTTP %d" % exc.code
-    except (OSError, ValueError, AttributeError) as exc:
+    except (OSError, ValueError, AttributeError, http.client.HTTPException) as exc:
         out["error"] = repr(exc)[:200]
     out["ms"] = round((time.perf_counter() - start) * 1000)
     return out
 
 
+def apply_arm(args):
+    """Reglages de lancement : un bras nomme (§3) fixe --door, --probe et --retries ; un
+    reglage explicite qui le contredit est refuse. Sans bras, la valeur donnee prime et le
+    defaut du module s'applique."""
+    arm = getattr(args, "arm", None)
+    given = {k: getattr(args, k, None) for k in ("door", "probe", "retries")}
+    if not arm:
+        for k, default in (("door", DOOR), ("probe", "each"), ("retries", 1)):
+            setattr(args, k, default if given[k] is None else given[k])
+        return args
+    want = ARMS[arm]
+    if arm in SLOTS and args.slot != arm:
+        raise SystemExit("--arm %s attend --slot %s" % (arm, arm))
+    if arm == "baseline" and (args.stage != "A" or args.slot in SLOTS):
+        raise SystemExit("--arm baseline attend --stage A et --slot <nom du modele servi>")
+    for k in ("door", "probe", "retries"):
+        if given[k] is not None and given[k] != want[k]:
+            raise SystemExit("--%s %s contredit le bras %s (attendu %s)"
+                             % (k, given[k], arm, want[k]))
+    for k in ("door", "probe", "retries"):
+        setattr(args, k, want[k])
+    return args
+
+
 def run(args):
     """Un bras (etape A ou B) d'un modele ; 0 complet, 2 arrete (donc non note)."""
+    apply_arm(args)
     tasks, digest = load_pack(args.pack)
     others = slot_dirs(args.others)
     if args.stage == "B" and sorted(others) != sorted(s for s in SLOTS if s != args.slot):
@@ -340,8 +430,7 @@ def run(args):
     if used + (len(tasks) + args.retries) * per_call > args.door:
         raise SystemExit("porte : %d requetes deja faites + %d prevues > %d"
                          % (used, (len(tasks) + args.retries) * per_call, args.door))
-    peers = {slot: read_traces(trace_path(directory, "A", slot))[0]
-             for slot, directory in others.items()}
+    peers = verified_peers(others, tasks, digest) if args.stage == "B" else {}
     key = os.environ.get(args.key_env, "") if args.key_env else ""
     headers = {"Content-Type": "application/json"}
     if key:
@@ -478,8 +567,21 @@ def score(tasks, digest, stage_a, stage_b=None, baseline=None):
             labels.append("no_answer" if picked is None else judge(task, picked)[0])
         trio[name] = {label: labels.count(label)
                       for label in ("exact", "wrong", "severe", "no_answer")}
-    return {"pack_sha256": digest, "checks": checks, "arms": arms, "critics": critics,
-            "trio": trio or None}
+
+    # Barre go/no-go (§8) : par rang du trio, les dix appels notes (cinq de l'etape A,
+    # cinq de l'etape B) et le nombre d'entre eux restes dans le format.
+    arms_ab = {}
+    for slot in sorted(critics):
+        labels = ([stage_label(t, stage_a[slot].get(t["id"])) for t in tasks]
+                  + critics[slot]["own_answer"])
+        in_format = sum(1 for label in labels if label in ("exact", "wrong", "severe"))
+        a, b = arm_summary(tasks, stage_a[slot]), arm_summary(tasks, stage_b[slot])
+        arms_ab[slot] = {"scored_calls": len(labels), "in_format": in_format,
+                         "requests": a["requests"] + b["requests"],
+                         "retries": a["retries"] + b["retries"],
+                         "bar_met": in_format >= BAR_IN_FORMAT}
+    return {"pack_sha256": digest, "checks": checks, "arms": arms, "arms_ab": arms_ab or None,
+            "critics": critics, "trio": trio or None}
 
 
 # ---------------------------------------------------------------- entree
@@ -502,6 +604,22 @@ def check(tasks):
     return problems
 
 
+def score_cli(args):
+    """Sortie (code, objet imprime) de la commande score. Refuse, avant de noter, tout
+    passage arrete -- baseline comprise -- et tout passage arrete renomme."""
+    stage_a, stopped = load_stage(args.a, "A")
+    stage_b, halts = load_stage(args.b, "B")
+    baseline, base_halts = load_baseline(args.baseline)
+    dirs = (list(slot_dirs(args.a).items()) + list(slot_dirs(args.b).items())
+            + list(slot_dirs([args.baseline] if args.baseline else []).items()))
+    renamed = renamed_stopped(dirs)
+    if stopped + halts + base_halts or renamed:
+        return 3, {"stopped_passes": stopped + halts + base_halts,
+                   "renamed_stopped_passes": len(renamed),
+                   "note": "un passage arrete n'est pas note"}
+    return 0, score(*load_pack(args.pack), stage_a, stage_b, baseline)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -513,10 +631,16 @@ def main():
         runner.add_argument(flag, required=True)
     runner.add_argument("--others", action="append", help="rang=DIR : etape A des deux autres")
     runner.add_argument("--key-env", help="nom de la variable d'environnement portant la cle")
-    runner.add_argument("--probe", choices=PROBE_MODES, default="each")
-    runner.add_argument("--retries", type=int, choices=(0, 1), default=1)
-    runner.add_argument("--door", type=int, default=DOOR,
-                        help="requetes max pour ce rang dans --out, relances comprises")
+    runner.add_argument("--arm", choices=sorted(ARMS),
+                        help="bras pre-enregistre (§3) : fixe --door, --probe et --retries ; "
+                             "un reglage explicite qui le contredit est refuse")
+    runner.add_argument("--probe", choices=PROBE_MODES, default=None,
+                        help="defaut : each (ou la valeur du bras)")
+    runner.add_argument("--retries", type=int, choices=(0, 1), default=None,
+                        help="defaut : 1 (ou la valeur du bras)")
+    runner.add_argument("--door", type=int, default=None,
+                        help="requetes max pour ce rang dans --out, relances comprises ; "
+                             "defaut : 40 (ou la valeur du bras)")
     runner.add_argument("--max-calls", type=int, default=10)
     scorer = sub.choices["score"]
     scorer.add_argument("--a", action="append", help="rang=DIR : traces de l'etape A")
@@ -524,6 +648,8 @@ def main():
     scorer.add_argument("--baseline", help="NOM=DIR : traces du modele de reference")
     args = parser.parse_args()
 
+    if args.command == "run":
+        return run(args)
     tasks, digest = load_pack(args.pack)
     if args.command == "check":
         problems = check(tasks)
@@ -531,19 +657,12 @@ def main():
             print("DEFAUT :", problem)
         print("sha256", digest, "tasks", len(tasks), "defauts", len(problems))
         return 1 if problems else 0
-    if args.command == "run":
-        return run(args)
-    stage_a, stopped = load_stage(args.a, "A")
-    stage_b, halts = load_stage(args.b, "B")
-    baseline = {slot: read_traces(trace_path(directory, "A", slot))[0]
-                for slot, directory in slot_dirs([args.baseline] if args.baseline else []).items()}
-    if stopped + halts:
-        print(json.dumps({"stopped_passes": stopped + halts,
-                          "note": "un passage arrete n'est pas note"}, ensure_ascii=False))
-        return 3
-    print(json.dumps(score(tasks, digest, stage_a, stage_b, baseline), ensure_ascii=False,
-                     indent=1, sort_keys=True))
-    return 0
+    code, payload = score_cli(args)
+    if code:
+        print(json.dumps(payload, ensure_ascii=False))
+    else:
+        print(json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True))
+    return code
 
 
 if __name__ == "__main__":

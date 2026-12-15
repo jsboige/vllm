@@ -26,10 +26,21 @@ Found by the instrument's own checks before any call, kept for the record:
 - PREREGISTRATION §6 reworded ("per launch" instead of "per scored call") before any call; the pack freeze `b61a4909...a081` is unchanged (the freeze is the pack, not the prose).
 - Reserve kept for the record: `exact` on T4 grades the line number only and on T5 the choice only (the sentence and the reason are not compared, §7); the results will not present `exact` as full semantic correctness, and the verifier's re-read of those justifications stays required.
 
+## 2026-12-15, about 23:55Z — review of ai-01:vllm answered, 0 call
+
+- Review `6361483058` (ai-01:vllm, 2026-12-15 22:36:43Z, on the head `9950aaa087`): four medium points, six low. Baseline door set by ai-01:vllm: 24 requests, replays included (12 planned at most without replay), `--probe each --retries 1 --door 24`. Position: no call before the four medium points are closed on a new head and each owner has re-read it.
+- M1 per-arm settings: table `ARMS` in `trio_pilot.py`, `--arm m1|m2|m3|baseline` applies door, probe mode and retries; a contradicting `--door`, `--probe` or `--retries` is refused; §10 gives a complete launch line per arm and stage, settings written out.
+- M2 stage B on unverified peer traces: `verified_peers` refuses before the first request unless each peer stage-A file exists, contains no stopped pass, holds exactly the five tasks, carries the frozen pack hash, `stage == "A"` and the rank of its slot.
+- M3 go/no-go bar: `score` prints `arms_ab` per trio arm — the ten scored calls (five stage A plus the five `final_answer` labels of stage B), `in_format`, `requests`, `retries`, `bar_met` (at least 4 in the format); null without stage B.
+- M4 stopped baseline and renamed stopped pass: `score` refuses (exit 3) a halted baseline pass and any renamed stopped pass `stage[AB]-<slot>.*.jsonl` in the directories it is given (`stopped_passes` and `renamed_stopped_passes` printed).
+- Low points: (5) identity list widened to `qwen\\d?`, `swift[-1.5[-27b]]`, `lfm3`, `ai-01`, `po-2023..2028` — pack `check` stays 0 default; (6) `http.client.HTTPException` caught as a transport failure; (8) `empty` reads visible content after `strip_thinking` (a reasoning block alone is `empty`); (9) prose aligned: retry cell, `empty`, P1 read on `planned = 35`, P3 only computable with stage B, test count 44; (10) the low commit `9950aaa087` stays without a `Lane:` trailer (no force-push; noted, not rewritten).
+- 44 tests passed on Python 3.11.9; `check` on the pack unchanged: sha256 `b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081`, 5 tasks, 0 default — the freeze is the pack, not the prose.
+
 ## Waiting
 
 - Admission of the coordinator (`myia-po-2025:vllm`) after reading the pre-registration.
-- po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--probe none --retries 0`).
+- ai-01:vllm: re-read of the four medium points on the new head (review `6361483058`), and admission of the baseline arm (door 24).
+- po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--arm m3 --door 10 --probe none --retries 0`).
 - Each owner's gate for its own model.
 
 ## Next
