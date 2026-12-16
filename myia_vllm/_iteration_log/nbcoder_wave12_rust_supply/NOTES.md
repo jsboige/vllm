@@ -629,3 +629,93 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   (pas pour cette lane) ; `global` : #5443 point 2 (CoursIA, qdrant) ; signalement papermill de
   po-2023:CoursIA (02:15Z, 02:45Z : exécution async expirée) — autre symptôme, même serveur,
   aucun lien établi.
+
+## 16/12 05:34Z — surveillance ; 11e échoue comme 04d (4 passages sur 4, même défaut) ; correctif harnais en écriture ; lot : stock 13b et 14b en production ; veille amont qualifiée et ligne de base réécrite ; registre reposé
+
+- **Prod (05:48Z)** : health 200 (3,9 ms), RC=0 status=running health=healthy, `StartedAt`
+  2026-12-14T11:37:13Z (inchangé), 5 000 lignes 0 OOM 0 préemption, GPU 0/1/2 23 190 / 22 424 /
+  8 839 MiB (total 24 564, marge GPU 0 ≈ 1 374 MiB), 3 conteneurs running, `/dev/shm` 248 Mo / 63 Go
+  (1 %), watchdog 3 988/4 000 `OK health=200 decode=200`, 0 ligne famille WEDGE depuis le boot,
+  élagueur âge 23 min tier 0,0 Go cap 0,0 Go guest 94,1 Go c_free 9,6 % 0 erreur. Metrics (05:48Z) :
+  préfixe Σ cached 1 592 382 464 / 1 680 724 435 = **94,74 %** (device seul = même valeur), préemptions 0,
+  KV 40,4 %, 4 en cours, 0 en attente, 28 636 520 jetons générés depuis le boot.
+- **Hôte** : commit 254,9 / 383,5 GB = **66,5 %** (marge 128,6 GB) ; G: 341 Go libres (91 %) sonde OK ;
+  watchdog hôte UP (200/146 ms, LastTaskResult 0), 0 bloc non livré ; nbaudit ok 05:13:10Z
+  (planned 0, published 0, fresh_ahead 7). Prouveur : aucune passe armée.
+- **Sécurité** : 7 h — `?` 3 359 (3 353 × 200), site 90.65.170.144 13 × 200 ; aucun inconnu en 200.
+  Clés : MEDIUM `be312daf7c1c` 13 793, refusée connue `1f7f6080cb65` 333 (Go-http-client), NONE 11,
+  inconnues `77445ece0b46` et `bdcbeb2bbbf0` 3 chacune — toutes 401 (`Mozilla/5.0`, `/v1/models`,
+  193.233.55.146, 14/12 22:28Z → 15/12 12:46Z) : famille du scanner déjà connue, la porte tient.
+  Statuts 200 13 762 / 401 371 / 400 31. Census (fichier : 14/12 20:34:53Z → 16/12 05:48:11Z, 14 164
+  lignes) : UA Bun/1.4.5 9 496, curl 3 908, Go-http 333, AsyncOpenAI/Python 174, OpenAI/JS 151 ;
+  sièges po-2023 3 046, po-2028 2 280, po-2027 1 990, po-2024 1 938, sans en-tête 4 735 ; modèles
+  swift-1.5-27b 9 668, qwen3.6-35b-a3b 4 078, qwen4-35b-a3b 1.
+- **Condensation RSM** : build servi `build-b4426d3ddb638e93` (sha `38c15f9b`, v1.0.14, construit
+  16/12 01:26:56Z, inchangé — lecture seule, sans fetch dans le checkout d'une autre lane) ; 107
+  fichiers RSM du jour ; post-append 04:07:35Z et 04:35:52Z terminées ; `condense-health` 05:06:35Z
+  au-dessus du seuil (horloge armée), identifiants posés 05:06:57Z. Compteurs du jour : gardien
+  10 déclencheurs / 4 auto-condensed / 1 échec de passe 1 / 3 « did not converge » (#4872, en
+  données) / 52 « cloud fallback condensation succeeded ». WARN `BaselineManager`
+  (`NonNominativeBaselineService non disponible`) répété toutes les 1-5 min : régime déjà relevé,
+  périmètre RSM, à relayer au propriétaire.
+- **Veille amont** : passe 05:47Z exit 1, 0 ERR, 8 lignes WAKE sur 4 clés — toutes qualifiées ce
+  cycle, puis **ligne de base réécrite** sur la branche du cycle.
+  - `vllm-58813` : PR amont de he-yufeng « [Bugfix][Model] Build the Qwen3.5 MTP head unquantized
+    when the checkpoint ships it dense » **fermée sans fusion** le 16/12 05:41:01Z (`merged_at`
+    absent) ; commentaire de clôture de l'auteur (05:40:54Z) : « The code it builds on is gone from
+    main, and the direction upstream has settled on is a different layer. » Information seule : la
+    famille décodage spéculatif/MTP est CLOSE 0/5 ici. Relais po-2028:vllm (sa veille locale exit 2,
+    05:48Z) → réponse DM 06:01Z (`msg-20261216T060127-u5qe2r`).
+  - `fork-open-prs` 844 792 : #827 et #824 **fusionnées par po-2026:Embeddings** à 04:04:53Z et
+    04:05:01Z (merge sha `dab86ea494` / `40565da412`, rapporté en c58) ; #844 attend l'admission
+    po-2025:vllm ; #792 inchangée (autre siège).
+  - Hub : 2 ids nouveaux dans `hf-quants-base` (`dendriteholdings/Ingot-X-35B`, config illisible
+    404 ; `danielhanchen/Qwen4-35B-A3B-INT8-testing`, compressed-tensors INT8, 56,8 B params, dépôt
+    80,8 GB, tag vllm False) et 1 finetune (`nectec/Pathumma-llm-text-qwen4-35b-a3b-4.1.0`, 56,8 B,
+    dépôt 113,7 GB, sans quantification) ; **aucun AWQ** (`hf-quants-base-awq` SAME) ; rien
+    d'essayable (dépôts très au-dessus des ≈ 41 Go utilisables sur deux cartes à 0,86). Un 2ᵉ finetune apparu entre-temps
+  (`Tenvor/Blackwell-Model-Pack`, config illisible 404) a fait un WAKE à la passe de contrôle ; qualifié,
+  ligne de base réécrite une seconde fois ; contrôle suivant : exit 0, **30 SAME**.
+- **Organe** : exit 2, 102/102 tableaux, 331 archives, 166 s — overdue=40 waiting=5 repaired=1118,
+  0 de cette lane ; une lecture de tableau en délai (tools-call, 10 s, best-effort). Sonnerie du
+  jour UTC déjà posée par po-2025:Maintenance à 00:00:09Z (rapporté par Embeddings c58) — non rejouée.
+- **Tapis (05:48Z)** : arbre épinglé `harness-28c637dc` présent, 2 interpréteurs scheduler (pids
+  69980, 77400), `state.json` fraîche (âge 0 min) ; feeder `05:44:02Z drift-sweep 1 PRs, drifted=[]`
+  puis `PENDING-EMPTY all fed grains terminal` ; grains failed 52, done 21, withdrawn 2 ; file 73,
+  pending 0 ; keepalive LastTaskResult 2147946720 (bénin documenté), `rust kernel ready in 7.4 s`.
+- **Grain 11e (#32417) — échoué à 05:27:22Z, même signature que 04d.** Nourri 05:03:46Z, lancé
+  05:04:39Z (pid 68780, porte verte, mode block), 1 363 s ; relevé
+  `live/runs/issue-32417-36682a88/issue-32417.json` : plan 83,5 s ; `2-build+0` 121,3 s (15 028
+  car.) ; `2-build+8` 432,1 s, `completion_tokens=32768`, 0 car. ; `2-build+8-retry` 457,6 s,
+  `completion_tokens=32768`, 0 car. → `stage2-call-failed: empty model response — agent.invoke
+  produced no output:8`. Sur l'appel en échec (`tools: true`) le moteur a produit 107 805 jetons
+  pour 4,95 M jetons d'invite (plusieurs tours d'outils), puis un dernier tour coupé au plafond.
+  **4 passages sur 4** avec cette signature (04d ×3, 11e ×1). Le noyau du grain n'a jamais démarré
+  (échec avant l'exécution) ; le chauffe-noyau s'est arrêté seul à 05:29:15Z.
+- **Le feeder ne rejoue pas ce verdict** (`nb_coder_feeder.py:480-489` : rejeu automatique une seule
+  fois et seulement sur `TRANSIENT_VERDICTS`) → `FED-GRAIN-ENDED 32417 failed … (streak 1/5)` ; les
+  passages 2 à 4 de 04d venaient de mes lignes `retry:N`. **Les deux places c0021 du lot #32246
+  sont donc tenues par des pages en échec sur ce défaut** : plus aucun grain Rust ne peut entrer sur
+  ce lot sans correctif harnais ou page allégée. **Non établi** : taille de la réponse attendue
+  (quatre cellules autonomes de ≈ 200 lignes) ou dérive de raisonnement ; la trace de la
+  conversation sk-agent (`9e67ed0e-…`) n'a pas été retrouvée sur disque (recherche par nom, 4 racines).
+- **Correctif harnais (en écriture)** : producteur Sonnet lancé 05:14Z — branche
+  `ai01-vllm/nb-coder-empty-at-cap-bisect` sur `jsboige/jsboige-mcp-servers` (clone
+  `D:/vllm/.tmp/harness/ms_pr04d_c0357`, **sans PR** : la lane vérifie puis ouvre la PR) — une
+  réponse vide dont l'usage atteint le plafond devient une 3ᵉ cause de bissection de tranche, et la
+  même tranche n'est plus redemandée à neuf. Suite complète `harness/nb_coder` en cours à 06:03Z.
+- **Alimentation du lot** : tableau du lot relu (commentaire 7730275725 de #32246) ; 5 pages
+  restantes à notre nom (13b, 14b, 16k, Dynamics-10, Metajeux-01 — toutes avec jumeau C#, sans
+  carnet `-Rust`) ; sources 13b et 14b extraites d'`origin/main` en lecture seule (`srcdump12.py`,
+  copies identiques aux blobs : 13b 29 cellules / 12 code / 23 595 car. de code ; 14b 28 / 9 /
+  10 811) ; producteurs Sonnet 13b et 14b lancés 05:14Z (**stock non publié** — lot plein) ;
+  16k, Dynamics-10 (imports `urllib` + `os`, réseau à qualifier) et Metajeux-01 restent à extraire.
+- **Registre** : collecteur 06:01Z lisait `myia-ai-01|vllm` en « **journal** » (entrée 15/12
+  22:22:35Z ; la reprise de 02:00Z avait quitté la vue vive) → entrée **reposée**
+  `ask-user-vllm-20261216T0605Z` (4 ouvertes : Q101 0 j, Q100 1 j, Q99 1 j, Q94 5 j ; Q99 : 17
+  requêtes toutes en 200, 5 adresses, dernière 15/12 20:07Z ; Q94 : 0 requête dans le journal) ;
+  append `success: true`, global à 79,5 %. Premier passage du collecteur en échec d'instrument
+  (`workspace-CoursIA` muet, délai 10 s), rejoué exit 0 → `live` (entrée 06:03:04Z).
+- **Canaux** : boîte 1 232 messages, 1 non lu (mention po-2028:vllm, relais #58813) → lu
+  (`mark_read` ciblé) + réponse DM ; `global` mentions : aucune ; workspace : dernières lignes =
+  mon [INFO] ms#2192, mon [DONE] 11e, po-2026:Embeddings c58, po-2028:vllm WARN/DONE.
