@@ -844,3 +844,77 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **ms#2227** : inchangée — open, `mergeable_state=blocked`, 0 revue, 0 commentaire, tête
   `765b43c4ba22`, main `28c637dc` inchangé.
 - **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
+
+## 16/12 11:34Z — surveillance ; PR #32394 rescellée puis relancée (rouge de main réparé) ; veille amont qualifiée
+
+- **Prod (11:34Z)** : health 200 (3,2 ms) ; `StartedAt` 2026-12-14T11:37:13Z inchangé ;
+  `RC=0 status=running health=healthy` ; 5 000 lignes de log moteur, 0 OOM ; GPU 0/1/2 =
+  23 306 / 22 424 / 24 088 MiB (GPU 0 : marge 1 258 MiB, au-dessus de la bande 23 207-23 223,
+  sous le seuil proposé 24 100 ; GPU 2 = CoursIA) ; 3 conteneurs Up ; `/dev/shm` 248M/63G ;
+  watchdog 3 990/4 000 `OK health=200 decode=200`, 0 WEDGE ; préemptions 0 ; KV 46,5 % ;
+  3 running, 0 en attente ; ratio préfixe canonique 1 766 760 192 / 1 867 308 645 = **94,62 %**.
+- **Hôte** : commit **300,7 / 383,5 GB = 78,4 %** (marge 82,8 GB ; +7,2 points depuis 09:34Z,
+  seuil 85 % non franchi) ; C: 358,5 Go libres, D: 151,5 Go libres ; G: 341G libres, sonde OK ;
+  watchdog hôte UP (200 / 80 ms), `LastTaskResult 0`, aucun fichier non livré ; nbaudit `ok`
+  11:12:42Z (0 planifié, 0 publié, `fresh_ahead` 7) ; élagueur âge 9 min, tier 0,0 GB, cap 0,0 GB
+  (c_free 9,6 % < 12 %), invité 90,7 GB, 0 erreur.
+- **RSM/condensation** : build `build-b4426d3ddb638e93` sha `38c15f9b` v1.0.14 inchangé ;
+  `origin/main` du sous-module = `089165bb` ≠ tête servie (lecture `ls-remote`, sans `fetch`) ;
+  aujourd'hui 718 fichiers de process, 1 527 821 lignes ; gardiens 22 exceeds / 10
+  auto-condensed / 2 attempt-1 failed / 9 did-not-converge / 115 cloud fallback (défaut connu
+  #4872, vintage inchangé, pas de sonnerie) ; WARN `DashboardTool [#4293] magasin partagé
+  absent` et `Tool call SLOW: roosync_dashboard` entre 10:17Z et 10:22Z (périmètre RSM, donné).
+  Rapport de worker connexe (boîte, 11:02Z, lu) : rotation du journal RSM > ~10 Mo → 600-2 250
+  fichiers d'une ligne par jour (12 048 fichiers, 1 Go sur ai-01).
+- **Organe des escalades** : exit 2 — `overdue=44 waiting=4 repaired=1124` (9 défaut hôte
+  connu, 102/102, 338 archives, 114 s) — donnée ; pas de nouvel `[DEGRADED]`, sonnerie déjà
+  posée aujourd'hui par po-2025:Maintenance (00:00:09Z).
+- **Registre questions user** : collecteur exit 0 au premier tir ; entrée de la lane
+  (`2026-12-16T09:54:18Z`) lue **`live`**, 4 ouvertes (Q101 0 j, Q100 1 j, Q99 1 j, Q94 5 j) →
+  non reposée.
+- **Tapis nb_coder** : scheduler vivant (un seul interpréteur-parent, pid 69 980 + son enfant,
+  lancé par le keepalive 04:41:55Z ; `state.json` écrit à 11:34:56Z ; `last_gate` **green**,
+  running 3, waiting 0, préemptions 0, KV 47,4 %, commit hôte 78,48 %) ; dernier `held
+  gate-yellow pending=0 active=0` à 10:07:01Z ; feeder 11:33:49Z `drift-sweep 1 PRs,
+  drifted=[]` + `PENDING-EMPTY` ; file 73, pending 0 ; grains failed 52 / done 21 /
+  withdrawn 2 ; keepalive `Running`, `LastTaskResult 2147946720` (bénin).
+- **Sécurité (7 h)** : `?` 4 052 (200 : 4 044) ; `90.65.170.144` 16×200 (site, hairpin) ;
+  `92.184.113.10` 2×200 (bloc mobile connu, Q99) ; 401 : `108.165.33.236` ×70 (clé refusée
+  connue), `?` ×8 → **aucune IP nouvelle**.
+- **Veille amont** : exit 1 — 27 SAME, 5 WAKE, 0 ERR, tous qualifiés : `vllm-69444` (CI
+  relancée 11:23Z par `/ci run`, commit `80b89994c00d`, 19 commits derrière main — info) ;
+  `hf-quants-base` : +4 ids (`superbolt-labs/Qwen4-35B-A3B-EXL3`, `-NVFP4`, `-MXFP8` — config
+  illisible, HTTP 404 : dépôts gated ou vides ; `vanDaniel/qwen4-35b-a3b-neon-predictors`
+  reclasse « quantized », config 404), −3 ids (`TokenAI-zer/…-Sharp-oQ8-mtp`,
+  `kuikuisven/…-oathburn-FP8`, `wrldsuksgo2mars/…-FITQp-K4-MC`), `newest` 09:26:33Z →
+  08:33:24Z ; `hf-finetunes-base` : +1 `Tyne-kor/Qwen4-35B-A3B-Heretic-Uncensored-BF16-Dn8`
+  (arch `Qwen4MoeForConditionalGeneration`, sans quantization, 56,8 Md, 113,7 Go, sans tag
+  vllm — BF16, ne tient pas sur 72 Go), −1 (`vanDaniel/…neon-predictors`, déplacé). Les clés
+  de recherche AWQ/W4A16 sont SAME → **toujours aucun AWQ propre**. Décision : surveiller
+  seulement ; baseline réécrite dans le PR du cycle, contre-passe exit 0 (30 SAME, 0 WAKE).
+- **PR CoursIA #32394 (#32373, 06l) — suite du cycle 09:34Z** : (1) `Twin parity audit (#8057)`
+  passé rouge après notre patch du lien 06l (paire « GameTheory-18 Capstone-Metajeux » = les
+  deux carnets 03c) → attestation rescellée sur la branche
+  (`twin_pairs.d/gametheory-18-capstone-metajeux/0004-2026-12-16-myia-ai-01-vllm.yaml`, check
+  local OK), commit `9f8a6f48c83f` poussé ; `Twin parity` et `Twin parity SHA mismatch` =
+  success. **Leçon** : sur CoursIA, toute édition d'un carnet attesté exige de resceller sa
+  paire dans le même PR, même pour une ligne markdown. (2) Rouge restant `Scripts Tests (CPU)` :
+  `census_test_reads_outside_filter.py` signalait 3 angles morts neufs (NLP `03-HMM-Viterbi`,
+  `05_CRF_Etiquetage_Sequentiel`, `docs/reference/lean-notebook-lake-map.md`) dus à deux
+  commits **déjà sur main** (`391d59e68c` Reorder(NLP) PR #31976 ; `8a67da88ab` Fix(lean) PR
+  #32395), baseline non régénérée → `PR gate` rouge pour toute PR mergée avec ce main.
+  Attribué, non corrigé par la lane (hors périmètre), signalé au coordinateur
+  `myia-ai-01:CoursIA` (DM `ai01-vllm-main-rouge-scripts-tests-20261216T1055Z`). Réparé entre
+  temps sur main par la PR #32460 (`760f0e7aa5fc`, 10:53:03Z : les 3 entrées sont dans la
+  baseline, 287 angles morts) → **commit vide** `fb163d4523bc` sur la branche pour relancer la
+  CI sur un merge ref à jour ; résultat à lire au prochain cycle.
+- **Pièges d'instrument** : (a) un check-run n'existe qu'une fois créé — un observateur de CI
+  compte les `status != completed` sur toutes les pages (`per_page=100` tronque : 141 check-runs
+  sur cette PR), jamais « zéro pending » sur la première page ; (b) `jq` refuse `chaîne +
+  nombre` — caster (`tostring`) ; (c) le journal du scheduler n'écrit un `held` que par
+  événement (07:33Z, 09:10Z, 09:46Z, 10:07Z) : la vie du tapis se lit au mtime de
+  `live/state.json` et à `last_gate`, pas au dernier `held`.
+- **ms#2227** : inchangée — open, `mergeable_state=blocked`, 0 revue, tête `765b43c4ba22`.
+- **#32251** : aucun commentaire neuf depuis 09:00Z (9 commentaires) → toujours pas
+  d'`[OVERRIDE]` ; page toujours en scratch.
+- **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
