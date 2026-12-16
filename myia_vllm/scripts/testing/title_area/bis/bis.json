@@ -1,0 +1,54 @@
+{
+ "since": "0b62bfa62abbad6aa1d85a910687d80d4f052790",
+ "freeze": "f43b38a757f8ff9470219325ec06a6d3533895f5",
+ "days_after_freeze": 7.71,
+ "size": 40,
+ "order": "merged_at, then number",
+ "bar": 0.8,
+ "corpus": "myia_vllm/scripts/testing/title_area",
+ "pulls": [
+  ".tmp/s6/n7bis/pulls-p1.json",
+  ".tmp/s6/n7bis/pulls-p2.json"
+ ],
+ "merged_after_freeze": 88,
+ "eligible_after_freeze": 41,
+ "excluded": {
+  "before_freeze": 103,
+  "multi_area": 47
+ },
+ "lot": 40,
+ "later": 1,
+ "learned": {
+  "exact": 32,
+  "pct": 80.0,
+  "answered": {
+   "type": 22,
+   "scope": 18
+  },
+  "exact_by": {
+   "scope": 15,
+   "type": 17
+  }
+ },
+ "lexical": {
+  "exact": 22,
+  "pct": 55.0
+ },
+ "majority": {
+  "area": "notes-records",
+  "exact": 21,
+  "pct": 52.5
+ },
+ "tables_sha256": "a040f3a793b2ab8c5a72fd3033b08ac688976969103455c19950fb030ee84424",
+ "verdict": "bar-met",
+ "sha256": {
+  "units.jsonl": "653d5f691c9389c0679c1ac98230234231d43d82ad3a393bf0e1eb1b0c5d8b10",
+  "gold.jsonl": "ee0120baa565c69014bba3ef1cc5a7e998377f49e0dd3a469957856683fb2e9e",
+  "answers.jsonl": "f982de725a7d4d790baf17e72836e6736f33122f251bedfdbe1f13b90e982310"
+ },
+ "bytes": {
+  "units.jsonl": 4560,
+  "gold.jsonl": 5727,
+  "answers.jsonl": 2225
+ }
+}
