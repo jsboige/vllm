@@ -1600,8 +1600,11 @@ Carnets et sorties : `.tmp/harness/c0357/cyc2134/probe/`. Marge commit hôte ava
   connexion ; noyaux WSL : lean4, leandojo-v2, python3). Les pages 3c #32516, #32522 et #32523 retiennent l'hôte
   WSL : indisponible ici sans équiper WSL (et le harnais épinglé ne route pas les chemins WSL, vllm#550).
 - **Cause de l'échec `gh-release`** (lue dans `z3-sys-0.14.2/build.rs` l.190-262) : sous `gh-release`, Windows prend
-  `bin/libz3.lib` et le script émet `rustc-link-lib=static=z3` sauf cible MSVC — `windows-gnu` (po-2026) et
-  `windows-gnullvm` (ai-01) échouent de la même façon. `Z3_LIBRARY_PATH_OVERRIDE` n'est honoré que **sans** feature
+  `bin/libz3.lib` et le script émet `rustc-link-lib=static=z3` sauf cible MSVC — échec **mesuré** sur
+  `windows-gnullvm` (ai-01). Sur une cible Windows `gnu`, la même lecture du script laisse attendre le même échec
+  (**supposé, non mesuré** ; la toolchain native de po-2026 n'a pas été relevée). Sur l'hôte WSL Linux que la page
+  #32516 retient, l'en-tête tel qu'écrit est **rapporté fonctionnel par la page elle-même** (amorce 80,24 s, cellule
+  1 : 44,66 s) — non mesuré ici. `Z3_LIBRARY_PATH_OVERRIDE` n'est honoré que **sans** feature
   (l.66-70) : c'est la forme que le kernelspec du siège provisionne (Z3 local 5.3.3.0 ; `gh-release` livre 5.4.1).
 - **cwd du noyau = dossier du carnet** (mesuré) : les chemins relatifs `myia_nb` des pages se résolvent tels quels.
 - `count_code_sorry.py --lake MyIA.AI.Notebooks/GameTheory/game_theory_lean --json`, lancé depuis `D:/CoursIA`
@@ -1625,7 +1628,11 @@ Carnets et sorties : `.tmp/harness/c0357/cyc2134/probe/`. Marge commit hôte ava
   quand elle est peu coûteuse (12 min de noyau pour six pages) ; deviner une API fait perdre une passe — lire
   `grep 'pub fn'` dans le registre cargo d'abord (z3 0.24.0 : `Solver::new()`, `Int::new_const("x")` ; plotters
   0.3.7 : `plotters::evcxr::evcxr_figure((largeur, hauteur), …)`). (4) La réservation d'une page se lit à deux
-  niveaux : la page et son lot.
+  niveaux : la page et son lot. (5) **Une cause lue dans un script de compilation se range par cible** : « mesuré »
+  pour celle qui a tourné, « supposé » pour les autres — et relire l'hôte que la page retient avant d'écrire
+  « échoue ». La première version de cette note et du DM donnait `windows-gnu` (po-2026) comme échouant « de la même
+  façon » sans mesure, et omettait que #32516 se rapporte fonctionnelle sur son hôte WSL (80,24 s). DM amendé
+  22:49Z, avant lecture (version d'origine conservée par le magasin).
 
 **En attente (coordinateur)** : (a) transfert de claim sur les pages à router ; (b) c0021 — #32375 et #32417
 tiennent les deux places de la lane sur #32246 ; (c) #32511 : jumeau de référence et forme du `:dep`. Puis mise en
