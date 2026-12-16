@@ -784,3 +784,63 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   Percolation-04 (information, lu) ; `global` mentions : aucune.
 - **En cours** : producteur 16k toujours en route (page non encore vérifiée) ; stock 13b, 14b,
   Metajeux-01 en production.
+
+## 16/12 09:34Z — surveillance ; dispatch c0361 (#32251 bloqué par la garde) ; PR #32394 réparée ; veille amont qualifiée
+
+- **Prod (09:35Z)** : health 200 (3,5 ms, `127.0.0.1`), RC=0 status=running health=healthy,
+  `StartedAt` 2026-12-14T11:37:13Z inchangé, 5 000 lignes 0 OOM ; GPU 0/1/2 23 142 / 22 424 /
+  18 215 MiB (GPU 2 = CoursIA, training) ; 3 conteneurs running ; `/dev/shm` 248 Mo / 63 Go ;
+  watchdog 3 990/4 000 `OK health=200 decode=200`, 0 alerte WEDGE ; préemptions 0, KV 25,6 %,
+  préfixe 94,72 % (1 717 663 216 / 1 813 429 745, formule canonique), 0 en attente.
+- **Hôte & organes** : commit 272,9/383,5 GB = 71,2 % (marge 110,6 GB) ; G: 341 Go libres (91 %),
+  sonde OK ; watchdog hôte UP (200/132 ms, LastTaskResult 0), 0 alerte non livrée ; nbaudit ok
+  09:13:02Z (planned 0, published 0, fresh_ahead 7) ; élagueur âge 9 min, tier 0 Go, cap 0 Go
+  (C: 9,6 % libres < 12 %), guest_free 94,1 Go, 0 erreur ; organe **exit 2** (défaut partagé
+  connu) — overdue=44 waiting=4 repaired=1120, 9 sur défaut hôte connu, 102/102 tableaux,
+  334 archives, 197 s, 0 de cette lane ; sonnerie du jour déjà posée po-2025:Maintenance.
+- **Condensation RSM** : build `build-b4426d3ddb638e93` (sha `38c15f9b`, v1.0.14) inchangé ;
+  checkout `mcps/internal` en retard de 2 commits sur origin/main (état du clone, pas du vintage
+  construit) ; 519 fichiers RSM aujourd'hui, 1 154 305 lignes ; gardiens du jour : 19 déclencheurs
+  / 10 auto-condensed / 1 échec passe 1 / 8 « did not converge » (#4872) / 100 cloud fallback ;
+  WARN `BaselineManager` répété (périmètre RSM).
+- **Collecteur de questions** : **exit 2** — dashboard `machine-myia-po-2024` muet (timeout 10 s,
+  `tools-call`) → instrument défaillant, aucun verdict de fond ; entrée `ASK-USER` non relue.
+- **Tapis** : scheduler vivant (dernier tick 09:10:26Z `held gate-yellow pending=0 active=0`,
+  `state.json` âge 0 min), feeder 09:33:39Z `drift-sweep 1 PRs, drifted=[]` + `PENDING-EMPTY all
+  fed grains terminal` ; file 73, pending 0 ; grains failed 52, done 21, withdrawn 2 ; keepalive
+  2147946720 (tient l'instance, bénin).
+- **Sécurité 7 h** : `?` 3 579 × 200 ; site `90.65.170.144` 6 × 200 ; `92.184.113.10` 2 × 200
+  (bloc mobile déjà attribué à po-2027, Q99 ouverte) → aucune IP inconnue avec 200.
+- **Veille amont** : `qwen4_upstream_watch.py` rc 1, 28 SAME, 2 clés WAKE qualifiées
+  (`--qualify`) — `hf-quants-base` : nouveaux ids Hub surtout MLX (`Pentar0o/*-MLX-4/6/8bit`,
+  Apple), `localhost-pl/Bocian-35B-A3B` = compressed-tensors **NVFP4-pack-quantized** (pas
+  AWQ/W4A16, pas pour SM89), `yyupsong/roboturn-pear-qwen4-35b-a3b-c0-step70` sans
+  `quantization_config` ; `hf-finetunes-base` : `vanDaniel/qwen4-35b-a3b-neon-predictors` config
+  404, `omkardamame/Qwen4-35B-A3B-DFlash2-v1` = brouillon spéculatif (famille CLOSE),
+  `localhost-pl/Bocian` et `roboturn` réapparus. Aucun AWQ/W4A16 exploitable → décision :
+  veille seule, rien à bencher ; ligne de base réécrite (`--write-baseline`, branche du cycle).
+- **Dispatch CoursIA c0361 (09:15Z, HIGH)** : file de 1 grain — **#32251** (Origami Rust · Pli 2
+  bis, grand tapis des portages Rust), paths `docs/reference/rust-ports/**`. **Non édité** :
+  `check_lane_claim.py` (GH_REPO=jsboige/CoursIA) rend `BLOCKED` + `LOCKED (v2)` — PR #32270 de
+  `myia-ai-01:CoursIA-2` **MERGED sur main** (`scripts/coordination/rust_tapis.py` + entrée
+  `scripts-reference.md` présents), claim actif CoursIA-2 (15/12 09:54Z), intersection de scope
+  0 fichier ; `docs/reference/rust-ports/**` est un scope de création (0 fichier suivi). Seul
+  un `[OVERRIDE] lane myia-ai-01:vllm` du coordinateur ou une issue séparée ouvrirait le grain.
+  Page de référence `docs/reference/rust-ports/README.md` **rédigée en local** (scratch
+  `doc_rust_ports_README.md`), prête, non commitée ; réponse DM au coordinateur
+  (`msg-20261216T094830-9ccwur`). Suivi `#32373`/PR #32394 traité ci-dessous.
+- **Dynamics-10** : réponse coordinateur (`msg-20261216T084956-tekmuz`, 09:49Z) — **option (a)**
+  retenue, hors périmètre Rust std de la section 3d. Noté en une ligne dans la page de lot
+  #32246 (section 3d, après le tableau : cellule 20 = appel LLM réel non reproductible, jumeau
+  Rust à planifier sur une station à client HTTP + cassette figée). Messages lus.
+- **PR #32394 (#32373, 06l) — réparée** : la porte `GameTheory C# sibling-link gate (#30244)`
+  échouait (`[cs_sibling_to_python_twin]` : 03c-CSharp → 06l-Python « Capstone 06l >> »).
+  Finding **ancien** : baseline du 09/12 00:19Z enregistrée sous l'ancien nom
+  `GameTheory-18-Capstone-Metajeux-CSharp`, renommé 03c par #31145 (00:42Z) ; devenu imputable
+  au diff parce que la PR touche la cible 06l-Python. Corrigé sur la branche de la PR (commit
+  `e908768cb0d` : le lien pointe vers `GameTheory-06l-Capstone-Dynamics-CSharp.ipynb`), porte
+  rejouée en local = **0 NEW** (63 connus, 58 résolus), poussé. Advisory `Naming canon`
+  (hors canon strict +1) reste advisory non bloquant. CI à relire.
+- **ms#2227** : inchangée — open, `mergeable_state=blocked`, 0 revue, 0 commentaire, tête
+  `765b43c4ba22`, main `28c637dc` inchangé.
+- **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
