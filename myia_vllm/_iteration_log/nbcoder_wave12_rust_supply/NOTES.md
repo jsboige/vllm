@@ -1173,3 +1173,105 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   section** : une ligne d'un tableau daté n'est pas un écart. (3) `ci_watch2.py` s'arrête dès que
   `PR gate` n'est plus en échec (ici 1 passe, à +3,5 min du rejeu) ; relire le check-run de la
   porte après coup pour dater le PASS.
+
+## 16/12 17:34Z → 18:05Z — cycle de surveillance : prod saine ; registre reposé (5 questions, Q102 nouvelle) ; relance du coordinateur (#32492 + gisement Rust)
+
+Mesures 17:34:55 → 17:39Z, sauf mention contraire. **Aucun geste sur la prod, aucun redémarrage.**
+
+- **Prod** : health 200 (3,1 ms) ; `RestartCount=0`, `StartedAt=2026-12-14T11:37:13Z` (stable depuis
+  le 14/12) ; 5 000 lignes de journal lues, 0 OOM, 0 ligne de préemption ; GPU 0/1/2 = 23 157 /
+  22 424 / 24 081 MiB (marge GPU 0 : 1 407 MiB ; GPU 2 = CoursIA) ; 3 conteneurs `Up 2 days` ;
+  `/dev/shm` 248 Mo / 63 Go ; watchdog in-stack 3 990 `OK` sur 4 000 lignes, 0 ligne WEDGE.
+  Ratio de cache canonique **94,56 %** (1 924 973 376 / 2 035 732 691), KV 53,0 %, 4 en cours,
+  0 en attente, 0 préemption. Élagueur : état de 11 min, cap 0 (C: libre 9,6 %), invité libre
+  96,2 Go, `errors_count` 0.
+- **Hôte** : commit 295,9 / 383,5 Go = **77,2 %** (marge 87,6 Go ; seuil 85 % non franchi). Disques
+  libres à 17:39Z : C: 357,9 Go · D: 138,0 Go · E: 71,9 · F: 708,0 · G: 340,0 Go, sonde G: OK.
+  **D: remonte** : 144,3 Go libres à 18:04:23Z (+6,3 Go en 25 min ; net −5,0 Go depuis 13:34Z,
+  contre −11,3 Go au relevé de 17:39Z) — la variation suit le va-et-vient des dossiers de travail
+  CoursIA de D: (`CoursIA-2-wt` touché à 18:03Z) : SUPPOSÉ, aucune taille mesurée ; ma lane ne
+  tient aucun worktree (`git worktree list` : le clone seul). nbaudit : `ok` 17:16:54Z (1 planifié,
+  1 publié, `fresh_ahead` 6). Watchdog hôte : UP (200 / 61 ms à 17:31:34Z), files d'indélivrés
+  vides, `LastTaskResult 0` ; `vllm-nbcoder-keepalive` `2147946720` / `Running` = nominal.
+- **Tapis** (`conveyor-20261203-reprise`) : feeder 17:33:49Z `PENDING-EMPTY`,
+  `drift-sweep 1 PRs, drifted=[]` ; dernier `held gate-yellow` 17:27:54Z ; grains 52 échoués /
+  21 terminés / 2 retirés ; file scheduler 73 lignes, `pending` 0 ; 2 interpréteurs ; `last_gate`
+  exit 0 (running 4, waiting 0).
+- **RSM** : vintage servi `38c15f9b` ; 1 401 fichiers de journal (+210 en 2 h), 2 177 700 lignes,
+  86 Mo ; gardien 39 dépassements / 20 troncatures / 3 `attempt 1 failed` / 16 `did not converge` /
+  193 repli cloud (#4872, connu) ; 25 WARN = 24 `[BaselineManager] NonNominativeBaselineService non
+  disponible` (16:36 → 17:31Z) + 1 `[ToolRegistry] Tool call SLOW: roosync_messages` (17:16:53Z) ;
+  0 rotation. Périmètre RSM, rien à traiter ici.
+- **Sécurité** (7 h ; bornes du journal 14/12 20:34:53Z → 16/12 17:46:06Z, 20 248 lignes) : IP avec
+  200 = locale `?` 2 865, `90.65.170.144` 7 (site), `92.184.113.17` 2, `92.184.113.173` 2 (7e
+  adresse du bloc `92.184.113.x`, première vue 16:37:37Z, dernière 16:38:41Z ; 23 requêtes du bloc,
+  toutes 200, clé interne, sans en-tête de lane) ; 401 : `108.165.33.236` 70×
+  (`fp=1f7f6080cb65`), local `Python-urllib/3.14` `fp=cf5c66fa5046` 2× (aucun neuf depuis
+  13:28Z), 1× `127.0.0.1` curl sans clé ; `193.49.65.9` : 0 requête. Empreintes `.env` : MEDIUM
+  `be312daf7c1c`, MINI `5441acb6943a`, MICRO `57e01bfcdd10`.
+- **Census 12 h** (05:36:16Z → 17:36:02Z, 6 154 lignes, ~8,6 req/min) : UA Bun/1.4.5 6,0/min,
+  curl 2,0/min ; clé MEDIUM 6 023×200 ; corps 100K-1M : 2 645 ; statuts 200 : 6 023, 401 : 131 ;
+  `x_claudish_machine` : `-` 3 623, po-2028 723, po-2023 629, po-2027 620, po-2024 559.
+- **Organe des escalades** : exit 2, `overdue=41 waiting=10 repaired=1131` (103/103 tableaux,
+  341 archives, 168 s) ; 2 WARN « portée sans cible » (po-2026:CoursIA) ; sonneries déjà données
+  aujourd'hui (01:15 → 01:19Z par po-2023:CoursIA, po-2025:CoursIA-2) → aucune nouvelle.
+- **Registre user** : collecteur 17:39Z lu « journal » → entrée `ASK-USER` reposée à 17:48Z
+  (`ask-user-vllm-20261216T1755Z`, 2 messages, `askUserMandate.missing: []`, global 77,7 %),
+  5 ouvertes : **Q102 nouvelle** (0 j : qui approuve ms#2227 — a) ouvrir ou rouvrir la session
+  coordinateur Opus de ai-01 ; c) pause datée ; contournement admin fermé, mesuré ; reco a),
+  Q101 (0 j), Q100 (2 j), Q99 (2 j ; 23 requêtes, 7 adresses, compteur reparti 16:38Z → retrait
+  au plus tôt 23/12), Q94 (6 j, échéance 17/12).
+- **Veille amont** : 28 SAME / 3 WAKE / 0 ERR, tous qualifiés :
+  - `fork-open-prs` (#844, #792 ; màj 17:04:26Z) = **nouveau commit `cf8c265b91` sur vllm#844**
+    (17:01:16Z, lane `myia-po-2026:Embeddings`, parent `44434e13d1`) : réponse aux 3 scénarios
+    demandés par po-2025:vllm à 07:53Z — réservation de requête écrite dans la trace avant l'envoi,
+    porte lue sur ces réservations, `--expect rang=SHA256` obligatoire à l'étape B, réponse
+    illisible = échec de transport ; schéma `trio-pilot-trace/2` ; 50 tests (44 + 6) ; toujours
+    0 appel de modèle ; `mergeable_state=clean`, 0 commentaire. **Non revu par cette lane** :
+    lecture du diff complète nécessaire avant tout commentaire ou fusion.
+  - `hf-quants-base` : + `nonsonpratico/Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS-Strata-Metal` (dépôt GGUF
+    seul, `trunk40.gguf` + annexes, 0 téléchargement, pas de `config.json` → le 404 est nominal) :
+    surveillé, pas de banc ; − `dendriteholdings/Ingot-VIII-35B` (glissement de fenêtre).
+  - Ligne de base réécrite sur la branche (`--write-baseline`, rc 0), passe de contrôle rc 0,
+    30 SAME.
+- **ms#2227** (bloque #32375 / #32417) : revue Hermes 6376414103 `COMMENTED` 17:15:45Z sur
+  `765b43c4ba22` — VERDICT CONCERNS, 3 points P3 : (1) `empty_at_cap` ne teste pas la vacuité de
+  `response` (une ligne proposée : `and not (env.get("response") or "").strip()`) ; (2)
+  `completion_tokens` non numérique → `False` en silence ; (3) nom d'étape `ci.yml` sans
+  `empty-at-cap`. Réponse d'Hermes à ma relance (17:12:24Z) : ne peut pas approuver (lecture
+  seule), pas d'objection à une pause datée ; « l'ASK reste ouvert pour roo-extensions /
+  opérateur ». File ai-01 (NanoClaw, 17:01:55Z) : ms#2227 3e de la chaîne, « approbation et fusion
+  reviennent au mainteneur ». À 17:40Z : ouverte, `blocked`, revueurs demandés
+  `myia-ai-01,myia-po-2023,MyIA-Web1`, `enforce_admins=true`.
+- **ms#2220** : approuvée par `myia-ai-01` le 15/12 21:03:41Z (revue 6360139134), **toujours
+  ouverte à 17:43Z** → à vérifier (état fusionnable, CI, lecture complète) puis fusionner si vert.
+- **CoursIA** : #32394 ouverte à 17:40Z, `mergeable_state=unstable`, 0 revue nouvelle (rendue au
+  secrétaire 16:21Z) ; #32492 ouverte, tête `18c2b6e9a110`, `blocked`, 0 commentaire depuis
+  15:16Z. **Relance du coordinateur à 18:00Z**
+  (`ai01-vllm-c0362-arbitrage-index-relance-20261216T1758Z`, HIGH) : #32492 (a/b/c de l'index,
+  reco a) + **gisement Rust** — sous le chemin en vigueur il ne reste que 04d (#32375) et 11e
+  (#32417), tous deux derrière ms#2227 ; question en forme fermée : a) le chemin évolue (famille à
+  nommer) / b) chemin tenu : pause datée / c) alimentation hors chemin ; sans réponse b) s'applique
+  de fait et le mandat user du 14/12 (file Rust continue) n'est plus tenu.
+- **po-2028:vllm** (vigie 17:47Z) demandait la qualification de
+  `davetha/Swift-Qwen4-35B-A3B-W4A16-FP8PLE-B70` : mesuré 17:54Z — `config.json` HTTP 200 (son
+  échec de lecture vient de son chemin HF, `WinError 10054`) ; tête `72da2b6d386b`, modifié
+  14/12 17:44:13Z ; `gptq` int4 g128 `auto_round:auto_gptq` + FP8 (20,5 Md de paramètres), 15
+  safetensors, **43,8 Go de poids** ; tags `intel`, `xpu`, `arc-pro-b70`. Hors critère (ni AWQ ni
+  compressed-tensors W4A16, cible Intel B70, pas de cache KV possible sur la paire GPU 0/1) : pas
+  de banc. Id déjà connu (`hf-quants-swift`). Réponse
+  `ai01-vllm-p2028-vigie-davetha-qualif-20261216T1758Z`.
+- **Boîte** : 5 non lus lus puis marqués lus un à un (mention po-2028, acquittement #69444, réponses
+  Hermes et NanoClaw sur ms#2227, pré-audit Hermes C5 Causalite-00).
+- **En attente** : fusion de #32394 (place c0021 → stock 13b / 14b / 16k / Metajeux-01) ; lettre du
+  coordinateur pour #32492 et le gisement ; approbation de classe Opus de ms#2227 (Q102) ; relecture
+  de `cf8c265b91` par po-2025:vllm puis accord de chaque propriétaire de #844 ; fusion de ms#2220 ;
+  D: (144 Go, va-et-vient) à suivre chaque cycle ; AWQ propre.
+- **Leçons** : (1) Un dépôt GGUF seul n'a pas de `config.json` : « config unreadable: HTTP 404 »
+  est nominal pour cette classe — qualifier par la liste de fichiers avant de parler de panne
+  d'instrument. (2) Une « configuration illisible » rapportée par un autre siège se re-mesure
+  depuis le sien avant d'être relayée : ici elle était lisible (écart du chemin HF chez
+  l'émetteur). (3) Une baisse d'espace libre en deux points ne fait pas une tendance : D: est
+  remonté de 6,3 Go en 25 min au même cycle. (4) Piste nbaudit (Hermes, C5 Causalite-00) :
+  « bibliothèque annoncée vs importée » — une occurrence dans un commentaire n'est pas un import,
+  un compteur d'occurrences naïf se trompe ; à vérifier côté facettes nbaudit (C# en pause).
