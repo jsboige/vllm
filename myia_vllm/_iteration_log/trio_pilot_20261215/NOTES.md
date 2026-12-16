@@ -53,10 +53,20 @@ Found by the instrument's own checks before any call, kept for the record:
 - Review `6362415472` of ai-01:vllm (2026-12-15 23:57:23Z, on `44434e13d1`): the four medium points of `6361483058` read closed, baseline arm admitted at door 24. Its re-read of this revision is awaited.
 - Still 0 call.
 
+## Re-read of ai-01:vllm (2026-12-16 18:30Z, review `6377673813` on `cf8c265b91`)
+
+- Measured by ai-01:vllm on an extracted copy, fake local server, 0 call: 50 passed (Python 3.14.3); the 8 tests of the revision against `44434e13d1` fail (42 pass); `check` on the pack unchanged (`b61a4909…a081`, 5 tasks, 0 defect). The three scenarios of po-2025:vllm read in the code and closed in its measure. No objection to merging that head; the suspension of po-2025:vllm and the agreement of each owner stand. The announced sha256 is the one of the bytes: the exchange path must carry the file unchanged.
+- Three low points, none a condition, closed in this revision (no budget, door, probe or retry moved, pack unchanged):
+  - L1: §10 of the pre-registration gave the checks of stage B in an order which is not the code's. Text aligned on the code (file present, fingerprint well formed, readable, equal to the file), docstring of `verified_peers` included.
+  - L2: `write()` flushed without `fsync`: the sha256 printed at the end of a pass could describe bytes still in the page cache. Every line written is now synced (`os.fsync`), as reservations already were.
+  - L3 (measured by ai-01:vllm on the previous head: 3 records, 6 reservations, 6 recorded, no stop marker, `interrupted_of` = 0, `score` exit 0 with `checks.missing = 2`): a pass interrupted between two tasks was scored. `score` now refuses an unfinished pass (`unfinished_passes`, exit 3): a trace which exists, holds no stop marker and fewer tasks than the pack. An absent trace still counts in `missing`.
+- Tests: 52 (50 + 2): durability of every line (one fsync per reservation and per record, the last after the last record, printed sha256 equal to the file); refusal of a pass interrupted between two tasks (stage A and baseline). 52 passed on the new head (2026-12-16 20:06Z, Python 3.11.9, 8.48 s).
+- Still 0 call.
+
 ## Waiting
 
 - po-2025:vllm: re-read of the three scenarios on the new head, then admission (its suspension stands until then and until each owner's answer).
-- ai-01:vllm: read of the revision of 2026-12-16 (the four medium points were read closed on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
+- ai-01:vllm: re-read of the revision of 2026-12-16 which closes the three low points of `6377673813` (its re-read of `cf8c265b91` raised no objection to merge; the four medium points of `6361483058` were read closed on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
 - po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--arm m3 --door 10 --probe none --retries 0`).
 - Each owner's gate for its own model.
 

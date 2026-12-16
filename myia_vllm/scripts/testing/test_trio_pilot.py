@@ -697,3 +697,58 @@ def test_a_200_without_textual_content_never_reaches_the_scorer(tmp_path, url, p
     code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m2=%s" % tmp_path], b=None,
                                                    baseline=None))
     assert code == 3 and "T2" in out["unreadable"][0]
+
+
+def test_every_line_is_durable_before_the_fingerprint_is_printed(tmp_path, url, pauses,
+                                                                  monkeypatch, capsys):
+    # L2 de la relecture d'ai-01:vllm (16/12) : chaque ligne ecrite -- reservation comme
+    # fiche -- est suivie d'un fsync ; l'empreinte imprimee a la fin d'un passage complet
+    # est celle des octets deja sur disque.
+    real, sizes = pilot.os.fsync, []
+
+    def spy(fd):
+        real(fd)
+        sizes.append(os.fstat(fd).st_size)
+
+    monkeypatch.setattr(pilot.os, "fsync", spy)
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    path = pilot.trace_path(str(tmp_path), "A", "m1")
+    trace = pilot.read_trace_file(path)
+    # Une ecriture durable par reservation et par fiche ; la derniere suit la derniere fiche.
+    assert len(sizes) == trace["started"] + len(trace["records"])
+    assert sizes[-1] == os.path.getsize(path)
+    assert ("sha256 %s" % pilot.file_sha256(path)) in capsys.readouterr().out
+
+
+def test_a_pass_interrupted_between_two_tasks_is_not_scored(tmp_path, url, pauses, monkeypatch):
+    # L3 de la relecture d'ai-01:vllm (16/12), mesure sur la tete precedente : tue pendant la
+    # pause qui suit la fiche de T3, le lancement laisse trois fiches, six reservations et six
+    # requetes notees, aucune reservation en suspens et aucune marque d'arret -- le journal
+    # ne le voit pas ; le noteur doit le refuser.
+    real, slept = pilot.time.sleep, []
+
+    def dying(seconds):
+        slept.append(seconds)
+        if len(slept) == 3:
+            raise Died()
+
+    monkeypatch.setattr(pilot.time, "sleep", dying)
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good")
+    monkeypatch.setattr(pilot.time, "sleep", real)
+    path = pilot.trace_path(str(tmp_path), "A", "m1")
+    trace = pilot.read_trace_file(path)
+    assert sorted(trace["records"]) == ["T1", "T2", "T3"]
+    assert trace["started"] == 6 and trace["recorded"] == 6 and trace["halts"] == 0
+    assert pilot.interrupted_of(trace) == 0
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and out["unfinished_passes"] == 1
+    assert out["interrupted_passes"] == 0 and out["stopped_passes"] == 0
+    # Le meme fichier donne comme baseline est refuse de la meme facon.
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=None, b=None,
+                                                   baseline="m1=%s" % tmp_path))
+    assert code == 3 and out["unfinished_passes"] == 1
+    # Un fichier absent n'est pas un passage inacheve : il compte dans les taches manquantes.
+    assert pilot.unfinished_passes(((["m1=%s" % (tmp_path / "ailleurs")], "A"),),
+                                   {t["id"] for t in TASKS}) == 0
