@@ -2,7 +2,7 @@
 """Qwen4 upstream watch: a closed list of artefacts, read-only, compared with a frozen baseline.
 
     python qwen4_upstream_watch.py                # exit 0 same, 1 wake, 2 read error
-    python qwen4_upstream_watch.py --write-baseline
+    python qwen4_upstream_watch.py --write-baseline   # + one FROZEN line per key it freezes unseen
     python qwen4_upstream_watch.py --qualify      # + one line of facts per new Hub id
 
 The list is `myia_vllm/configs/qwen4_upstream_watch.json`; this file holds no artefact.
@@ -93,6 +93,7 @@ def main():
         data = json.load(f)
     arts = data["artefacts"]
     errors = wakes = 0
+    frozen_keys = frozen_arts = 0
     for art in arts:
         base = GH if art["url"].startswith("repos/") else HF
         try:
@@ -105,6 +106,14 @@ def main():
             print(f"ERR  {art['id']}  {type(e).__name__}: {e}")
             continue
         if a.write_baseline:
+            # The write reads live: a change that landed after the nominal pass is frozen here
+            # for good and will never be a WAKE again -> it is named, one line per frozen key.
+            old = art.get("baseline") or {}
+            frozen = [k for k in live if k in old and live[k] != old[k]]
+            frozen_keys += len(frozen)
+            frozen_arts += bool(frozen)
+            for k in frozen:
+                print(f"FROZEN {art['id']}  {k}: {old[k]} -> {live[k]}")
             art["baseline"], art["measured"] = live, time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
             print(f"BASE {art['id']}  {live}")
             continue
@@ -125,6 +134,9 @@ def main():
             data.setdefault("_doc", DOC)   # a manifest's own _doc (a seat's, a newer one) is kept
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
+        if frozen_keys:
+            print(f"baseline written; FROZEN {frozen_keys} key(s) on {frozen_arts} artefact(s): "
+                  "a WAKE the next passes will not report — qualify each one before committing")
         return 0
     return 2 if errors else 1 if wakes else 0
 

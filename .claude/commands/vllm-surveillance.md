@@ -105,13 +105,15 @@ MSYS_NO_PATHCONV=1 docker exec myia_vllm-medium-qwen4-35b-a3b sh -c \
 
 ## (2) Condensation (logs roosync)
 
-**★ Précondition — le build servi contient-il le correctif ?** (ajouté 30/11) : une mesure de condensation ne dit **rien** du code si le vintage servi précède le correctif. Deux commandes, avant tout comptage ; le sha de `build-info.json` **est** la réponse. S'il est en retard : ne pas mesurer, déployer (`npm --prefix $D run build` publie un vintage immuable, bascule `build-current` atomiquement et hot-swappe les hôtes vivants ; le bump du pointeur parent est ensuite une PR `chore(submodule)` sur roo-extensions) :
+**★ Précondition — le build servi contient-il le correctif ?** (ajouté 30/11) : une mesure de condensation ne dit **rien** du code si le vintage servi précède le correctif. Commandes ci-dessous, avant tout comptage ; le sha de `build-info.json` **est** la réponse. S'il est en retard : ne pas conclure sur le code, et citer le triplet avec son vintage ; déployer (`npm --prefix $D run build` publie un vintage immuable, bascule `build-current` atomiquement et hot-swappe les hôtes vivants) puis bumper le pointeur parent (`chore(submodule)` sur roo-extensions) **appartient à la lane propriétaire** — demander sur son dashboard, ne pas faire. **Lecture seule dans son checkout** : jamais de `fetch` ni de `checkout` dans `/d/roo-extensions/mcps/internal` (règles, Ajouts 16/12 21:35Z).
 
 ```bash
 D=/d/roo-extensions/mcps/internal/servers/roo-state-manager
 cat $D/build-current; cat "$D/$(cat $D/build-current)/build-info.json" | cut -c1-200
-git -C /d/roo-extensions/mcps/internal fetch -q origin main
-git -C /d/roo-extensions/mcps/internal merge-base --is-ancestor origin/main HEAD && echo "servi = main" || echo "RETARD: $(git -C /d/roo-extensions/mcps/internal rev-list --count HEAD..origin/main) commit(s)"
+# Le main distant se lit par ls-remote (n'écrit nulle part) ; deux sha égaux = servi à jour.
+SERVI=$(python -I -c "import json,sys;d=sys.argv[1];print(json.load(open(d+'/'+open(d+'/build-current').read().strip()+'/build-info.json',encoding='utf-8'))['sha'])" $D)
+MAIN=$(git ls-remote https://github.com/jsboige/jsboige-mcp-servers.git refs/heads/main | cut -c1-40)
+[ "$SERVI" = "$MAIN" ] && echo "servi = main ($SERVI)" || echo "servi $SERVI != main distant $MAIN : écart à qualifier par le propriétaire"
 ```
 
 **Emplacement** : `%TEMP%\roo-state-manager-logs\`, **un fichier PAR PROCESS RSM** (`roosync-<YYYYMMDD>.log`, puis `-1.log`, …) — un grep sur le seul fichier du jour rend un zéro qui ne mesure rien : concaténer tous les fichiers du jour et ceux de la veille.
@@ -391,6 +393,8 @@ curl -s -A "generic-client/1.0" "https://huggingface.co/api/models?filter=base_m
 **Un « zéro » doit être mesuré** : si `gh` échoue (quota, auth), l'écrire **comme une panne d'instrument**, jamais comme « rien de neuf ». Vérifier `gh api user` avant si un doute existe sur le compte (`gh` dérive entre les lanes).
 
 **★ Une ligne de base périmée masque les deltas** (16/12) : les mêmes lignes `WAKE` d'un cycle à l'autre ne disent plus ce qui a bougé. Un `WAKE` vu **deux cycles de suite sans décision écrite** = travail en souffrance de la lane : qualifier (`--qualify`, puis lire l'artefact), écrire la décision dans les notes du cycle, `--write-baseline` dans le même PR — jamais pour taire un réveil. Avant de qualifier un id `hf-rev-*`, lire son `url` dans le manifeste. Règles § Ajouts (16/12 03:34Z).
+
+**★ `--write-baseline` lit le direct : un changement survenu depuis la passe nominale y est figé sans passer par `WAKE`** (16/12 21:59Z : une revue amont de 21:48Z et un id Hub nouveau, vus seulement dans un `git diff` du manifeste). L'écriture imprime une ligne **`FROZEN <id>  <clé>: avant -> après`** par touche figée, puis un bilan. **Qualifier chaque `FROZEN` hors des `WAKE` déjà qualifiés avant de committer**, puis une passe de contrôle (attendu : exit 0). Règles § Ajouts (16/12 21:59Z).
 
 ## (5sexies) Fenêtre d'évaluation moteur (Qwen4) — discipline de lancement (ajouté 12/12, incident 01:34Z)
 

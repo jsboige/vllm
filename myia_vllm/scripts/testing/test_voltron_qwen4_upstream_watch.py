@@ -72,3 +72,34 @@ def test_timeout_is_an_err_not_a_wake(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sys, "argv", ["qwen4_upstream_watch.py", "--manifest", str(manifest)])
     assert mod.main() == 2
     assert "ERR  pr-1" in capsys.readouterr().out
+
+
+def test_write_baseline_names_what_it_freezes(tmp_path, monkeypatch, capsys):
+    """The write reads live: a change that landed after the nominal pass is frozen for good
+    and is never reported as a WAKE (16/12: a review at 21:48Z, frozen at 21:59Z, seen only
+    in a `git diff` of the manifest). The write names each frozen key."""
+    mod = _load()
+    manifest = _manifest(tmp_path / "watch.json", True)
+    doc = json.loads(manifest.read_text(encoding="utf-8"))
+    doc["artefacts"][0]["baseline"] = {"state": "open"}
+    manifest.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(mod, "get", lambda url: {"state": "closed"})
+    monkeypatch.setattr(sys, "argv", ["qwen4_upstream_watch.py", "--write-baseline",
+                                      "--manifest", str(manifest)])
+    assert mod.main() == 0
+    out = capsys.readouterr().out
+    assert "FROZEN pr-1  state: open -> closed" in out
+    assert "FROZEN 1 key(s) on 1 artefact(s)" in out
+    assert json.loads(manifest.read_text(encoding="utf-8"))["artefacts"][0]["baseline"] == {"state": "closed"}
+
+
+def test_first_write_and_unchanged_write_freeze_nothing(tmp_path, monkeypatch, capsys):
+    """No baseline yet, or a live equal to it: nothing is frozen, so nothing is named."""
+    mod = _load()
+    monkeypatch.setattr(mod, "get", lambda url: {"state": "open"})
+    manifest = _manifest(tmp_path / "watch.json", True)
+    monkeypatch.setattr(sys, "argv", ["qwen4_upstream_watch.py", "--write-baseline",
+                                      "--manifest", str(manifest)])
+    assert mod.main() == 0                                   # first write: the baseline is created
+    assert mod.main() == 0                                   # second write: live == baseline
+    assert "FROZEN" not in capsys.readouterr().out

@@ -573,7 +573,7 @@ Règles standing : famille spec-dec CLOSE (0/4, ne pas re-tester) · jamais de v
 
 ## Ajouts depuis le 15/12/2026
 
-(Rien à ce jour.) Un enseignement daté et long se note ici — date, ce qui a été mesuré, la règle courte qui reste dans la spec active. S'ajouter **après** le texte d'origine, pour ne pas déplacer ses numéros de ligne.
+(Les entrées datées commencent au 16/12, la plus récente en bas.) Un enseignement daté et long se note ici — date, ce qui a été mesuré, la règle courte qui reste dans la spec active. S'ajouter **après** le texte d'origine, pour ne pas déplacer ses numéros de ligne.
 
 ### 2026-12-16 03:34Z — veille amont : une ligne de base périmée masque les deltas (cycle ai-01:vllm)
 
@@ -588,3 +588,17 @@ Règles standing : famille spec-dec CLOSE (0/4, ne pas re-tester) · jamais de v
 - **Fait le 16/12 19:54Z** : entrée reposée en **un seul `append`** (`ask-user-vllm-20261216T1956Z`, magasin 19:54:17Z) — l'outil la découpe lui-même en `[PART 1/N]`/`[PART 2/N]`, que le collecteur recolle ; passage du collecteur à 19:54:30Z : « live », 6 questions (Q103, Q102, Q101, Q100, Q99, Q94), lane hors des écarts.
 - **Piège voisin** : l'en-tête de l'entrée citait « 19:56Z » alors que le magasin porte 19:54:17Z (heure écrite de tête, pas lue sur `date -u`) — sans conséquence sur la lecture, mais à éviter.
 - **Règle courte** (reprise dans la spec active, §5 « Clôture ») : toute l'entrée ASK-USER en **un seul `append`** ; une suite postée à part et commencée par `[ASK-USER]` remplace la première partie dans la vue du collecteur ; relire par un passage du collecteur (« live » et toutes les questions).
+
+### 2026-12-16 21:35Z — précondition §2 : la spec commandait un `git fetch` dans le checkout d'une autre lane (cycle ai-01:vllm)
+
+- **Mesuré** (`git reflog show origin/main` du sous-module `jsboige-mcp-servers`, lu à 21:57Z) : `fetch -q origin main: fast-forward` à **21:35:38Z**, forme exacte du bloc « Précondition » de §2 — exécutée tel quel alors que `/d/roo-extensions/mcps/internal` est le checkout d'une autre lane. Effet : la réf locale `origin/main` a avancé de `089165bb9` à `9f7ac88bc` ; index et arbre de travail non touchés (`git status --short` : 0 ligne). Le piège était déjà consigné en mémoire (fiche `project-nbcoder-wave12-rust-supply`) : c'est une récidive, donc un défaut de la **spec**, pas seulement de la lane. Le même reflog porte un `fetch origin main` à 19:54:10Z d'un appelant non identifié — le reflog ne dit pas qui.
+- **Fait le 16/12** : les deux lignes d'écriture remplacées par une forme qui n'écrit nulle part — sha de `build-info.json` servi, lu côté serveur, comparé à `git ls-remote … refs/heads/main`. Mesuré à 21:5xZ : servi `089165bb…` ≠ main distant `9f7ac88b…` (8 commits).
+- **Piège voisin** (clone de travail `D:/Production/nbcoder/coursia-fix`, même cycle) : sous Git Bash, un argument qui commence par `/` passé à `git sparse-checkout add` est converti en chemin Windows (`C:/Program Files/Git/scripts/…`) ; préfixer `MSYS_NO_PATHCONV=1`, et relire `.git/info/sparse-checkout` après le geste.
+- **Règle courte** (reprise dans la spec active, §2) : déployer et bumper le pointeur = lane propriétaire ; dans son checkout on ne fait que **lire**. « Infra d'un autre workspace : se demande, ne s'applique pas » vaut aussi pour une commande de cette spec : une commande d'écriture y est un défaut à corriger dans la spec, pas une habitude à conserver.
+
+### 2026-12-16 21:59Z — veille amont : `--write-baseline` figeait sans le dire un réveil survenu depuis la passe (cycle ai-01:vllm)
+
+- **Mesuré** : passe nominale à 21:39Z (5 `WAKE`, qualifiés, décision écrite), puis `--write-baseline` à 21:59Z. Le `git diff -U0` du manifeste a montré **deux changements figés que la passe n'avait pas vus** : `vllm-69444` (`updated` 11:23:33Z -> 21:48:06Z = une revue `COMMENTED` de `ivanium`, 6380990061 ; aucun commit nouveau) et `hf-quants-base` (un id nouveau, `mmp2055/qwen4-35b-a3b-uncensored-bughunter-v11` : LoRA + un GGUF `Q4_K_M`, hors critère). L'écriture n'imprimait qu'une ligne `BASE` par artefact : ces deux changements se seraient figés sans qualification et ne se seraient plus jamais affichés comme `WAKE`.
+- **Fait le 16/12** : les deux qualifiés (aucun geste) ; `--write-baseline` imprime désormais une ligne `FROZEN <id>  <clé>: avant -> après` par touche figée, plus un bilan final (codes de sortie inchangés ; 6 tests unitaires verts). Seconde écriture à 22:03Z : `FROZEN 2 key(s) on 1 artefact(s)` = le finetune `SourceHat-Labs/Qwen4-35B-A3B-BF16-abliterated` (22:00Z, BF16, 111,9 Go, hors critère), déjà qualifié. Passe de contrôle de 22:04Z : exit 0, 30 `SAME`.
+- **Piège voisin** : les listes Hub bougent en continu (un id nouveau en 3 minutes ; la même clé a rendu deux ensembles différents à 21:39Z et à 21:59Z). Une écriture « juste avant le commit » n'est jamais le dernier mot : ce qui atterrit ensuite est le `WAKE` du cycle suivant, et c'est le comportement attendu.
+- **Règle courte** (reprise dans la spec active, §5quinquies) : après `--write-baseline`, lire les lignes `FROZEN` et qualifier chacune hors des `WAKE` déjà qualifiés, avant de committer.
