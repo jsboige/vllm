@@ -1495,3 +1495,80 @@ Mesures 19:34:40Z → 19:45Z. Aucun geste sur la prod. Clôture : PR du cycle su
     par un commit neuf (`2f2e126da9f`) et une attestation de plus (0006). (5) `cd <chemin> && …` dans une
     commande composée a déplacé le répertoire de travail de la session (deux fois) : `git -C` et chemins
     absolus.
+
+## 16/12 21:34Z → 22:10Z — cycle surveillance : prod saine, tapis vivant sans grain ; #32492 exécuté selon la décision du coordinateur
+
+- **Prod (21:35Z, lecture seule)** : health `200` en 3,6 ms, `RC=0`, `StartedAt=2026-12-14T11:37:13Z`
+  (inchangé), GPU `0 23233 MiB` / `1 22424 MiB` / `2 24040 MiB` (CoursIA), 3 conteneurs `running` ; moteur
+  `lignes=5000 oom=0` ; `/dev/shm` 248 Mo / 63 Go ; watchdog in-stack `ok=3990/4000`, aucune ligne de la
+  famille WEDGE ; les 10 lignes non OK = `PORT-FWD-LOSS` du 15/12 19:08:32Z → 19:17:51Z (chemin hôte).
+  Élagueur `age=8 min`, `errors=0`.
+- **Charge** : ratio de préfixe **0,9444** (`queries 2235708683`, device seul), préemptions `0`,
+  `kv_cache_usage_perc 0,53`, 4 en cours / 0 attente. **Hôte** : commit 296,3 / 383,5 Go = **77,2 %**
+  (marge 87,3 Go) ; C: 357 Go libres, D: 133 Go, G: 339 Go, sonde d'écriture G: OK.
+- **Tapis** : feeder `PENDING-EMPTY` (21:33:52Z, `drifted=[]`), scheduler dernier tick 21:08:17Z, dernier
+  `held` à 21:02:06Z (`gate-yellow pending 0 active 2`) ; grains 75 = 52 échoués / 21 faits / 2 retirés,
+  **0 non terminal** ; file 73, `pending.jsonl` 0 ; 2 interpréteurs sur `harness-bb08749c` ; `last_gate`
+  vert (3 en cours, 0 attente, KV 44 %) ; rampe `[8]`, `max_active 8` ; gardien `Running` / `0x800710E0`
+  (normal). **Rien à lancer : c'est le gisement qui limite, pas le moteur.** Réponse au mandat du user
+  (16/12 ~20:05Z, « relancer nb_coder à la hauteur de ce que le modèle peut produire ») : la capacité est
+  là (porte verte, 0 attente), le vide est en amont (pages attribuées non routées) — voir « gisement ».
+- **nbaudit** : `ok:true`, `consecutive_failures 0` (21:13:07Z). **Watchdog hôte** : `UP`, `health=200`
+  (sonde de 21:31:34Z), aucune alerte non livrée, `LastTaskResult 0`.
+- **Condensation** : 1 899 fichiers de process RSM du jour ; triplet 50 déclencheurs / 33 troncatures /
+  3 échecs de tentative 1 / 22 non-convergences (#4872, connu : cité, sans sonner) ; WARN
+  `NonNominativeBaselineService non disponible` toutes les ~5 min (régime connu, périmètre RSM). Build servi
+  `089165bb…` ≠ main distant `9f7ac88b…` (8 commits) : donnée pour le propriétaire, aucun geste.
+- **Sécurité (7 h)** : aucune IP hors carte avec des 200 ; `92.184.113.173` 2 × 200 (famille mobile Free
+  `92.184.x`, bloc de Q99) ; `108.165.33.236` 70 × 401 (clé refusée connue) ; `fp=cf5c66fa5046` 2 × 401 en
+  local ; empreintes du `.env` inchangées. Census 12 h : 7 491 lignes, ~10,4 req/min.
+- **Escalades** : organe exit 2, `overdue=38 waiting=8 repaired=1145` (103/103 tableaux lus), aucune
+  escalade ouverte de cette lane ; sonnerie déjà donnée dans le jour → pas de nouvel appel.
+- **Veille amont** : passe de 21:39Z exit 1, 21 `SAME` / 5 `WAKE` / 0 `ERR`, décision écrite avant écriture
+  (`watch_decision.md`, aucun déclencheur, aucun banc) : `fork-open-prs` = vllm#844 nouvelle tête
+  `c3e359c1b1` (commit du propriétaire 20:07:12Z, « three low points of the 6377673813 re-read closed » —
+  **pas encore relu par la lane**) ; `hf-quants-base-awq` `SAME` → pas de banc AWQ ; six ids Hub nouveaux
+  hors critère (non quantisés, MLX, GGUF ou config en 404). **Deux réveils avalés par `--write-baseline`**
+  (21:59Z), vus dans le `git diff` du manifeste : `vllm-69444` (revue `COMMENTED` de `ivanium` 6380990061 à
+  21:48:06Z, aucun commit nouveau) et `hf-quants-base` (`mmp2055/qwen4-35b-a3b-uncensored-bughunter-v11` :
+  LoRA + GGUF `Q4_K_M`). Les deux qualifiés, aucun geste. Un troisième en 3 minutes
+  (`SourceHat-Labs/Qwen4-35B-A3B-BF16-abliterated`, BF16, 111,9 Go : hors critère).
+  - **Correctif de l'instrument** : `--write-baseline` imprime maintenant une ligne `FROZEN <id>  <clé>:
+    avant -> après` par touche figée, plus un bilan ; codes de sortie inchangés ; 6 tests unitaires verts
+    (4 existants + 2). Seconde écriture 22:03Z : `FROZEN 2 key(s) on 1 artefact(s)` = le finetune déjà
+    qualifié. **Passe de contrôle 22:04Z : exit 0, 30 `SAME`.**
+- **#32492 (CoursIA, `docs/rust-ports/README.md`)** — décision du coordinateur (DM `c0364-rust-map`, 21:14Z)
+  exécutée telle quelle :
+  - fil #32251 relu en entier (corps + 17 commentaires) ; garde `CLEAR` sur `docs/reference/rust-ports/**`
+    puis sur les deux chemins ; **CLAIMED-AMEND 7786921295** (21:50:45Z) posé avant toute édition, avec les
+    deux chemins complets ;
+  - `docs/reference/rust-ecosystem-map.md` : en-tête daté du 16/12 + renvoi « Pli 2 bis » vers
+    `rust-ports/README.md` (+3/−1, LF conservés) ; commit `047ea55f841` (`Refs: #32251`), poussé 21:53:27Z ;
+    PR = 3 commits, 2 fichiers ;
+  - corps de PR corrigé (PATCH 21:54:10Z) : la section « arbitrage » dit que `docs/README.md` n'est pas
+    touché et que la page est atteinte par la carte ; première et dernière lignes conservées ;
+  - gardes rejouées sur l'arbre commité : `check_docs_index` ok (441/441 atteignables),
+    `check_docs_reference_lane` CONFORME (arbre et `--base origin/main`), `scan_md_table_syntax` 0 défaut,
+    `detect_markdown_rendering` 0, `check_lane_claim` CLEAR ;
+  - **CI de la tête `047ea55f841` (34 jambes, lues 22:02:53Z)** : `docs-index-guard`, `check-links`,
+    `reference`, gardes always-on et Gitleaks verts ; **`PR gate` = `DWELL`** : plancher mécanique de 120 min
+    depuis la tête de 21:52:40Z, échu à **2026-12-17T00:07:00Z** — « rien à corriger dans le code »,
+    ne pas re-pousser ; rejouer la jambe (`gh run rerun 49914222806 --job 153835424421`) après échéance ou
+    laisser le balayage la ré-agréger. Un doublon `Identite d'ouverture de la PR (advisory)` est `cancelled`
+    (l'autre instance de la même jambe est `success`). ⇒ **pas de `[DELIVERED]`** ; WAIT_FOR.
+- **Gisement Rust** : six amorces de la station 3 publiées sur #32251 après 19Z (#32511, #32514, #32516,
+  #32519, #32522, #32523), chacune « décisions attendues avant dispatch au codeur » (jumeau de référence,
+  forme des `:dep`). Candidates pour nb_coder **dès que le coordinateur route** (« qualifier leur exécution
+  avant routage ») — signalées dans la réponse DM.
+- **#32394** : tête `2c9a12428a95`, CR 6380096194 (`CHANGES_REQUESTED`) toujours en vigueur à 21:29Z —
+  attente de la nouvelle revue du coordinateur.
+- **Leçons** : (1) **Récidive** — la précondition §2 de la spec commandait un `git fetch` dans le checkout
+  d'une autre lane (`/d/roo-extensions/mcps/internal`) ; exécutée telle quelle à 21:35:38Z (reflog),
+  `origin/main` local avancé de 8 commits, index et arbre intacts ; commande remplacée par `ls-remote` +
+  sha servi, leçon datée dans « règles » (16/12 21:35Z). (2) `--write-baseline` lit le direct et fige ce
+  que la passe n'a pas vu : lignes `FROZEN` ajoutées au script, règle courte dans la spec (règles, 21:59Z).
+  (3) Sous Git Bash, `git sparse-checkout add /chemin` est converti en chemin Windows :
+  `MSYS_NO_PATHCONV=1`, puis relire `.git/info/sparse-checkout`. (4) Le clone de travail `coursia-fix` doit
+  matérialiser tout `scripts/` pour que la garde de claim importe `grain_tag` et `claim_cap_advice`.
+  (5) L'entrée `ASK-USER` de 19:47Z était lue « journal » (condensée) et en partie (3 questions sur 6) :
+  reposée en un seul `append` en clôture du cycle.
