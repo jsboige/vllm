@@ -17,7 +17,7 @@
         "has71363": false,
         "has71362": false
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-71363",
@@ -35,7 +35,7 @@
         "updated": "2026-12-09T19:01:42Z",
         "title": "[KV Offload] Reserve a committed load with pins until it is read"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-71362",
@@ -53,7 +53,7 @@
         "updated": "2026-12-09T19:40:12Z",
         "title": "[KV Offload] Commit hits with pending chunks instead of deferring the lookup"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-58813",
@@ -71,7 +71,7 @@
         "updated": "2026-11-19T12:59:20Z",
         "title": "[Bugfix][Model] Build the Qwen3.5 MTP head unquantized when the checkpoint ships it dense"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-58807",
@@ -89,7 +89,7 @@
         "updated": "2026-09-29T01:58:33Z",
         "title": "[Bug]: MTP fails to load dense BF16 MTP head on compressed-tensors pack-quantized checkpoints (no module or parameter named 'fc.weight')"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-53414",
@@ -107,7 +107,7 @@
         "updated": "2026-11-21T01:32:14Z",
         "title": "fix(quant): bypass fc quantization for compressed-tensors MTP checkpo…"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69165",
@@ -125,7 +125,7 @@
         "updated": "2026-11-27T04:12:08Z",
         "title": "[Model][Hardware] Inkling 2: run on Ampere and Ada (SM80/SM86/SM89)"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69141",
@@ -140,10 +140,10 @@
       "baseline": {
         "state": "open",
         "merged": "-",
-        "updated": "2026-12-12T12:02:21Z",
+        "updated": "2026-12-15T08:39:26Z",
         "title": "[Model][Quantization] Inkling 2: compressed-tensors routed experts (W4A16/W4A8/W8A8)"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69181",
@@ -158,10 +158,10 @@
       "baseline": {
         "state": "open",
         "merged": "-",
-        "updated": "2026-12-10T10:11:43Z",
+        "updated": "2026-12-15T08:39:23Z",
         "title": "[Perf][Model] Inkling 2: back only readable sconv-state blocks on SM12x"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69715",
@@ -179,7 +179,7 @@
         "updated": "2026-12-05T12:34:59Z",
         "title": "[Bug]: Inkling 2 Mini: conv-state KV groups reserve window + max_in_flight_tokens, so reported/admission KV capacity is ~4x below real usage"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69280",
@@ -197,7 +197,7 @@
         "updated": "2026-11-30T02:46:28Z",
         "title": "[Inkling 2 Mini] Hybrid KV planner reserves ~1.7-2.7x the theoretical KV cache (\"Add 7 padding layers, may waste at most 350%\")"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "vllm-69444",
@@ -212,10 +212,10 @@
       "baseline": {
         "state": "open",
         "merged": "-",
-        "updated": "2026-12-13T05:16:48Z",
+        "updated": "2026-12-14T20:16:06Z",
         "title": "[Core][Inkling2] Back only readable conv history in the KV cache"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "gguf-plugin-168",
@@ -235,7 +235,7 @@
         "comments": 0,
         "title": "fix(gguf): bound the expert id in the per-row MoE kernel (write zeros for padded routes)"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "gguf-plugin-169",
@@ -255,7 +255,7 @@
         "comments": 5,
         "title": "Integration branch: 20 pending PRs together, and the two breaks that only show together"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "fork-open-prs",
@@ -266,10 +266,10 @@
         "updated": "max updated_at"
       },
       "baseline": {
-        "numbers": "820 792",
-        "updated": "2026-12-13T19:54:53Z"
+        "numbers": "844 827 824 792",
+        "updated": "2026-12-16T03:55:48Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "ms-2169",
@@ -291,7 +291,7 @@
         "updated": "2026-12-13T22:09:41Z",
         "title": "feat(harness): bundle the capacity gate and the delivery conventions the harness read from jsboige/vllm"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "ms-2169-reviews",
@@ -303,7 +303,7 @@
       "baseline": {
         "reviews": "MyIA-Web1:APPROVED myia-ai-01:COMMENTED"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "ms-2112",
@@ -325,7 +325,7 @@
         "updated": "2026-12-13T20:14:04Z",
         "title": "fix(nb_audit): a pass that publishes nothing is a failure, budgets sized on the measured worst case"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "ms-2112-reviews",
@@ -337,7 +337,7 @@
       "baseline": {
         "reviews": "MyIA-Web1:APPROVED clusterManager-Myia:COMMENTED jsboige:COMMENTED myia-ai-01:DISMISSED"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-quants-base",
@@ -349,10 +349,10 @@
         "newest": "[0].createdAt"
       },
       "baseline": {
-        "ids": "erythropygia/Qwen4-35B-A3B-DFlash2-Turkish changliu8541/Qwen4-35B-A3B-4bit-dflash asf0/Qwen4-35B-A3B-Strix-W8 asf0/Qwen4-35B-A3B-Strix-Mixed16 asf0/Qwen4-35B-A3B-Strix-W4-G16 scottlowry/Qwen4-35B-A3B-oQ4e-ngram-mtp addiesam/Qwen4-35B-A3B_qvb8_1e-3_moe2e-3_n-gram_5e-3 exploitnet/Qwen4-35B-A3B-Heretic-W4A16-AR-MTP1207 dendriteholdings/Ingot-VI-35B-Q2 Lukasz7/Qwen4-35B-A3B-OBLITERATED exploitnet/Qwen4-35B-A3B-MTP1207-INT4 Usuajs/Qwen4-35B-A3B-OBLITERATED eaddario/Qwen4-35B-A3B-DKL sunkencity/Qwen4-35B-A3B-OBLITERATED-NVFP4-Basalt scronkfinkle/Qwen4-35B-A3B-sparrow-NVFP4 scronkfinkle/Qwen4-35B-A3B-sparrow-Basalt",
-        "newest": "2026-12-13T21:29:31.000Z"
+        "ids": "Ulycorp/Formic-V2-Flash blueqat/Qwen4-35B-A3B-Tachyon-Mobile cowWhySo/SwiftCut-Qwen4-35B-A3B-v0.2.1-MLX-4bit dendriteholdings/Ingot-IX-35B dendriteholdings/Ingot-VIII-35B infboras/Qwen4-35B-A3B-UD-Q6_K_XL-Basalt Waffuru/Qwen4-35B-A3B-AURA3-Mixed Tsotchke-Corporation/Selenite-Qwen4-35B-A3B-Facet wrldsuksgo2mars/Qwen4-35B-A3B-FITQp-K2-MC wrldsuksgo2mars/Qwen4-35B-A3B-FITQp-K3-MC wrldsuksgo2mars/Qwen4-35B-A3B-FITQp-K4-MC TokenAI-zer/Qwen4-35B-A3B-Sharp-oQ8-mtp TokenAI-zer/Qwen4-35B-A3B-Sharp-oQ4-mtp overlkd/HOTROD-CODER-v2-BCQ dendriteholdings/Ingot-VII-35B 2beng2/Qwen4-35B-A3B-BFuzed beileng/rewrite-grm-logic1-fp8 raess1/Slipstream-Qwen4-35B-A3B Mia-AiLab/Qwen4-35B-A3B-EXL3-v3-3.5bpw Mia-AiLab/Qwen4-35B-A3B-EXL3-v3-3.0bpw Mia-AiLab/Qwen4-35B-A3B-EXL3-v3-12GB Mia-AiLab/Qwen4-35B-A3B-EXL3-v3-16GB",
+        "newest": "2026-12-16T03:13:25.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-finetunes-base",
@@ -364,10 +364,10 @@
         "newest": "[0].createdAt"
       },
       "baseline": {
-        "ids": "SergiioB/Glimpse-Qwen4-35B-A3B Echo9Zulu/Swift-Qwen4-35B-A3B-Heretic-Autoround-W4A16-g64-PLE-INT8 kataguru/Qwen4-35B-A3B-HessianMX8-Basalt naiss-se/hemma-qwen4-35b-a3b-v0.8 eaddario/Qwen4-35B-A3B-JQK yyrgzn/Qwen4-35B-A3B-FP8-ninfer-v3 davidramos/t2c-Qwen4-35B-A3B ristiisa/Qwen4-35B-A3B-Heretic-Q4_K_S-Basalt-Ampere gfejer/Qwen4-35B-A3B-abliterated bleachht/Swift-Qwen4-35B-A3B-abliterated-GSQ-RCO-IQ3_XXS-TH-Wisp-Basalt AnyuLabs/Qwen4-35B-A3B-AnyuLabsCanary-JA-MLX-3bit Xylolabs/Qwen4-35B-A3B-tt-model hantungpao/strata-ep2-loop-qwen4 SempaiGG/Swift-Qwen4-35B-A3B pitcany/Huihui-Qwen4-35B-A3B-abliterated pitcany/Qwen4-35B-A3B-Uncensored RTorney/Qwen4-35B-A3B-Tarkh-v2 ChrisM6794/qwen4-35b-a3b-qb2-weights zveloxy/Veloxy-Qwen4-35B-A3B-Uncensored Topurrra/Qwen4-35B-A3B-VKLM DavidAU/Qwen4-35B-A3B-Turbo-Brilliance-V2.0-200x bearheelz/Qwen4-35B-A3B-Heavy-Deckard-UNCENSORED-Turbo-Brilliance-2.0-200x sss22213/Qwen4-35B-A3B-Heretic-NoRefusal loscrossos/Qwen4-35B-A3B-Unbound Enntity/Qwen4-35B-A3B-NVFP4-Sparkle Launch80/Qwen4-35B-A3B-FITQ Dyluhn/Qwen4-35B-A3B-Lossless-Tables",
-        "newest": "2026-12-13T22:04:23.000Z"
+        "ids": "metask-ai/MetaDlm-35B-A3B Jakevin/Qwen4-35B-A3B-PLEFree-15GB-MLX ManniX-ITA/Qwen4-27B-A3B-Coder UniversalMetricMismatch/Qwen4-35B-A3B-V-CORE-L1 wolfiesch/Howl-Qwen4-35B-A3B-Q4 immanuelpeter/Qwen4-35B-A3B-Vision BoundlessNetworksInc/qwen4-35b-a3b-uncensored InVRAM-Labs/Qwen4-35B-A3B-8GB-v1.2 nerv-dynamics/Qwen4-35B-A3B-S2 cowWhySo/SwiftCut-Qwen4-35B-A3B-v0.2.1 shafire/SpectraMind-v2 Tsotchke-Corporation/Selenite-Qwen4-35B-A3B-Abliterated-Clear Cyberdinu/julivert-35b-a3b ArifiLabs/Qwen4-35B-A3B-PLE-DF11 desert-ant-labs/qwen4-35b-a3b beileng/rewrite-grm-logic1-bf16 Hamb1y/Swift-Huihui-Qwen4-35B-A3B-BF16 Lexmount/WebExtract-RDM johnlockejrr/Qwen4-35B-A3B-Ora-loom ThinkOff/Qwen4-35B-A3B-NVFP4-MTP-Dec8 Tyne-kor/Qwen4-35B-A3B-Heretic-Uncensored-BF16-Dn7 Tyne-kor/Qwen4-35B-A3B-Heretic-Uncensored-BF16-Dn8 HeadInTheClouds1/Qwen4-35B-A3B-Uncensored kalaexj/Qwen4-35B-A3B-TW-Abliterated Corpus-Lab/Qwen4-35B-A3B-Korean-v2-Basalt Corpus-Lab/Qwen4-35B-A3B-Korean-v2-Splash-8bit Corpus-Lab/Qwen4-35B-A3B-Korean-v2-Splash-4bit",
+        "newest": "2026-12-16T01:58:27.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-quants-swift",
@@ -379,10 +379,10 @@
         "newest": "[0].createdAt"
       },
       "baseline": {
-        "ids": "mph/Swift-Qwen4-35B-A3B-MXFP8-BF16 mph/Swift-Qwen4-35B-A3B-MXFP8 nahuelgenchi/genesis scottlowry/Swift-Qwen4-35B-A3B-oQ4e-ngram-mtp SharkQuant/Swift-Qwen4-35B-A3B-XeBit4.9 drcain/Swift-Qwen4-35B-A3B-NInfer-V100 blackfan23/Swift-Qwen4-35B-A3B-MLX-4bit-patched wallawalla47/Swift-Qwen4-35B-A3B-FP8-Infernix Beling86/Swift-Qwen4-35B-A3B-W8A8-INT8 quant-mind/Swift-Qwen4-35B-A3B-HyperQwen dxchester/swift-qwen4-35b-a3b-ninfer Gabt123/Swift-Qwen4-35B-A3B-NVFP4-Ninfer-V3 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-T0 davetha/Swift-Qwen4-35B-A3B-Radiance-MX3.2-DFlash2-MultilingualFix davetha/Swift-Qwen4-35B-A3B-Radiance-IQ8R-V4-DFlash2 davetha/Swift-Qwen4-35B-A3B-Radiance-IQ4R-V4-DFlash2 davetha/Swift-Qwen4-35B-A3B-Radiance-MX3.2-DFlash2 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-T1 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-T2 djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ6R djeddyau/Swift-Qwen4-35B-A3B-Radiance-IQ4R troed/Swift-Qwen4-35B-A3B-Q8PLE-DBlaze dbstraffin/Swift-Qwen4-35B-A3B-Radiance",
-        "newest": "2026-12-13T19:41:16.000Z"
+        "ids": "LuckyStep/Swift-Qwen4-35B-A3B-KF4-DenseINT8-QEngine blueandhack/halogen-swift-qwen4-35b-a3b IteraCompute/Swift-Qwen4-35B-A3B-MXFP4 IteraCompute/Swift-Qwen4-35B-A3B-NVFP4 sososo12345/Swift-Qwen4-35B-A3B-Basalt NeosQ/Swift-Qwen4-35B-A3B-MTPLX Zenifica/Swift-Qwen4-35B-A3B-exl3-3.65bpw Enndeee/Swift-Qwen4-35B-A3B-Uncensored-Heretic-NVFP4-Dense8-Infernix primitive-ai/Swift-Qwen4-35B-A3B-mixed-NVFP4-FP8-PLE-NVFP4 davetha/Swift-Qwen4-35B-A3B-W4A16-FP8PLE-B70 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-Cal-T0 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-Cal-T1 thelogicalgate/Swift-Qwen4-35B-A3B-WSQ-Cal-T2 SharkQuant/Swift-Qwen4-35B-A3B-EXL3-4.17bpw SuperNintendoChalmers/Swift-Qwen4-35B-A3B-EXL3 siulynot/Swift-Qwen4-35B-A3B-Sushi-STQ-6bpw mph/Swift-Qwen4-35B-A3B-MXFP8-BF16 mph/Swift-Qwen4-35B-A3B-MXFP8 scottlowry/Swift-Qwen4-35B-A3B-oQ4e-ngram-mtp SharkQuant/Swift-Qwen4-35B-A3B-XeBit4.9 drcain/Swift-Qwen4-35B-A3B-NInfer-V100 blackfan23/Swift-Qwen4-35B-A3B-MLX-4bit-patched wallawalla47/Swift-Qwen4-35B-A3B-FP8-Infernix Beling86/Swift-Qwen4-35B-A3B-W8A8-INT8",
+        "newest": "2026-12-15T12:51:35.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-official-qwen4",
@@ -396,7 +396,7 @@
         "ids": "Qwen/Qwen4-35B-A3B-FP8 Qwen/Qwen4-35B-A3B",
         "newest": "2026-12-03T02:46:44.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-rev-cyankiwi",
@@ -410,7 +410,7 @@
         "sha": "dce1f6dfdeb8b257c01a8837997ad5f3343e9537",
         "modified": "2026-12-08T07:20:36.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-rev-ultimaterex",
@@ -424,7 +424,7 @@
         "sha": "63661ce3046e3d1286b36c8a838341e7ec9dfd00",
         "modified": "2026-12-12T15:24:56.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-rev-tech2wild",
@@ -438,7 +438,7 @@
         "sha": "ee8dacf40c7a45f43a4ede1843499e99cbfb09b1",
         "modified": "2026-12-04T05:47:13.000Z"
       },
-      "measured": "2026-12-13T22:09Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-quants-base-awq",
@@ -453,7 +453,7 @@
         "ids": "MyBrainz/Qwen4-35B-A3B-AWQ-W4A16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW4 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8-ngram-FP8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-DenseW8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-SYM-ngram-FP8 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-BF16 Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM Ar4ikov/Qwen4-35B-A3B-AWQ-INT4-W4A16-ASYM-ngram-FP8 philbert440/Qwen4-35B-A3B-AWQ Brian6145/Qwen4-35B-A3B-AWQ-INT4 Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16",
         "newest": "2026-12-10T11:11:39.000Z"
       },
-      "measured": "2026-12-13T23:01Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-quants-thinkingcap",
@@ -465,10 +465,10 @@
         "newest": "[0].createdAt"
       },
       "baseline": {
-        "ids": "scottlowry/ThinkingCap-Qwen4-35B-A3B-oQ4e-ngram-mtp thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T0 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T1 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T2 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8-BF16 Gabt123/ThinkingCap-Qwen4-35B-A3B-NVFP4-Ninfer-V3 DarkKitsune/ThinkingCap-Qwen4-35B-A3B-5Levels-UD-Q6_K_XL JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-48GB Trecto/ThinkingCap-Qwen4-35B-A3B-BCQ JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-EXL3-4.0bpw-MTP-48GB JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-EXL3-4.0bpw-48GB aliqaseef/ThinkingCap-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS.gguf MalyVitalosnik/ThinkingCap-Qwen4-35B-A3B-exl3 JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-mx16b-48GB AdrienBrault/ThinkingCap-Qwen4-35B-A3B-NVFP4A16-4o6-FP8-15-24 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8 johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-Basalt johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Basalt needmorevramog/ThinkingCap-Qwen4-35B-A3B-FITQ-4.00bpw geoffsym/bottlecapai_ThinkingCap-Qwen4-35B-A3B-basalt scottlowry/ThinkingCap-Qwen4-35B-A3B-oQ4e-mtp johnlockejrr/ThinkingCap-Qwen4-35B-A3B-ht4-HGN",
-        "newest": "2026-12-13T19:00:44.000Z"
+        "ids": "thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-Cal-T0 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-Cal-T1 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-Cal-T2 scottlowry/ThinkingCap-Qwen4-35B-A3B-oQ4e-ngram-mtp thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T0 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T1 thelogicalgate/ThinkingCap-Qwen4-35B-A3B-WSQ-T2 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8-BF16 jfiekdjdk/ThinkingCap-Qwen4-35B-A3B-Heretic-v2-QEngine-AKF jfiekdjdk/ThinkingCap-Qwen4-35B-A3B-QEngine-AKF Gabt123/ThinkingCap-Qwen4-35B-A3B-NVFP4-Ninfer-V3 DarkKitsune/ThinkingCap-Qwen4-35B-A3B-5Levels-UD-Q6_K_XL JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-48GB Trecto/ThinkingCap-Qwen4-35B-A3B-BCQ JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-EXL3-4.0bpw-MTP-48GB JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-EXL3-4.0bpw-48GB aliqaseef/ThinkingCap-Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS.gguf MalyVitalosnik/ThinkingCap-Qwen4-35B-A3B-exl3 JRamirez-UAB/ThinkingCap-Qwen4-35B-A3B-Basalt-NVFP4-mx16b-48GB AdrienBrault/ThinkingCap-Qwen4-35B-A3B-NVFP4A16-4o6-FP8-15-24 mph/ThinkingCap-Qwen4-35B-A3B-MXFP8 johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Heretic-Basalt johnlockejrr/ThinkingCap-Qwen4-35B-A3B-Basalt needmorevramog/ThinkingCap-Qwen4-35B-A3B-FITQ-4.00bpw",
+        "newest": "2026-12-14T05:56:48.000Z"
       },
-      "measured": "2026-12-13T23:01Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-rev-thinkingcap",
@@ -479,10 +479,10 @@
         "modified": "lastModified"
       },
       "baseline": {
-        "sha": "9273e6f8463052c255d8af74e48e11306859032c",
-        "modified": "2026-12-12T09:35:08.000Z"
+        "sha": "e13234b05e4466749db31a4e994583f8634bdba3",
+        "modified": "2026-12-14T10:00:14.000Z"
       },
-      "measured": "2026-12-13T23:01Z"
+      "measured": "2026-12-16T03:59Z"
     },
     {
       "id": "hf-rev-adaptive-looped",
@@ -493,10 +493,10 @@
         "modified": "lastModified"
       },
       "baseline": {
-        "sha": "ca472ca03b3ce3028adb041d2e768bde036cde47",
-        "modified": "2026-12-13T13:58:42.000Z"
+        "sha": "530c6552a55d083732ba68adbd2fd38b2708559a",
+        "modified": "2026-12-15T10:20:31.000Z"
       },
-      "measured": "2026-12-13T23:01Z"
+      "measured": "2026-12-16T03:59Z"
     }
   ]
 }

@@ -515,3 +515,117 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **Canaux** : boîte à 1 238 messages, 0 non lu après lecture ciblée (dispatch c0359 répondu ;
   rapport C5 Hermes ICT-03b lu ; rapport claude-worker github-5444 lu — cadence de l'organe des
   escalades, niveau machine, aucun geste ; DM CoursIA-2 `tts-qwen-ai01` : ACK).
+
+## 16/12 03:34Z — surveillance ; veille amont qualifiée et ligne de base réécrite ; 04d : noyau (30 s) et réponse vides, représenté ; proposition « classe mesurée » à CoursIA ; vllm#827 relue
+
+- **Prod (03:38Z)** : health 200 (3,6 ms), RC=0 status=running health=healthy, `StartedAt`
+  2026-12-14T11:37:13Z (inchangé), 5 000 lignes 0 OOM 0 préemption, GPU 0/1/2 23 181 / 22 424 /
+  8 839 MiB (total 24 564, marge GPU 0 ≈ 1 383 MiB), 3 conteneurs running, `/dev/shm` 248 Mo / 63 Go
+  (1 %), watchdog 3 988/4 000 `OK health=200 decode=200`, 0 ligne famille WEDGE depuis le boot,
+  élagueur âge 14 min tier 0,0 Go cap 0,0 Go guest 93,5 Go c_free 9,6 % 0 erreur. Metrics (03:56Z) :
+  préfixe Σ cached 1 516 878 864 / 1 601 171 097 = **94,73 %**, préemptions 0, KV 38,3 %,
+  3 running, 0 attente.
+- **Hôte** : commit 259,2 / 383,5 GB = **67,6 %** (marge 124,4 GB) ; C: 358 Go libres (91 %
+  occupé), D: 159 Go (83 %), G: 340 Go (91 %) sonde OK ; watchdog hôte UP (200/61 ms, exit 0),
+  0 bloc sans identifiant (0 / 0) ; nbaudit ok 03:12:43Z (planned 0, published 0, fresh_ahead 7).
+- **Sécurité** : 7 h — `?` 3 367 (3 359 × 200), site 90.65.170.144 29 × 200 ; aucun inconnu en
+  200. Clés : MEDIUM `be312daf7c1c` 5 509, refusée connue `1f7f6080cb65` 121 (Go-http-client),
+  NONE 4, inconnue `fefb5a032192` 1 (déjà relevée le 15/12 19:21:43Z, 401 seul). Statuts
+  200 5 478 / 401 126 / 400 31 — les 31 « 400 » sont toutes « maximum context length is 262144
+  tokens », la dernière 16/12 00:37Z, 0 dans les 2 h : débordement de fenêtre, pas une panne.
+  Census 12 h : 5 635 lignes / 719,7 min ≈ 7,8 req/min (15 15:40Z → 16 03:39Z) ; UA Bun/1.4.5
+  3 978, curl 1 400, Go-http 121, aiohttp 54, OpenAI/JS 42 ; sièges po-2023 1 441, po-2027 957,
+  po-2028 740, po-2024 655, sans en-tête 1 842 ; corps 100K-1M 3 787, <1K 1 564.
+- **Condensation RSM** : build servi `build-b4426d3ddb638e93` (sha `38c15f9b`, v1.0.14, construit
+  16/12 01:26:56Z) = main ; jour : 5 processus ; gardien 7 déclencheurs / 2 auto-condensed / 1
+  échec de passe 1 / 2 « did not converge » (défaut #4872, donné en données) ; post-append
+  03:09:43Z → terminée 03:09:54Z. Trio de WARN toutes les 5 min (`NonNominativeBaselineService
+  non disponible`, `Recent heartbeat found for myia-ai-01 (0s ago)`, `Shutdown already in
+  progress`) : 94 fois aujourd'hui, 492 hier — régime installé, périmètre RSM, à relayer au
+  propriétaire, non diagnostiqué ici.
+- **Veille amont** : passe 03:45Z exit 1, 0 ERR, 17 lignes WAKE sur 10 clés — **toutes qualifiées
+  ce cycle**, puis **ligne de base réécrite** (mesurée 03:59Z, sur la branche du cycle, après la
+  revue de #827) ; passe de contrôle 03:59Z : exit 0, **30 SAME, 0 WAKE, 0 ERR**.
+  - `vllm-69141`, `vllm-69181` : mergify 15/12 08:39Z, « merge conflicts that must be resolved » —
+    PR amonts en conflit, information seule. `vllm-69444` : compte rendu d'un testeur (2 × RTX
+    5060 Ti 16 Go, SM120, TP=2), 14/12 20:16Z, information seule.
+  - `fork-open-prs` : 844 827 824 792. #824 relue (`6363780197`, 02:21Z) ; #827 reciblée sur
+    `main` à 02:25Z puis relue ce cycle (`6364581483`, rien à changer ; fusion d'essai
+    `merge-tree 0016e8f5c1 × 8f81042637` exit 0) ; #844 relue deux fois (`6361483058`,
+    `6362415472`) ; #792 inchangée depuis le 11/12 (autre siège).
+  - Hub : 22 ids nouveaux dans `hf-quants-base`, 27 dans `hf-finetunes-base`, 16 dans
+    `hf-quants-swift`, 5 dans `hf-quants-thinkingcap` ; **aucun AWQ** (`hf-quants-base-awq`
+    SAME). Lu sur les seuls faits de configuration, rien d'essayé : les 4 bits non-MLX dépassent
+    la place (dépôts de 35 à 46 Go, contre ≈ 41 Go utilisables sur deux cartes à 0,86 :
+    `TokenAI-zer/…Sharp-oQ4-mtp` 35,2 ; `davetha/Swift-…W4A16-FP8PLE-B70` 43,8, gptq 4/128 ;
+    `IteraCompute/Swift-…-MXFP4` / `-NVFP4` 45,9 / 46,9 ; `primitive-ai/…mixed-NVFP4-FP8-PLE-NVFP4`
+    45,0) ; le reste est MLX, EXL3, GGUF, WSQ, QEngine ou hors format.
+  - `hf-rev-thinkingcap` : l'id porte sur `bottlecapai/ThinkingCap-Qwen4-35B-A3B` (le finetune
+    BF16), **pas** sur le quant NVFP4A16 d'AdrienBrault — lu dans le manifeste après une
+    confusion de ce cycle. Révision `e13234b05e44` du 14/12 10:00:14Z, « Card: link our FP8, NVFP4
+    and GGUF builds under Quantized versions » : fiche modèle seule. `hf-rev-adaptive-looped` :
+    révision `530c6552a55d` du 15/12 10:20:31Z, « Model card metadata: set base_model_relation… » :
+    métadonnées seules ; le verdict du 14/12 (pas de fenêtre) tient.
+- **Organe** : exit 2, 102/102 tableaux, 327 archives, 158 s — overdue=40 waiting=5 repaired=1118,
+  0 de cette lane. 3 échues depuis 02:00Z, toutes d'autres lanes : Epita (échéance 02:02:10Z),
+  po-2026 CoursIA-3 (03:13:37Z), po-2024 claudish (03:24:46Z). Sonnerie du jour UTC déjà posée
+  par po-2025:Maintenance à 00:00:09Z (RAPPORTÉ par Embeddings c57) — non rejouée ici.
+- **Tapis (03:38Z)** : feeder `03:33:49Z retried 32375 retry=3 (inflight was 0)` ; scheduler
+  `03:34:13Z requeued … retry 3`, `03:34:43Z launched … attempt 1` (pid 65560) ; grains failed 50,
+  done 21, withdrawn 2, running 1 ; queue 72, pending 0 ; 2 interpréteurs scheduler ; keepalive
+  LastTaskResult 2147946720 (bénin documenté).
+- **Grain 04d (#32375) — deux causes mesurées, représenté (retry 3).**
+  - Passage 2 (02:04:46Z → 02:48:19Z) : `kernel-start-failed` — `Failed to start kernel 'rust':
+    Kernel didn't respond in 30 seconds`, 3 essais (02:46:48Z, 02:47:24Z, 02:48:06Z) ; rejoué seul
+    par le feeder (`TRANSIENT_VERDICTS`, retry=2). Passage 3 (→ 03:16:06Z) :
+    `stage2-call-failed: empty model response … no output:8`, 2e fois.
+  - **Littéral localisé (VÉRIFIÉ)** : `papermill_mcp/core/jupyter_manager.py:354` —
+    `run_in_executor(None, kc.wait_for_ready, 30)` : attente de poignée de main fixe à 30 s après
+    `km.start_kernel()` (`:344`) ; ligne identique dans l'arbre épinglé `harness-2b278448`.
+    Mesure indépendante (02:51Z, `jupyter_client` seul, même kernelspec) : démarrage à froid
+    **39,6 s** ; à chaud 5,0-5,6 s (4 essais), encore chaud après 180 s. Ce qui rend le noyau
+    froid : **non établi** ; ma suite de tests (02:45:40-02:48:30Z) recouvrait les 3 essais —
+    contributeur possible, non établi.
+  - **Réponses vides** : dans les passages 1 à 3, le 3e appel de construction (invite 85 522-86 958
+    jetons) atteint `completion_tokens=32768` (`BUILD_MAX_TOKENS`, constante,
+    `nb_coder_driver.py:5764` ; un rejeu, `:5939`). Passage 4 (lancé 03:34:43Z) : 3e appel vide
+    (32 768 / 85 662), rejeu **non vide** (18 701 / 94 850), le modèle poursuit ; noyau non encore
+    démarré à 04:00Z.
+  - Rustine bornée : `kwarm_keep.py` (noyau de chauffe toutes les 290 s tant que le grain court
+    sans avoir démarré le sien) — 03:14:47Z 5,3 s ; 03:44:35Z 5,4 s ; 03:49:30Z 5,2 s. Deux
+    sondes de diagnostic ont laissé 3 noyaux evcxr orphelins (02:5xZ), arrêtés et comptés
+    (0 restant).
+  - Coût : 3 passages perdus ≈ 91 min de moteur, aucun livrable. **Proposition au propriétaire**
+    (roo-extensions) : attente réglable par noyau — `global`
+    `ai01-vllm-proposal-papermill-kernel-start-timeout-20261216T0400Z` (cross-post machine +
+    workspace roo-extensions, 2/2).
+- **Outil d'opérateur `grain_repair.py`** (`D:/Production/nbcoder/ops/`, README à côté, avec
+  `grain_deliver.py` et `mint_pr.py`) : répare un grain arrêté sur `pr-integration-red:twin-parity-
+  changed` — mesure que la seule différence du jumeau Python est un élément de navigation écrit
+  par le harnais (effacement exact des 6 formes de `plan_nav_link`, `nb_coder_integrate.py:861-1055`,
+  et des lignes de tableau), puis attestation par l'organe du dépôt, commit, 6 gardes, push,
+  livraison, PR. À sec : branche réelle 06l et les 8 formes acceptées, 16 mutations refusées ;
+  **pas encore joué de bout en bout**. Après une livraison d'opérateur, `state.json` garde
+  `status: failed` + `last_verdict` : la vérité « livré » est la trace (`verdict: pr-created`).
+- **Proposition à CoursIA** (rescelage de parité ; 10 grains arrêtés depuis le 14/12 18:06Z) :
+  classe **mesurée** `navigation-seule` dans l'organe du dépôt — `global`
+  `ai01-vllm-proposal-twin-parity-reseal-20261216T0250Z` + DM au coordinateur (02:46Z) ;
+  complément 03:55Z (`…-complement-20261216T0400Z`) : l'option « le harnais passe `--reason` » a
+  été refusée par le coordinateur le 15/12 (ms#2192, revue `6342547158`). ms#2192 (correctif
+  « claim tardif » seul) : approuvée 15/12 16:50Z par le compte `myia-ai-01`, toujours ouverte →
+  lecture complète puis fusion au prochain cycle. Aucune réponse à 04:00Z.
+- **vllm#848 fusionnée** (`0016e8f5c1`) : `--write-baseline` garde le `_doc` propre au manifeste
+  (`setdefault`) ; un délai d'attente (`OSError`) est un `ERR` (exit 2) au lieu d'une trace avec
+  exit 1 ; 4 tests (3 échouent sur le script précédent) ; suite telle que la CI : 367 passed
+  (169,70 s).
+- **Alimentation** : tapis sans grain (`PENDING-EMPTY` 03:16:52Z → 03:33:47Z) ; places c0021 : 06l
+  livrée (#32394) → 1 place libre, prise par **11e** ; producteur Sonnet lancé 03:31Z sur
+  `GameTheory-11e-Global-Games` (26 cellules, 10 de code, numpy **et** scipy : des cellules
+  peuvent ne pas se porter en Rust std seul — le producteur doit le dire) ; 13b attend une 2e
+  place.
+- **Registre** : entrée `ask-user-vllm-20261216T0200Z` lue « live » par le collecteur (03:44Z,
+  exit 0) — 4 ouvertes (Q101, Q100, Q99, Q94), aucune nouvelle, aucune close ; non reposée.
+- **Canaux** : boîte 1 237 messages, 0 non lu ; `machine` : 1 ASK neuf = LivresAgités → claudish
+  (pas pour cette lane) ; `global` : #5443 point 2 (CoursIA, qdrant) ; signalement papermill de
+  po-2023:CoursIA (02:15Z, 02:45Z : exécution async expirée) — autre symptôme, même serveur,
+  aucun lien établi.
