@@ -1275,3 +1275,120 @@ Mesures 17:34:55 → 17:39Z, sauf mention contraire. **Aucun geste sur la prod, 
   remonté de 6,3 Go en 25 min au même cycle. (4) Piste nbaudit (Hermes, C5 Causalite-00) :
   « bibliothèque annoncée vs importée » — une occurrence dans un commentaire n'est pas un import,
   un compteur d'occurrences naïf se trompe ; à vérifier côté facettes nbaudit (C# en pause).
+
+## 16/12 19:34Z → 19:55Z — cycle de surveillance : prod saine ; ms#2227 relu par Hermes, 3 P3 traités (tête `bb08749c`, CI 8/8) ; gisement Rust porté au registre user (Q103 nouvelle)
+
+Mesures 19:34:40Z → 19:45Z. Aucun geste sur la prod. Clôture : PR du cycle sur la branche
+`ai01-vllm/cycle-20261216T1934Z` (numéro au journal des cycles).
+
+- **Entre les deux cycles (18:15Z → 19:11Z)** — réserve de PR du dispatch c0362 (« d'abord vider
+  tes réserves de PR ouvertes ») : vllm#844 relu (revue 6377673813, 18:30:03Z) ; ms#2220 fusionnée
+  (18:36:40Z, `b02c4952`) ; **ms#2227** : fusion de `main` dans la branche (`f461f3dc` ; un conflit
+  sur la ligne pytest de `ci.yml` — ms#2220 ajoutait `test_sk_agent_trio.py` à la ligne que cette
+  branche allonge — les deux modules gardés, assertion jeton par jeton), puis commit `bb08749c`
+  (+53/−3) : `empty_at_cap` lit `response` (texte ou valeur non textuelle avec l'erreur → retry
+  gardé, pas de bissecte), `completion_tokens` non numérique épinglé par un test (`False`, sans
+  exception), nom de l'étape CI à jour. Poussé 19:02Z (`765b43c4..bb08749c`). **Mesuré** (venv du
+  siège, Python 3.12.9) : fichier de tests 24 passed (20 + 4) ; les 3 tests qui lisent `response`
+  tombent sur l'ancien prédicat (3 failed, 21 passed) ; gardes 22 passed ; suite entière
+  `harness/nb_coder` : branche `1 failed, 2304 passed, 5 skipped` (314,76 s), **`origin/main`
+  `b02c4952` : `1 failed, 2280 passed, 5 skipped`** (289,88 s) — même unique rouge
+  (`test_belt_against_the_real_guard_reader`, qui copie le garde de `D:/dev/CoursIA`,
+  `NBCODER_TEST_COURSIA_REPO`, sauté sans checkout), écart de 24 = les tests de la PR → la branche
+  n'ajoute aucun échec. CI de la tête : 8/8 `success` à 19:10:44Z. Réponse point par point :
+  commentaire 7782499929 (19:09:29Z) + addendum daté dans le corps. À 19:38Z : ouverte,
+  `mergeable=true`, `mergeable_state=blocked` (revue exigée), 0 approbation, aucune revue nouvelle.
+- **Prod** : health 200 (3 ms), `RestartCount=0`, même boot 14/12 11:37:13Z, 0 OOM (5 000 lignes
+  lues), 3 conteneurs `running`, `/dev/shm` 248 Mo, watchdog in-stack 3 990/4 000 OK, 0 ligne
+  WEDGE ; GPU 0 23 294 MiB (marge 1 270 MiB ; 71 MiB au-dessus du haut de la bande de régime
+  23 207-23 223, seuil proposé 24 100 : un point ne fait pas une pente), GPU 1 22 424 MiB, GPU 2
+  24 040 MiB (CoursIA) ; élagueur : état de 11 min, tier 0, cap 0 (C: 9,6 % libres), 0 erreur.
+- **Charge** : préfixe 94,53 % (formule canonique : 2 027 506 256 / 2 144 769 944 ; device seul
+  identique), préemptions 0, KV 25,2 %, 2 en cours / 0 en attente, 0 5xx.
+- **Hôte** : commit 77,2 % (296,2/383,5 Go, marge 87,3 Go) ; D: 133 Go libres (86 %) — points
+  138,0 (17:39Z), 144,3 (18:04Z), 133,0 (19:34Z) : ni pente ni fuite attribuable ; C: 358 Go
+  libres ; G: 340 Go, écriture OK.
+- **Tapis** (`conveyor-20261203-reprise`) : feeder 19:33:49Z `PENDING-EMPTY`, `drift-sweep 1 PRs,
+  drifted=[]` ; scheduler vivant (`state.json` 19:35:21Z, `last_gate` vert : exit 0, running 2,
+  waiting 0, préemptions 0, KV 25,8 %, commit 77,0 %), journal muet depuis `held gate-yellow`
+  19:15:12Z (porte verte + file vide : nominal) ; grains 52 échoués / 21 terminés / 2 retirés ;
+  `max_active` 8 ; file 73 lignes, `pending` 0 ; 2 interpréteurs = un scheduler (père 69980 +
+  fils 77400 du lanceur de venv, démarrés 04:41:55Z, arbre `harness-28c637dc`) ; keepalive
+  `0x800710E0`, `Running`.
+- **nbaudit** : 19:20:22Z `ok`, 0 échec consécutif, 2 dossiers prévus / 2 publiés, `at_rest` 0.
+  DM Hermes (18:29:59Z, lu) : dossier `nbpre-ledger-Hermes-e11427d15b27` non consommé — la PR
+  #32507 (ouverte 18:15Z) réécrit le blob de `Causalite-01-Calcul-Do-CSharp` → cible `skip-pr`
+  jusqu'à fusion ; rien à faire, le runner repassera après fusion.
+- **Watchdog hôte** : `State UP` (sonde 20:31:34 locale, health 200), fichiers d'alertes non
+  livrées vides, `LastTaskResult` 0.
+- **RSM** : vintage servi `38c15f9b` (= pointeur parent = arbre épinglé) ; `main` de ms est 9
+  commits plus loin (`b02c4952`), dont ms#2219 (démarrage à froid RSM) et ms#2225 (publish) —
+  déploiement = lane propriétaire (bump nocturne, roo-extensions#5448 du 16/12 01:26Z). Jour :
+  1 616 fichiers de journal, 2 406 700 lignes ; gardien 47 dépassements / 27 troncatures / 3
+  `attempt 1 failed` / 19 `did not converge`. **Depuis 18:05Z** (12 022 lignes) : 3 dépassements,
+  0 troncature, 0 échec, 0 non-convergence, 12 replis cloud (#2719, nominal) ; séquence de
+  18:12Z : « #4872 cloud-first condensed Summary under cap » puis « Condensation completed » ;
+  0 ERROR ; 12 WARN `[BaselineManager] NonNominativeBaselineService non disponible`, 1
+  `[ToolRegistry] Tool call SLOW: roosync_messages`, 1 `condense-health … stall clock armed`
+  (#4608). Périmètre RSM.
+- **Sécurité** (7 h ; bornes 16/12 12:43:12Z → 19:43:13Z, 4 185 lignes) : IP avec 200 = locale `?`
+  4 053, `90.65.170.144` 6 (site), `37.187.180.135` 2 (web1/web2), `92.184.113.17` 2 et
+  `92.184.113.173` 2 (bloc de Q99 : 4 requêtes dans la fenêtre, 12:48:48Z → 16:38:41Z, toutes
+  200 ; dernière inchangée → compteur 7 j au plus tôt 23/12) ; **aucune IP hors carte**. 401 :
+  `108.165.33.236` 70× (`Go-http-client/1.1`, `fp=1f7f6080cb65`, 12:44:59Z → 19:37:59Z), local
+  `Python-urllib/3.14` `fp=cf5c66fa5046` 2× à 13:28Z (aucun neuf depuis) ; `193.49.65.9` (Q94) :
+  0 requête. Empreintes `.env` inchangées (MEDIUM `be312daf7c1c`, MINI `5441acb6943a`, MICRO
+  `57e01bfcdd10`).
+- **Census 12 h** (6 992 lignes, ~9,7 req/min ; fichier 14/12 20:34Z → 16/12 19:35Z, 22 099
+  lignes) : UA Bun/1.4.5 7,1/min, curl 2,0/min ; clé MEDIUM 6 861×200 ; corps 100K-1M : 2 852
+  (dont 2 829 par Bun) ; statuts 200 : 6 861, 401 : 131 ; `x_claudish_machine` : sans en-tête
+  4 370, po-2028 753, po-2024 674, po-2027 629, po-2023 566.
+- **Organe des escalades** : exit 2, `overdue=40 waiting=7 repaired=1140` (103/103 tableaux,
+  342 archives, 127 s) ; 2 appels de tableau non terminés (10 s), census du journal non servi pour
+  1 clé (`workspace-vllm-watchdog`, transport muet) ; 71 WARN « portée sans cible » (autres
+  lanes) ; sonneries déjà données aujourd'hui (01:15 → 01:19Z) → aucune nouvelle.
+- **Registre user** : collecteur 19:39Z lu « journal » (condensation du global de 19:11:03Z, 12
+  messages archivés ; vue vive relevée par un sous-agent de lecture) → entrée `ASK-USER` reposée
+  à 19:47Z (`ask-user-vllm-20261216T1947Z`, 2 parties, `askUserMandate.missing: []`, global 79,1 %
+  après), **6 ouvertes : Q103 nouvelle** (gisement Rust : coordinateur CoursIA sans réponse à
+  15:12Z et 18:00Z, alors qu'il fait préparer une page de la station 3c pour po-2026 — commentaire
+  7782317692 de 19:02:43Z sur #32251 ; a/ tu le relances, b/ pause datée, c/ autre famille ;
+  échéance 17/12 12:00Z), Q102 (0 j, faits à jour : tête `bb08749c`, CI 8/8, 0 approbation),
+  Q101 (1 j), Q100 (2 j), Q99 (2 j), Q94 (6 j, échéance 17/12).
+- **Veille amont** : 26 SAME / 4 WAKE / 0 ERR, tous qualifiés :
+  - `fork-open-prs` (màj 17:04:26Z → 18:30:04Z) = **ma propre revue 6377673813** (18:30:03Z) ;
+    tête `cf8c265b91` inchangée, `mergeable_state=clean`, 0 commentaire, 0 revue nouvelle.
+  - `hf-quants-base` : 2 ids neufs, hors critère — `dkappe/Qwen4-35B-A3B-GSQ-RCO-Q6_K.gguf`
+    (GGUF seul : 1 fichier gguf, 0 safetensors, créé 18:43:03Z) et
+    `Avifenesh/Qwen4-35B-A3B-drinkme-W8-QLoRA` (adaptateur PEFT, 57 shards, tags qlora/peft,
+    modifié 19:34:52Z).
+  - `hf-finetunes-base` : 1 id neuf, hors critère —
+    `ranest/Qwen4-35B-A3B-GSQ-RCO-Abliterated-IQ3_XXS-Q8_0-PLE-Basalt` (2 fichiers, 0 safetensors,
+    0 gguf, créé 19:11:24Z).
+  - `hf-quants-thinkingcap` : **réordonnancement sans id neuf** (les 4 ids remontés en tête sont
+    en ligne de base depuis 18:01Z) ; relus quand même : `quant_method = "wsq"` (tags mlx,
+    apple-silicon) et `oq` 4 bits g64 (tags mlx) → formats MLX.
+  - `hf-quants-base-awq` SAME : toujours aucun AWQ nouveau.
+  - Ligne de base réécrite sur la branche, passe de contrôle rc 0, 30 SAME.
+- **CoursIA** : #32394 ouverte à 19:38Z (`unstable`, tête `3f910a5a73`, 0 revue nouvelle) ;
+  #32492 ouverte (`blocked`, inchangée depuis 15:16:08Z) ; #32251 : commentaire 7782317692
+  (19:02:43Z, `coursia-lane-po-2026[bot]`) = page `ChoixSocial-03-Voting-Methods-Rust` (station
+  3c, page 2, spec #32511, « demande du coordinateur du 16/12 »). Mes deux demandes au
+  coordinateur (15:12Z, 18:00Z) restent sans réponse → Q103.
+- **Chantier suivant (lu seulement, rien écrit)** : câblage `trio_submit` / `trio_status` /
+  `trio_result` de roo-extensions#5436 (suite de ms#2220, propriétaire proposé = cette lane), avec
+  les trois réserves de l'approbation 6360139134 : W1 `agent_id` de rédacteurs dupliqués (ou
+  `memory.enabled=false`), W2 rafale des 6 critiques contre `rate_limit`, W3 `_jobs` borné.
+  `sk_agent.py` (5 616 lignes) n'a pas de registre de jobs : ses outils bloquent l'appelant.
+- **Boîte** : 1 non lu (Hermes, informatif, lu).
+- **En attente** : approbation de classe Opus de ms#2227 (Q102) puis bump de `mcps/internal` ;
+  fusion de #32394 (→ place c0021 : stock 13b / 14b / 16k / Metajeux-01) ; lettre du coordinateur
+  (#32492, gisement : Q103) ; levée de la suspension du pilote trio par po-2025:vllm puis accord de
+  chaque propriétaire de #844 ; câblage trio ; AWQ propre ; D: à suivre.
+- **Leçons** : (1) Les journaux RSM sont horodatés en heure LOCALE au format `[AAAA-MM-JJ
+  HH:MM:SS]` : un filtre sur la forme ISO `…T18:` rend 0 ligne — un zéro qui ne mesure rien.
+  (2) Un `WAKE` sur une clé `ids` peut n'être qu'un réordonnancement : comparer les ensembles avant
+  de qualifier. (3) Pour attribuer un rouge hérité, lancer la suite sur `origin/main` dans le même
+  clone, même siège, même interpréteur : l'écart des réussis doit être exactement le nombre de
+  tests ajoutés. (4) Un lanceur de venv Windows se lit comme 2 interpréteurs (père + fils) : le
+  compte nominal du scheduler est 2, à lire aux PID parent/enfant.
