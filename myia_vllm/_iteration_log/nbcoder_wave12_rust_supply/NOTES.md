@@ -1439,3 +1439,59 @@ Mesures 19:34:40Z → 19:45Z. Aucun geste sur la prod. Clôture : PR du cycle su
   juste avant le tir du gardien (`warm_once.py HH:MM:SSZ`). (3) Le feeder `--once` ne traite qu'un
   item par passe (« re-measure before feeding another »). (4) Pour re-nourrir un grain : ligne de
   `queue.jsonl` avec `retry` = état + 1, validée par le `scheduler_line()` du feeder.
+
+## 16/12 21:04Z → 21:30Z — hors cycle : 04d et 11e ré-échouent en stage 2 malgré le bisect ; #32394 corrigé sur la revue du coordinateur
+
+- **Rejeu des deux grains (tête ms#2227 `bb08749c`)** — les deux ont échoué en stage 2, **tranche 8, même
+  coupée en deux** (mesuré sur `issue-<n>.json` et `ledger.jsonl` des dossiers de run) :
+  - **04d #32375** (5e passage, 20:33:22Z → 21:04:38Z) : `2-build+0` 203,7 s / 11 419 car. ; `2-build+8`
+    740,6 s, vide au plafond (32 768 jetons) ; `2-build+8+h0` 152,2 s / 12 220 car. ; `2-build+8+h1`
+    560,2 s, vide au plafond → verdict `stage2-call-failed: empty model response — agent.invoke produced
+    no output:8+h1`. `plan.cells` = les **35 cellules du carnet** (markdown compris), donc la tranche 8 =
+    cellules 8..15, `h1` = cellules 12..15 (code 12 : `np.random.default_rng(13313)` + `rng.normal`,
+    200 instances ; code 14 : couche exogène).
+  - **11e #32417** (2e passage, 20:38:25Z → 21:07:35Z) : `2-build+8` « 5 tool rounds exhausted the
+    auto-invoke limit » → `-retry` 607,4 s vide → bisect `8+h0` 575,2 s / 13 917 car., **tronqué** (queue
+    brute : une table de flottants en hexadécimal) → `stage2-truncated:8+h0`. `h0` = cellules 8..11
+    (code 8 : `np.random.default_rng(42)` + `rng.normal` ; code 11 : seuil d'équilibre par `math.erf`).
+  - **VERIFIÉ** : le correctif ms#2227 fait ce qu'il décrit (une bisect, verdict nommé, pas de retry frais
+    d'une tranche vide au plafond ; 11e a eu son `-retry` légitime car sa première erreur n'était pas
+    `empty_at_cap`). **VERIFIÉ** : les deux tranches en cause contiennent un appel
+    `np.random.default_rng(...).normal`. **SUPPOSÉ, non établi** : que la reproduction du générateur
+    (PCG64, tables ziggurat) soit la cause du plafond. **Décision** : pas de re-nourrissage à l'aveugle ;
+    option (b) — page retravaillée — reste ouverte pour 04d.
+- **État du tapis (21:27Z)** : scheduler vivant (2 interpréteurs sur `harness-bb08749c`), grains 75 =
+  52 échoués / 21 faits / 2 retirés, **0 non terminal**, file 73, `pending.jsonl` 0, claims libérés
+  (#32375 21:04:43Z, #32417 21:07:40Z), porte : 4 en cours, 0 attente. Les deux places c0021 restent
+  tenues par ces deux pages non livrées.
+- **Réponse du coordinateur** (`c0364-vllm-4`, reçu à 20:47Z, lu 21:10Z) : décision (a) = quatre places de
+  préparation simultanées pour les pages déjà attribuées, sans quatre exécutions concurrentes ; rester sur
+  le chemin des jumeaux C#, 3d seulement hors occupations ; pas de nouvelle famille ni d'écriture sur 11c
+  avant qualification et réservation ; **CR 6380096194 sur #32394** : le témoin `pb <= T` de la cellule 13
+  est faux sur le fond (FairBot_surface × ProbeBot rend C/D, précisément le cas interdit par
+  `UnexploitableInFamily`) ; me rendre la tête et la place libérée.
+- **#32394 corrigé** (worktree `wt-32373-3ef5fab0`, 4 commits sur `3f910a5a`, **tête `2c9a12428a9`**,
+  poussée 21:26Z ; commentaire de PR 7786316342 ; réponse DM `msg-20261216T212720-xswtxn`) :
+  - c13 Python et Rust : contre-exemple imprimé (`FairBot_surface x ProbeBot -> C/D, paiements (0, 5) ;
+    ProbeBot recoit T = 5 : borne vraie par construction, pas une non-exploitation.`) ; vrai témoin du lemme
+    `:167` (`DefectBot inexploitable contre la famille (aucun C/D)`) ; second témoin image de `:174`
+    (`FairBot_surface inexploitable dans basicFamily (aucun C/D)` — exploité dès que ProbeBot entre dans la
+    famille) ; compte des succès réels `3/3` ; bannière Python de c4 Rust nommée « référence » en commentaire.
+  - Réexécution : carnet Rust entier (kernel `rust`, 10/10, 18,6 s), carnet Python entier (kernel `python3`,
+    10/10) ; sorties c13 identiques au caractère ; `check_rust_conformance` rc=0 (1 conforme, 0 divergence) ;
+    `check_twin_parity --check` OK=1 DRIFT=0 après attestations 0005 et 0006.
+  - **Limite** : côté Python seule c13 est refrappée — une réexécution complète aujourd'hui rend c4 avec
+    `numpy 2.5.3` et c16 avec l'inventaire courant du lake (70/2 et 75/9), contre le relevé scellé de
+    `b9b42f21` (62/1 et 75/11). Hors du périmètre demandé.
+- **Leçons** : (1) **Une exécution complète d'un carnet Python n'est pas un raffraîchissement neutre** :
+    `execute_notebook` écrase toutes les sorties (c4 : version numpy du jour ; c16 : lecture du lake
+    courant). Sauvegarder le carnet commité, exécuter, puis ne garder que la cellule éditée. (2) Papermill
+    ajoute `metadata.papermill` et `tags: []` à chaque cellule Rust dont les métadonnées étaient `{}` :
+    les remettre à l'état commité pour que le diff ne porte que la source et les sorties. (3) Le registre de
+    parité lit les **blobs de `HEAD`** (`git ls-tree`), pas l'arbre de travail : `--check` rend OK tant que
+    rien n'est commité ; ordre = commit du carnet → `--update --by … --audit-kind manual --reason …` →
+    commit de l'attestation. (4) **Relire ses propres commentaires avant de pousser** : j'ai écrit « contre
+    au moins un adversaire » pour `UnexploitableInFamily` (qui quantifie sur **tout** adversaire) ; corrigé
+    par un commit neuf (`2f2e126da9f`) et une attestation de plus (0006). (5) `cd <chemin> && …` dans une
+    commande composée a déplacé le répertoire de travail de la session (deux fois) : `git -C` et chemins
+    absolus.
