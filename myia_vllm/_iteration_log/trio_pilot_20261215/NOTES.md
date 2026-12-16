@@ -36,10 +36,27 @@ Found by the instrument's own checks before any call, kept for the record:
 - Low points: (5) identity list widened to `qwen\\d?`, `swift[-1.5[-27b]]`, `lfm3`, `ai-01`, `po-2023..2028` — pack `check` stays 0 default; (6) `http.client.HTTPException` caught as a transport failure; (8) `empty` reads visible content after `strip_thinking` (a reasoning block alone is `empty`); (9) prose aligned: retry cell, `empty`, P1 read on `planned = 35`, P3 only computable with stage B, test count 44; (10) the low commit `9950aaa087` stays without a `Lane:` trailer (no force-push; noted, not rewritten).
 - 44 tests passed on Python 3.11.9; `check` on the pack unchanged: sha256 `b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081`, 5 tasks, 0 default — the freeze is the pack, not the prose.
 
+## 2026-12-16, about 17:00Z — three scenarios of po-2025:vllm measured and closed, 0 call
+
+- po-2025:vllm (`po2025-vllm-trio-review-20261216t0752z`, `workspace-vllm`, 07:53Z; admission kept suspended): three scenarios read on the head `44434e13d1`, none reproduced by that lane, this lane asked to examine them and to propose a proof or a fix. The message waited three cycles before being read by this lane: lapse of this lane.
+- Measured on `44434e13d1` with a local fake server (no model, nothing beyond 127.0.0.1), each line read on an execution:
+  - (1) Launch interrupted after 4 requests, the record of its second task unwritten: the door reads 2. Relaunched under a door of 14 with one retry, it departs and 16 requests have been sent.
+  - (2) Two records of one task in a file: the reader keeps the second without a word (T1 is read with the error of the added twin) and `score` exits 0 with every check at 0. Stage B departs without any announced sha256, and departs the same way on a peer file modified after stage A (the gold of T1 replaced by a wrong answer; `score` exits 0 with every check at 0).
+  - (3) HTTP 200 whose body is not JSON: the pass goes to its end (exit 0), the record keeps `http: 200` with an error, is labelled `transport`, and the retry budget is not used. HTTP 200 whose content is not a string: the pass goes on (exit 0) with a record without error, and `score` crashes (`AttributeError: 'list' object has no attribute 'lstrip'`).
+- Fixes, no budget moved (doors, probes, retries and the pack freeze are unchanged):
+  - Every request is written to the trace as a reservation line (`event: request`, flushed and synced) before it is sent. The door counts, per file, the greater of the reservations and of the requests which have a result. `score` refuses an interrupted pass (`interrupted_passes`).
+  - The reader refuses (`TraceError`): a line which is not a JSON object, two records of one task, a record without a list of calls, a record without error whose last reply has no textual content. Stage B waits for the sha256 announced by each peer (`--expect rank=SHA256`, one per peer, mandatory at stage B): given, well formed, equal to the file — then the file is read, and must hold no stopped or interrupted pass, exactly the five tasks, the frozen pack and the rank of its slot. `run` prints the sha256 of its trace at the end of a complete pass; `sha256 TRACE ...` computes it.
+  - A reply which cannot be read is a transport failure: retried inside the budget of the launch, otherwise the pass stops and is not scored.
+  - Trace schema `trio-pilot-trace/2`: the reservation lines are the only change of format.
+- Same measurement on the new head: door read 4 and the relaunch refused under a door of 14 (4 + 12 > 14); two records refused (`score` exit 3, `unreadable`); an unreadable 200 retried (12 requests, T1 `exact`) or, without budget, pass stopped (exit 2, `score` exit 3); stage B refused without `--expect` and refused on a modified peer file (fingerprint different).
+- Tests: 50 (44 + 6). On `44434e13d1` the 8 tests which cover this revision fail — door read 2 for 4 requests, pass exit 0 on a 200 without text, unreadable 200 left in error without retry, stage B departing on two records of one task — and 42 pass. On the new head 50 pass (2026-12-16 16:56Z, Python 3.11.9). `check` on the pack unchanged: sha256 `b61a49092c98e5a4544014eab88d5077df34c55747c219afc76c7606af54a081`, 5 tasks, 0 default.
+- Review `6362415472` of ai-01:vllm (2026-12-15 23:57:23Z, on `44434e13d1`): the four medium points of `6361483058` read closed, baseline arm admitted at door 24. Its re-read of this revision is awaited.
+- Still 0 call.
+
 ## Waiting
 
-- Admission of the coordinator (`myia-po-2025:vllm`) after reading the pre-registration.
-- ai-01:vllm: re-read of the four medium points on the new head (review `6361483058`), and admission of the baseline arm (door 24).
+- po-2025:vllm: re-read of the three scenarios on the new head, then admission (its suspension stands until then and until each owner's answer).
+- ai-01:vllm: read of the revision of 2026-12-16 (the four medium points were read closed on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
 - po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--arm m3 --door 10 --probe none --retries 0`).
 - Each owner's gate for its own model.
 

@@ -1,6 +1,6 @@
 # Trio critique harness — pilot pre-registration
 
-Written 2026-12-15 at about 13:41Z, before any call to any model. Revised 2026-12-15 at about 14:41Z: task T5 replaced by a real case asked by po-2025:vllm at 13:59Z, and the corpus frozen again; at about 20:05Z: retry budget made launch-wide (§6). Revised 2026-12-15 at about 23:55Z after the review of ai-01:vllm (22:36Z, review `6361483058`), without moving any budget: arm settings encoded in the module (§3), stage B checks the peer stage-A traces before its first request, the go/no-go bar computed by `score` (§8), stopped baseline and renamed stopped passes refused, `empty` covers a reasoning-only reply (§6), identity list widened. State at every time: **0 call** (verified by this lane: no trace file exists on its seat).
+Written 2026-12-15 at about 13:41Z, before any call to any model. Revised 2026-12-15 at about 14:41Z: task T5 replaced by a real case asked by po-2025:vllm at 13:59Z, and the corpus frozen again; at about 20:05Z: retry budget made launch-wide (§6). Revised 2026-12-15 at about 23:55Z after the review of ai-01:vllm (22:36Z, review `6361483058`), without moving any budget: arm settings encoded in the module (§3), stage B checks the peer stage-A traces before its first request, the go/no-go bar computed by `score` (§8), stopped baseline and renamed stopped passes refused, `empty` covers a reasoning-only reply (§6), identity list widened. Revised 2026-12-16 at about 17:00Z after the three scenarios reported by po-2025:vllm (07:53Z, `po2025-vllm-trio-review-20261216t0752z`), measured on the head `44434e13d1` and closed without moving any budget: every request is written to the trace before it is sent, so an interrupted launch keeps its requests counted at the door (§3, §10); stage B waits for the sha256 announced by each peer, and a file holding two records of one task is refused (§10); a reply which cannot be read is a transport failure, retried or stopping the pass (§6). State at every time: **0 call** (verified by this lane: no trace file exists on its seat).
 
 Lane `myia-po-2026:Embeddings`. Coordination and independent verification: `myia-po-2025:vllm`.
 
@@ -48,6 +48,7 @@ Terms. A **request** is one HTTP POST to `/v1/chat/completions`. A **scored call
 - **Encoded in the module** (review of ai-01:vllm, 22:36Z). `trio_pilot.py` holds these four rows in its `ARMS` table; `run --arm m1|m2|m3|baseline` applies door, probe mode and retries, and refuses any `--door`, `--probe` or `--retries` written out which contradicts the row. §10 gives one complete launch line per arm and stage, settings written out. An owner's answer that changes a row amends this table first; the table and the module are kept equal.
 - Planned without replay: 35 scored calls (10 + 10 + 10 + 5) and 25 probes, **60 requests**; at most 70 with one retry per launch.
 - **Door.** The runner refuses to start when the requests already made by the arm in its directory plus the requests planned by the launch exceed the door. It counts every request of every trace file of the arm, both stages, stopped passes included. A stopped pass is kept: its file is renamed `stageA-m1.<suffix>.jsonl` before a new launch. The renamed file stays inside the door count and inside the stopped-pass scan of `score`, which refuses to score it (exit 3); any other name is outside both.
+- **Request written before it is sent** (2026-12-16, scenario 1 of po-2025:vllm). The runner writes one reservation line per request (`event: request`) before sending it. A launch interrupted between a request and the record of its task therefore leaves that request counted at the door, and `score` refuses such a pass (`interrupted_passes`, §10).
 - **This lane's door: 40 sequential requests in all** (arm m1). At most 24 are planned.
 - **m3.** The ceiling of po-2028 does not say whether probes count. Default, strict reading: 10 requests in all, so `--probe none --retries 0`. If po-2028 writes that probes do not count: `--probe each --retries 1 --door 24` (§3 table amended first). Without an answer the default applies.
 - Each model is called only from its own seat, by the lane which owns it. This lane calls Mellum only.
@@ -80,12 +81,12 @@ Anonymity: no prompt carries a model name, a seat name or a slot name (`m1`…).
 The pass stops, and is not scored, when:
 
 - a probe does not answer HTTP 200 within 30 seconds;
-- a scored call fails and no retry budget is left (no answer, or HTTP 5xx); at the first failure with `--retries 0`;
+- a scored call fails and no retry budget is left: no answer, HTTP 5xx, or a reply which cannot be read — HTTP 200 whose body is not JSON, or whose content is not a string (since 2026-12-16, scenario 3 of po-2025:vllm); at the first failure with `--retries 0`;
 - a scored call is refused (HTTP 4xx).
 
 A stopped pass is replayed in full: one launch per model per cycle, never overwritten, never scored.
 
-Retry: at most one per launch (a single budget shared by all the tasks of the launch, set by `--retries`), after a transport failure or a 5xx, and preceded by its own probe. The door reserves `len(tasks) + retries` scored calls, probes counted, so a launch never exceeds it. Wording corrected on 2026-12-15 before any call (review of po-2025:vllm, `po2025-trio844-retry-gate-20261215`): the first text said "per scored call", which contradicted the door's reservation.
+Retry: at most one per launch (a single budget shared by all the tasks of the launch, set by `--retries`), after a transport failure, an unreadable reply or a 5xx, and preceded by its own probe. The door reserves `len(tasks) + retries` scored calls, probes counted, so a launch never exceeds it. Wording corrected on 2026-12-15 before any call (review of po-2025:vllm, `po2025-trio844-retry-gate-20261215`): the first text said "per scored call", which contradicted the door's reservation.
 
 Each scored call receives exactly one label:
 
@@ -142,28 +143,29 @@ The pilot can support claims about the instrument only.
 python myia_vllm/scripts/testing/trio_pilot.py check PACK
 # arm m1 — door 40, probe each, retries 1
 python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m1 --stage A --slot m1 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
-python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 --expect m2=SHA256_M2 --expect m3=SHA256_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
 # arm m2 — door 40, probe each, retries 1
 python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m2 --stage A --slot m2 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
-python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m2 --stage B --slot m2 --others m1=DIR_M1 --others m3=DIR_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m2 --stage B --slot m2 --others m1=DIR_M1 --others m3=DIR_M3 --expect m1=SHA256_M1 --expect m3=SHA256_M3 --base-url URL --model NAME --out DIR --key-env VAR --door 40 --probe each --retries 1
 # arm m3 — door 10, probe none, retries 0
 python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m3 --stage A --slot m3 --base-url URL --model NAME --out DIR --key-env VAR --door 10 --probe none --retries 0
-python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m3 --stage B --slot m3 --others m1=DIR_M1 --others m2=DIR_M2 --base-url URL --model NAME --out DIR --key-env VAR --door 10 --probe none --retries 0
+python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm m3 --stage B --slot m3 --others m1=DIR_M1 --others m2=DIR_M2 --expect m1=SHA256_M1 --expect m2=SHA256_M2 --base-url URL --model NAME --out DIR --key-env VAR --door 10 --probe none --retries 0
 # baseline — door 24, probe each, retries 1 — stage A only
 python myia_vllm/scripts/testing/trio_pilot.py run PACK --arm baseline --stage A --slot NAME --base-url URL --model NAME --out DIR --key-env VAR --door 24 --probe each --retries 1
 python myia_vllm/scripts/testing/trio_pilot.py score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 --b m1=DIR_M1 --b m2=DIR_M2 --b m3=DIR_M3 [--baseline NAME=DIR]
+python myia_vllm/scripts/testing/trio_pilot.py sha256 DIR/stageA-SLOT.jsonl [...]     # fingerprint posted with the file
 ```
 
 - `--key-env VAR` is dropped when the endpoint needs no key; every other setting is written out and equals the `ARMS` table of §3. A line that changes one of the three settings without `--arm` is a different setting and has to be pre-registered first.
 - `check` and `score` call no model. `run` calls one model, one stage.
-- Flow: stage A on each seat; the three stage-A trace files are exchanged with their sha256; stage B on each seat; `score`. The exchange path is the coordinator's decision.
-- Stage B checks its inputs before the first request: it refuses to start unless each peer stage-A file exists, holds exactly the five tasks, carries the frozen pack hash and contains no stopped pass.
-- A trace is one JSON line per task: schema, pack hash, stage, slot, task, UTC time, the full prompt, the ranks shown, the request parameters, and for each attempt the probe (status, latency, error) and the full response (content, reasoning when the engine returns it apart, finish reason, served model name, token usage, latency, HTTP status). No endpoint, no key.
-- `score` prints aggregates only and refuses a stopped pass (exit 3), baseline included: a stopped pass found in any directory it is given — a renamed one (`stage[AB]-<slot>.*.jsonl`) included — makes it refuse.
+- Flow: stage A on each seat; the three stage-A trace files are exchanged with their sha256; stage B on each seat; `score`. The exchange path is the coordinator's decision. The sha256 is an input of stage B since 2026-12-16 (scenario 2 of po-2025:vllm): `run` prints it at the end of a complete pass, `sha256 TRACE ...` computes it, and a stage-B launch carries it as `--expect rank=SHA256` for each peer.
+- Stage B checks its inputs before the first request. For each peer, in this order: the announced sha256 is given for every peer and equals the sha256 of the file; the file exists; it is readable (no two records of one task, no record without error and without a textual reply); it holds no stopped pass and no interrupted pass (a request written as sent without its result); it holds exactly the five tasks, the frozen pack hash and the rank of its slot.
+- A trace holds one reservation line per request (`event: request`, written and flushed before the request is sent: stage, slot, task, probe or call, attempt, UTC time) and one JSON line per task: schema, pack hash, stage, slot, task, UTC time, the full prompt, the ranks shown, the request parameters, and for each attempt the probe (status, latency, error) and the full response (content, reasoning when the engine returns it apart, finish reason, served model name, token usage, latency, HTTP status). Schema `trio-pilot-trace/2`: the reservation lines are the only change of format. No endpoint, no key.
+- `score` prints aggregates only and refuses a stopped pass (exit 3), baseline included: a stopped pass found in any directory it is given — a renamed one (`stage[AB]-<slot>.*.jsonl`) included — makes it refuse. It refuses the same way an interrupted pass (`interrupted_passes`) and any unreadable trace (`unreadable`: two records of one task, a record without error and without a textual reply).
 - A key, when the endpoint needs one, is read from the environment variable named by `--key-env`, in the process, and is never written.
 - The baseline is run as `--arm baseline --stage A --slot NAME` (door 24); `score --baseline NAME=DIR` reads `stageA-NAME.jsonl` in DIR.
-- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 44 tests against a fake local server with three fake models (44 passed on 2026-12-15 at about 23:55Z, Python 3.11.9).
+- Proof of the instrument without any model: `pytest myia_vllm/scripts/testing/test_trio_pilot.py`, 50 tests against a fake local server with three fake models (50 passed on 2026-12-16 at about 16:56Z, Python 3.11.9; on the head `44434e13d1` the 8 tests which cover the revision of 2026-12-16 fail and the other 42 pass).
 
 ## 11. State
 
-Written, 0 call; revised 2026-12-15 at about 23:55Z (review of ai-01:vllm answered), still 0 call. Admission is waited from the coordinator, from each owner for its own model, and from ai-01:vllm (review `6361483058`: no call before its four medium points are closed on a new head and each owner has re-read it). `NOTES.md` next to this text carries the state from now on.
+Written, 0 call; revised 2026-12-15 at about 23:55Z (review of ai-01:vllm answered), still 0 call. Review `6362415472` of ai-01:vllm (2026-12-15 23:57:23Z) reads the four medium points closed on `44434e13d1` and admits the baseline arm at door 24. Revised 2026-12-16 at about 17:00Z (three scenarios of po-2025:vllm measured and closed), still 0 call. Admission is waited from the coordinator, from each owner for its own model, and from ai-01:vllm for the revision of 2026-12-16. `NOTES.md` next to this text carries the state from now on.

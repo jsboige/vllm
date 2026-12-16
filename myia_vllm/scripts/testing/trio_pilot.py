@@ -6,21 +6,35 @@ Pre-enregistrement : myia_vllm/_iteration_log/trio_pilot_20261215/PREREGISTRATIO
 
   check PACK                         verifie le pack, imprime son sha256 (le gel)
   run PACK --arm m1 --stage A --slot m1 --base-url URL --model NOM --out DIR
-  run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3 ...
+  run PACK --arm m1 --stage B --slot m1 --others m2=DIR_M2 --others m3=DIR_M3
+            --expect m2=SHA256_M2 --expect m3=SHA256_M3 --base-url URL --model NOM --out DIR
   run PACK --arm baseline --stage A --slot NOM --base-url URL --model NOM --out DIR
   score PACK --a m1=DIR_M1 --a m2=DIR_M2 --a m3=DIR_M3 [--b ...] [--baseline NOM=DIR]
+  sha256 TRACE [TRACE ...]           empreinte d'un fichier de trace, a publier avec lui
 
 `run` : appels sequentiels ; sonde de 8 jetons avant chaque appel (--probe none pour
 l'omettre) ; au plus `--retries` reprises par lancement (budget commun a toutes les taches ;
---retries 0 pour l'interdire), chacune apres un echec de transport ou une 5xx et precedee de
-sa propre sonde ; arret a la premiere sonde ou au premier appel qui echoue sans budget de
-reprise ; porte de requetes par rang (--door, toutes etapes et relances comprises).
+--retries 0 pour l'interdire), chacune apres un echec de transport, une reponse illisible ou
+une 5xx, et precedee de sa propre sonde ; arret a la premiere sonde ou au premier appel qui
+echoue sans budget de reprise ; porte de requetes par rang (--door, toutes etapes et
+relances comprises).
 `--arm` applique la table ARMS du pre-enregistrement (§3) et refuse un --door, --probe ou
---retries qui la contredit. L'etape B refuse de partir avant tout appel si une trace de
-l'etape A d'un pair manque, porte un passage arrete, n'a pas exactement les taches du pack
-ou un autre pack_sha256. Un passage arrete n'est pas note : `score` le refuse (baseline et
-passage arrete renomme `stageA-<rang>.<suffixe>.jsonl` compris). La trace garde l'invite
-entiere, la reponse entiere et les metadonnees de chaque appel.
+--retries qui la contredit.
+Journal : chaque requete est ecrite dans la trace (ligne `event: request`) AVANT d'etre
+envoyee. Un lancement interrompu entre l'envoi et la fiche de la tache laisse donc cette
+requete comptee par la porte, et `score` refuse un passage qui porte une reservation sans
+son resultat (`interrupted_passes`).
+Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, ou dont le JSON n'a pas de
+contenu textuel, est un echec de transport (fiche en erreur, etiquette `transport`) : repris
+quand le budget le permet, sinon le passage s'arrete.
+`run` imprime a la fin d'un passage complet l'empreinte sha256 de son fichier de trace.
+L'etape B refuse de partir avant tout appel si, pour un pair : l'empreinte donnee par
+--expect manque ou differe de celle du fichier ; la trace d'etape A manque ; elle porte un
+passage arrete ou interrompu, deux fiches d'une meme tache, un autre pack_sha256, ou n'a pas
+exactement les taches du pack. Un passage arrete n'est pas note : `score` le refuse (baseline
+et passage arrete renomme `stageA-<rang>.<suffixe>.jsonl` compris), de meme qu'un passage
+interrompu et toute trace illisible (fiche en double, fiche sans reponse lisible).
+La trace garde l'invite entiere, la reponse entiere et les metadonnees de chaque appel.
 """
 import argparse
 import glob
@@ -46,10 +60,11 @@ extract_json_objs, strip_thinking = (_real_task_bench.extract_json_objs,
 
 PACK_FORMAT = "trio-pilot-pack"
 PACK_VERSION = 1
-TRACE_SCHEMA = "trio-pilot-trace/1"
+TRACE_SCHEMA = "trio-pilot-trace/2"
 SLOTS = ("m1", "m2", "m3")
 FAMILIES = ("extract-json", "arith", "cite", "code-review", "adjudicate")
 FAILURES = ("format", "empty", "truncated", "transport", "missing")
+RESERVATION = "request"  # valeur de `event` sur la ligne ecrite avant l'envoi d'une requete
 CRITIQUE_KEYS = {"REPONSE_1", "REPONSE_2", "final_answer"}
 PROBE_PROMPT = "Reply with the single word OK."
 PROBE_TOKENS, PROBE_SECONDS = 8, 30
@@ -276,14 +291,75 @@ def write(fh, row):
     fh.flush()
 
 
-def read_traces(path):
-    """(traces par tache, nombre de passages arretes)."""
+class TraceError(Exception):
+    """Trace illisible : rien n'est lance ni note tant qu'elle n'est pas reparee."""
+
+
+def is_reservation(row):
+    return row.get("event") == RESERVATION
+
+
+def read_trace_file(path):
+    """Lecture d'un fichier de trace : {"records", "halts", "started", "recorded", "sha256"}.
+    `started` = reservations ecrites avant l'envoi (requetes engagees) ; `recorded` = requetes
+    dont le resultat est dans la trace. Un fichier absent se lit vide, empreinte None.
+    Refuse (TraceError) : une ligne qui n'est pas un objet JSON ; deux fiches de la meme
+    tache (un dictionnaire n'en garderait qu'une, l'autre deviendrait invisible) ; une fiche
+    sans liste d'appels ; une fiche sans erreur dont la derniere reponse n'a pas de contenu
+    textuel."""
     if not os.path.exists(path):
-        return {}, 0
-    with open(path, encoding="utf-8") as fh:
-        rows = [json.loads(line) for line in fh if line.strip()]
-    return ({r["task"]: r for r in rows if r.get("task")},
-            sum(1 for r in rows if not r.get("task")))
+        return {"records": {}, "halts": 0, "started": 0, "recorded": 0, "sha256": None}
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
+    trace = {"records": {}, "halts": 0, "started": 0, "recorded": 0,
+             "sha256": hashlib.sha256(raw).hexdigest()}
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise TraceError("%s : ligne %d : pas un objet" % (path, number))
+        if is_reservation(row):
+            trace["started"] += 1
+            continue
+        calls = [call for call in row.get("calls") or [] if isinstance(call, dict)]
+        trace["recorded"] += sum(requests_of(call) for call in calls)
+        if row.get("stopped") or not row.get("task"):
+            trace["halts"] += 1
+            continue
+        if row["task"] in trace["records"]:
+            raise TraceError("%s : deux fiches ou plus pour la tache %s" % (path, row["task"]))
+        if not isinstance(row.get("calls"), list):
+            raise TraceError("%s : fiche de %s sans liste d'appels" % (path, row["task"]))
+        trace["records"][row["task"]] = row
+    for task, row in trace["records"].items():
+        last = row["calls"][-1].get("response") if row["calls"] else None
+        if not row.get("error") and not (isinstance(last, dict)
+                                         and isinstance(last.get("content"), str)):
+            raise TraceError("%s : fiche de %s sans erreur et sans reponse lisible"
+                             % (path, task))
+    return trace
+
+
+def read_traces(path):
+    """(fiches par tache, nombre de passages arretes) ; TraceError si le fichier est illisible."""
+    trace = read_trace_file(path)
+    return trace["records"], trace["halts"]
+
+
+def file_sha256(path):
+    """sha256 des octets du fichier de trace, a publier avec lui et a attendre a l'etape B."""
+    if not os.path.exists(path):
+        raise SystemExit("trace absente : %s" % path)
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def interrupted_of(trace):
+    """1 si le fichier porte une reservation sans son resultat et aucune marque d'arret : le
+    lancement a ete interrompu ; 0 sinon."""
+    return int(trace["started"] > trace["recorded"] and not trace["halts"])
 
 
 def requests_of(call):
@@ -292,14 +368,27 @@ def requests_of(call):
 
 
 def requests_used(directory, slot):
-    """Requetes deja faites par ce rang dans ce dossier : toutes etapes, passages arretes
-    compris (un passage arrete se conserve en le renommant `stageA-m1.<suffixe>.jsonl`)."""
+    """Requetes deja engagees par ce rang dans ce dossier : toutes etapes, passages arretes
+    compris (un passage arrete se conserve en le renommant `stageA-m1.<suffixe>.jsonl`).
+    Par fichier, le plus grand des deux comptes : reservations ecrites avant l'envoi, et
+    appels dont le resultat est note -- une requete interrompue avant sa fiche compte."""
     used = 0
-    for path in sorted(glob.glob(os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot))):
-        with open(path, encoding="utf-8") as fh:
-            used += sum(requests_of(call) for line in fh if line.strip()
-                        for call in json.loads(line).get("calls", []))
+    pattern = os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot)
+    for path in sorted(glob.glob(pattern)):
+        trace = read_trace_file(path)
+        used += max(trace["started"], trace["recorded"])
     return used
+
+
+def reserve(fh, base, kind, attempt):
+    """Ligne ecrite dans la trace AVANT l'envoi d'une requete : la porte compte deja cette
+    requete, meme si le lancement s'interrompt entre l'envoi et la fiche de la tache."""
+    row = {"schema": TRACE_SCHEMA, "stage": base["stage"], "slot": base["slot"],
+           "event": RESERVATION, "task": base["task"], "kind": kind, "attempt": attempt,
+           "at": now()}
+    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    fh.flush()
+    os.fsync(fh.fileno())
 
 
 def slot_dirs(values):
@@ -307,21 +396,25 @@ def slot_dirs(values):
 
 
 def load_stage(values, stage):
-    """({rang : {tache : trace}}, nombre de passages arretes)."""
-    out, stopped = {}, 0
+    """({rang : {tache : fiche}}, passages arretes, passages interrompus)."""
+    out, stopped, cut = {}, 0, 0
     for slot, directory in slot_dirs(values).items():
-        out[slot], halts = read_traces(trace_path(directory, stage, slot))
-        stopped += halts
-    return out, stopped
+        trace = read_trace_file(trace_path(directory, stage, slot))
+        out[slot] = trace["records"]
+        stopped += trace["halts"]
+        cut += interrupted_of(trace)
+    return out, stopped, cut
 
 
 def load_baseline(value):
-    """({nom : {tache : trace}}, nombre de passages arretes) du modele de reference."""
-    out, stopped = {}, 0
+    """({nom : {tache : fiche}}, passages arretes, passages interrompus) du modele de reference."""
+    out, stopped, cut = {}, 0, 0
     for slot, directory in slot_dirs([value] if value else []).items():
-        out[slot], halts = read_traces(trace_path(directory, "A", slot))
-        stopped += halts
-    return out, stopped
+        trace = read_trace_file(trace_path(directory, "A", slot))
+        out[slot] = trace["records"]
+        stopped += trace["halts"]
+        cut += interrupted_of(trace)
+    return out, stopped, cut
 
 
 def renamed_stopped(pairs):
@@ -334,20 +427,40 @@ def renamed_stopped(pairs):
     return sorted(found)
 
 
-def verified_peers(others, tasks, digest):
-    """{rang : {tache : trace}} des traces d'etape A des autres rangs, verifiees avant le
-    premier appel de l'etape B : fichier present, aucun passage arrete, exactement les taches
-    du pack, meme pack_sha256, etape et rang declares dans chaque ligne."""
+def verified_peers(others, tasks, digest, expect=None):
+    """{rang : {tache : fiche}} des traces d'etape A des autres rangs, verifiees avant le
+    premier appel de l'etape B. Par pair, dans cet ordre : fichier present ; empreinte donnee
+    par --expect (une par pair) egale a celle du fichier ; fichier lisible (aucune fiche en
+    double, chaque fiche a une reponse lisible) ; aucun passage arrete ni interrompu ;
+    exactement les taches du pack ; meme pack_sha256, etape et rang declares dans chaque
+    fiche."""
+    expect = expect or {}
+    if sorted(expect) != sorted(others):
+        raise SystemExit("--stage B : --expect attend rang=SHA256 pour chaque pair (%s)"
+                         % ", ".join(sorted(others)))
     want = {t["id"] for t in tasks}
     peers = {}
     for slot, directory in sorted(others.items()):
         path = trace_path(directory, "A", slot)
         if not os.path.exists(path):
             raise SystemExit("--stage B : trace d'etape A absente pour %s (%s)" % (slot, path))
-        rows, halts = read_traces(path)
-        if halts:
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", expect[slot]):
+            raise SystemExit("--stage B : empreinte de %s illisible dans --expect "
+                             "(64 caracteres hexadecimaux attendus)" % slot)
+        try:
+            trace = read_trace_file(path)
+        except TraceError as exc:
+            raise SystemExit("--stage B : %s" % exc)
+        if trace["sha256"] != expect[slot].lower():
+            raise SystemExit("--stage B : empreinte de %s differente de celle annoncee : %s "
+                             "n'est pas le fichier attendu" % (slot, path))
+        rows = trace["records"]
+        if trace["halts"]:
             raise SystemExit("--stage B : %d passage(s) arrete(s) dans %s : trace non verifiable"
-                             % (halts, path))
+                             % (trace["halts"], path))
+        if interrupted_of(trace):
+            raise SystemExit("--stage B : passage interrompu dans %s (reservation sans "
+                             "resultat) : trace non verifiable" % path)
         if set(rows) != want:
             missing, extra = sorted(want - set(rows)), sorted(set(rows) - want)
             raise SystemExit("--stage B : %s porte %d tache(s) sur %d attendues (%s)"
@@ -367,13 +480,17 @@ def verified_peers(others, tasks, digest):
 # ---------------------------------------------------------------- lanceur
 
 def http_call(base_url, headers, prompt, model, max_tokens, timeout):
-    """Un appel chat ; `http` vaut None quand la reponse n'est pas arrivee."""
+    """Un appel chat ; `http` vaut None quand aucun statut n'est arrive. `error` est rempli
+    des que la reponse ne peut pas etre lue : pas de statut, HTTP d'erreur, corps qui n'est
+    pas du JSON, ou JSON sans contenu textuel -- un HTTP 200 compris, qui garde son statut
+    dans la trace. `retryable` : une reprise est permise (pas de statut, 5xx, reponse
+    illisible) ; faux sur un 4xx."""
     payload = dict(REQUEST, model=model, max_tokens=max_tokens,
                    messages=[{"role": "user", "content": prompt}])
     request = urllib.request.Request(base_url.rstrip("/") + "/v1/chat/completions",
                                      data=json.dumps(payload).encode(), headers=headers,
                                      method="POST")
-    start, out = time.perf_counter(), {"http": None, "error": None}
+    start, out = time.perf_counter(), {"http": None, "error": None, "retryable": False}
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             out["http"] = response.status
@@ -384,11 +501,15 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
                    reasoning=message.get("reasoning_content") or message.get("reasoning"),
                    finish_reason=choice.get("finish_reason"), model=data.get("model"),
                    usage=data.get("usage"))
+        if not isinstance(out["content"], str):
+            raise ValueError("content is not a string")
     except urllib.error.HTTPError as exc:
         out["http"], out["error"] = exc.code, "HTTP %d" % exc.code
-    except (OSError, ValueError, AttributeError, http.client.HTTPException) as exc:
+    except (OSError, ValueError, AttributeError, TypeError, IndexError, KeyError,
+            http.client.HTTPException) as exc:
         out["error"] = repr(exc)[:200]
     out["ms"] = round((time.perf_counter() - start) * 1000)
+    out["retryable"] = not (out["http"] is not None and 400 <= out["http"] < 500)
     return out
 
 
@@ -421,16 +542,22 @@ def run(args):
     apply_arm(args)
     tasks, digest = load_pack(args.pack)
     others = slot_dirs(args.others)
+    expect = slot_dirs(getattr(args, "expect", None))
     if args.stage == "B" and sorted(others) != sorted(s for s in SLOTS if s != args.slot):
         raise SystemExit("--stage B attend --others pour les deux autres rangs")
+    if expect and args.stage != "B":
+        raise SystemExit("--expect n'a de sens qu'a l'etape B : empreinte annoncee d'un pair")
     if len(tasks) > args.max_calls:
         raise SystemExit("%d taches pour --max-calls %d" % (len(tasks), args.max_calls))
     per_call = 1 + (args.probe == "each")
-    used = requests_used(args.out, args.slot)
+    try:
+        used = requests_used(args.out, args.slot)
+    except TraceError as exc:
+        raise SystemExit("porte : trace illisible (%s)" % exc)
     if used + (len(tasks) + args.retries) * per_call > args.door:
         raise SystemExit("porte : %d requetes deja faites + %d prevues > %d"
                          % (used, (len(tasks) + args.retries) * per_call, args.door))
-    peers = verified_peers(others, tasks, digest) if args.stage == "B" else {}
+    peers = verified_peers(others, tasks, digest, expect) if args.stage == "B" else {}
     key = os.environ.get(args.key_env, "") if args.key_env else ""
     headers = {"Content-Type": "application/json"}
     if key:
@@ -452,6 +579,7 @@ def run(args):
             for attempt in range(args.retries + 1):
                 call = {"probe": None, "response": None}
                 if args.probe == "each":
+                    reserve(fh, base, "probe", attempt)
                     probe = http_call(args.base_url, headers, PROBE_PROMPT, args.model,
                                       PROBE_TOKENS, PROBE_SECONDS)
                     call["probe"] = {k: probe[k] for k in ("http", "ms", "error")}
@@ -459,19 +587,27 @@ def run(args):
                         calls.append(call)
                         write(fh, dict(base, task=None, stopped="probe", calls=calls))
                         return 2
+                # La requete est reservee dans la trace avant d'etre envoyee : interrompu
+                # ici, le lancement laisse une requete comptee par la porte et un passage
+                # que `score` refuse (reservation sans resultat).
+                reserve(fh, base, "call", attempt)
                 call["response"] = http_call(args.base_url, headers, prompt, args.model,
                                              REQUEST["max_tokens"], CALL_SECONDS)
                 calls.append(call)
-                if (attempt == args.retries or retries_left <= 0
-                        or 0 < (call["response"]["http"] or 0) < 500):
+                reply = call["response"]
+                if (attempt == args.retries or retries_left <= 0 or reply["error"] is None
+                        or not reply["retryable"]):
                     break
                 retries_left -= 1
                 time.sleep(RETRY_PAUSE_S)
             write(fh, dict(base, calls=calls, error=call["response"]["error"]))
-            if call["response"]["http"] != 200:
+            # Echec = une reponse illisible ou un statut autre que 200 : sans budget de
+            # reprise, le passage s'arrete (un 200 au corps illisible compris).
+            if call["response"]["error"]:
                 write(fh, dict(base, task=None, stopped="call"))
                 return 2
             time.sleep(CALL_PAUSE_S)
+    print("trace %s sha256 %s" % (path, file_sha256(path)))
     return 0
 
 
@@ -605,18 +741,24 @@ def check(tasks):
 
 
 def score_cli(args):
-    """Sortie (code, objet imprime) de la commande score. Refuse, avant de noter, tout
-    passage arrete -- baseline comprise -- et tout passage arrete renomme."""
-    stage_a, stopped = load_stage(args.a, "A")
-    stage_b, halts = load_stage(args.b, "B")
-    baseline, base_halts = load_baseline(args.baseline)
+    """Sortie (code, objet imprime) de la commande score. Refuse, avant de noter, toute
+    trace illisible, tout passage arrete -- baseline comprise --, tout passage interrompu
+    (reservation sans resultat) et tout passage arrete renomme."""
+    try:
+        stage_a, stopped, cut = load_stage(args.a, "A")
+        stage_b, halts, cut_b = load_stage(args.b, "B")
+        baseline, base_halts, cut_base = load_baseline(args.baseline)
+    except TraceError as exc:
+        return 3, {"unreadable": [str(exc)], "note": "trace illisible : rien n'est note"}
     dirs = (list(slot_dirs(args.a).items()) + list(slot_dirs(args.b).items())
             + list(slot_dirs([args.baseline] if args.baseline else []).items()))
     renamed = renamed_stopped(dirs)
-    if stopped + halts + base_halts or renamed:
+    interrupted = cut + cut_b + cut_base
+    if stopped + halts + base_halts or renamed or interrupted:
         return 3, {"stopped_passes": stopped + halts + base_halts,
                    "renamed_stopped_passes": len(renamed),
-                   "note": "un passage arrete n'est pas note"}
+                   "interrupted_passes": interrupted,
+                   "note": "un passage arrete ou interrompu n'est pas note"}
     return 0, score(*load_pack(args.pack), stage_a, stage_b, baseline)
 
 
@@ -626,10 +768,15 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("check", "run", "score"):
         sub.add_parser(name).add_argument("pack")
+    digester = sub.add_parser("sha256", help="empreinte d'un fichier de trace, a publier avec lui")
+    digester.add_argument("trace", nargs="+")
     runner = sub.choices["run"]
     for flag in ("--stage", "--slot", "--base-url", "--model", "--out"):
         runner.add_argument(flag, required=True)
     runner.add_argument("--others", action="append", help="rang=DIR : etape A des deux autres")
+    runner.add_argument("--expect", action="append",
+                        help="rang=SHA256 : empreinte annoncee de la trace d'etape A d'un pair "
+                             "(obligatoire a l'etape B, une par pair)")
     runner.add_argument("--key-env", help="nom de la variable d'environnement portant la cle")
     runner.add_argument("--arm", choices=sorted(ARMS),
                         help="bras pre-enregistre (§3) : fixe --door, --probe et --retries ; "
@@ -650,6 +797,10 @@ def main():
 
     if args.command == "run":
         return run(args)
+    if args.command == "sha256":
+        for path in args.trace:
+            print("sha256 %s %s" % (file_sha256(path), path))
+        return 0
     tasks, digest = load_pack(args.pack)
     if args.command == "check":
         problems = check(tasks)
@@ -663,7 +814,5 @@ def main():
     else:
         print(json.dumps(payload, ensure_ascii=False, indent=1, sort_keys=True))
     return code
-
-
 if __name__ == "__main__":
     raise SystemExit(main())

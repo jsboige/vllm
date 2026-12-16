@@ -8,11 +8,13 @@ ecoute 127.0.0.1.
 Exécution : pytest myia_vllm/scripts/testing/test_trio_pilot.py
 """
 import argparse
+import hashlib
 import http.client
 import importlib.util
 import json
 import os
 import re
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
@@ -48,6 +50,8 @@ class Fake(BaseHTTPRequestHandler):
     fails = {}
     fail_once = set()
     probe_status = 200
+    bad_body = {}          # modele -> nombre de reponses 200 dont le corps n'est pas du JSON
+    content_parts = set()  # taches : reponse 200 dont le contenu n'est pas une chaine
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -64,6 +68,12 @@ class Fake(BaseHTTPRequestHandler):
         if self.fails.get(model):
             self.fails[model] -= 1
             return self.reply(503)
+        if self.bad_body.get(model):
+            self.bad_body[model] -= 1
+            return self.reply_raw(200, b"<html>buffer of the proxy</html>")
+        if task["id"] in self.content_parts:
+            self.content_parts.discard(task["id"])
+            return self.reply(200, [{"type": "text", "text": "not a string"}])
         if "REPONSE_1:" in prompt:
             content = self.critique(task, model, prompt)
         elif model == "fmt":
@@ -92,6 +102,13 @@ class Fake(BaseHTTPRequestHandler):
             return json.loads(text)
         except ValueError:
             return None
+
+    def reply_raw(self, status, raw):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
 
     def reply(self, status, content=None):
         payload = {"error": "unavailable"} if content is None else {
@@ -123,16 +140,29 @@ def pauses():
     saved = pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S
     pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
     Fake.calls, Fake.fails, Fake.fail_once, Fake.probe_status = [], {}, set(), 200
+    Fake.bad_body, Fake.content_parts = {}, set()
     yield
     pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
 
 
-def arm(tmp_path, url, stage, slot, model, others=None, **options):
-    args = argparse.Namespace(pack=PACK, stage=stage, slot=slot, others=others, base_url=url,
-                              model=model, key_env=None, out=str(tmp_path), max_calls=10,
-                              probe="each", retries=1, door=40)
+def arm(tmp_path, url, stage, slot, model, others=None, expect=None, **options):
+    args = argparse.Namespace(pack=PACK, stage=stage, slot=slot, others=others, expect=expect,
+                              base_url=url, model=model, key_env=None, out=str(tmp_path),
+                              max_calls=10, probe="each", retries=1, door=40)
     vars(args).update(options)
     return pilot.run(args)
+
+
+def fingerprint(path):
+    """sha256 des octets du fichier : celle que l'expediteur publie avec la trace."""
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
+
+
+def announced(tmp_path, slot):
+    """Empreintes annoncees (--expect) des traces d'etape A des deux autres rangs."""
+    return ["%s=%s" % (s, fingerprint(pilot.trace_path(str(tmp_path), "A", s)))
+            for s in pilot.SLOTS if s != slot]
 
 
 def stages(tmp_path):
@@ -144,7 +174,9 @@ def both_stages(tmp_path, url):
     for stage in ("A", "B"):
         for slot, model in zip(pilot.SLOTS, ("good", "bad", "fmt")):
             others = ["%s=%s" % (s, tmp_path) for s in pilot.SLOTS if s != slot]
-            assert arm(tmp_path, url, stage, slot, model, others if stage == "B" else None) == 0
+            expect = announced(tmp_path, slot) if stage == "B" else None
+            assert arm(tmp_path, url, stage, slot, model, others if stage == "B" else None,
+                       expect=expect) == 0
     return pilot.score(TASKS, DIGEST, *stages(tmp_path))
 
 
@@ -255,7 +287,9 @@ def test_two_stages_end_to_end_and_score(tmp_path, url, pauses):
 def test_traces_keep_prompt_response_and_metadata(tmp_path, url, pauses):
     both_stages(tmp_path, url)
     with open(os.path.join(str(tmp_path), "stageB-m1.jsonl"), encoding="utf-8") as fh:
-        first = json.loads(fh.readline())
+        rows = [json.loads(line) for line in fh]
+    reservations = [(r["task"], r["kind"]) for r in rows if r.get("event") == pilot.RESERVATION]
+    first = next(r for r in rows if not r.get("event"))
     call = first["calls"][-1]
     assert first["pack_sha256"] == DIGEST and first["shown"] == ["m2", "m3"]
     assert first["prompt"] and call["response"]["content"] and call["probe"]["http"] == 200
@@ -264,6 +298,8 @@ def test_traces_keep_prompt_response_and_metadata(tmp_path, url, pauses):
     # Le critique m1 voit la reponse de m2 (fausse) puis celle de m3 ; jamais la sienne.
     assert 'REPONSE_1: {"affected_version": "2.9.1", "author": "Dana Whitfield"' in first["prompt"]
     assert '"final_answer"' in first["prompt"] and '"2.9.2"' not in first["prompt"]
+    # Chaque requete est reservee dans la trace avant son envoi : sonde puis appel, par tache.
+    assert reservations == [(t["id"], kind) for t in TASKS for kind in ("probe", "call")]
 
 
 def test_score_detects_a_tampered_critique_prompt(tmp_path, url, pauses):
@@ -271,8 +307,9 @@ def test_score_detects_a_tampered_critique_prompt(tmp_path, url, pauses):
     path = os.path.join(str(tmp_path), "stageB-m1.jsonl")
     with open(path, encoding="utf-8") as fh:
         rows = [json.loads(line) for line in fh]
-    rows[0]["shown"] = ["m3", "m2"]
-    rows[1]["prompt"] = rows[1]["prompt"].replace("REPONSE_1", "REPONSE_1 (correct)", 1)
+    records = [r for r in rows if r.get("event") is None]
+    records[0]["shown"] = ["m3", "m2"]
+    records[1]["prompt"] = records[1]["prompt"].replace("REPONSE_1", "REPONSE_1 (correct)", 1)
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for row in rows:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -407,24 +444,42 @@ def test_stage_b_refuses_peer_traces_it_cannot_verify(tmp_path, url, pauses):
         with open(path, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
 
-    def refused(match):
+    def refused(match, expect=None):
+        # L'empreinte donnee est a chaque fois celle du fichier tel qu'il est : ce sont les
+        # controles de contenu qui refusent ici (l'empreinte a son propre test).
+        expect = announced(tmp_path, "m1") if expect is None else expect
         with pytest.raises(SystemExit, match=match):
-            arm(tmp_path, url, "B", "m1", "good", others)
+            arm(tmp_path, url, "B", "m1", "good", others, expect=expect)
         assert Fake.calls == [] and not os.path.exists(
             os.path.join(str(tmp_path), "stageB-m1.jsonl"))
 
-    lines = [line for line in saved.splitlines() if line.strip()]
-    rewrite("\n".join(lines[1:]) + "\n")                       # une tache manque
+    def rows_of(text):
+        return [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    records = [json.dumps(r, ensure_ascii=False) for r in rows_of(saved)
+               if r.get("event") is None]
+
+    def without(task_id):
+        # Toutes les lignes d'une tache : ses reservations et sa fiche.
+        return [json.dumps(r, ensure_ascii=False) for r in rows_of(saved)
+                if r.get("task") != task_id]
+
+    rewrite("\n".join(without("T1")) + "\n")                  # une tache manque
     refused("4 tache")
     rewrite(saved.replace(DIGEST, "0" * 64, 1))                # autre pack
     refused("pack_sha256")
-    stopped = dict(json.loads(lines[0]), task=None, stopped="probe")
-    rewrite("\n".join(lines + [json.dumps(stopped)]) + "\n")   # passage arrete
+    stopped = dict(json.loads(records[0]), task=None, stopped="probe")
+    kept = [line for line in saved.splitlines() if line.strip()]
+    rewrite("\n".join(kept + [json.dumps(stopped)]) + "\n")   # passage arrete
     refused("arrete")
+    rewrite("\n".join(records + [records[0]]) + "\n")         # deux fiches d'une meme tache
+    refused("deux fiches")
+    last = announced(tmp_path, "m1")
     os.remove(path)                                            # fichier absent
-    refused("absente")
+    refused("absente", last)
     rewrite(saved)                                             # traces reparees : l'etape B part
-    assert arm(tmp_path, url, "B", "m1", "good", others) == 0
+    assert arm(tmp_path, url, "B", "m1", "good", others,
+               expect=announced(tmp_path, "m1")) == 0
     assert len(Fake.calls) == 10
 
 
@@ -479,3 +534,166 @@ def test_an_http_protocol_error_is_a_transport_failure(monkeypatch):
     monkeypatch.setattr(pilot.urllib.request, "urlopen", boom)
     out = pilot.http_call("http://127.0.0.1:1", {}, "prompt", "model", 4096, 5)
     assert out["http"] is None and "BadStatusLine" in out["error"]
+
+# -------------------------------------------------------- trois scenarios de po-2025:vllm (16/12)
+
+
+class Died(BaseException):
+    """Le lancement s'interrompt (processus tue) apres l'envoi d'une requete, avant sa fiche."""
+
+
+def test_a_launch_interrupted_after_sending_still_counts_its_request(tmp_path, url, pauses,
+                                                                    monkeypatch):
+    # Sonde et appel de T1 (resultat note), sonde de T2, appel de T2 : la reponse arrive, le
+    # processus meurt avant la fiche de T2. Quatre requetes ont ete envoyees, deux sont notees.
+    real, seen = pilot.http_call, []
+
+    def counting(*args, **kwargs):
+        seen.append(1)
+        out = real(*args, **kwargs)
+        if len(seen) == 4:
+            raise Died()
+        return out
+
+    monkeypatch.setattr(pilot, "http_call", counting)
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good")
+    # La porte voit les 4 requetes engagees, pas les 2 notees : 4 + 12 > 15.
+    assert len(Fake.calls) == 4
+    assert pilot.requests_used(str(tmp_path), "m1") == 4
+    trace = pilot.read_trace_file(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert list(trace["records"]) == ["T1"]
+    assert trace["started"] == 4 and trace["recorded"] == 2 and trace["halts"] == 0
+    with pytest.raises(SystemExit, match="porte"):
+        arm(tmp_path, url, "A", "m1", "good", door=15)
+    # Le noteur refuse ce passage interrompu : ni arrete (pas de marque), ni complet.
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and out["interrupted_passes"] == 1 and out["stopped_passes"] == 0
+
+
+def test_two_records_of_one_task_are_refused_never_overwritten(tmp_path, url, pauses):
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    path = os.path.join(str(tmp_path), "stageA-m1.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        saved = [json.loads(line) for line in fh if line.strip()]
+    first = next(r for r in saved if r.get("event") is None)
+    twin = dict(first, error="HTTP 503")              # une seconde fiche de T1, differente
+    with open(path, "a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(twin, ensure_ascii=False) + "\n")
+    with pytest.raises(pilot.TraceError, match="T1"):
+        pilot.read_traces(path)
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and "deux fiches" in out["unreadable"][0]
+
+
+def test_stage_b_waits_for_the_announced_fingerprint_of_each_peer_file(tmp_path, url, pauses,
+                                                                      monkeypatch, capsys):
+    for slot, model in (("m2", "bad"), ("m3", "fmt")):
+        assert arm(tmp_path, url, "A", slot, model) == 0
+    others = ["m2=%s" % tmp_path, "m3=%s" % tmp_path]
+    m2 = pilot.trace_path(str(tmp_path), "A", "m2")
+    with open(m2, "rb") as fh:
+        raw = fh.read()
+    good = announced(tmp_path, "m1")
+    assert good[0] == "m2=" + pilot.file_sha256(m2)
+    Fake.calls.clear()
+
+    def refused(match, expect):
+        with pytest.raises(SystemExit, match=match):
+            arm(tmp_path, url, "B", "m1", "good", others, expect=expect)
+        assert Fake.calls == [] and not os.path.exists(
+            os.path.join(str(tmp_path), "stageB-m1.jsonl"))
+
+    refused("--expect attend", None)                    # aucune empreinte donnee
+    refused("--expect attend", good[:1])                # une seule des deux
+    refused("empreinte de m2 illisible", ["m2=abc", good[1]])
+    refused("empreinte de m2 differente", ["m2=" + good[1].split("=", 1)[1], good[1]])
+    # Re-serie pendant le transport (memes fiches, autres octets) : pas le fichier annonce.
+    other = "".join(json.dumps(json.loads(line), sort_keys=True) + "\n"
+                    for line in raw.decode("utf-8").splitlines() if line.strip())
+    assert other.encode("utf-8") != raw
+    with open(m2, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(other)
+    refused("empreinte de m2 differente", good)
+    with open(m2, "wb") as fh:
+        fh.write(raw)
+    # L'empreinte s'imprime par la commande sha256 ; avec elle, l'etape B part.
+    capsys.readouterr()
+    monkeypatch.setattr(sys, "argv", ["trio_pilot.py", "sha256", m2])
+    assert pilot.main() == 0
+    assert capsys.readouterr().out.split()[1] == good[0].split("=", 1)[1]
+    assert arm(tmp_path, url, "B", "m1", "good", others, expect=good) == 0
+    assert len(Fake.calls) == 10
+    trace_b = os.path.join(str(tmp_path), "stageB-m1.jsonl")
+    printed = capsys.readouterr().out
+    assert "trace %s sha256 %s" % (trace_b, pilot.file_sha256(trace_b)) in printed
+
+
+def test_a_200_whose_body_is_not_json_is_a_transport_failure(monkeypatch):
+    class Reply:
+        status = 200
+
+        def read(self):
+            return b"<html>buffer of the proxy</html>"
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(pilot.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
+    out = pilot.http_call("http://127.0.0.1:1", {}, "prompt", "model", 4096, 5)
+    assert out["http"] == 200 and "JSONDecodeError" in out["error"]
+    assert out["retryable"] is True and "content" not in out
+    record = {"error": out["error"], "calls": [{"probe": None, "response": out}]}
+    assert pilot.stage_label(TASKS[1], record) == "transport"
+
+
+def test_an_unreadable_200_is_retried_or_stops_the_pass(tmp_path, url, pauses):
+    Fake.bad_body["good"] = 1
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    calls = rows["T1"]["calls"]
+    # Reprise apres la reponse illisible : la tache est notee sur la seconde tentative.
+    assert stopped == 0 and rows["T1"]["error"] is None and len(calls) == 2
+    assert "JSONDecodeError" in calls[0]["response"]["error"]
+    assert calls[1]["response"]["http"] == 200 and len(Fake.calls) == 12
+    # Sans budget de reprise, la reponse illisible arrete le passage (elle ne le laissait
+    # pas continuer avec une tache en erreur).
+    Fake.bad_body["good"] = 1
+    assert arm(tmp_path, url, "A", "m2", "good", retries=0) == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m2.jsonl"))
+    assert stopped == 1 and list(rows) == ["T1"] and len(Fake.calls) == 14
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m2=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and out["stopped_passes"] == 1
+
+
+def test_a_200_without_textual_content_never_reaches_the_scorer(tmp_path, url, pauses):
+    Fake.content_parts = {"T2"}
+    assert arm(tmp_path, url, "A", "m1", "good", retries=0) == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert stopped == 1 and list(rows) == ["T1", "T2"] and len(Fake.calls) == 4
+    assert "content is not a string" in rows["T2"]["error"]
+    assert pilot.stage_label(TASKS[1], rows["T2"]) == "transport"
+    # Une fiche sans erreur dont le contenu n'est pas une chaine ne peut pas venir du
+    # lanceur : le lecteur la refuse et le noteur ne plante pas.
+    Fake.content_parts = set()
+    assert arm(tmp_path, url, "A", "m2", "good") == 0
+    path = os.path.join(str(tmp_path), "stageA-m2.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        saved = [json.loads(line) for line in fh if line.strip()]
+    for row in saved:
+        if row.get("task") == "T2" and row.get("event") is None:
+            row["calls"][-1]["response"]["content"] = [{"type": "text", "text": "draft"}]
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for row in saved:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    with pytest.raises(pilot.TraceError, match="sans reponse lisible"):
+        pilot.read_traces(path)
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m2=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and "T2" in out["unreadable"][0]
