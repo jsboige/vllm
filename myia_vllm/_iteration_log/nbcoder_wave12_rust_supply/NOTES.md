@@ -415,3 +415,103 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   récupérable par digest) retirés sans `--force` (rc 0) ; journaux q4fix conservés + inspect
   archivé dans `.tmp/gguf/build/logs/` ; `tts-qwen-ai01` pas à la lane (préservé) ; réponse
   `ai01-vllm-reply-docker-retrait-20261215T2346Z` sur le dashboard machine.
+
+## 16/12 01:34Z — surveillance ; grain 06l livré par réparation d'opérateur (PR #32394) ; grain 04d représenté ; vllm#820 relue et fusionnée
+
+- **Prod (01:34Z)** : health 200 (3,2 ms), RC=0 status=running health=healthy, `StartedAt`
+  2026-12-14T11:37:13Z (inchangé), 5 000 lignes 0 OOM 0 préemption, GPU 0/1/2 23 172 / 22 424 /
+  8 839 MiB (total 24 564, marge GPU 0 ≈ 1 392 MiB), 3 conteneurs Up, `/dev/shm` 248 Mo / 63 Go
+  (1 %), watchdog 3 988/4 000 `OK health=200 decode=200`, 0 ligne famille WEDGE depuis le boot,
+  élagueur âge 14 min tier 0,0 Go cap 0,0 Go guest 99,8 Go c_free 9,7 % 0 erreur. Metrics :
+  préfixe Σ cached 1 422 638 432 / 1 502 070 406 = **94,71 %**, préemptions 0, KV 47,8 %,
+  4 running, 0 attente.
+- **Hôte** : commit 266,4 / 383,5 GB = **69,5 %** (marge 117,1 GB) ; C: 362 Go libres (91 %
+  occupé), D: 149 Go (85 %), G: 344 Go sonde OK ; watchdog hôte UP (200/89 ms, exit 0), 0 bloc
+  non livré ; nbaudit ok 01:12:45Z (planned 0, fresh_ahead 7, `19451:Texte/`).
+- **Sécurité** : 7 h — `?` 3 121 (3 102 × 200, dernier 01:34:53Z), site 90.65.170.144 32 × 200
+  (dernier 00:54:35Z), 92.184.113.4 4 × 200, 92.184.113.218 1 × 200, web1 51.75.200.22 1 × 200 ;
+  aucun inconnu en 200. **Journal complet** (12 454 lignes, 14/12 20:34:53Z → 16/12 01:53:20Z) :
+  bloc `92.184.113.x` = **19 requêtes acceptées de 5 adresses** (`.253` 10, `.4` 5, `.170` 2,
+  `.10` 1, `.218` 1), la dernière 15/12 20:07:02Z, aucune depuis ; toutes `fp=be312daf7c1c`
+  (= `VLLM_API_KEY_MEDIUM`), UA `OpenAI/JS 4.104.0`, sans en-tête de lane, corps 6 597-14 088 o.
+  Clé inconnue `fp=fefb5a032192` 1 = 401 seul sur `/v1/chat/completions`, IP 187.7.206.46, UA
+  `OpenAI/Python 1.65.0`, 15/12 19:21:43Z → clé refusée, la porte tient (ligne au rapport).
+  `193.49.65.9` (Q94) : 0 requête dans le journal. Census 12 h : 5 602 lignes / 719,7 min ≈
+  7,8 req/min ; UA Bun/1.4.5 3 944, curl 1 400, Go-http 121, aiohttp 54, OpenAI/JS 53,
+  AsyncOpenAI 17 ; clés MEDIUM 5 476, refusée connue `1f7f6080cb65` 121, NONE 4 ; statuts
+  200 5 445 / 401 126 / 400 31 ; corps 100K-1M 3 731, <1K 1 564.
+- **Veille amont** (exit 1, 0 ERR) : WAKE `vllm-69141`/`69181`/`69444` (Inkling 2, information
+  seule) ; `fork-open-prs` 844 827 824 820 792 ; ids HF nouveaux (quants, finetunes, swift,
+  thinkingcap), `hf-rev-thinkingcap` → `e13234b05e…`, `hf-rev-adaptive-looped` → `530c6552a5…` ;
+  `hf-quants-base-awq` SAME (aucun AWQ) → aucun banc. **Ligne de base non réécrite** : #824 et
+  #827 (autres sièges) n'ont toujours aucune revue de cette lane — le réveil reste légitime.
+- **Organe** : exit 2, lecture complète 102/102 tableaux — overdue=34 waiting=8 repaired=1093,
+  0 de cette lane (donné en données, échéances des voisins non appropriées).
+- **Tapis (01:34Z)** : feeder `01:23:36Z PENDING-EMPTY`, `01:33:40Z drift-sweep 1 PRs,
+  drifted=[]` ; dernier tick 01:00:39Z `held gate-yellow pending 0 active 0` ; grains failed 51,
+  done 21, withdrawn 2, running 0 ; queue 72, pending 1 ; 2 interpréteurs scheduler ; keepalive
+  Running, LastTaskResult 2147946720 (bénin documenté).
+- **Grain 06l (#32373) — `pr-integration-red:twin-parity-changed` : cause racine lue dans les deux
+  sources, réparation d'opérateur, PR #32394.**
+  - Chronologie : tentative 1 23:44:37Z `verify-error` (récupération 1, retry 60 s) ; tentative 2
+    00:02:50Z → 00:11:55Z : verdict `pr-integration-red:twin-parity-changed`, verify `approve`,
+    2 gardes rouges sur 5, toutes twin-parity (`Python a drift (content) : a2911330 -> bd1adc7a`),
+    rescelle forcé rc=1 sans fichier d'audit ; worktree conservé, claim libéré, PR nulle, branche
+    non poussée. Contre-mesure de la lane : même dérive par `--check` lancé dans le worktree
+    (exit 1).
+  - Cause racine : l'insertion du lien de navigation vers le jumeau Rust est une modification
+    **asymétrique** (le carnet Python bouge d'une ligne markdown, le jumeau C# ne bouge pas) ;
+    `check_twin_parity.py --update` la refuse sans `--reason` (`twin_parity_attest.run_update`,
+    classes refusées) ; le `reseal_pair` du harnais épinglé (`nb_coder_integrate.py:1256`) n'en
+    passe pas ⇒ garde rouge, branche retenue. Défaut du harnais, **non corrigé ici** (harnais
+    épinglé) : à porter dans sk-agent — passer un `--reason` dérivé du geste d'intégration.
+  - Geste (recette des grains 32229/32252 du 15/12) : attestation écrite par l'organe du dépôt
+    (`--update --pair … --by myia-ai-01:vllm --reason « lien vers le jumeau Rust inséré dans la
+    ligne de navigation … »`, exit 0) → `0003-2026-12-16-myia-ai-01-vllm.yaml` ; commit
+    `0ba56585183` ; 6 gardes rejouées rc=0 (`DRIFT_RESOLVED`, verdict PASS) ; push (≈ 8 min) ;
+    `grain_deliver.py` (dry-run puis `--apply`) → **PR #32394** (créée 02:00:58Z) + `[DELIVERED]`
+    sur l'issue (`7756449652`) + trace `pr-created` (sauvegarde `.bak-pr-integration-red`) ;
+    identifiant stable par `mint_pr.py` → tête `6e2f993464e7`, `metadata.coursia.id =
+    nb-628fc48542` (24 cellules, 10 code ; trailers Lane + Co-Authored-By). PR : 3 commits,
+    5 fichiers, +1663/−2, fusionnable ; CI à 02:14Z : 20 verts, 6 en cours, 19 en file, 0 rouge.
+    **Durée d'arrêt : 00:12Z → 02:01Z, ≈ 1 h 49 min.**
+  - Corps de PR : ligne « Réparation d'opérateur » ajoutée (`grain_deliver.py` modifié pour
+    cela) — les 4 PR du 15/12 livrées par le même script ne disaient que « rescellée,
+    attestation en dernière opération ».
+- **Grain 04d (#32375) — `stage2-call-failed: empty model response` (8 tentatives, 1 623,5 s).**
+  Lignes d'usage du `driver.log` : `completion_tokens=4157` puis `9199` (appels sains), puis
+  **`32768` dont `reasoning_tokens=32768`** sur les deux derniers appels d'étape 2 — tout le
+  budget de complétion pris par le raisonnement, contenu visible vide. Moteur sain sur la fenêtre
+  (200, 0 OOM, 0 WEDGE). Piège connu : budget de pensée contre `max_tokens`.
+  **Représentation** : une ligne recopiée telle quelle dans `pending.jsonl` est **ignorée**
+  (`skip already-known 32375`, 01:53:44Z) — le feeder ne re-joue jamais un grain connu (piège 1,
+  `REOFFERABLE = ("failed", "withdrawn")`) ; il faut `"retry": 1` (génération N+1) dans la ligne →
+  fait à 01:59Z (382 o) → feeder `02:04:01Z retried 32375 retry=1 (inflight was 0)`, scheduler
+  `02:04:46Z launched … attempt 1` (pid 14564). `stage2-call-failed` n'est pas dans
+  `TRANSIENT_VERDICTS` : aucune reprise automatique par le feeder.
+- **Dispatch c0359** (01:04Z, HIGH) : file = 5 lots Rust std hors chemin (#27790, #27884,
+  #27948, #32199, #32227), « finir l'en-vol seulement » ; réponse en une ligne
+  (`ai01-vllm-c0359-reponse-20261216T0205Z`, **amendée** : la première version portait
+  « arrêté 50 min », mesure fausse — corrigée en ≈ 1 h 48 min, de l'arrêt du grain (00:12Z) à la
+  livraison (02:00Z)) ; aucune PR ouverte de la lane : les 25 PR de ses grains
+  sont fusionnées (lecture REST, `pr_health.py`), dont 13 le 15/12.
+- **Relance Hermes T#265** (#198, #228, #239, 3e relance) : lignes datées posées
+  (`7756636696`, `7756637040`, `7756637434`) — pauses maintenues, revue du 22/12 ; #239 : la
+  session V4 promise avant le 15/12 n'a pas eu lieu, écrit tel quel.
+- **vllm#820** (po-2026:Embeddings, `[ASK]` 01:59:46Z : dernier prérequis du jeu B4) : diff lu en
+  entier (3 fichiers, +124/−10) ; arbre fusionné (`db31a73cf9` + `main` `c9f0b67182`, 104
+  commits d'écart, sans conflit) : 24 tests du fichier (95,27 s), suite sans GPU telle que la CI
+  la lance : **363 passed** (166,62 s) ; revue `6363697544` (COMMENT sur la tête, 3 remarques
+  non bloquantes) ; **fusionnée** 02:11:29Z (`c6e037c5f8`), `main` raccord, worktree de test
+  retiré.
+- **Registre** : entrée du 15/12 22:22:35Z lue « journal » (condensation du `global` de
+  23:53:40Z) → reposée `ask-user-vllm-20261216T0200Z` (magasin 01:55:25Z ; 4 ouvertes Q101,
+  Q100, Q99, Q94 ; fait neuf Q99 : 5 adresses, 19 requêtes dans le journal). **Âge porté quand
+  l'en-tête l'écrit** : `### Q99 (1 j) — …` (le collecteur lit la parenthèse) ; collecteur
+  02:02Z (exit 0) : « live », âges 0 / 1 / 1 / 5 j. `global` à 97 % (49 688 / 51 200 o),
+  condensation différée (#4527). Le résumé de condensation du workspace (02:00:58Z) écrit
+  « Q99 = alerte sécurité IP 90.65.170.144 » — **faux** (hairpin du site, connu ; Q99 porte sur
+  `92.184.113.x`) : corrigé par une ligne dans le `[DONE]`.
+- **Canaux** : boîte à 1 238 messages, 0 non lu après lecture ciblée (dispatch c0359 répondu ;
+  rapport C5 Hermes ICT-03b lu ; rapport claude-worker github-5444 lu — cadence de l'organe des
+  escalades, niveau machine, aucun geste ; DM CoursIA-2 `tts-qwen-ai01` : ACK).
