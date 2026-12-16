@@ -100,7 +100,7 @@ def main():
             if art.get("skip"):
                 doc = [m for m in doc if art["skip"] not in m["id"]]
             live = {k: "-" if (v := read(doc, e)) is None else v for k, e in art["keys"].items()}
-        except (urllib.error.URLError, KeyError, IndexError, TypeError, ValueError) as e:
+        except (OSError, KeyError, IndexError, TypeError, ValueError) as e:   # OSError covers a timeout
             errors += 1
             print(f"ERR  {art['id']}  {type(e).__name__}: {e}")
             continue
@@ -122,7 +122,7 @@ def main():
             print("baseline NOT written: read error above")
             return 2
         with open(a.manifest, "w", encoding="utf-8", newline="\n") as f:
-            data["_doc"] = DOC
+            data.setdefault("_doc", DOC)   # a manifest's own _doc (a seat's, a newer one) is kept
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
         return 0
