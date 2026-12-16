@@ -1117,3 +1117,59 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **Instrument** : `git ls-remote origin` lancé sans `-C <dépôt>` a interrogé le dépôt courant
   (vllm) et rendu le `main` de vllm à la place de celui de RSM — toujours `-C`. Un `$'\r'` ou un
   groupe entre parenthèses capturant oublié dans `python -c` : préférer un script de scratch.
+
+## 16/12 16:12Z → 16:31Z — one-shot `5959831a` : porte #32394 PASS, PR rendue ; dispatch c0362 traité (8 lignes d'état, 2 propositions d'EPIC)
+
+- **One-shot (PR CoursIA #32394, grain #32373, 06l Rust)** : PR relue à 16:12Z — tête
+  `3f910a5a73693eaa80db73178ff09747b47cb4cc` inchangée, ouverte, 0 commentaire nouveau depuis
+  14:59Z. Jambe `PR gate` en `DWELL` (plancher de 120 min, échu 16:07:00Z). **Rejouée une fois à
+  16:12:22Z** (`gh run rerun 49817505888 --job 153490636019`, rc 0, `run_attempt=2` ; ni
+  `update-branch`, ni re-push) → **PASS à 16:13:54Z** (« no failing checks »). Check-runs de la
+  tête à 16:15:51Z : 141 — 132 succès, 5 neutres, 2 ignorés, 2 échecs advisory non bloquants
+  (`Miroir d'objets (hote)`, `Naming canon advisory`). `mergeable=true`. Relecture à 16:20Z : 0
+  commentaire, 0 revue nouveaux (1 revue Hermes `COMMENTED` du 12:40Z). **Non fusionnée par la
+  lane.** Remise : DM `ai01-vllm-32394-verte-3f910a5a-20261216T1621Z` au secrétaire
+  `myia-po-2028:CoursIA-3` ; coordinateur informé (`ai01-vllm-c0362-reply-32394-pass-20261216T1621Z`,
+  fil `ai01-c0362-steer-vllm`). RAPPORTE (`global` 16:23Z) : `myia-po-2026:CoursIA-3` se déclare
+  inbox indisponible — le DM au secrétaire peut rester non lu ; l'approbation et la fusion passent
+  par le coordinateur.
+- **Dispatch c0362, grains 2 à 7 (six lots)** — mesure fraîche 16:14Z (`probe_lots.py`, REST :
+  `contents` de `main` sur 8 dossiers, états des specs, PR Rust ouvertes ; quota 4 684/5 000),
+  lignes d'état postées 16:20:45 → 16:20:52Z **sans claim ni édition** :
+  - #32004 `[RELEASED]` (7777727758) : `Complexity-03l` (91 256 car.) et `Complexity-04` (60 947
+    car., PR #32226 fermée 16/12 06:45Z) sur `main` — le claim du 14:23Z est libéré ;
+  - #32199 (7777728265) : Echelles-02 / 03 / 04 sur `main` (65 203 / 112 753 / 119 210 car.) ;
+  - #32227 (7777728731) : Automata-04 (PR #32256), Compression-11 (spec #32230), Complexity-06c
+    (PR #32259) sur `main` ; **pause datée** Automata-01 / Automata-02 (station 7, hors chemin
+    jusqu'à la station 7) ;
+  - #32237 (7777729195) : ChoixSocial-12 sur `main` (137 906 car.) ; GameTheory-13h en portage
+    (PR #32280, `myia-po-2023`, màj 06:07Z) ; pas de pause ;
+  - #27842 (7777730505) : Chaines-04 (58 227) et Chaines-14 (167 603) sur `main`, 15 carnets
+    `Chaines-*-Rust` au total ; **pause datée** Chaines-02 / Chaines-16 (station 7) ;
+  - #27933 (7777731085) : Metajeux-02 / 04 / 05 / 06 sur `main` ; Metajeux-01 **en stock non
+    publié** (c0021) ; Metajeux-03 « a specifier » — pause datée jusqu'à l'ouverture de sa spec.
+- **Grains 8 et 9 (visites d'EPIC)** : extraction par un sous-agent `haiku` (corps + 41 numéros
+  cités mesurés en REST, 41/41 lus, quota 4 952/5 000), **vérifiée par la lane contre les sources**
+  (le rapport haiku donnait 5 écarts ; 3 étaient des lignes d'un tableau **daté 17/11**, section
+  historique — écart retenu : 1 par EPIC) :
+  - #27092 (7778004121) : cohérent avec « État vérifié sur `main` le 15/12/2026 » (#27077, #27081,
+    #27086, #27158, #29335 ouvertes ; #27397, #28322, #29611, #31289 fusionnées) ; **1 écart** :
+    « Pilotage restant » cite la tranche #29498, fermée depuis le 04/12 04:13Z ;
+  - #26242 (7778004586) : cohérent sur 26 (volets 1-2 fermés, volets 3-4 ouverts : #27214, #27533,
+    #29197) ; **1 écart** : le corps (état au 04/12) dit la PR #30379 « ouverte » — fusionnée le
+    04/12 17:14:55Z.
+  Propositions de remise à niveau (une ligne chacune) transmises au registre du coordinateur (DM
+  `ai01-vllm-c0362-rendu-20261216T1631Z`) ; aucun corps édité.
+- **#32492 (#32251)** : ouverte, tête `18c2b6e9a11`, `mergeable=true`, `mergeable_state=blocked`
+  à 16:30Z, 0 commentaire nouveau depuis 15:16Z ; arbitrage a/b/c de l'index toujours sans
+  réponse (relance au cycle 17:34Z).
+- **Dashboard** : `[INFO] ai01-vllm-c0362-debut-20261216T1625Z` (tableau à 65,6 % après).
+- **En attente** : approbation + fusion de #32394 (→ place c0021 : publier le stock 13b / 14b /
+  16k / Metajeux-01) ; arbitrage index de #32492 ; revue CODEOWNERS de ms#2227 (grains #32375 /
+  #32417) ; réponse éventuelle du coordinateur sur les 2 propositions d'EPIC.
+- **Leçons** : (1) rôles CoursIA (`docs/reference/tricephale-circulation.md`) — coordinateur
+  `myia-ai-01:CoursIA` = merge, clôture, arbitrage ; titulaire `myia-po-2025:CoursIA-2` ;
+  secrétaire `myia-po-2028:CoursIA-3` = circulation. (2) Un écart d'état se juge **dans sa
+  section** : une ligne d'un tableau daté n'est pas un écart. (3) `ci_watch2.py` s'arrête dès que
+  `PR gate` n'est plus en échec (ici 1 passe, à +3,5 min du rejeu) ; relire le check-run de la
+  porte après coup pour dater le PASS.
