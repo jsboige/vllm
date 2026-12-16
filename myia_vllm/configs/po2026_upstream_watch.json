@@ -1,0 +1,34 @@
+{
+  "_doc": "Closed list of the upstream artefacts this seat (myia-po-2026:Embeddings) depends on. A criterion is literal: every key of `keys` is compared with `baseline`; any difference is a wake. Baseline written 2026-12-13 after a clean SAME pass. `minicpm5-awq-eval` re-baselined 2026-12-14 after a qualified WAKE (README-only revision).",
+  "_on_wake": "myia-po-2026:Embeddings posts the WAKE line on the workspace-vllm dashboard with the artefact id, qualifies it before any decision, and never updates the baseline in the same pass.",
+  "artefacts": [
+    {
+      "id": "mellum-awq-served",
+      "why": "Checkpoint actually served on this seat (Mellum 2.1 12B AWQ, :5027). A new revision is a wake: read it before touching the service.",
+      "url": "models/cyankiwi/Mellum2.1-12B-A2.5B-Thinking-AWQ-INT4",
+      "keys": {
+        "sha": "sha",
+        "lastModified": "lastModified"
+      },
+      "baseline": {
+        "sha": "27089ca421c27c0b6289c1317c10ec974a8254d7",
+        "lastModified": "2026-10-19T16:53:56.000Z"
+      },
+      "measured": "2026-12-13T22:13Z"
+    },
+    {
+      "id": "minicpm5-awq-eval",
+      "why": "Checkpoint evaluated on this seat and candidate for the content-reader bench (n° 9). A new revision is a wake: re-read its quant config before reusing it.",
+      "url": "models/openbmb/MiniCPM5-15B-A2.5B-GPTQ",
+      "keys": {
+        "sha": "sha",
+        "lastModified": "lastModified"
+      },
+      "baseline": {
+        "sha": "5f1cb9bfee0a7fbb373f0afd1d17ab69c507ce42",
+        "lastModified": "2026-12-14T09:02:43.000Z"
+      },
+      "measured": "2026-12-14T09:54Z"
+    }
+  ]
+}
