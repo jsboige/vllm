@@ -1038,3 +1038,82 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
   la clôture du cycle, jusqu'à ~17:30Z.
 - **ms#2227** : open, 0 commentaire, mise à jour 06:41:14Z — aucun fait nouveau, pas de relance.
 - **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
+
+## 16/12 15:34Z — surveillance ; veille amont : 2 réveils qualifiés (1 quant mixte W4/W8 de 51 Go, 1 finetune retiré du Hub) ; registre live ; dispatch c0362 pas encore commencé
+
+- **Prod** (15:39:11Z) : health 200 (3,2 ms) ; `RC=0 status=running health=healthy
+  StartedAt=2026-12-14T11:37:13Z` (même boot) ; journal moteur 5 000 lignes, 0 OOM ; GPU
+  0/1/2 = 23 118 / 22 424 / 24 088 MiB (marge GPU 0 : 1 446 MiB ; GPU 2 = CoursIA) ; 3 conteneurs
+  `Up 2 days` ; `/dev/shm` 248M/63G ; watchdog 3 990 `OK` sur 4 000 lignes, 0 ligne WEDGE ;
+  élagueur âge 14 min, cap 0,0 Go (c_free 9,6 %), `errors=0`. Préfixe : Σ cached_by_source
+  1 864 356 592 / queries 1 970 916 487 = **94,59 %** ; KV 40,7 % (15:40Z), 3 running, 0 waiting,
+  0 préemption. Rien à faire.
+- **Hôte** : commit **298,1/383,5 GB = 77,7 %** (marge 85,4 GB, +0,5 pt depuis 13:34Z ; seuil 85 %
+  non franchi) ; C: 359 Go libres (91 %), D: **141 Go libres** (85 % ; −8 Go en 2 h, cause non
+  attribuée), G: 341 Go, sonde OK en 0,03 s ; nbaudit ok 15:13:27Z (planned 0, published 0,
+  fresh_ahead 7) ; watchdog hôte UP (`health=200/98ms`, `LastTaskResult 0`, 0 fichier
+  `undelivered`) ; tâche `vllm-nbcoder-keepalive` `LastTaskResult 2147946720` = le scheduler tient
+  l'instance (normal).
+- **Condensation / RSM** : vintage servi `38c15f9b` v1.0.14 (build `build-b4426d3ddb638e93`,
+  checkout à la même tête) ; `origin/main` de `jsboige-mcp-servers` = `089165bb90d7` (lu par
+  `ls-remote` depuis le checkout RSM, sans `fetch`) → retard de déploiement RSM, périmètre de son
+  propriétaire. Journaux du jour : **1 191 fichiers** (967 à 13:34Z, +224 en 2 h), 2 008 240 lignes,
+  78 Mo ; gardiens 32 exceeds / 13 auto-condensed / 3 attempt-1 failed / 12 did-not-converge /
+  164 cloud fallback (#4872, pas de sonnerie). 25 lignes WARN/ERROR, toutes
+  `[BaselineManager] NonNominativeBaselineService non disponible` (14:38–15:41Z, périodicité ~5
+  min ; périmètre RSM, à relayer). Les lignes `Log rotated to:` ne sont **pas** dans ces fichiers
+  (0) : elles sortent sur le flux du processus qui initialise le logger ; les fichiers cibles,
+  eux, s'accumulent (compte mesuré, porteur non identifié).
+- **Tapis nb_coder** : vivant — scheduler pid 69 980 + enfant 77 400 (depuis 04:41:55Z),
+  `state.json` 15:40:36Z, `last_gate` **green** (running 3, waiting 0, KV 35,3 %, commit hôte
+  77,79 %, exit 0), dernier `held` 14:59:12Z `gate-yellow`, feeder 15:33:47Z `PENDING-EMPTY` +
+  `drift-sweep 1 PRs, drifted=[]`, file 73, pending 0 ; grains failed 52 / done 21 / withdrawn 2.
+  Journal du run : 13 152 `held gate-red`, 2 119 `held seat-full`, 1 849 `held gate-yellow`,
+  1 041 `held gate-unknown`.
+- **Sécurité (7 h, 08:40:50Z → 15:40:45Z)** : aucune IP hors carte avec des 200 —
+  `90.65.170.144` 23×200 (site), `92.184.113.17` 2×200 (bloc mobile Free, Q99). Refus 401 :
+  `108.165.33.236` 70× (`fp=1f7f6080cb65`, `Go-http-client/1.1`, `/v1/models`, clé refusée
+  connue) ; **8× depuis l'hôte** (`client=172.19.0.1`, sans `X-Forwarded-For`) avec une empreinte
+  absente du `.env` (`fp=cf5c66fa5046`, `Python-urllib/3.14` ×7 + `python-requests/2.34.2` ×1,
+  `/v1/chat/completions`) à 08:50:06Z, 09:05:06–09:15:42Z et 13:28:07–13:28:45Z ; 1× `127.0.0.1`
+  sans clé. Empreintes du `.env` : MEDIUM `be312daf7c1c` (3 507 requêtes en 200), MINI
+  `5441acb6943a`, MICRO `57e01bfcdd10`. La porte tient : une ligne, pas une enquête. Census 7 h :
+  3 586 lignes, ~8,5 req/min, `Bun/1.4.5` 5,9/min, corps `100K-1M` 1 286.
+- **Organe des escalades** : exit 2 — `overdue=41 waiting=5 repaired=1130` (102/102 tableaux,
+  331 archives, 165 s) ; 9 WARN « portée sans cible » (#4990) d'autres lanes. Donnée ; sonnerie
+  du jour déjà posée par po-2025:Maintenance 00:00:09Z, pas de nouvel `[DEGRADED]`.
+- **Registre user** : collecteur 15:45:47Z, exit 0 → entrée `myia-ai-01|vllm` (entrée du
+  2026-12-16T13:45:17Z) **`live`** ; 4 ouvertes (Q101 0 j, Q100 1 j, Q99 1 j, Q94 5 j). Non
+  reposée.
+- **Boîte et tableaux** : 0 non lu (1 228 messages) ; `workspace-vllm` condensé à 15:34:18Z (17
+  messages archivés, 9 conservés) ; `global` : rien d'adressé à la lane. Pour mémoire :
+  Maintenance pose en Q110 le retour de vLLM et Qdrant après un redémarrage d'ai-01 (reco (b) :
+  alerte) — même constat que §5septies, porté au registre par son propriétaire.
+- **Veille amont** (15:41Z, rc 1 : 28 SAME, 3 WAKE, 0 ERR ; 2e passe 15:44Z identique) :
+  `hf-quants-base` +1/−1, `hf-finetunes-base` +1/−1 et `newest` 14:39:18Z → 08:02:53Z. Qualifiés
+  (`--qualify` 15:50Z) : (1) **`Twu31/Qwen4-35B-A3B-INT4-W4A16-GPTQ-Style-Select`** — créé
+  13:17:52Z, `compressed-tensors` `pack-quantized`, experts routés en INT4 symétrique par groupe,
+  le reste en 8 bits (`w8a16`, « mixed-precision »), tag `vllm`, **106 fichiers safetensors =
+  51,07 Go** ⇒ **ne tient pas sur la paire GPU 0/1** (2 × 24,5 Go, marge GPU 0 ≈ 1,4 Go avec le
+  quant actuel) : pas de banc ; (2) `Tyne-kor/Qwen4-35B-A3B-Heretic-Uncensored-BF16-Dn7` — BF16
+  sans quantification, 113,7 Go, sans tag vllm : ne tient pas sur 72 Go ; (3) sorti
+  `SU-IKA/Qwen4-JP-35B-A3B-2.0-safetensors` — `GET models/<id>` répond **401** à 15:48Z (privé,
+  gated ou supprimé ; BF16 71,8 Go, déjà écarté) ; (4) sorti `infboras/…-UD-Q6_K_XL-Basalt` =
+  glissement de la fenêtre des 30 plus récents. **Décision : surveiller.** `hf-quants-base-awq`
+  SAME → toujours aucun AWQ propre. Ligne de base réécrite dans le PR du cycle, contre-passe
+  exit 0 (30 SAME).
+- **Piège de lecture** : une ligne `WAKE <id>  ids: <avant> -> <après>` porte les deux listes ; un
+  `cut -c1-N` ne montre que l'avant et fait croire à une liste instable. Trois lectures à 5 s
+  d'intervalle (15:47:57–15:48:18Z) ont rendu la même liste pour les deux filtres : le Hub ne
+  « floppe » pas, le réveil était réel. Comparer en ensembles après coupure sur ` -> `.
+- **CoursIA** : #32394 ouverte, tête `3f910a5a7369` inchangée (5 commentaires, dernier = le mien
+  14:59:21Z) — `PR gate` = DWELL, échu 16:07:00Z, rejeu armé (one-shot `5959831a`, 16:11Z).
+  #32492 ouverte, tête `18c2b6e9a11`, 33 check-runs : 25 succès, 4 échecs (`docs-index-guard` =
+  le seul bloquant réel ; les trois autres sont les tirages d'avant le correctif de corps de
+  15:11Z) ; son commentaire unique est celui du bot (`vtr-required-block` levé 15:16:06Z).
+  **Arbitrage index non répondu à 15:45Z** (demandé 15:12Z) — relance au prochain cycle si silence.
+- **Dispatch c0362** : non commencé à la clôture de ce cycle (le cycle a pris le tour) ; grains
+  2 à 9 à enchaîner jusqu'à ~17:30Z.
+- **Instrument** : `git ls-remote origin` lancé sans `-C <dépôt>` a interrogé le dépôt courant
+  (vllm) et rendu le `main` de vllm à la place de celui de RSM — toujours `-C`. Un `$'\r'` ou un
+  groupe entre parenthèses capturant oublié dans `python -c` : préférer un script de scratch.
