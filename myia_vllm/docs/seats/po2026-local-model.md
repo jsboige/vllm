@@ -334,6 +334,28 @@ one only with `-EnvFile` carrying `VLLM_API_KEY`.
   `mellum-reader`, 200, `served_model po2026-mellum-awq`, 114 prompt / 1 060 completion
   tokens. A running MCP keeps the config it read at startup.
 
+## Evaluated, not served: MiniCPM5-15B (content reading, 2026-12-14)
+
+- **What it is.** `openbmb/MiniCPM5-15B-A2.5B-GPTQ` (AWQ 4-bit), evaluated on this seat on
+  2026-12-06 (tools bench 85 to 86 of 91 on vLLM, recorded in PR #733). It is **not served**: it
+  does not fit next to Mellum on the 16 GB card, so an evaluation stops Mellum for the length of
+  an announced window.
+- **Content reading (2026-12-14, mandate #663).** On the frozen copy bench (96 units): with
+  reasoning on and a 600-token budget, 94 of 96 answers are cut before any JSON (not scored);
+  with reasoning off, 27 and 26 of 96 are exact, with 41 answers changed between the two display
+  orders. Reading 2 of the pre-registration: **no re-pointing** -- Mellum stays the served model.
+  Record and numbers:
+  [`_iteration_log/harness_s1_po2026/NOTES.md`](../../_iteration_log/harness_s1_po2026/NOTES.md),
+  section "Pre-registration n° 9 read out".
+- **What is kept on the seat for it.** Image `vllm/vllm-openai:nightly-x86_64`, compile cache
+  volume `po2026-mc5-compile`, download and launch scripts under `.tmp/minicpm5-scripts/`,
+  logs and bench rows under `.tmp/minicpm5/` (scratch, not versioned). The weights (18.1 GiB
+  in `model`, `model-gptq`, `model-dspark`) were removed from scratch on 2026-12-14; their
+  sizes and sha256 are in the "Assets used here" table of
+  [`minicpm5_eval_po2026/NOTES.md`](../../_iteration_log/minicpm5_eval_po2026/NOTES.md), and
+  its "Reproduction" block downloads the first of them. The window launcher of the content
+  bench is `.tmp/s6/n9_run.py` (scratch).
+
 ## Evidence
 
 - `d:\Dev\vllm\.tmp\mellum-bench-nothink-20261203.json` — po-2025 portable corpus run
@@ -346,5 +368,6 @@ one only with `-EnvFile` carrying `VLLM_API_KEY`.
   `show_prompt.py`, `validate_renderer.py`, `tools_fixed.py`). Read-only on the engine.
 - 2026-12-06, llama.cpp against vLLM: raw rows in `d:\Dev\vllm\.tmp\gguf-bench\results\`
   (`c1_vllm_20261206T183417.jsonl`, `c1_vllm_prefill_20261206T185531.jsonl`,
-  `llama-bench-20261206T1848Z.txt`); archives, binaries and GGUF in
-  `.tmp\gguf-bench\dl|bin|model\` (not versioned, 9.3 GB).
+  `llama-bench-20261206T1848Z.txt`). The archives, binaries and GGUF of
+  `.tmp\gguf-bench\dl|bin|model\` (9.6 GiB) were removed from scratch on 2026-12-14; they come
+  back from the sources named above (release `b12977` of llama.cpp, the Q4_K_M GGUF).

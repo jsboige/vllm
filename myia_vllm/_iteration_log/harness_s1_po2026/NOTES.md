@@ -1988,3 +1988,42 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   (two passes of A and of B, then the disagreements to Swift behind the capacity gate and the amended start
   condition) is a scratch tool of this seat, not written yet.
 - Budget on 13/12: 0 Swift, 0 Mellum, 0 Voltron, 0 hub.
+
+## Pre-registration n° 9 read out: MiniCPM5-15B on the copy bench -- reasoning on cuts 94 of 96 answers before any JSON (not scored); reasoning off gives 27 and 26 of 96 with 41 answers changed between the orders; reading 2, no re-pointing; 0 Swift call (2026-12-14, 00:06->00:31Z and 02:06->02:21Z)
+
+- **The question and the bars.** MiniCPM5-15B-A2.5B (AWQ 4-bit, evaluated on this seat on 2026-12-06, PR #733)
+  had never been measured on the frozen copy bench (96 units, fingerprint `d1109d5a2b8eda74`). Bars written
+  before any call (`7681385811`): exact >= 29 of 96 useful, 48 proof; model-free floors on the same 96: last
+  24, head of the last comment 9, head of the body 4, longest 3; Mellum 7; Swift 38 and 40 in a window of 4.
+  Reader `copy_bench_reader.py --window 4 --max-tokens 600 --temperature 0.0`, scorer `s1_copy_bench.py score`,
+  two passes per arm (thread order, then `--reverse`). Mellum is stopped during a window (the two models do
+  not fit together on the 16 GB card); window <= 45 min, announced on three dashboards before.
+- **Window 1, arm A (reasoning on).** Announced 00:05:52Z. Mellum stopped 00:06:05Z, evaluation server ready
+  00:10:18Z, pass 1 00:15:03 -> 00:23:13Z (8.2 min): 944 prompt + 973 completion tokens counted on 2 answers,
+  56 400 cut completion tokens on the 94 others. **2 answers of 96, 94 cut at `finish=length` with no JSON.**
+  The pass is stopped, not scored, and was not replayed in that cycle (`7683648563`).
+- **Window 2, arm B (reasoning off).** Announced 02:02:57Z. Mellum stopped 02:06:36Z, server ready 02:11:31Z,
+  pass 1 02:15:03 -> 02:15:40Z (44 255 prompt + 2 456 completion tokens), pass 2 02:16:29 -> 02:17:00Z (44 273 +
+  2 438). 96 answers of 96 on both passes, 0 failure, 0 cut; every answer names a passage, none copies text.
+- **Result (aggregates only).** Exact 27/96 (thread order) and 26/96 (reversed); partial 0. Scorer and independent
+  recount agree (`n9_recount.py`, kept outside the repository). Noise, as pre-registered: **41 answers of 96
+  changed between the two orders**. Inversion control (first passage shown picked): 34 of 96 = 35.4 % (between
+  the two thresholds, inconclusive) and 15 of 96 = 15.6 % (content); neither pass reaches the 40 % of "follows
+  the display". Descriptive: 27/63 and 26/63 on the units whose gold is among the last 4 passages, 0/33 on the
+  others; 14 and 19 picks name an id that is not among the 4 shown; by decision, relancer 21/68 then 18/68,
+  pause 4/21 then 6/21, registre 2/7 on both passes.
+- **Read against the pre-registration.** The registration writes its decision rule for arm A and says of arm B
+  that it "does not enter the primary reading". Applied as written to the numbers of arm B, the rule returns
+  **reading 2**: both passes sit in the 23-28 band, within one noise of every bar -- **no re-pointing**; the
+  "content reader" line stays open only if another reader is announced, otherwise it is closed without further
+  measurement. Reading 3 (22 or under, or a control at 40 % or more) is not reached; reading 1 needs 29 or more
+  on both passes with a noise under the margin (27 and 26, noise 41). Arm A stays "inconclusive for a budget
+  reason". This registration opens no variant of the prompt.
+- **What this lane does with it.** Mellum stays served, unchanged; no gesture on the hub routes or on the
+  sk-agent entry. n° 9 is dead by execution (window played and scored). A "reasoning on, larger budget" trial
+  would be a new pre-registration; its duration is unmeasured (arm A took 8.2 min for one pass at 600 tokens).
+- **Cost.** Mellum stopped 24 min 47 s (window 1) and 14 min 17 s (window 2), under the announced 45 min each;
+  `health` 200 again at 00:30:52Z and 02:20:53Z, a real generation checked after each. 288 calls to the
+  evaluation server (96 + 192), 0 Swift, 0 hub.
+- Files: `.tmp/s6/n9-run/` and `.tmp/s6/n9-run-b/` (launcher `n9_run.py`, configs, passes, score, recount),
+  outside the repository.
