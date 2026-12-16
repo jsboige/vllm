@@ -1572,3 +1572,61 @@ Mesures 19:34:40Z → 19:45Z. Aucun geste sur la prod. Clôture : PR du cycle su
   matérialiser tout `scripts/` pour que la garde de claim importe `grain_tag` et `claim_cap_advice`.
   (5) L'entrée `ASK-USER` de 19:47Z était lue « journal » (condensée) et en partie (3 questions sur 6) :
   reposée en un seul `append` en clôture du cycle.
+
+## 16/12 22:20Z → 22:45Z — hors cycle : qualification des six amorces station 3 (exécution sur ai-01 mesurée)
+
+Demande du coordinateur (DM `c0364-rust-map`, 21:14Z) : « les amorces publiées sur #32251 après 19Z élargissent la
+station 3 ; qualifier leur exécution avant routage ». Rendu : DM
+`ai01-vllm-c0364-amorces-station3-qualification-20261216T2238Z` (22:39Z). **Correction de la section précédente** :
+seule #32511 porte « décisions attendues du coordinateur avant dispatch au codeur » (jumeau de référence, forme du
+`:dep petgraph`) ; les cinq autres pages portent des décisions déjà prises par leur lane.
+
+**Méthode** — lecture seule (CoursIA, #32246, #32251) ; en-têtes `:dep` des six pages compilés et exécutés sous le
+noyau `rust` du siège (`evcxr-gnullvm`, rustc 1.100.0 `x86_64-pc-windows-gnullvm`), par le MCP `jupyter-papermill`
+(le chemin du harnais), dans une arborescence de scratch qui reproduit la disposition du dépôt (`myia_nb` copié).
+Carnets et sorties : `.tmp/harness/c0357/cyc2134/probe/`. Marge commit hôte avant les sondes : 77,9 %.
+
+| Page | En-tête `:dep` | Résultat sur ai-01 | Cellule `:dep` (à froid) |
+| --- | --- | --- | --- |
+| #32511 | petgraph =0.8.3, myia_nb | OK | 10,6 s |
+| #32514 | sous-ensemble exact de l'en-tête de #32519 | OK (couvert par la sonde de #32519) | — |
+| #32516 telle qu'écrite | rustsat 0.7.5, rustsat-batsat 0.7.5, batsat 0.6.0, varisat 0.2.2, z3 0.24.0 `gh-release`, myia_nb | **échec** : `could not find native static library z3, perhaps an -L flag is missing?` | 61,7 s puis erreur |
+| #32516 variante | idem, `:dep z3 = "0.24.0"` sans feature | OK ; les 3 cellules complètes de l'amorce (1, 8, 11) rejouées verbatim, **16/16 lignes identiques** | 17,5-18,7 s ; bloc 36,4 s |
+| #32519 | ndarray =0.17.2, plotters =0.3.7 (evcxr, line_series), rand 0.8, num-rational 0.4, myia_nb | OK ; figure `evcxr_figure` rendue (23 `<text>`) | 16,9 s |
+| #32522 | regex 1.13.2, serde_json 1.0.154, myia_nb | OK ; `python3` → 3.14.3 depuis le noyau | 11,2 s |
+| #32523 | serde_json 1.0.154, myia_nb | OK | 6,9 s |
+
+- **Aucun noyau Rust dans WSL Ubuntu du siège** (ni `evcxr_jupyter`, `rustc`, `cargo`, `jupyter` au chemin de
+  connexion ; noyaux WSL : lean4, leandojo-v2, python3). Les pages 3c #32516, #32522 et #32523 retiennent l'hôte
+  WSL : indisponible ici sans équiper WSL (et le harnais épinglé ne route pas les chemins WSL, vllm#550).
+- **Cause de l'échec `gh-release`** (lue dans `z3-sys-0.14.2/build.rs` l.190-262) : sous `gh-release`, Windows prend
+  `bin/libz3.lib` et le script émet `rustc-link-lib=static=z3` sauf cible MSVC — `windows-gnu` (po-2026) et
+  `windows-gnullvm` (ai-01) échouent de la même façon. `Z3_LIBRARY_PATH_OVERRIDE` n'est honoré que **sans** feature
+  (l.66-70) : c'est la forme que le kernelspec du siège provisionne (Z3 local 5.3.3.0 ; `gh-release` livre 5.4.1).
+- **cwd du noyau = dossier du carnet** (mesuré) : les chemins relatifs `myia_nb` des pages se résolvent tels quels.
+- `count_code_sorry.py --lake MyIA.AI.Notebooks/GameTheory/game_theory_lean --json`, lancé depuis `D:/CoursIA`
+  (HEAD `ce705394`, checkout propre avant et après) : 0,8 s, `files=56, naive_sorry=48, code_sorry=4,
+  distinct_code_sorry=2` ; la page #32522 affiche `naive_sorry=46` — écart non expliqué. Aucun `lake build` requis.
+- **Réservation** (fil #32246 depuis le 15/12, 16 commentaires lus) : claims de dispatch posés le 15/12 07:25Z par
+  `myia-ai-01` au nom de quatre lanes (3b → po-2027, 3c → po-2026, 3d → `myia-ai-01:vllm`) ; claim-amend de
+  `myia-po-2026:CoursIA` (16/12 18:59:41Z) sur les cibles 3c dont #32511, #32516, #32522, #32523 ; claim de dispatch
+  au nom de `myia-po-2027:CoursIA` (périmé 17/12 07:25:21Z) sur la 3b ; **#32514 porte un `[CLAIMED]` en page de
+  `myia-po-2027:CoursIA-2`** (20:20:57Z) ; aucune des cinq autres pages ne porte de marque. Aucune PR ouverte sur
+  les six cibles (129 PR ouvertes parcourues, 22:37Z).
+- **Non mesuré** : les autres cellules des amorces ; le passage par le scheduler ; l'effet de Z3 5.3.3 contre 5.4.1
+  sur les valeurs de modèle des cellules non rejouées ; le rendu visuel des figures ; la garde
+  `check_lane_claim.py 32246 --lane myia-ai-01:vllm` sur ces cibles.
+- **Lu dans le harnais épinglé** : le plafond `MAX_OPEN = 2` (c0021) vit dans `nb_coder_unfold.py` et
+  `nb_coder_reserve.py` (dépliage d'un lot en pages) ; la garde de claim ne l'applique pas.
+- **Leçons** : (1) **Lire les commentaires d'une page avant de dire « sans claim »** — la première passe ne lisait
+  que le corps et a manqué le `[CLAIMED]` de #32514. (2) `gh api` n'écrit pas de fin de ligne : le modèle
+  `> fichier; echo "exit=$?" >> fichier` colle l'état au JSON, et `rfind("\nexit=")` ne le trouve pas — couper par
+  `re.search(r"\n?exit=(\d+)\s*$", …)`. (3) Une sonde d'exécution réelle vaut mieux qu'une lecture de `build.rs`
+  quand elle est peu coûteuse (12 min de noyau pour six pages) ; deviner une API fait perdre une passe — lire
+  `grep 'pub fn'` dans le registre cargo d'abord (z3 0.24.0 : `Solver::new()`, `Int::new_const("x")` ; plotters
+  0.3.7 : `plotters::evcxr::evcxr_figure((largeur, hauteur), …)`). (4) La réservation d'une page se lit à deux
+  niveaux : la page et son lot.
+
+**En attente (coordinateur)** : (a) transfert de claim sur les pages à router ; (b) c0021 — #32375 et #32417
+tiennent les deux places de la lane sur #32246 ; (c) #32511 : jumeau de référence et forme du `:dep`. Puis mise en
+file (1 ligne par grain) ; le tapis est vide et prêt.
