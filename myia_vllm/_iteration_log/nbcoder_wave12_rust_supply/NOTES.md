@@ -1392,3 +1392,50 @@ Mesures 19:34:40Z → 19:45Z. Aucun geste sur la prod. Clôture : PR du cycle su
   clone, même siège, même interpréteur : l'écart des réussis doit être exactement le nombre de
   tests ajoutés. (4) Un lanceur de venv Windows se lit comme 2 interpréteurs (père + fils) : le
   compte nominal du scheduler est 2, à lire aux PID parent/enfant.
+
+## 16/12 20:00Z → 20:40Z — hors cycle : relance nb_coder sur demande user (arbre épinglé sur la tête ms#2227 `bb08749c`)
+
+- **Demande user** (~20:05Z) : « Est-ce que tu peux relancer nb_coder à la hauteur de ce que la capacité
+  du modèle peut produire de PRs? » — Q103 répondue par ce message. Réponse faite : relance + plafonds.
+- **Mesuré 20:00Z** : aucun grain lancé depuis 05:04:39Z (11e) ; 2 interpréteurs = 1 scheduler
+  (pids 69980/77400, arbre `harness-28c637dc`, démarrés 04:41:55Z) ; `pending.jsonl` 0 ; queue 73 ;
+  grains 75 = 52 failed / 21 done / 2 withdrawn, 0 non terminal ; `last_gate` green (running 2,
+  waiting 0, KV 23 %) ; commit hôte 78,0 % ; modèle 4 running / 0 waiting / KV 48 % / 0 préemption.
+- **Blocage** : les 2 seuls grains du lot #32246 (04d #32375, 11e #32417) échouent de façon
+  déterministe sur `stage2-call-failed: empty model response` au plafond (4/4) ; le correctif
+  ms#2227 (tête `bb08749c`, CI 8/8 verte, revue Hermes 6376414103 → 3 P3 traités, réponse
+  7782499929) attend l'approbation CODEOWNERS depuis 14 h (Q102) ; `main` ms = `9f7ac88b`
+  (+5 commits depuis `b02c4952`, 0 fichier touché sous `servers/sk-agent`) ; fusion `main` × tête
+  sans conflit (`merge-tree` rc 0).
+- **Geste (déviation datée, réversible)** : clone indépendant `D:/Production/nbcoder/harness-bb08749c`
+  (HEAD `bb08749c7d87364be7a83a585f3e002a40830561`, `.git` dossier) ; suite nb_coder sous
+  l'interpréteur de production DANS le clone : `2 failed, 2319 passed, 4 skipped, 3 errors` (309 s)
+  = base `28c637dc` (2 295 passed, mêmes 2 failed + 3 errors `openai`) + 24 tests `empty_at_cap`
+  → aucun échec nouveau. Launcher `launch_nbcoder_20261216_fix2227.sh` (copie du bump du 16/12 :
+  seuls `T`, `EXPECTED`, `NBCODER_SK_DIR` changent) ; gardien `keepalive_nbcoder.sh` : `LAUNCHER`
+  basculé (sauvegarde `.tmp/harness/c0357/cyc2034/keepalive_nbcoder.sh.pre-fix2227`). Retour
+  arrière = `LAUNCHER` remis sur `launch_nbcoder_20261216_bump.sh` ; après fusion de ms#2227 :
+  ré-épingler sur le commit de fusion.
+- **Bascule** : ancien scheduler arrêté 20:11:09Z (0 pilote, 0 grain ; `Stop-ScheduledTask` a rendu
+  la tâche `Ready` mais laissé les 2 pythons vivants → `Stop-Process` des pids). Tir du gardien
+  20:21:42Z **échoué** : sonde du noyau `Kernel didn't respond in 60 seconds` (froid > 60 s, CPU
+  hôte 85 %) → exit 3. Réchauffage `warm_once.py 20:29:00Z` (prêt en 7,2 s) → tir 20:31:45Z OK
+  (noyau 5,4 s), 2 interpréteurs sur `harness-bb08749c` (pids 63584/81696).
+- **Rejeu** : `pending.jsonl` 0 → lignes `retry: 4` (#32375, état retry 3) et `retry: 1` (#32417,
+  état retry 0), validées par le `scheduler_line()` du feeder ; `FEEDER_ONCE` : `retried 32375
+  retry=4 (inflight was 0)` 20:32:22Z, tick 20:33:49Z : `retried 32417 retry=1 (inflight was 1)`
+  20:33:56Z (le `--once` ne traite qu'un item par passe). **04d running 20:33:22Z** (pid 89480,
+  passage 5), **11e running 20:38:25Z** (pid 84772, passage 2, `--launch-gap-s 300`), porte verte
+  (running 7), `kwarm_keep` sur les deux grains (3 600 s / 4 500 s, 240 s ; 1er tir 20:33:44Z, 4,3 s).
+- **Plafonds restants** : (1) règle c0021 « 2 pages ouvertes non livrées par lane » = 2 grains au
+  mieux ; (2) stock vérifié de 4 pages (13b, 14b, 16k, Metajeux-01) attendant une place (fusion
+  #32394, PASS 16:13:54Z, toujours ouverte) ; (3) plus aucune page neuve pour la lane sous la table
+  du coordinateur (#32246 commentaire 7730275725) → DM `ai01-vllm-coursia-relance-nbcoder-20261216T2035Z`
+  (fusion #32394 ; places c0021 : reco 4 ; famille suivante : 11c-Global-Games ou nouvelle famille).
+- **Dashboards** : `[INFO] ai01-vllm-nbcoder-relance-20261216T2034Z`, `[DONE] ai01-vllm-nbcoder-relance-done-20261216T2039Z`.
+- **Leçons** : (1) `Stop-ScheduledTask` rend la tâche `Ready` sans tuer les pythons lancés par le
+  script (`exec`) → vérifier le compte d'interpréteurs, puis `Stop-Process` des pids. (2) La sonde
+  du noyau du lanceur (60 s) peut échouer à froid sous charge (CPU 85 %, vmmemWSL 901 %) : réchauffer
+  juste avant le tir du gardien (`warm_once.py HH:MM:SSZ`). (3) Le feeder `--once` ne traite qu'un
+  item par passe (« re-measure before feeding another »). (4) Pour re-nourrir un grain : ligne de
+  `queue.jsonl` avec `retry` = état + 1, validée par le `scheduler_line()` du feeder.
