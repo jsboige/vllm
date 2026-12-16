@@ -918,3 +918,123 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **#32251** : aucun commentaire neuf depuis 09:00Z (9 commentaires) → toujours pas
   d'`[OVERRIDE]` ; page toujours en scratch.
 - **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
+
+## 16/12 13:34Z — surveillance ; #32394 : prose P2 corrigée sur les deux jumeaux, paire 06l rescellée ; page #32251 poussée (PR #32492) ; veille amont qualifiée
+
+- **Prod (13:34Z)** : health 200 (6,1 ms) ; `StartedAt` 2026-12-14T11:37:13Z inchangé ;
+  `RC=0 status=running health=healthy` ; 5 000 lignes de log moteur, 0 OOM ; GPU 0/1/2 =
+  23 143 / 22 424 / 24 004 MiB (GPU 0 : marge 1 421 MiB, sous la bande 23 207-23 223, sous le
+  seuil proposé 24 100 ; GPU 2 = CoursIA) ; 3 conteneurs Up ; `/dev/shm` 248M/63G ; watchdog
+  3 990/4 000 `OK health=200 decode=200`, 0 WEDGE ; préemptions 0 ; KV 53,8 % ; 4 running,
+  0 en attente ; ratio préfixe canonique 1 811 911 424 / 1 915 064 047 = **94,61 %**.
+- **Hôte** : commit **296,1 / 383,5 GB = 77,2 %** (marge 87,5 GB ; −1,2 point depuis 11:34Z,
+  seuil 85 % non franchi) ; C: 357,9 Go libres, D: 149,3 Go libres ; G: 340G libres, sonde OK ;
+  watchdog hôte UP (200 / 90 ms), `LastTaskResult 0`, aucun fichier non livré ; nbaudit `ok`
+  13:19:11Z (planifié 1, publié 1, `fresh_ahead` 6) ; élagueur âge 10 min, tier 0,0 GB, cap
+  0,0 GB (c_free 9,6 % < 12 %), invité 98,5 GB, 0 erreur.
+- **RSM/condensation** : build `build-b4426d3ddb638e93` sha `38c15f9b` v1.0.14 inchangé ;
+  aujourd'hui 967 fichiers de process, 1 752 697 lignes ; gardiens 27 exceeds / 12
+  auto-condensed / 2 attempt-1 failed / 10 did-not-converge / 141 cloud fallback (défaut connu
+  #4872, pas de sonnerie) ; nombreux `[WARN] [BaselineManager] NonNominativeBaselineService non
+  disponible` + un appel lent `roosync_messages` (périmètre RSM, donné). **Mesuré 15:16Z** : un
+  fils RSM stdio court (lecture de 2 DM, 15 s) a écrit 11 lignes `[Logger] Log rotated to:`
+  (7 fichiers distincts, `roosync-20261216-1143` à `-1152`) — un fichier de journal par
+  initialisation de logger ; piste
+  (SUPPOSÉ) pour le compte de « fichiers de process » du jour et pour le rapport de rotation du
+  11:02Z ; à transmettre au propriétaire RSM.
+- **Organe des escalades** : exit 2 — `overdue=43 waiting=4 repaired=1127` (9 défaut hôte
+  connu, 102/102, 333 archives, 150 s) — donnée ; pas de nouvel `[DEGRADED]`, sonnerie déjà
+  posée aujourd'hui par po-2025:Maintenance (00:00:09Z).
+- **Registre questions user** : collecteur exit 0 à 13:36Z, entrée de la lane lue **`journal`**
+  (condensation du `global`) → **ASK-USER reposée** `ask-user-vllm-20261216T1346Z` (en 2 parties :
+  le `global` est à 95,6-98 % du plafond, `[WARN #4527]`), 4 ouvertes (Q101 0 j, Q100 1 j,
+  Q99 1 j, Q94 5 j) ; Q99 mise à jour : 21 requêtes acceptées depuis 6 adresses du bloc
+  `92.184.113.x` dont `.17` (première vue 12:48:48Z, dernière 12:49:49Z), compteur de retrait
+  relancé → retrait au plus tôt 23/12.
+- **Tapis nb_coder** : scheduler vivant (un seul interpréteur-parent, pid 69 980 + enfant 77 400,
+  keepalive 04:41:55Z ; `state.json` écrit 13:34:32Z ; `last_gate` green ; dernier `held
+  gate-yellow pending=0 active=0` 13:03:47Z ; feeder 13:33:56Z `PENDING-EMPTY` ; file 73,
+  pending 0 ; grains failed 52 / done 21 / withdrawn 2) ; keepalive `Running`,
+  `LastTaskResult 2147946720` (bénin).
+- **Sécurité (7 h)** : `?` 3 685×200 ; `90.65.170.144` 17×200 (site, hairpin) ;
+  `92.184.113.10` 2×200 et `92.184.113.17` 2×200 (bloc mobile Free, Q99) ; 401 :
+  `108.165.33.236` ×70 (clé refusée connue), `?` ×10, `127.0.0.1` ×1 → **aucune IP hors carte**.
+- **Veille amont** : 13:36Z exit 1 — 29 SAME, 1 WAKE (`hf-quants-base`), 0 ERR ; **re-passe
+  15:20Z avec `--qualify`** : 19 SAME, 3 WAKE, 0 ERR, tous qualifiés — `hf-quants-base`
+  +`jacgalnot/Qwen4-35B-A3B-Unbound-Fable-5-Coding-Distilled-INT6-DenseINT8-QEngine` (quant
+  `qengine`, 55,0 Go, sans tag vllm : format propriétaire, non lisible par l'image amont) et
+  +`georgeis55/Qwen4-35B-A3B-refusal-ablated-MLX-oQ8e-mtp` (MLX 8 bits, sans tag vllm), sortis
+  `wrldsuksgo2mars/…-FITQp-K2-MC` et `-K3-MC` ; `hf-finetunes-base`
+  +`SU-IKA/Qwen4-JP-35B-A3B-2.0-safetensors` (BF16, 71,8 Go, sans quantization) et
+  +`unreal36/Apex-Qwen4-35B-A3B` (dépôt 290,8 Go) ; `hf-quants-swift` −`LuckyStep/Swift-Qwen4-35B-A3B-KF4-DenseINT8-QEngine`
+  (sorti de la liste). Les clés AWQ/W4A16 sont SAME → **toujours aucun AWQ propre**. Décision :
+  surveiller seulement ; baseline réécrite dans le PR du cycle, contre-passe exit 0.
+- **PR CoursIA #32394 (#32373, 06l) — revue Hermes (6371302719, 12:40:09Z, `COMMENTED`) et
+  dispatch c0362** : deux écarts de prose (P2) corrigés sur les deux jumeaux Python et Rust,
+  commit `c4ed447339de` — cellules markdown 15 et 17 seules : le relevé est **épinglé au commit
+  `b9b42f21`** (la cellule 16 Rust ne lit aucun fichier) ; la cellule 16 compte les occurrences
+  du mot `sorry`, code et prose confondus (1 et 11), il reste **4 `sorry` en preuve** (1 dans
+  `Folk.lean`, 3 dans `Panel.lean`) ; `ProgramGames` compte 62 théorèmes/lemmes (le Python
+  disait 38). Mesure rejouée sur les blobs git : à `b9b42f21` `ProgramGames` 4 fichiers FR /
+  62 distincts / 1 occurrence (0 en preuve), `RepeatedGames` 6 / 75 / 11 (4 en preuve, 7 en
+  prose) — c'est ce qu'imprime la cellule 16 ; à la tête de la PR 70 / 2 et 75 / 9 ; commentaire
+  du `lakefile.lean` (« 5+5 sorry ») périmé aux deux états, non touché. Paire « GameTheory-06l
+  Capstone-Dynamics » (Python ↔ C#) rescellée `0004-2026-12-16-myia-ai-01-vllm.yaml`, commit
+  `3f910a5a7369` (dernier geste) ; organes : conformance 1 conforme / 0 divergence, contract
+  0 finding, `check_twin_parity --check` OK sur 06l et 18, porte des orphelines rc=0 (1
+  avertissement : l'attestation intermédiaire `0003` reste, sa suppression ouvrirait une lacune
+  de numérotation). Poussé 14:21Z. Réponse point par point : commentaire 7775085535
+  (14:59:21Z). **CI à 14:49Z** : 141 check-runs — 130 succès, 5 neutres, 2 ignorés, 1 annulé,
+  3 échecs **tous non bloquants** : `PR gate` = **DWELL** (minuteur : plancher de 120 min sur la
+  tête du 14:04:18Z, échu 16:07:00Z ; ni `update-branch` ni re-push, qui remettraient le plancher
+  à zéro), `Miroir d'objets (hôte)` et `Naming canon advisory` (déjà relevés par la revue),
+  `Notebook catalog drift` annulé. Rejeu de la jambe porte armé en one-shot à 16:11Z (cron de
+  session `5959831a`). P3 (cellules 4, 22, 16) laissé en l'état — choix de parité ; la ligne de
+  registre suggérée pour la cellule 4 touche le registre de conformité : passe dédiée si le
+  secrétaire la veut avant fusion. Coordinateur prévenu (DM
+  `ai01-vllm-c0362-reply-20261216T1501Z`), approbation attendue à la nouvelle tête. Résidu hors
+  PR : le jumeau C# 06l porte la même promesse en cellule 15 et une sortie de cellule 16 d'un
+  état plus ancien du lake.
+- **#32251 — page `docs/reference/rust-ports/README.md` (PR CoursIA #32492)** : claim
+  `[CLAIMED] lane myia-ai-01:vllm -- paths: docs/reference/rust-ports/**` posé par le
+  coordinateur 12:55:03Z, garde rejouée CLEAR. Brouillon relu par un agent `haiku` indépendant
+  (35 affirmations : 30 fondées, 4 partielles), puis corrigé : état `livre` retiré (jamais
+  attribué par l'organe), répartition 360 / 122 (357 / 125 à la livraison), périmètre de #32250
+  (ouvert : l'organe écrit `a qualifier` sans lire l'inventaire), recherche des issues par titre,
+  correspondances spec ↔ page et lot ↔ pages. Page poussée depuis le clone de correctif
+  (branche `docs/rust-ports-readme-32251`, commit `18c2b6e9a11`, base `b741daacf7e`), PR
+  **#32492** ouverte 14:55Z. Gardes rejouées en local : en-tête REFERENCE (modes arbre et PR),
+  tables 0 finding, rendu 0 violation, 6 liens relatifs ; `check_docs_links.py --check` **non
+  concluant sur clone partiel** (3 347 liens « cassés » = cibles absentes du checkout, ligne de
+  base absente) → `check-links` CI vert. **CI à 15:20Z : un seul bloquant, `docs-index-guard`**
+  (« 1 doc vivant inatteignable depuis docs/README.md ») ; `docs/README.md` est hors du claim et
+  la garde le refuse (`BLOCKED`, rc=2 : PR ouvertes #31772 `myia-po-2027:CoursIA` et #32340
+  `myia-ai-01:CoursIA-2`). Arbitrage a/b/c demandé au coordinateur (DM
+  `ai01-vllm-c0362-arbitrage-index-20261216T1512Z`, recommandation a : ligne posée par lui à la
+  fusion) ; **pas de `[DELIVERED]` tant que la porte n'est pas verte**.
+- **nbaudit / Hermes** : Hermes (cycle 1567) signalait des « pièces brutes du dossier non
+  décodées (transcription base64 corrompue) » et demandait si l'`index.json` arrivait autrement
+  que par corps de DM. Lu et mesuré : canal unique par décision C3 du 23/09
+  (`nb_audit_deliver.py` : Hermes = `b64body`, pièces jointes inaccessibles dans son conteneur) ;
+  `index.json` est le premier bloc du lot, coupé en `chunk=c/C` au-delà de 48 000 caractères par
+  message. Sur le lot `nbpre-ledger-Hermes-197f3349d1c0` (2 messages), les deux DM relus depuis
+  PG par un client RSM stdio court (15:16Z) se décodent : `index.json` 53 800 car. base64, sha256
+  et longueur conformes ; dossier Quotients-Fibres 25 468 car., conformes → **message stocké
+  intact, corruption sur le chemin de lecture côté Hermes** (chunks à concaténer avant décodage ;
+  corps de 34 à 48 Ko transitant par le contexte du modèle). Répondu (DM
+  `ai01-vllm-hermes-nbpre-c5-reply-20261216T1517Z`) ; lecteur symétrique `nb_audit_receive.py`
+  proposé, à écrire en PR si Hermes le demande.
+- **Leçons CoursIA** : (a) une nouvelle page de `docs/` doit être atteignable depuis
+  `docs/README.md` dans la même PR (`docs-index-guard`, bloquant) ⇒ un claim de création de page
+  doit inclure `docs/README.md` ; (b) un corps de PR sans ligne `Grain: <TIER>/<GENRE> -- lane
+  <machine:workspace>` rougit `Always-on guards -- metadata + body` ; corriger le corps suffit,
+  `Always-on guards -- edited` rejoue (15:11:09Z, succès) ; (c) un rouge `PR gate` portant
+  `DWELL` est un minuteur, pas un défaut : ne pas re-pusher ; (d) `--paths` de
+  `check_lane_claim.py` accepte plusieurs globs sur une seule occurrence, et la jambe IMPLICIT
+  (PR ouvertes d'autres lanes) bloque un fichier d'index partagé même sans claim concurrent ;
+  (e) l'auteur d'une page n'est pas son propre vérificateur : l'agent indépendant a produit 4
+  corrections de fond.
+- **Dispatch c0362 (14:54Z, 9 grains)** : reçu et lu à 15:22Z (marqué lu) ; à enchaîner après
+  la clôture du cycle, jusqu'à ~17:30Z.
+- **ms#2227** : open, 0 commentaire, mise à jour 06:41:14Z — aucun fait nouveau, pas de relance.
+- **Stock** : 13b, 14b, 16k, Metajeux-01 en stock (c0021 : lot #32246 plein, pas de publication).
