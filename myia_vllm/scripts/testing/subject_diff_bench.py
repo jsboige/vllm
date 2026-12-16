@@ -587,6 +587,13 @@ def cmd_floors(a):
     return 0
 
 
+def b4_bar(best_floor, n):
+    """B4: the harness with verifier reaches the best floor plus 5 % of the lot (5 on
+    96, 2 on 40); livrable further needs the verifier on half the lot at most (the
+    cost amendment accepted by the engine owner)."""
+    return best_floor + round(0.05 * n), n // 2
+
+
 def cmd_score(a):
     d = Path(a.dir)
     units = title.read_jsonl(d / "units.jsonl")
@@ -627,7 +634,7 @@ def cmd_score(a):
             print("harness with verifier: %d/%d = %s" % (harness["with_verifier"], n,
                                                          pct(harness["with_verifier"])))
 
-    noise = ratio = None
+    noise = noise_b = ratio = None
     if "a" in answers and "a2" in answers:
         noise = changed(units, answers["a"], answers["a2"])
         state = "stable" if noise <= corpus["noise_max"] else "UNSTABLE"
@@ -640,7 +647,8 @@ def cmd_score(a):
               "B/A=%s %s" % (same, sum(crossed) / max(1, len(crossed)), len(crossed),
                              "undefined" if ratio is None else "%.3f" % ratio, band))
     if "b" in answers and "b2" in answers:
-        print("b vs b2: %d/%d changed" % (changed(units, answers["b"], answers["b2"]), n))
+        noise_b = changed(units, answers["b"], answers["b2"])
+        print("b vs b2: %d/%d changed" % (noise_b, n))
 
     members = {name: accuracy(units, labels, answers[name])[0] for name in ("a", "b") if name in answers}
     best_member = max(members.values()) if members else None
@@ -648,29 +656,52 @@ def cmd_score(a):
     print("bars: best member %s, best floor %d" % (
         "none" if best_member is None else "%d (%s)" % (best_member, pct(best_member)), best_floor))
 
+    # lot 1 is read against reader a's noise, a lot read against a former lot's
+    # calibration (B4) against the larger of the two readers'
+    tolerance = noise
+    if a.calibration and noise_b is not None:
+        tolerance = max(noise_b, noise or 0)
+
     def verdict(holds, value, bar):
         """A reading within the noise of its bar is inconclusive (pre-registration n° 8)."""
-        if noise is None or abs(value - bar) > noise:
+        if tolerance is None or abs(value - bar) > tolerance:
             return str(holds)
-        return "INCONCLUSIF (%d units from the bar, noise %d)" % (abs(value - bar), noise)
+        return "INCONCLUSIF (%d units from the bar, noise %d)" % (
+            abs(value - bar), tolerance)
 
     if best_member is not None:
         gap = best_member - best_floor
         print("B1 member >= floor+10 points and gap > noise: %s" % verdict(
-            gap >= need and (noise is None or gap > noise), best_member, best_floor + need))
+            gap >= need and (tolerance is None or gap > tolerance), best_member,
+            best_floor + need))
         print("swift arm required: %s" % (gap >= need or best_floor < 0.8 * n))
     if harness is not None and harness["with_verifier"] is not None:
         gain = harness["with_verifier"] - best_member
-        print("B2 harness >= member with <= 48 verifier calls: %s" % verdict(
-            harness["with_verifier"] >= best_member and harness["calls"] <= 48
-            and (gain >= 0.05 * n or harness["calls"] <= 24), harness["with_verifier"], best_member))
+        print("B2 harness >= member with <= %d verifier calls: %s" % (
+            n // 2, verdict(harness["with_verifier"] >= best_member
+                            and harness["calls"] <= n // 2
+                            and (gain >= 0.05 * n or harness["calls"] <= n // 4),
+                            harness["with_verifier"], best_member)))
     if harness is not None:
         print("B3 harness without verifier >= best floor: %s" % verdict(
             harness["without_verifier"] >= best_floor, harness["without_verifier"], best_floor))
+    if a.calibration:
+        if harness is None or harness["with_verifier"] is None:
+            print("B4 not read: no verifier pass (--answers v=FILE)")
+        else:
+            bar, at_most = b4_bar(best_floor, n)
+            read = verdict(harness["with_verifier"] >= bar,
+                           harness["with_verifier"], bar)
+            cost = harness["calls"] <= at_most
+            print("B4 harness >= best floor + 5 points (%d on %d): %s"
+                  % (bar - best_floor, n, read))
+            print("B4 cost: %d Swift calls on %d, %d at most: %s"
+                  % (harness["calls"], n, at_most, cost))
+            print("livrable: %s" % (read if cost else "False"))
     print("death (a) floors >= 80%% and no member +10 points: %s" % (
         best_floor >= 0.8 * n and (best_member is None or best_member - best_floor < need)))
-    if noise is not None:
-        print("death (b) noise over max: %s" % (noise > corpus["noise_max"]))
+    if tolerance is not None:
+        print("death (b) noise over max: %s" % (tolerance > corpus["noise_max"]))
     if ratio is not None:
         print("death (c) inversion ratio < 0.50: %s" % (ratio < 0.50))
     return 0
