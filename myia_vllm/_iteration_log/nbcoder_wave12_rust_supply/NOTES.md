@@ -719,3 +719,68 @@ diff), CI verte, approuvée en commentaire (APPROVE GitHub 422 = même compte au
 - **Canaux** : boîte 1 232 messages, 1 non lu (mention po-2028:vllm, relais #58813) → lu
   (`mark_read` ciblé) + réponse DM ; `global` mentions : aucune ; workspace : dernières lignes =
   mon [INFO] ms#2192, mon [DONE] 11e, po-2026:Embeddings c58, po-2028:vllm WARN/DONE.
+
+## 16/12 07:34Z — surveillance ; dispatch c0360 (2 grains bloqués sur ms#2227) ; veille amont qualifiée, ligne de base réécrite
+
+- **Prod (07:35Z)** : health 200 (3,6 ms), RC=0 status=running health=healthy, `StartedAt`
+  2026-12-14T11:37:13Z (inchangé), 5 000 lignes 0 OOM 0 préemption, GPU 0/1/2 23 181 / 22 424 /
+  24 115 MiB (total 24 564 ; GPU 2 = CoursIA), 3 conteneurs running (Up 44 h), `/dev/shm` 248 Mo /
+  63 Go (1 %), watchdog 3 988/4 000 `OK health=200 decode=200`, 0 ligne WEDGE / CRASH-LOOP /
+  RESTARTING / BOOT-STALL (journal du 14/12 21:40Z au 16/12 07:36Z), élagueur âge 10 min tier 0,0 Go
+  cap 0,0 Go guest 92,9 Go c_free 9,6 % 0 erreur (cap 0 = pression C: ; C: 359 Go libres, 91 %
+  utilisés). Metrics (07:36Z) : préfixe Σ cached 1 661 069 792 / 1 752 591 861 = **94,78 %**
+  (device seul = même valeur), préemptions 0, KV 44,9 %, 3 en cours, 0 en attente.
+- **Hôte** : commit 281,8 / 383,5 GB = **73,5 %** (marge 101,7 GB) ; G: 341 Go libres (91 %) sonde
+  OK ; watchdog hôte UP (200/91 ms, LastTaskResult 0), 0 bloc non livré ; nbaudit ok 07:14:51Z
+  (planned 0, published 0, fresh_ahead 7). Prouveur : aucune passe armée.
+- **Sécurité** : 7 h — `?` 3 281 × 200 ; site 90.65.170.144 8 × 200 (hairpin) ; `92.184.113.10`
+  2 × 200 (même UA `OpenAI/JS 4.104.0`, même modèle `qwen3.6-35b-a3b`, même empreinte d'`auth_prefix`
+  que le hairpin, corps ≈ 10 Ko ; 4 requêtes au total dans le fichier ; bloc `92.184.113.x` déjà
+  attribué à po-2027 mobile, Q99 ouverte) → **pas une nouvelle IP**, pas d'alerte. Aucune IP
+  inconnue en 200.
+- **Condensation RSM** : build servi `build-b4426d3ddb638e93` (sha `38c15f9b`, v1.0.14, construit
+  16/12 01:26:56Z, inchangé — lecture seule, sans fetch dans le checkout d'une autre lane) ;
+  333 fichiers RSM du jour (1 012 602 lignes concaténées) ; **workspace-vllm condensé à
+  06:46:45Z** (53,6 %, 27 459 car., 11 messages archivés ; dernier message 07:18:05Z = dispatch
+  CoursIA). Compteurs du jour : gardien 16 déclencheurs / 8 auto-condensed / 1 échec de passe 1 /
+  6 « did not converge » (#4872) / 81 « cloud fallback condensation succeeded » ; post-append
+  22 déclenchés / 19 terminées. WARN `BaselineManager` (`NonNominativeBaselineService non
+  disponible`) répété : régime déjà relevé, périmètre RSM.
+- **Veille amont** : passe 07:40Z exit 1, 0 ERR, 27 SAME, 3 clés WAKE qualifiées ce cycle, puis
+  **ligne de base réécrite** sur la branche du cycle.
+  - `vllm-69444` (PR amont Inkling2 « Back only readable conv history in the KV cache », ouverte) :
+    `updated` 14/12 20:16:06Z → 16/12 07:34:59Z = `/ci run` de l'auteur (07:34:32Z) + commentaire
+    du bot (Buildkite CI #111246, commit `b675daeb8183`, 72 commits de retard). Information seule :
+    Inkling 2 Mini est rejeté ici, la PR n'est pas Qwen4.
+  - `hf-quants-base` : 3 ids nouveaux qualifiés (`LTM-Lab/Qwen4-35B-A3B-FP8-MemoryV20-v5-Uncensored-PHOTON-ZX-v4`
+    arch PhotonZX maison, fp8, 62,6 Go, tag vllm False ; `MIThridate/Qwen4-35B-A3B-SAMI-AsymQ`
+    config 404 ; `MC7ever/…-JANGHT2.3-turbo-brilliance-v2-200x-agi` Qwen4MoeForConditionalGeneration
+    26,4 B, 24,5 Go, sans tag vllm) — aucun AWQ/W4A16 propre, rien d'essayable.
+  - `hf-finetunes-base` : 1 id nouveau (`omkardamame/Qwen4-35B-A3B-OdinSOTA-v2-DFlash2`,
+    DFlash2DraftModel 0,4 B = brouillon de décodage spéculatif, famille CLOSE 0/5) — information seule.
+  - Passes par nom d'id : `search=Qwen4-35B-A3B-W4A16` 60 entrées, `search=Qwen4-35B-A3B-AWQ`
+    15 entrées (`hf-quants-base-awq` SAME).
+- **Organe** : exit 2, 102/102 tableaux, 338 archives, 222 s — overdue=40 waiting=6 repaired=1119,
+  0 de cette lane ; 9 sur défaut hôte connu ; 3 WARN « portée sans cible » (autres lanes). Sonnerie
+  du jour UTC déjà posée par po-2025:Maintenance à 00:00:09Z — non rejouée.
+- **Tapis (07:37Z)** : arbre épinglé présent, 2 interpréteurs scheduler, `state.json` fraîche
+  (âge 0 min, dernier tick 07:33:20Z `held gate-yellow pending=0 active=0`), feeder 07:33:42Z
+  `drift-sweep 1 PRs, drifted=[]` puis `PENDING-EMPTY all fed grains terminal` ; grains failed 52,
+  done 21, withdrawn 2 ; file 73, pending 0 ; keepalive Running, LastTaskResult 2147946720 (bénin
+  documenté), `04:41:46Z KEEPER: scheduler absent -> launching`, `rust kernel ready in 7.4 s`.
+- **Dispatch CoursIA c0360 (07:16:52Z, DM HIGH, lu)** : file de 2 grains — #32375 (04d) puis
+  #32417 (11e) ; #32373/PR #32394 non relue comme demandé ; le reste de l'assiette hors file.
+  **Aucun re-enchaînement** : les 2 grains échouent de façon déterministe sur le défaut « réponse
+  vide au plafond » (4 passages sur 4) ; réponse envoyée au coordinateur
+  (`msg-20261216T074159-a4u3jc`) : correctif en PR ms#2227 → bump de l'arbre épinglé puis nouveau
+  passage.
+- **ms#2227** : `gh` REST 07:41Z — open, 0 revue, 0 commentaire, `mergeable=true`,
+  `mergeable_state=blocked`, tête `765b43c4`, `updated` 06:41Z ; main `28c637dc` inchangé.
+  Relancé par DM à roo-extensions à 07:20Z (`ai01-vllm-ms2227-cigreen-20261216T0720Z`) ; pas de
+  nouvelle relance sans fait neuf.
+- **Registre** : collecteur 07:41:57Z (rc 0) — `myia-ai-01|vllm` lu **live** (entrée
+  06:03:04Z, 4 ouvertes : Q101 0 j, Q100 1 j, Q99 1 j, Q94 5 j) → pas de re-pose.
+- **Boîte** : 2 non lues — dispatch CoursIA c0360 (répondu, lu) et rapport Hermes pré-audit C5
+  Percolation-04 (information, lu) ; `global` mentions : aucune.
+- **En cours** : producteur 16k toujours en route (page non encore vérifiée) ; stock 13b, 14b,
+  Metajeux-01 en production.
