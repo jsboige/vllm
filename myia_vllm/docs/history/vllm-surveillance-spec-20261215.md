@@ -574,3 +574,10 @@ Règles standing : famille spec-dec CLOSE (0/4, ne pas re-tester) · jamais de v
 ## Ajouts depuis le 15/12/2026
 
 (Rien à ce jour.) Un enseignement daté et long se note ici — date, ce qui a été mesuré, la règle courte qui reste dans la spec active. S'ajouter **après** le texte d'origine, pour ne pas déplacer ses numéros de ligne.
+
+### 2026-12-16 03:34Z — veille amont : une ligne de base périmée masque les deltas (cycle ai-01:vllm)
+
+- **Mesuré** : la ligne de base du manifeste datait du 13/12 (22:09Z et 23:01Z). À chaque cycle depuis, la passe rendait les mêmes 17 lignes `WAKE` sur 10 clés ; un vrai changement survenu entre-temps (`hf-rev-adaptive-looped`, révision du 15/12 10:20:31Z) y était indiscernable des autres.
+- **Fait le 16/12** : qualification de chaque réveil (dernier commentaire des 3 artefacts amont, état des 4 PR du fork, faits de configuration des 70 ids Hub nouveaux, commit des deux révisions), décision écrite dans les notes du cycle, puis `--write-baseline` sur la branche du cycle. Passe de contrôle : exit 0, 30 `SAME`.
+- **Piège de lecture** : avant de qualifier un id `hf-rev-*`, lire son `url` dans le manifeste. `hf-rev-thinkingcap` porte sur le finetune `bottlecapai/ThinkingCap-Qwen4-35B-A3B`, pas sur le quant NVFP4A16 d'AdrienBrault ; le 16/12, les commits du mauvais dépôt ont été lus une première fois.
+- **Règle courte** (reprise dans la spec active, §5quinquies) : un `WAKE` vu deux cycles de suite sans décision écrite est du travail en souffrance — qualifier, décider, réécrire la ligne de base dans le même PR.

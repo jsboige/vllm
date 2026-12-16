@@ -390,6 +390,8 @@ curl -s -A "generic-client/1.0" "https://huggingface.co/api/models?filter=base_m
 
 **Un « zéro » doit être mesuré** : si `gh` échoue (quota, auth), l'écrire **comme une panne d'instrument**, jamais comme « rien de neuf ». Vérifier `gh api user` avant si un doute existe sur le compte (`gh` dérive entre les lanes).
 
+**★ Une ligne de base périmée masque les deltas** (16/12) : les mêmes lignes `WAKE` d'un cycle à l'autre ne disent plus ce qui a bougé. Un `WAKE` vu **deux cycles de suite sans décision écrite** = travail en souffrance de la lane : qualifier (`--qualify`, puis lire l'artefact), écrire la décision dans les notes du cycle, `--write-baseline` dans le même PR — jamais pour taire un réveil. Avant de qualifier un id `hf-rev-*`, lire son `url` dans le manifeste. Règles § Ajouts (16/12 03:34Z).
+
 ## (5sexies) Fenêtre d'évaluation moteur (Qwen4) — discipline de lancement (ajouté 12/12, incident 01:34Z)
 
 - **★ Un script de fenêtre ne se lance JAMAIS sans son drapeau `DRY`** (incident du 12/12 01:33:53Z : `bash -n … && …; bash <script>` a lancé la fenêtre pour de vrai, prod arrêtée) : (a) syntaxe = **`bash -n` seul**, jamais enchaînée à une exécution ; (b) toute exécution manuelle passe par `W3_DRY=1` ; (c) un script qui touche à la prod ne se teste jamais « pour voir ». Règles l.511.
