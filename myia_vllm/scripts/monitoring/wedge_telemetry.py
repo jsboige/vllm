@@ -5,7 +5,8 @@ Passive wedge telemetry for the vLLM prod engine (read-only).
 Samples vLLM /metrics + nvidia-smi at a fixed interval and appends one compact
 JSONL line per sample, capturing the "wedge" signature conditions so the NEXT
 wedge onset leaves a diagnostic trace (traffic / concurrency / KV / GPU-power
-in the minutes leading up to it). This turns the mitigation decision in
+/ GPU memory in the minutes leading up to it — each `gpu[]` entry carries
+`mem` = memory.used MiB, recorded since 2026-12-17, Q104). This turns the mitigation decision in
 project-engine-wedge (accept churn / preventive restart / root-cause) into a
 data-driven one, and tests the load-correlation hypothesis WITHOUT touching
 prod config, the model, or throughput.
@@ -128,7 +129,10 @@ def sample(prev, dt):
     now = fetch_metrics()
     gpus = fetch_gpu()
     ts = int(time.time())
-    gpu01 = [{"i": g["i"], "util": g["util"], "pw": g["pw"]}
+    # `mem` (MiB used, nvidia-smi memory.used) is already queried by
+    # fetch_gpu() and was DROPPED here until 2026-12-17: the four Qwen4 wedges
+    # of 14/12 and 17/12 left no VRAM sample at the instant they hit (Q104).
+    gpu01 = [{"i": g["i"], "util": g["util"], "pw": g["pw"], "mem": g["mem"]}
              for g in gpus if g["i"] in (0, 1)]
     if now is None:
         return {"ts": ts, "endpoint": "down", "gpu": gpu01,
