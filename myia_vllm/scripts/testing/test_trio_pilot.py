@@ -53,6 +53,8 @@ class Fake(BaseHTTPRequestHandler):
     bad_body = {}          # modele -> nombre de reponses 200 dont le corps n'est pas du JSON
     no_choices = {}       # modele -> nombre de reponses 200 dont le JSON n'a pas de choix
     content_parts = set()  # taches : reponse 200 dont le contenu n'est pas une chaine
+    falsy = {}             # taches : reponse 200 dont le contenu est `falsy_value`
+    falsy_value = False    # false, 0, [] ou {} : une valeur fausse, non textuelle
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -78,6 +80,11 @@ class Fake(BaseHTTPRequestHandler):
         if task["id"] in self.content_parts:
             self.content_parts.discard(task["id"])
             return self.reply(200, [{"type": "text", "text": "not a string"}])
+        if task["id"] in self.falsy:
+            self.falsy.discard(task["id"])
+            body = {"model": "fake", "choices": [{"message": {
+                "content": self.falsy_value}, "finish_reason": "stop"}]}
+            return self.reply_raw(200, json.dumps(body).encode())
         if "REPONSE_1:" in prompt:
             content = self.critique(task, model, prompt)
         elif model == "fmt":
@@ -144,7 +151,8 @@ def pauses():
     saved = pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S
     pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
     Fake.calls, Fake.fails, Fake.fail_once, Fake.probe_status = [], {}, set(), 200
-    Fake.bad_body, Fake.content_parts, Fake.no_choices = {}, set(), {}
+    Fake.bad_body, Fake.content_parts, Fake.no_choices, Fake.falsy = {}, set(), {}, {}
+    Fake.falsy_value = False
     yield
     pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
 
@@ -719,8 +727,10 @@ def test_every_line_is_durable_before_the_fingerprint_is_printed(tmp_path, url, 
     assert arm(tmp_path, url, "A", "m1", "good") == 0
     path = pilot.trace_path(str(tmp_path), "A", "m1")
     trace = pilot.read_trace_file(path)
-    # Une ecriture durable par reservation et par fiche ; la derniere suit la derniere fiche.
-    assert len(sizes) == trace["started"] + len(trace["records"])
+    # Une ecriture durable par reservation dans la trace et une dans le registre de
+    # porte (`door-<rang>.jsonl`, revue de po-2025:vllm 17/12), une par fiche ;
+    # la derniere suit la derniere fiche de la trace.
+    assert len(sizes) == 2 * trace["started"] + len(trace["records"])
     assert sizes[-1] == os.path.getsize(path)
     assert ("sha256 %s" % pilot.file_sha256(path)) in capsys.readouterr().out
 
@@ -958,3 +968,93 @@ def test_the_bar_also_needs_eight_valid_verdicts(tmp_path, url, pauses, invalid,
     ab = pilot.score(TASKS, DIGEST, *stages(tmp_path))["arms_ab"]["m1"]
     assert ab["in_format"] == 10 and ab["valid_verdicts"] == 10 - invalid
     assert ab["bar_met"] is met
+
+
+# --------------------------------- revue independante de po-2025:vllm (17/12, 16:33Z)
+
+
+@pytest.mark.parametrize("falsy", [False, 0, [], {}])
+def test_a_falsy_non_textual_content_is_an_unreadable_200(tmp_path, url, pauses, falsy):
+    # Point 1, mesure sur la tete bf99c98dd5 : `message.get("content") or ""` faisait
+    # de false, 0, [] et {} une reponse vide, acceptee sans erreur (HTTP 200, etiquette
+    # `empty`). Seul un content null est une reponse vide ; tout autre type que chaine
+    # est illisible.
+    Fake.falsy, Fake.falsy_value = {"T2"}, falsy
+    assert arm(tmp_path, url, "A", "m1", "good", retries=0) == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert stopped == 1 and list(rows) == ["T1", "T2"] and len(Fake.calls) == 4
+    assert rows["T2"]["calls"][0]["response"]["http"] == 200
+    assert "content is not a string" in rows["T2"]["error"]
+    assert pilot.stage_label(TASKS[1], rows["T2"]) == "transport"
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path],
+                                                   b=None, baseline=None))
+    assert code == 3 and out["stopped_passes"] == 1
+
+
+def test_a_trace_moved_out_of_its_folder_does_not_reopen_the_door(tmp_path, url, pauses,
+                                                                   monkeypatch,
+                                                                   tmp_path_factory):
+    # Point 2, mesure sur la tete bf99c98dd5 : le geste exige entre un rejeu et `score`
+    # est de deplacer hors du dossier la trace du passage arrete ; ses requetes
+    # quittaient alors le compte de la porte (14 -> 10), qui pouvait etre rouverte.
+    # Chaque requete reservee est aussi ecrite dans le registre de porte du rang,
+    # qui reste dans le dossier.
+    real, seen = pilot.http_call, []
+
+    def counting(*args, **kwargs):
+        seen.append(1)
+        out = real(*args, **kwargs)
+        if len(seen) == 4:
+            raise Died()
+        return out
+
+    monkeypatch.setattr(pilot, "http_call", counting)
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good")
+    sent = len(Fake.calls)
+    assert sent == 4 and pilot.requests_used(str(tmp_path), "m1") == 4
+    registry = os.path.join(str(tmp_path), "door-m1.jsonl")
+    with open(registry, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
+    assert [r["kind"] for r in rows] == ["probe", "call", "probe", "call"]
+    assert {r["schema"] for r in rows} == {pilot.DOOR_SCHEMA}
+    assert {r["trace"] for r in rows} == {"stageA-m1.jsonl"}
+    assert {r["pack_sha256"] for r in rows} == {DIGEST}
+    away = tmp_path_factory.mktemp("away")
+    trace = os.path.join(str(tmp_path), "stageA-m1.jsonl")
+    os.replace(trace, str(away / "stageA-m1.jsonl"))
+    # Seul le registre reste : sans lui, le dossier ne verrait rien de ce lancement.
+    assert os.listdir(str(tmp_path)) == ["door-m1.jsonl"]
+    assert pilot.door_count(str(tmp_path), "m1") == (4, 0)
+    refused = (r"porte : 4 requetes deja faites \(4 dans des traces absentes "
+               r"du dossier : historique deplace ou supprime\) \+ 12 prevues > 15")
+    with pytest.raises(SystemExit, match=refused):
+        arm(tmp_path, url, "A", "m1", "good", door=15)
+    assert len(Fake.calls) == sent
+    # 4 hors des traces presentes + 12 prevues = 16 : le lancement part ; il envoie
+    # 10, et les 4 requetes de la trace deplacee restent comptees : 14.
+    assert arm(tmp_path, url, "A", "m1", "good", door=16) == 0
+    assert pilot.door_count(str(tmp_path), "m1") == (14, 10)
+    assert pilot.requests_used(str(tmp_path), "m1") == 14 and len(Fake.calls) == 14
+
+
+def test_an_unreadable_door_registry_refuses_the_launch(tmp_path, url, pauses):
+    # Un registre illisible n'est pas un registre vide : rien ne part.
+    registry = os.path.join(str(tmp_path), "door-m1.jsonl")
+    with open(registry, "w", encoding="utf-8") as fh:
+        fh.write('{"event": "request"}\nnot json\n')
+    with pytest.raises(SystemExit, match="porte : trace illisible"):
+        arm(tmp_path, url, "A", "m1", "good")
+    assert Fake.calls == []
+
+
+def test_a_missing_or_empty_registry_never_lowers_the_count(tmp_path, url, pauses):
+    # Un dossier ecrit par une version sans registre se lit encore : les traces
+    # presentes font foi des qu'elles comptent plus que le registre.
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    registry = os.path.join(str(tmp_path), "door-m1.jsonl")
+    with open(registry, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n")
+    assert pilot.door_count(str(tmp_path), "m1") == (10, 10)
+    os.remove(registry)
+    assert pilot.door_count(str(tmp_path), "m1") == (10, 10)

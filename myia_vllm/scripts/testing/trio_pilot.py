@@ -24,11 +24,18 @@ Journal : chaque requete est ecrite dans la trace (ligne `event: request`) AVANT
 envoyee. Un lancement interrompu entre l'envoi et la fiche de la tache laisse donc cette
 requete comptee par la porte, et `score` refuse un passage qui porte une reservation sans
 son resultat (`interrupted_passes`).
+Porte : chaque reservation est ecrite deux fois avant l'envoi, en dur -- dans la trace
+du passage et dans le registre de porte du rang (`door-<rang>.jsonl`, une ligne par
+requete, toutes etapes). La porte retient le plus grand des deux comptes, registre et
+traces presentes : une trace renommee, deplacee hors du dossier (le geste entre un
+rejeu et `score`) ou supprimee n'en rouvre pas le compte. Limite : un dossier vide de
+son registre ET de ses traces se lit comme un dossier neuf.
 Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, dont le JSON n'a pas de
 choix exploitable (pas d'objet, `choices` absent ou vide, choix ou message qui n'est pas un
 objet) ou de contenu textuel, est un echec de transport (fiche en erreur, etiquette
-`transport`) : repris quand le budget le permet, sinon le passage s'arrete. Un `content` null
-reste une reponse vide (etiquette `empty`).
+`transport`) : repris quand le budget le permet, sinon le passage s'arrete. Seul un
+`content` null reste une reponse vide (etiquette `empty`) ; tout autre contenu qu'une
+chaine (booleen, nombre, liste, objet, de valeur fausse ou non) est illisible.
 `run` imprime a la fin d'un passage complet l'empreinte sha256 de son fichier de trace.
 L'etape B refuse de partir avant tout appel si, pour un pair : l'empreinte donnee par
 --expect manque ou differe de celle du fichier ; la trace d'etape A manque ; elle porte un
@@ -67,6 +74,7 @@ SLOTS = ("m1", "m2", "m3")
 FAMILIES = ("extract-json", "arith", "cite", "code-review", "adjudicate")
 FAILURES = ("format", "empty", "truncated", "transport", "missing")
 RESERVATION = "request"  # valeur de `event` sur la ligne ecrite avant l'envoi d'une requete
+DOOR_SCHEMA = "trio-pilot-door/1"  # registre de porte : une ligne par requete, par rang
 CRITIQUE_KEYS = {"REPONSE_1", "REPONSE_2", "final_answer"}
 PROBE_PROMPT = "Reply with the single word OK."
 PROBE_TOKENS, PROBE_SECONDS = 8, 30
@@ -396,28 +404,70 @@ def requests_of(call):
     return (call.get("probe") is not None) + (call.get("response") is not None)
 
 
-def requests_used(directory, slot):
-    """Requetes deja engagees par ce rang dans ce dossier : toutes etapes, passages arretes
-    compris (un passage arrete se conserve en le renommant `stageA-m1.<suffixe>.jsonl`).
-    Par fichier, le plus grand des deux comptes : reservations ecrites avant l'envoi, et
-    appels dont le resultat est note -- une requete interrompue avant sa fiche compte."""
-    used = 0
+def door_path(directory, slot):
+    """Registre de porte du rang : `door-<rang>.jsonl` dans le dossier de lancement."""
+    return os.path.join(directory, "door-%s.jsonl" % slot)
+
+
+def door_rows(directory, slot):
+    """Lignes du registre de porte du rang : une par requete reservee avant son envoi,
+    toutes etapes. Un registre absent se lit vide ; TraceError si une ligne n'est
+    ni vide ni un objet JSON -- un registre illisible n'est pas un registre vide."""
+    path = door_path(directory, slot)
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        lines = raw.decode("utf-8").splitlines()
+        rows = [json.loads(line) for line in lines if line.strip()]
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise TraceError("%s : ligne %d : pas un objet" % (path, number))
+    return rows
+
+
+def door_count(directory, slot):
+    """(requetes deja engagees par ce rang dans ce dossier, dont celles lues dans les
+    traces presentes) ; etapes et passages arretes compris. Deux comptes, le plus
+    grand fait foi. (1) Le registre de porte : une ligne par requete, ecrite avant
+    l'envoi ; il reste quand une trace est renommee, deplacee hors du dossier ou
+    supprimee -- l'historique deplace reste compte. (2) Par fichier de trace
+    present `stage[AB]-<rang>*.jsonl`, le plus grand des reservations ecrites avant
+    l'envoi et des appels dont le resultat est note : une requete interrompue avant
+    sa fiche compte, et un dossier ecrit par une version sans registre se lit
+    encore. Un registre absent ou incomplet ne rabaisse donc jamais le compte. La
+    difference des deux comptes est l'historique hors des traces presentes."""
+    in_traces = 0
     pattern = os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot)
     for path in sorted(glob.glob(pattern)):
         trace = read_trace_file(path)
-        used += max(trace["started"], trace["recorded"])
-    return used
+        in_traces += max(trace["started"], trace["recorded"])
+    return max(in_traces, len(door_rows(directory, slot))), in_traces
 
 
-def reserve(fh, base, kind, attempt):
-    """Ligne ecrite dans la trace AVANT l'envoi d'une requete : la porte compte deja cette
-    requete, meme si le lancement s'interrompt entre l'envoi et la fiche de la tache."""
+def requests_used(directory, slot):
+    """Requetes deja engagees par ce rang dans ce dossier : toutes etapes, passages
+    arretes compris (un passage arrete se conserve en le renommant
+    `stageA-m1.<suffixe>.jsonl`, et reste compte une fois deplace hors du dossier).
+    Voir `door_count`."""
+    return door_count(directory, slot)[0]
+
+
+def reserve(fh, door, trace, base, kind, attempt):
+    """Ligne ecrite AVANT l'envoi d'une requete : la porte compte deja cette requete,
+    meme si le lancement s'interrompt entre l'envoi et la fiche de la tache. Ecrite
+    deux fois, chacune rendue durable : dans la trace du passage (`fh`, fichier
+    `trace`) et dans le registre de porte du rang (`door`), qui reste dans le dossier
+    quand la trace est renommee ou deplacee."""
     row = {"schema": TRACE_SCHEMA, "stage": base["stage"], "slot": base["slot"],
            "event": RESERVATION, "task": base["task"], "kind": kind, "attempt": attempt,
            "at": now()}
-    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-    fh.flush()
-    os.fsync(fh.fileno())
+    write(fh, row)
+    write(door, dict(row, schema=DOOR_SCHEMA, trace=os.path.basename(trace),
+                     pack_sha256=base["pack_sha256"]))
 
 
 def slot_dirs(values):
@@ -530,7 +580,8 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
     des que la reponse ne peut pas etre lue : pas de statut, HTTP d'erreur, corps qui n'est
     pas du JSON, JSON sans choix exploitable (pas d'objet, `choices` absent ou vide, choix ou
     message qui n'est pas un objet) ou sans contenu textuel -- un HTTP 200 compris, qui garde
-    son statut dans la trace. Un `content` null reste une reponse vide, lue sans erreur.
+    son statut dans la trace. Seul un `content` null reste une reponse vide, lue sans
+    erreur ; tout autre contenu qu'une chaine est illisible.
     `retryable` : une reprise est permise (pas de statut, 5xx, reponse illisible) ; faux sur
     un 4xx."""
     payload = dict(REQUEST, model=model, max_tokens=max_tokens,
@@ -545,8 +596,10 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
             data = json.loads(response.read())
         # Reponse illisible : un 200 dont le JSON n'est pas un objet ou n'a pas de choix
         # exploitable (choices absent ou vide, choix ou message qui n'est pas un objet) est
-        # un echec de transport, comme un corps qui n'est pas du JSON. Un content null reste
-        # une reponse vide.
+        # un echec de transport, comme un corps qui n'est pas du JSON. Seul un
+        # content null reste une reponse vide : tout autre type que chaine (booleen,
+        # nombre, liste, objet) est refuse, de valeur fausse ou non -- un `or ""` en
+        # faisait une reponse vide.
         if not isinstance(data, dict):
             raise ValueError("body is not a JSON object")
         choices = data.get("choices")
@@ -556,12 +609,13 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
             raise ValueError("no message in the choice")
         choice = choices[0]
         message = choice["message"]
-        out.update(content=message.get("content") or "",
+        content = message.get("content")
+        if content is not None and not isinstance(content, str):
+            raise ValueError("content is not a string")
+        out.update(content="" if content is None else content,
                    reasoning=message.get("reasoning_content") or message.get("reasoning"),
                    finish_reason=choice.get("finish_reason"), model=data.get("model"),
                    usage=data.get("usage"))
-        if not isinstance(out["content"], str):
-            raise ValueError("content is not a string")
     except urllib.error.HTTPError as exc:
         out["http"], out["error"] = exc.code, "HTTP %d" % exc.code
     except (OSError, ValueError, AttributeError, TypeError, IndexError, KeyError,
@@ -610,12 +664,16 @@ def run(args):
         raise SystemExit("%d taches pour --max-calls %d" % (len(tasks), args.max_calls))
     per_call = 1 + (args.probe == "each")
     try:
-        used = requests_used(args.out, args.slot)
+        used, in_traces = door_count(args.out, args.slot)
     except TraceError as exc:
         raise SystemExit("porte : trace illisible (%s)" % exc)
-    if used + (len(tasks) + args.retries) * per_call > args.door:
-        raise SystemExit("porte : %d requetes deja faites + %d prevues > %d"
-                         % (used, (len(tasks) + args.retries) * per_call, args.door))
+    planned = (len(tasks) + args.retries) * per_call
+    if used + planned > args.door:
+        away = ("" if used == in_traces else
+                " (%d dans des traces absentes du dossier : "
+                "historique deplace ou supprime)" % (used - in_traces))
+        raise SystemExit("porte : %d requetes deja faites%s + %d prevues > %d"
+                         % (used, away, planned, args.door))
     peers = verified_peers(others, tasks, digest, expect) if args.stage == "B" else {}
     key = os.environ.get(args.key_env, "") if args.key_env else ""
     headers = {"Content-Type": "application/json"}
@@ -626,7 +684,11 @@ def run(args):
     # Budget de reprise commun au lancement : la porte en reserve (len(tasks) + retries)
     # appels notes ; une boucle de reprise par tache pourrait depasser cette reserve.
     retries_left = args.retries
-    with open(path, "x", encoding="utf-8", newline="\n") as fh:
+    # Le registre de porte s'ouvre apres la creation exclusive de la trace : un
+    # lancement refuse pour trace existante n'y ecrit rien.
+    registry = door_path(args.out, args.slot)
+    with open(path, "x", encoding="utf-8", newline="\n") as fh, \
+            open(registry, "a", encoding="utf-8", newline="\n") as door:
         for index, task in enumerate(tasks):
             shown = shown_order(args.slot, index) if args.stage == "B" else None
             prompt = (critique_prompt(task, *(shown_text(peers[s].get(task["id"])) for s in shown))
@@ -638,7 +700,7 @@ def run(args):
             for attempt in range(args.retries + 1):
                 call = {"probe": None, "response": None}
                 if args.probe == "each":
-                    reserve(fh, base, "probe", attempt)
+                    reserve(fh, door, path, base, "probe", attempt)
                     probe = http_call(args.base_url, headers, PROBE_PROMPT, args.model,
                                       PROBE_TOKENS, PROBE_SECONDS)
                     call["probe"] = {k: probe[k] for k in ("http", "ms", "error")}
@@ -649,7 +711,7 @@ def run(args):
                 # La requete est reservee dans la trace avant d'etre envoyee : interrompu
                 # ici, le lancement laisse une requete comptee par la porte et un passage
                 # que `score` refuse (reservation sans resultat).
-                reserve(fh, base, "call", attempt)
+                reserve(fh, door, path, base, "call", attempt)
                 call["response"] = http_call(args.base_url, headers, prompt, args.model,
                                              REQUEST["max_tokens"], CALL_SECONDS)
                 calls.append(call)
