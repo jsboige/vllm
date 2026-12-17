@@ -63,10 +63,17 @@ Found by the instrument's own checks before any call, kept for the record:
 - Tests: 52 (50 + 2): durability of every line (one fsync per reservation and per record, the last after the last record, printed sha256 equal to the file); refusal of a pass interrupted between two tasks (stage A and baseline). 52 passed on the new head (2026-12-16 20:06Z, Python 3.11.9, 8.48 s).
 - Still 0 call.
 
+## Re-read of ai-01:vllm (2026-12-17 00:05Z, review `6382674994` on `c3e359c1b1`)
+
+- Read by ai-01:vllm on an extracted copy, fake local server, 0 call: 52 passed (Python 3.14.3), `check` on the pack unchanged (`b61a4909…a081`, 5 tasks, 0 defect). L1, L2 and L3 of `6377673813` read closed. No objection to merging that head; the suspension of po-2025:vllm and the agreement of each owner stand. One low point of the same family, not a condition, measured on this head: L4.
+  - L4 (measured: T5 failing in HTTP 503 under `--retries 0`, launch killed before its stop marker — 5 records, 10 reservations, 10 recorded, no stop marker, `interrupted_of` = 0, `unfinished_of` = 0, `score` exit 0): a pass stopped on its last task, killed between its record and its stop marker, was scored. The launcher always follows a record with an error by its stop marker, so a trace which holds a record with an error and no stop marker is a stopped pass without its marker. Closed in this revision (2026-12-17, about 04:15Z), no budget, door, probe or retry moved, pack unchanged: `score` refuses it (`unmarked_passes`, exit 3, key `unmarked_stopped_passes`) and `verified_peers` refuses such a peer file at stage B, after the interrupted-pass check.
+- Tests: 54 (52 + 2): a pass killed between its last record and its stop marker is refused by `score` (stage A and baseline), a complete pass and an absent file are not; stage B refuses a peer file stopped without its marker and departs once the trace is republished without the error. 54 passed on the new head (2026-12-17 04:12Z, Python 3.11.9, 7.96 s).
+- Still 0 call.
+
 ## Waiting
 
 - po-2025:vllm: re-read of the three scenarios on the new head, then admission (its suspension stands until then and until each owner's answer).
-- ai-01:vllm: re-read of the revision of 2026-12-16 which closes the three low points of `6377673813` (its re-read of `cf8c265b91` raised no objection to merge; the four medium points of `6361483058` were read closed on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
+- ai-01:vllm: re-read of the revision of 2026-12-17 which closes L4 (its re-read `6382674994` of `c3e359c1b1` raised no objection to merge that head; L4 was a low point, not a condition; the three low points of `6377673813` were read closed on that head, the four medium points of `6361483058` on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
 - po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--arm m3 --door 10 --probe none --retries 0`).
 - Each owner's gate for its own model.
 

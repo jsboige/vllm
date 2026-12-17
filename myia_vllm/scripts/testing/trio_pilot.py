@@ -375,6 +375,16 @@ def unfinished_of(trace, want):
                and not want <= set(trace["records"]))
 
 
+def unmarked_of(trace):
+    """1 si le fichier existe, sans marque d'arret, tient une fiche en erreur :
+    Le lanceur suit toujours une fiche en erreur de sa marque d'arret :
+    la marque a ete perdue, le lancement a ete tue entre les deux ecritures.
+    Le passage est arrete sans sa marque ; ni les reservations ni le decompte
+    des taches ne le voient pas ; 0 sinon (relecture ai-01:vllm du 17/12, L4)."""
+    return int(trace["sha256"] is not None and not trace["halts"]
+               and any(row.get("error") for row in trace["records"].values()))
+
+
 def requests_of(call):
     """Requetes d'une tentative : la sonde si elle a eu lieu, l'appel s'il a eu lieu."""
     return (call.get("probe") is not None) + (call.get("response") is not None)
@@ -446,13 +456,21 @@ def unfinished_passes(groups, want):
                for values, stage in groups for slot, directory in slot_dirs(values).items())
 
 
+def unmarked_passes(groups):
+    """Passages arretes sans leur marque d'arret des dossiers donnes, un groupe
+    (valeurs, etape) a la fois."""
+    return sum(unmarked_of(read_trace_file(trace_path(directory, stage, slot)))
+               for values, stage in groups for slot, directory in slot_dirs(values).items())
+
+
 def verified_peers(others, tasks, digest, expect=None):
     """{rang : {tache : fiche}} des traces d'etape A des autres rangs, verifiees avant le
     premier appel de l'etape B. Chaque pair a son empreinte annoncee par --expect. Par pair,
     dans cet ordre : fichier present ; empreinte bien formee (64 caracteres hexadecimaux) ;
     fichier lisible (aucune fiche en double, chaque fiche a une reponse lisible) ; empreinte
-    egale a celle du fichier ; aucun passage arrete ni interrompu ; exactement les taches du
-    pack ; meme pack_sha256, etape et rang declares dans chaque fiche."""
+    egale a celle du fichier ; aucun passage arrete ni interrompu, ni arrete sans
+    sa marque ; exactement les taches du pack ; meme pack_sha256, etape et rang
+    declares dans chaque fiche."""
     expect = expect or {}
     if sorted(expect) != sorted(others):
         raise SystemExit("--stage B : --expect attend rang=SHA256 pour chaque pair (%s)"
@@ -480,6 +498,9 @@ def verified_peers(others, tasks, digest, expect=None):
         if interrupted_of(trace):
             raise SystemExit("--stage B : passage interrompu dans %s (reservation sans "
                              "resultat) : trace non verifiable" % path)
+        if unmarked_of(trace):
+            raise SystemExit("--stage B : passage arrete sans sa marque dans %s (fiche en "
+                             "erreur, sans marque d'arret) : trace non verifiable" % path)
         if set(rows) != want:
             missing, extra = sorted(want - set(rows)), sorted(set(rows) - want)
             raise SystemExit("--stage B : %s porte %d tache(s) sur %d attendues (%s)"
@@ -763,26 +784,29 @@ def score_cli(args):
     """Sortie (code, objet imprime) de la commande score. Refuse, avant de noter, toute
     trace illisible, tout passage arrete -- baseline comprise --, tout passage interrompu
     (reservation sans resultat), tout passage inacheve (fichier present, sans marque d'arret,
-    tenant moins de taches que le pack) et tout passage arrete renomme."""
+    tenant moins de taches que le pack), tout passage arrete sans sa marque (fiche en
+    erreur, sans marque d'arret) et tout passage arrete renomme."""
     tasks, digest = load_pack(args.pack)
     want = {t["id"] for t in tasks}
+    groups = ((args.a, "A"), (args.b, "B"), ([args.baseline] if args.baseline else [], "A"))
     try:
         stage_a, stopped, cut = load_stage(args.a, "A")
         stage_b, halts, cut_b = load_stage(args.b, "B")
         baseline, base_halts, cut_base = load_baseline(args.baseline)
-        unfinished = unfinished_passes(((args.a, "A"), (args.b, "B"),
-                                        ([args.baseline] if args.baseline else [], "A")), want)
+        unfinished = unfinished_passes(groups, want)
+        unmarked = unmarked_passes(groups)
     except TraceError as exc:
         return 3, {"unreadable": [str(exc)], "note": "trace illisible : rien n'est note"}
     dirs = (list(slot_dirs(args.a).items()) + list(slot_dirs(args.b).items())
             + list(slot_dirs([args.baseline] if args.baseline else []).items()))
     renamed = renamed_stopped(dirs)
     interrupted = cut + cut_b + cut_base
-    if stopped + halts + base_halts or renamed or interrupted or unfinished:
+    if stopped + halts + base_halts or renamed or interrupted or unfinished or unmarked:
         return 3, {"stopped_passes": stopped + halts + base_halts,
                    "renamed_stopped_passes": len(renamed),
                    "interrupted_passes": interrupted,
                    "unfinished_passes": unfinished,
+                   "unmarked_stopped_passes": unmarked,
                    "note": "un passage arrete, interrompu ou inacheve n'est pas note"}
     return 0, score(tasks, digest, stage_a, stage_b, baseline)
 

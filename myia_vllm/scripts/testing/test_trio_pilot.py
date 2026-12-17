@@ -752,3 +752,75 @@ def test_a_pass_interrupted_between_two_tasks_is_not_scored(tmp_path, url, pause
     # Un fichier absent n'est pas un passage inacheve : il compte dans les taches manquantes.
     assert pilot.unfinished_passes(((["m1=%s" % (tmp_path / "ailleurs")], "A"),),
                                    {t["id"] for t in TASKS}) == 0
+
+
+def test_a_pass_killed_before_its_stop_marker_is_not_scored(tmp_path, url, pauses,
+                                                            monkeypatch):
+    # L4 de la relecture d'ai-01:vllm (17/12), mesure sur la tete precedente : la derniere
+    # tache echoue et le lancement est tue entre sa fiche et sa marque d'arret -- cinq
+    # fiches, dix reservations, dix requetes notees, aucune reservation en suspens, aucune
+    # marque d'arret : ni les reservations ni le decompte des taches ne le voient ; le
+    # noteur doit le refuser.
+    real, marker = pilot.write, []
+
+    def dying(fh, row):
+        if row.get("stopped"):
+            marker.append(row)
+            raise Died()
+        real(fh, row)
+
+    monkeypatch.setattr(pilot, "write", dying)
+    Fake.fail_once = {"T5"}
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good", retries=0)
+    monkeypatch.setattr(pilot, "write", real)
+    assert len(marker) == 1
+    trace = pilot.read_trace_file(pilot.trace_path(str(tmp_path), "A", "m1"))
+    assert sorted(trace["records"]) == sorted(t["id"] for t in TASKS)
+    assert trace["records"]["T5"]["error"] == "HTTP 503"
+    assert trace["started"] == 10 and trace["recorded"] == 10 and trace["halts"] == 0
+    assert pilot.interrupted_of(trace) == 0
+    assert pilot.unfinished_of(trace, {t["id"] for t in TASKS}) == 0
+    assert pilot.unmarked_of(trace) == 1
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and out["unmarked_stopped_passes"] == 1
+    assert out["unfinished_passes"] == 0 and out["interrupted_passes"] == 0
+    assert out["stopped_passes"] == 0
+    # Le meme fichier donne comme baseline est refuse de la meme facon.
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=None, b=None,
+                                                   baseline="m1=%s" % tmp_path))
+    assert code == 3 and out["unmarked_stopped_passes"] == 1
+    # Un passage complet n'est pas un passage arrete sans marque ; un fichier absent non
+    # plus.
+    assert arm(tmp_path / "complet", url, "A", "m1", "good") == 0
+    assert pilot.unmarked_passes(((["m1=%s" % (tmp_path / "complet")], "A"),
+                                  (["m1=%s" % (tmp_path / "ailleurs")], "A"))) == 0
+
+
+def test_stage_b_refuses_a_peer_pass_stopped_without_its_marker(tmp_path, url, pauses):
+    for slot, model in (("m2", "bad"), ("m3", "fmt")):
+        assert arm(tmp_path, url, "A", slot, model) == 0
+    path = os.path.join(str(tmp_path), "stageA-m2.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        saved = fh.read()
+    rows = [json.loads(line) for line in saved.splitlines() if line.strip()]
+    # La fiche de la derniere tache porte une erreur et la marque d'arret manque.
+    last = dict(rows[-1], error="HTTP 503")
+    assert last["task"] == TASKS[-1]["id"]
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write("\n".join(json.dumps(r, ensure_ascii=False) for r in rows[:-1] + [last])
+                 + "\n")
+    Fake.calls.clear()
+    others = ["m2=%s" % tmp_path, "m3=%s" % tmp_path]
+    # L'empreinte donnee est celle du fichier tel qu'il est : c'est le controle de contenu
+    # qui refuse ici (l'empreinte a son propre test).
+    with pytest.raises(SystemExit, match="sans sa marque"):
+        arm(tmp_path, url, "B", "m1", "good", others, expect=announced(tmp_path, "m1"))
+    assert Fake.calls == [] and not os.path.exists(
+        os.path.join(str(tmp_path), "stageB-m1.jsonl"))
+    # Trace republiee sans erreur, celle d'origine : l'etape B part.
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(saved)
+    assert arm(tmp_path, url, "B", "m1", "good", others,
+               expect=announced(tmp_path, "m1")) == 0
