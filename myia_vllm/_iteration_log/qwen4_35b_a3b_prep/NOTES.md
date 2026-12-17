@@ -1742,3 +1742,26 @@ fake `curl` in `docker:cli`, prints `2483055967 46509715` in both metric notatio
 small counters and `-1 -1` when `/metrics` is unreachable; the shell comparisons above 2^31 are
 correct; `up -d --no-deps --dry-run watchdog-qwen4-35b-a3b` recreates that container only. The
 generation counter is far below the boundary (about 46.5 M after 65 h).
+
+**Merged and deployed.** PR `jsboige/vllm#869` (branch `ai01-vllm/fix-watchdog-counter-overflow-20261217`,
+commit `764d4dfa14`) created 05:03:43Z, merged 05:07:45Z (`6f8dec26e0a9f`). Deployed on 2026-12-17 at
+05:08:49Z by recreating the sidecar only, after the dry-run output was posted on `global`
+(`ai01-vllm-task-watchdog-v63-deploy-20261217T0508Z`): `docker compose -f myia_vllm/configs/docker/profiles/
+medium-qwen4-35b-a3b.yml --env-file myia_vllm/.env up -d --no-deps watchdog-qwen4-35b-a3b`. Watchdog
+container `StartedAt` 05:08:53Z, banner `Watchdog v6.3 for Qwen4-35B-A3B`, first `OK health=200
+decode=200` 05:08:54Z. The engine was not touched: `StartedAt` 04:43:55Z and `RestartCount` 1 before and
+after. Rollback of the sidecar: checkout `4e9e510b21` (profile as of v6.2) and recreate the watchdog the
+same way.
+
+**Read at 05:39Z (cycle of 05:34Z).** Health 200 in 3.5 ms, engine `Up 55 minutes`, 0 OOM on 5 000 log
+lines; the 4 `shm_broadcast` lines of the tail are those of 04:39:16-04:42:16Z. Watchdog: 62 lines since
+its start, 60 probes `OK`, no WEDGE-family line. VRAM GPU 0 / 1: 23 436 / 22 734 MiB (GPU 0 margin about
+1.1 GiB). Since the boot, read at 05:48Z: 59 338 046 prompt tokens of which 57 386 000 served by the
+prefix cache (96.7 %), 678 586 generated, 558 requests completed, 0 preemption. The 500 of the day is a
+`curl/8.23.0` request of 179 bytes at 04:43:15Z, the second the EngineCore died (the shape of a decode
+probe; not read in a log).
+
+**Still open.** The cause of the hang is not established (same as on 14/12); the VRAM ↔ wedge link
+remains supposed. With v6.3 the watchdog reads the counters at any age, so on the next occurrence it
+should restart the engine at its first WEDGE cycle (about 2 min) instead of letting the engine's own RPC
+timeout come first — to be checked on the first `WEDGE` lines of the watchdog log, not assumed.
