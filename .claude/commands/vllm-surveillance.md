@@ -449,6 +449,8 @@ Suites du 12 et 13/12 (agent des montages relancé à la main, `compose` momenta
 
 Inbox `roosync_messages` : lire l'adressé `myia-ai-01:vllm`, répondre/ack, `mark_read` ciblé (**`bulk_mark_read` exige un filtre `from`/`subject` — sans filtre il marque TOUT l'inbox**). Adressage machine-only = bug #3960 : ignorer les dispatchs d'autres workspaces. Dashboards : lire global + workspace-vllm ; rendre les lignes demandées (split-brain, matrices, etc.) ; relayer à l'user les réponses aux issues ouvertes par la lane.
 
+**★ Un relevé de CI sur une PR se pagine** (`--paginate`, ou `per_page=100&page=2`) : une seule page de 100 a rendu un « 94 success, 0 échec » faux sur une tête à 141 check-runs (17/12, CoursIA #32394 : 2 échecs réels). Un « Miroir d'objets (hote) » rouge sur une vieille branche = organe absent de la **tête**, arrivé sur `main` après la base : comparer sa présence sur `main` et sur la tête avant d'y voir un défaut du portage. Règles § Ajouts (17/12 07:34Z).
+
 ## Clôture (OBLIGATOIRE, cet ordre)
 
 1. **Commit + PR AVANT le rapport** — jamais annoncer du non-committé (`gh auth switch -u jsboige`, PR `--repo jsboige/vllm`, merge `--merge` ; si gh GraphQL limited → fallback REST).
