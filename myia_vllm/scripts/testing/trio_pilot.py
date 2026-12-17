@@ -24,9 +24,11 @@ Journal : chaque requete est ecrite dans la trace (ligne `event: request`) AVANT
 envoyee. Un lancement interrompu entre l'envoi et la fiche de la tache laisse donc cette
 requete comptee par la porte, et `score` refuse un passage qui porte une reservation sans
 son resultat (`interrupted_passes`).
-Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, ou dont le JSON n'a pas de
-contenu textuel, est un echec de transport (fiche en erreur, etiquette `transport`) : repris
-quand le budget le permet, sinon le passage s'arrete.
+Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, dont le JSON n'a pas de
+choix exploitable (pas d'objet, `choices` absent ou vide, choix ou message qui n'est pas un
+objet) ou de contenu textuel, est un echec de transport (fiche en erreur, etiquette
+`transport`) : repris quand le budget le permet, sinon le passage s'arrete. Un `content` null
+reste une reponse vide (etiquette `empty`).
 `run` imprime a la fin d'un passage complet l'empreinte sha256 de son fichier de trace.
 L'etape B refuse de partir avant tout appel si, pour un pair : l'empreinte donnee par
 --expect manque ou differe de celle du fichier ; la trace d'etape A manque ; elle porte un
@@ -82,6 +84,7 @@ ARMS = {
     "baseline": {"door": 24, "probe": "each", "retries": 1},  # porte fixee par ai-01:vllm, revue du 15/12 22:36Z
 }
 BAR_IN_FORMAT = 4  # §8 : au moins 4 appels notes sur 10 dans le format, pour chaque rang du trio
+BAR_VALID_VERDICTS = 8  # §8 : au moins 8 des 10 verdicts du critique valides, par rang du trio
 # Noms d'identite qu'aucune invite ne doit porter (controle mecanique du noteur).
 IDENTITY = re.compile(r"(?i)(?<![a-z0-9])(mellum|sensenova|voltron|qwen\d?|swift(?:-1\.5(?:-27b)?)?"
                       r"|lfm3|ai-01|po-?202[3-8]|m[123])(?![a-z0-9])")
@@ -212,8 +215,11 @@ def last_response(record):
 
 
 def critic_part(record, key):
-    """Champ `key` d'une critique lisible ; None sans critique dans le format attendu."""
-    if record is None or record.get("error"):
+    """Champ `key` d'une critique lisible ; None sans critique dans le format attendu, et
+    pour une critique tronquee (finish_reason = length, objet complet ou non) : ses deux
+    verdicts sont invalides, comme son final_answer est tronque."""
+    if (record is None or record.get("error")
+            or last_response(record).get("finish_reason") == "length"):
         return None
     critique = parse_critique(last_response(record)["content"])
     return critique.get(key) if critique else None
@@ -522,9 +528,11 @@ def verified_peers(others, tasks, digest, expect=None):
 def http_call(base_url, headers, prompt, model, max_tokens, timeout):
     """Un appel chat ; `http` vaut None quand aucun statut n'est arrive. `error` est rempli
     des que la reponse ne peut pas etre lue : pas de statut, HTTP d'erreur, corps qui n'est
-    pas du JSON, ou JSON sans contenu textuel -- un HTTP 200 compris, qui garde son statut
-    dans la trace. `retryable` : une reprise est permise (pas de statut, 5xx, reponse
-    illisible) ; faux sur un 4xx."""
+    pas du JSON, JSON sans choix exploitable (pas d'objet, `choices` absent ou vide, choix ou
+    message qui n'est pas un objet) ou sans contenu textuel -- un HTTP 200 compris, qui garde
+    son statut dans la trace. Un `content` null reste une reponse vide, lue sans erreur.
+    `retryable` : une reprise est permise (pas de statut, 5xx, reponse illisible) ; faux sur
+    un 4xx."""
     payload = dict(REQUEST, model=model, max_tokens=max_tokens,
                    messages=[{"role": "user", "content": prompt}])
     request = urllib.request.Request(base_url.rstrip("/") + "/v1/chat/completions",
@@ -535,8 +543,19 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             out["http"] = response.status
             data = json.loads(response.read())
-        choice = (data.get("choices") or [{}])[0]
-        message = choice.get("message") or {}
+        # Reponse illisible : un 200 dont le JSON n'est pas un objet ou n'a pas de choix
+        # exploitable (choices absent ou vide, choix ou message qui n'est pas un objet) est
+        # un echec de transport, comme un corps qui n'est pas du JSON. Un content null reste
+        # une reponse vide.
+        if not isinstance(data, dict):
+            raise ValueError("body is not a JSON object")
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("no choice in the body")
+        if not isinstance(choices[0].get("message"), dict):
+            raise ValueError("no message in the choice")
+        choice = choices[0]
+        message = choice["message"]
         out.update(content=message.get("content") or "",
                    reasoning=message.get("reasoning_content") or message.get("reasoning"),
                    finish_reason=choice.get("finish_reason"), model=data.get("model"),
@@ -745,17 +764,22 @@ def score(tasks, digest, stage_a, stage_b=None, baseline=None):
                       for label in ("exact", "wrong", "severe", "no_answer")}
 
     # Barre go/no-go (§8) : par rang du trio, les dix appels notes (cinq de l'etape A,
-    # cinq de l'etape B) et le nombre d'entre eux restes dans le format.
+    # cinq de l'etape B) et le nombre d'entre eux restes dans le format ; et, sur les dix
+    # verdicts du critique (deux par tache), le nombre de valides : un critique sans un
+    # verdict lisible ne franchit pas la barre.
     arms_ab = {}
     for slot in sorted(critics):
         labels = ([stage_label(t, stage_a[slot].get(t["id"])) for t in tasks]
                   + critics[slot]["own_answer"])
         in_format = sum(1 for label in labels if label in ("exact", "wrong", "severe"))
+        valid_verdicts = 2 * len(tasks) - critics[slot]["invalid_verdicts"]
         a, b = arm_summary(tasks, stage_a[slot]), arm_summary(tasks, stage_b[slot])
         arms_ab[slot] = {"scored_calls": len(labels), "in_format": in_format,
+                         "valid_verdicts": valid_verdicts,
                          "requests": a["requests"] + b["requests"],
                          "retries": a["retries"] + b["retries"],
-                         "bar_met": in_format >= BAR_IN_FORMAT}
+                         "bar_met": (in_format >= BAR_IN_FORMAT
+                                     and valid_verdicts >= BAR_VALID_VERDICTS)}
     return {"pack_sha256": digest, "checks": checks, "arms": arms, "arms_ab": arms_ab or None,
             "critics": critics, "trio": trio or None}
 

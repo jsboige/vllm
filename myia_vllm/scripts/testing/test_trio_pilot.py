@@ -51,6 +51,7 @@ class Fake(BaseHTTPRequestHandler):
     fail_once = set()
     probe_status = 200
     bad_body = {}          # modele -> nombre de reponses 200 dont le corps n'est pas du JSON
+    no_choices = {}       # modele -> nombre de reponses 200 dont le JSON n'a pas de choix
     content_parts = set()  # taches : reponse 200 dont le contenu n'est pas une chaine
 
     def do_POST(self):
@@ -71,6 +72,9 @@ class Fake(BaseHTTPRequestHandler):
         if self.bad_body.get(model):
             self.bad_body[model] -= 1
             return self.reply_raw(200, b"<html>buffer of the proxy</html>")
+        if self.no_choices.get(model):
+            self.no_choices[model] -= 1
+            return self.reply_raw(200, b'{"error": {"message": "upstream closed"}}')
         if task["id"] in self.content_parts:
             self.content_parts.discard(task["id"])
             return self.reply(200, [{"type": "text", "text": "not a string"}])
@@ -140,7 +144,7 @@ def pauses():
     saved = pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S
     pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
     Fake.calls, Fake.fails, Fake.fail_once, Fake.probe_status = [], {}, set(), 200
-    Fake.bad_body, Fake.content_parts = {}, set()
+    Fake.bad_body, Fake.content_parts, Fake.no_choices = {}, set(), {}
     yield
     pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
 
@@ -490,7 +494,8 @@ def test_score_reports_the_go_no_go_bar_over_ten_calls(tmp_path, url, pauses):
     assert all(ab[s]["scored_calls"] == 10 for s in pilot.SLOTS)
     assert [ab[s]["bar_met"] for s in pilot.SLOTS] == [True, True, False]
     assert ab["m1"]["requests"] == 20 and ab["m1"]["retries"] == 0
-    assert pilot.BAR_IN_FORMAT == 4
+    assert pilot.BAR_IN_FORMAT == 4 and pilot.BAR_VALID_VERDICTS == 8
+    assert {s: ab[s]["valid_verdicts"] for s in pilot.SLOTS} == {"m1": 10, "m2": 10, "m3": 0}
 
 
 def test_score_refuses_a_stopped_baseline_and_a_renamed_stopped_pass(tmp_path, url, pauses):
@@ -824,3 +829,132 @@ def test_stage_b_refuses_a_peer_pass_stopped_without_its_marker(tmp_path, url, p
         fh.write(saved)
     assert arm(tmp_path, url, "B", "m1", "good", others,
                expect=announced(tmp_path, "m1")) == 0
+
+
+# ------------------------------------------- revue statique du 17/12 (po-2025:vllm 12:54Z)
+
+
+def test_the_verdicts_of_a_truncated_critique_are_invalid(tmp_path, url, pauses):
+    # Une critique coupee (finish_reason length) qui porte pourtant un objet complet donnait
+    # ses deux verdicts a la sensibilite et a la specificite, quand son final_answer etait
+    # deja tronque.
+    both_stages(tmp_path, url)
+    path = os.path.join(str(tmp_path), "stageB-m1.jsonl")
+    with open(path, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
+    record = next(r for r in rows if r.get("task") == "T1" and r.get("event") is None)
+    response = record["calls"][-1]["response"]
+    response["content"] += "\n\nFurthermore, I would add that"
+    response["finish_reason"] = "length"
+    assert pilot.critic_part(record, "REPONSE_1") is None
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+    critics = pilot.score(TASKS, DIGEST, *stages(tmp_path))["critics"]["m1"]
+    # Le critique m1 voit m2 (faux : sensibilite) puis m3 (hors format : aucun ratio) ; les
+    # deux verdicts de T1 sortent des ratios et son final_answer reste tronque.
+    assert critics["sensitivity"] == [4, 4] and critics["specificity"] == [0, 0]
+    assert critics["invalid_verdicts"] == 2
+    assert critics["own_answer"] == ["truncated"] + ["exact"] * 4
+
+
+def test_a_200_without_a_readable_choice_is_a_transport_failure(monkeypatch):
+    # Un 200 dont le JSON n'est pas un objet ou n'a pas de choix exploitable etait lu comme
+    # une reponse vide : pas de reprise, passage note.
+    class Reply:
+        status = 200
+
+        def __init__(self, body):
+            self.body = body
+
+        def read(self):
+            return self.body
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    bodies = [b"[]", b'{"error": {"message": "upstream closed"}}', b'{"choices": []}',
+              b'{"choices": "none"}', b'{"choices": [null]}', b'{"choices": [{"message": null}]}']
+    for body in bodies:
+        monkeypatch.setattr(pilot.urllib.request, "urlopen",
+                            lambda *args, body=body, **kwargs: Reply(body))
+        out = pilot.http_call("http://127.0.0.1:1", {}, "prompt", "model", 4096, 5)
+        record = {"error": out["error"], "calls": [{"probe": None, "response": out}]}
+        assert out["http"] == 200 and out["error"] and out["retryable"] is True
+        assert "content" not in out and pilot.stage_label(TASKS[1], record) == "transport"
+
+
+def test_a_200_without_a_choice_is_retried_or_stops_the_pass(tmp_path, url, pauses):
+    Fake.no_choices["good"] = 1
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    calls = rows["T1"]["calls"]
+    assert stopped == 0 and rows["T1"]["error"] is None and len(calls) == 2
+    assert calls[0]["response"]["http"] == 200 and "no choice" in calls[0]["response"]["error"]
+    assert calls[1]["response"]["http"] == 200 and len(Fake.calls) == 12
+    # Sans budget de reprise : la reponse illisible arrete le passage, que `score` refuse.
+    Fake.no_choices["good"] = 1
+    assert arm(tmp_path, url, "A", "m2", "good", retries=0) == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m2.jsonl"))
+    assert stopped == 1 and list(rows) == ["T1"] and len(Fake.calls) == 14
+    assert pilot.stage_label(TASKS[0], rows["T1"]) == "transport"
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m2=%s" % tmp_path], b=None,
+                                                   baseline=None))
+    assert code == 3 and out["stopped_passes"] == 1
+
+
+def test_a_200_with_a_null_content_is_an_empty_answer(monkeypatch):
+    # Un bloc de raisonnement seul n'est pas une reponse : content null reste une reponse
+    # vide, lue sans erreur -- ni reprise ni arret.
+    class Reply:
+        status = 200
+
+        def read(self):
+            return (b'{"choices": [{"message": {"content": null, "reasoning_content": "draft"},'
+                    b' "finish_reason": "stop"}]}')
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    monkeypatch.setattr(pilot.urllib.request, "urlopen", lambda *args, **kwargs: Reply())
+    out = pilot.http_call("http://127.0.0.1:1", {}, "prompt", "model", 4096, 5)
+    assert out["http"] == 200 and out["error"] is None
+    assert out["content"] == "" and out["reasoning"] == "draft"
+    record = {"error": None, "calls": [{"probe": None, "response": out}]}
+    assert pilot.stage_label(TASKS[1], record) == "empty"
+
+
+def unreadable_verdicts(path, count):
+    """Rend `count` verdicts d'une trace d'etape B illisibles (autres que correct, incorrect)."""
+    with open(path, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
+    for row in rows:
+        if row.get("event") is not None:
+            continue
+        response = row["calls"][-1]["response"]
+        critique = json.loads(response["content"])
+        for key in ("REPONSE_1", "REPONSE_2"):
+            if count > 0:
+                critique[key]["verdict"] = "unsure"
+                count -= 1
+        response["content"] = json.dumps(critique)
+    with open(path, "w", encoding="utf-8", newline="\n") as fh:
+        for row in rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+@pytest.mark.parametrize("invalid, met", [(10, False), (2, True), (3, False)])
+def test_the_bar_also_needs_eight_valid_verdicts(tmp_path, url, pauses, invalid, met):
+    # La barre de format etait franchie sans un seul verdict lisible. Dix invalides : non
+    # franchie ; huit valides : franchie ; sept : non.
+    both_stages(tmp_path, url)
+    unreadable_verdicts(os.path.join(str(tmp_path), "stageB-m1.jsonl"), invalid)
+    ab = pilot.score(TASKS, DIGEST, *stages(tmp_path))["arms_ab"]["m1"]
+    assert ab["in_format"] == 10 and ab["valid_verdicts"] == 10 - invalid
+    assert ab["bar_met"] is met

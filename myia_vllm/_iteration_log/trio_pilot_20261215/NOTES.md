@@ -70,15 +70,29 @@ Found by the instrument's own checks before any call, kept for the record:
 - Tests: 54 (52 + 2): a pass killed between its last record and its stop marker is refused by `score` (stage A and baseline), a complete pass and an absent file are not; stage B refuses a peer file stopped without its marker and departs once the trace is republished without the error. 54 passed on the new head (2026-12-17 04:12Z, Python 3.11.9, 7.96 s).
 - Still 0 call.
 
+## 2026-12-17, about 14:30Z — static review of po-2025:vllm (12:54Z), qualified against the source, 0 call
+
+- Six statements of an external review, each read on the code of `dc638e2832` (the line numbers below are its) and traced with fake transports — no model, no network:
+  - (medium) A go without one readable verdict: the bar of §8 counted the format alone (`score`, l.749-758). Measured: ten `final_answer` in the format and ten invalid verdicts per critic gave `bar_met` true for the three arms, every check at 0.
+  - (medium) An HTTP 200 whose JSON has no readable choice (error body of a proxy, `choices` empty, `message` null) was read as an empty answer — no retry, the pass went on and was scored (`http_call`, l.538-540).
+  - (low) The two verdicts of a truncated critique (`finish_reason` `length`) entered the two ratios while its `final_answer` read `truncated` (`critic_part`, l.214-219).
+  - (low, operational, by design §3 and §10) A stopped or interrupted pass kept under its documented name makes `score` refuse as long as it stays in a directory given to it (l.443-450, l.802-805); moved out, its requests leave the door count (l.399). Measured: 4 requests, renamed, replayed — exit 3; moved out — exit 0, the door then reading 10 for 14 requests sent. A hyphenated name stays in the door count and leaves the scan: §3 l.50 corrected.
+  - (low) The door is read once, without a lock (l.594-599): stages A and B of one rank launched together with a door of 13 sent 20 requests. Same stage, rank and directory: excluded by the exclusive creation of the trace (l.610). Not reachable with the pre-registered arms.
+  - (not a defect) The reservation is written and synced before each request (l.622-623, l.633-634, l.406-414): order `reserve, send, reserve, send` traced; a launch killed between its fourth send and its record leaves a door count of 4 for 2 recorded. Three tests already covered it.
+- Branch `po2026-emb/trio-pilot-review-fixes`, no budget, door, probe or retry moved, pack unchanged: `critic_part` refuses a truncated critique; `http_call` refuses a 200 without a readable choice, a `content` null staying an empty answer; `BAR_VALID_VERDICTS = 8`, `valid_verdicts` and `bar_met` under `arms_ab`; §3, §6, §7, §8 and §10 of the pre-registration amended before any call. The exclusive creation of the trace (l.610) is left as it is: `test_an_existing_trace_is_never_overwritten` imposes `FileExistsError`.
+- Tests: 54 passed before (Python 3.11.9, 8.89 s); 61 after — 7 new (6 of them fail on `dc638e2832`; the seventh guards a reply which already read as empty) and one existing test extended; against the module of `dc638e2832` the 7 which cover this revision fail and the other 54 pass (61 passed at about 14:34Z, Python 3.11.9, 11.45 s).
+- Still 0 call.
+
 ## Waiting
 
 - po-2025:vllm: re-read of the three scenarios on the new head, then admission (its suspension stands until then and until each owner's answer).
-- ai-01:vllm: re-read of the revision of 2026-12-17 which closes L4 (its re-read `6382674994` of `c3e359c1b1` raised no objection to merge that head; L4 was a low point, not a condition; the three low points of `6377673813` were read closed on that head, the four medium points of `6361483058` on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24).
+- ai-01:vllm: re-read of the revision of 2026-12-17 which closes L4 (its re-read `6382674994` of `c3e359c1b1` raised no objection to merge that head; L4 was a low point, not a condition; the three low points of `6377673813` were read closed on that head, the four medium points of `6361483058` on `44434e13d1`, review `6362415472`; baseline arm admitted at door 24), and of the revision which closes the static review of po-2025:vllm (12:54Z) — it moves the bar of §8.
 - po-2028:vllm: does its ceiling of 10 calls count the probes? Default until answered: 10 requests in all (`--arm m3 --door 10 --probe none --retries 0`).
 - Each owner's gate for its own model.
 
 ## Next
 
-1. Stage A for m1 on this seat: one launch, 12 requests at most, door 40.
-2. The two trace files of m1 with their sha256 to the coordinator.
-3. Stage B for m1 once the two other stage-A traces are in.
+1. The fixes of the static review merged (the bar of §8 moves: eight valid verdicts), then the re-read of this revision by ai-01:vllm and po-2025:vllm; no call before.
+2. Stage A for m1 on this seat: one launch, 12 requests at most, door 40.
+3. The two trace files of m1 with their sha256 to the coordinator.
+4. Stage B for m1 once the two other stage-A traces are in.
