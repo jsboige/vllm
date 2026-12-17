@@ -2027,3 +2027,50 @@ files, logs, scores and recount outside the repository, with `SHA256SUMS.txt`.
   evaluation server (96 + 192), 0 Swift, 0 hub.
 - Files: `.tmp/s6/n9-run/` and `.tmp/s6/n9-run-b/` (launcher `n9_run.py`, configs, passes, score, recount),
   outside the repository.
+
+## B4 (deliverable of pre-registration n° 8) read out on lot 2: harness with verifier 26/40 against a floor + 5 of 33/40, 23 Swift calls for 20 at most -- not delivered, no death criterion met, closed by execution (2026-12-17, 00:02->00:53Z)
+
+- **The question and the bars.** Pre-registration `7663133319`, amendments `7667143216`. The volume window opened
+  2026-12-16T04:20Z and the play waited for 40 eligible lane commits. Bars, as the bench's `score --calibration`
+  prints them: B4 = harness with verifier >= best floor + 5 points (2 on 40); cost = 20 Swift calls or fewer on
+  40; « livrable » = both. B1 = member >= floor + 10 points and gap > noise; B2 = harness >= member with <= 20
+  verifier calls; B3 = harness without verifier >= best floor. Deaths: floors >= 80 % and no member + 10 points
+  (a), noise over the ceiling (b).
+- **Lot 2.** Preflight 2026-12-16T23:51:51Z: 96 lane commits, 43 eligible, 40 drawn (exit 0). `freeze2` =
+  `9617120dfe`. Built 00:02Z: 1 out of sample, 20 mutated, `noise_max` 3, decoys 33 scope / 8 type-area;
+  fingerprints published on #663 (`7790009880`) before the first reader call: `units.jsonl` `2b92970be54a080d`,
+  `gold.jsonl` `d13a2e1c5436917e`, `oos.jsonl` `706821e5f2a397d8` (identical to the preflight draft).
+- **Readers (00:07:20 -> 00:08:06Z, 0 Swift call).** a = Mellum direct 20/40, a2 20/40 (1 answer of 40 changed;
+  2 and 3 unanswered). b = the facade 29/40, b2 30/40 (1 changed of 40), stage `a` on every unit. Noise kept 1
+  (ceiling 3). Facade pass 1 delivers 37 of 40 (bar 32): the Swift arm was due on 23 disagreements.
+- **Swift arm (23 calls).** Announced on workspace-vllm at 00:20:43Z, before any call. The hub serves the model,
+  `health` 200, start condition green on three readings (running 3 to 4, waiting 0, preemptions 0). Pass v,
+  00:25:01 -> 00:25:35Z: 23 answers of 23, 18 delivered, 5 gated out at `finish=length` (120 tokens), 0 failure.
+- **Result (aggregates only, `score.out`).** Floors: always-match 20/40, lexical 24/40, TF-IDF **31/40** (77.5 %,
+  the former lot's threshold 0.0789 applied as is; this lot's own calibration, descriptive: 24/40 at 0.0440).
+  Readers: a 20, a2 20, b 29, b2 30, v 12 right and 6 wrong of its 18 delivered (it reads the 23 disagreements
+  only, 22 empty on 40). **Harness with verifier 26/40 (65.0 %), without 20/40 (50.0 %)**; best member 30;
+  best floor 31.
+- **Read against the pre-registration.** **B4 False** (26 < 33). **Cost False** (23 calls, 20 at most).
+  **« livrable » False.** B1, B2 and B3 False. Death (a) False (best floor 77.5 %), death (b) False (noise 1).
+  The verifier adds 6 on 40 over the harness without it and leaves it 7 points under the bar. Unlike lot 1
+  (2026-12-12: harness with verifier 68/96 above the best member 55), the harness with verifier sits here
+  under the best member (26 against 30). The verifier's model changed between the two lots (prod switch of
+  2026-12-13) and the units are not the same: the registration does not isolate either, nothing is concluded
+  from the difference. No clause opens a second play on this lot: **B4 is closed by execution**; any further
+  play needs a new pre-registration.
+- **What this lane does with it.** Nothing changes on any route, model or bench: the subject-diff harness is
+  not a deliverable as pre-registered. Reader a (Mellum direct) sits at the always-match floor; the facade is
+  1 to 2 points under the TF-IDF floor (29 and 30 against 31).
+- **Cost.** 23 Swift calls (capacity 40), 80 calls to Mellum direct, 4 batch calls to the facade (2 per pass),
+  0 preemption. No engine window was announced by anyone during the play (workspace-vllm and global read at
+  00:06Z, live view and the 22:56Z archive).
+- **Launcher incidents (scratch runner, no play rule touched).** Two defects of `sd8b4_run.py` found at first
+  real use: the served-model check built `/v1/v1/models` (the route's `base_url` already ends with `/v1`) and
+  read a 404 -- fixed before the arm; the score step passed its five answer files under a single `--answers`
+  flag where the bench takes one flag per file -- fixed, and the failed first attempt (argument error, no score
+  produced) is kept as `score.failed-args-20261217t0045z.out`. The score itself ran once.
+- **Files.** Scratch of the lane, out of the repository: `.tmp/s6/sd8b4_run.py`, `sd8b4-config.json`,
+  `B4-PLAY-RUNBOOK.md`. Play outputs in the seat's preservation folder
+  (`C:/Production/vllm-po2026/preservation/20261216-subject-diff-b4`): `lot/`, the five passes and their logs,
+  `disagreements.txt`, `announced.txt`, `score.out`. Reading on #663: `7791135484`.
