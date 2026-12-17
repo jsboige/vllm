@@ -1,0 +1,40 @@
+{"id": "pr-765", "title": "fix(campagne_624): report D5 wave stamps unrounded"}
+{"id": "pr-771", "title": "fix(voltron): keep the service launcher ASCII-only so PowerShell 5.1 can parse it"}
+{"id": "pr-770", "title": "docs(claude-md): point the prod start, rollback and GPU table at the deployed profile"}
+{"id": "pr-762", "title": "fix(voltron): count an engine outage once per job, not once per exhausted wait"}
+{"id": "pr-773", "title": "docs(claude-md): correct the live gpu-memory-utilization to 0.71"}
+{"id": "pr-774", "title": "docs(surveillance): fix the stale gpu-util 0.73 line to the measured 0.71"}
+{"id": "pr-776", "title": "fix(surveillance): MSYS_NO_PATHCONV sur la sonde /dev/shm"}
+{"id": "pr-777", "title": "fix(harness): an absent answer is not an agreement -- keep the verifier call"}
+{"id": "pr-781", "title": "docs(surveillance): registry entry — re-post after each global condensation, keep cross-references out of bullet form"}
+{"id": "pr-784", "title": "docs(surveillance): vllm#71362 is merged — overlay removal waits for a release and the CPU-manager follow-up"}
+{"id": "pr-790", "title": "docs(surveillance): a StartedAt that moves on all three containers is a Docker daemon restart, not an engine fault"}
+{"id": "pr-791", "title": "fix(voltron-harness): preuve du classify par pointeur de ligne (#663)"}
+{"id": "pr-787", "title": "docs(qwen4): the nabulsi AWQ pack ships an MTP head; one new AutoRound W4A16 id"}
+{"id": "pr-796", "title": "docs(surveillance): bounded host-memory guard regime, second refused key, ls time-style trap"}
+{"id": "pr-797", "title": "feat(voltron): classify evidence_prefixes — preuve restreinte aux lignes déclarées (#663)"}
+{"id": "pr-801", "title": "docs(bench): verifier of n° 8 alone -- harness with verifier 68/96 (B2 true), verifier alone 80/96"}
+{"id": "pr-802", "title": "docs(qwen4): HF census of the 35B-A3B candidates — AWQ quants now exist, no official 27B"}
+{"id": "pr-803", "title": "feat(qwen4): Window-4 instruments — concurrency bench and context probe (stdlib only)"}
+{"id": "pr-805", "title": "docs(qwen4): Window 4 -- 262144 served, concurrency bench, 260 501-token needle"}
+{"id": "pr-804", "title": "docs(s1): n° 6-bis F1 -- stop at 42/96 on the gate, start-gate shift, 0 call"}
+{"id": "pr-811", "title": "docs(qwen4): fix a future-dated heading and a broken code span in the quant notes"}
+{"id": "pr-808", "title": "docs(s1): record the full-thread passes of bench n° 6-bis (F1 and F2, 29/96 each)"}
+{"id": "pr-813", "title": "docs(qwen4): measured download rate, not an estimate"}
+{"id": "pr-832", "title": "docs(qwen4): assessment of the Adaptive-Looped adapter (paper review, no window)"}
+{"id": "pr-833", "title": "docs(qwen4): complete looped-adapter assessment and Qwen4 vs Swift comparison"}
+{"id": "pr-834", "title": "docs(nbcoder): wave-12 Rust supply — stage-5 bridge, Chaines-03 page, kit manifest"}
+{"id": "pr-835", "title": "fix(voltron): evidence lines the gate can accept — #797 review remarks 1-3"}
+{"id": "pr-837", "title": "docs(nbcoder): cycle 15/12 — file réalimentée, réparation parité opérateur, station 3d amorcée"}
+{"id": "pr-838", "title": "docs(nbcoder): cycle 15/12 addendum — revues harnais, parent 3d #32246, prod 08:48Z"}
+{"id": "pr-839", "title": "docs(nbcoder): cycle surveillance 08:50Z — Dynamics-04 publiable #32262, mesures prod"}
+{"id": "pr-840", "title": "docs(nbcoder): GameTheory-03c prete (pipeline verifie), publication retenue par c0021"}
+{"id": "pr-841", "title": "docs(nbcoder): bodies PR #32256/#32259 corriges (piege -F body=), collision #30941 repondue"}
+{"id": "pr-842", "title": "docs(nbcoder): cycle 15/12 09:35Z — ids stables PR #32256/#32259, capacité et AWQ"}
+{"id": "pr-843", "title": "docs(harness): slim the cycle spec and CLAUDE.md, verbatim archives"}
+{"id": "pr-845", "title": "docs(nbcoder): cycle 21:34Z — schedulers à 0 (mesuré), alimentation station 3d relancée, dispatch c0358"}
+{"id": "pr-846", "title": "docs(nbcoder): cycle 23:34Z — surveillance, page 04d livrée (#32375), retrait Docker"}
+{"id": "pr-847", "title": "docs(nbcoder): cycle 16/12 01:34Z — 06l livré (PR #32394), 04d représenté, vllm#820 fusionnée"}
+{"id": "pr-848", "title": "fix(watch): keep a manifest's own _doc on --write-baseline; a timeout is an ERR, not a wake"}
+{"id": "pr-824", "title": "feat(watch): closed upstream watch list for the po-2026 seat"}
+{"id": "pr-856", "title": "docs(cycle): 16/12 16:31Z — PR gate of CoursIA #32394 PASS (re-run once, handed over); dispatch c0362 served"}

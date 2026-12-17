@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests du banc « titre → aire » (title_area_bench.py) : règles d'aire ordonnées, grammaire des
 titres, tirage au hash semé, constructeur sur un dépôt git jetable, planchers sans modèle,
-harnais, bruit et inversion. SANS modèle et SANS réseau.
+harnais, bruit, inversion et lot d'après-gel du n° 7-bis. SANS modèle et SANS réseau.
 
 Exécution : python -m pytest myia_vllm/scripts/testing/test_title_area_bench.py -v
 """
@@ -196,8 +196,15 @@ def test_the_facade_answer_is_read_against_the_classes_it_was_asked_for():
                                      bench.AREAS) == "adoption"
 
 
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo)] + list(args), capture_output=True, text=True)
+def git(repo, *args, date=None):
+    """One git call; `date` stamps the commit it creates (committer and author)."""
+    env = dict(os.environ, GIT_COMMITTER_DATE=date, GIT_AUTHOR_DATE=date) if date else None
+    return subprocess.run(["git", "-C", str(repo)] + list(args), capture_output=True, text=True,
+                          env=env)
+
+
+CORPUS_FREEZE = "2026-12-09T04:20:00Z"      # the two first merges, 7 days and 17 h before
+LOT_FREEZE = "2026-12-16T21:29:00Z"         # the two last ones
 
 
 @pytest.fixture
@@ -213,19 +220,20 @@ def repo(tmp_path):
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "root")
     shas = []
-    for branch, files in (("b1", {"myia_vllm/scripts/testing/foo.py": "x"}),
-                          ("b2", {"myia_vllm/_iteration_log/NOTES.md": "x",
-                                  "docker/Dockerfile": "y"}),
-                          ("b3", {"myia_vllm/_iteration_log/TWO.md": "x"}),
-                          ("b4", {"myia_vllm/scripts/adoption/driver.py": "x"})):
+    for index, (branch, files) in enumerate((
+            ("b1", {"myia_vllm/scripts/testing/foo.py": "x"}),
+            ("b2", {"myia_vllm/_iteration_log/NOTES.md": "x", "docker/Dockerfile": "y"}),
+            ("b3", {"myia_vllm/_iteration_log/TWO.md": "x"}),
+            ("b4", {"myia_vllm/scripts/adoption/driver.py": "x"}))):
+        date = CORPUS_FREEZE if index < 2 else LOT_FREEZE
         git(repo, "checkout", "-qb", branch)
         for path, text in files.items():
             (repo / path).parent.mkdir(parents=True, exist_ok=True)
             (repo / path).write_text(text, encoding="utf-8")
         git(repo, "add", "-A")
-        git(repo, "commit", "-qm", branch)
+        git(repo, "commit", "-qm", branch, date=date)
         git(repo, "checkout", "-q", "main")
-        git(repo, "merge", "--no-ff", "-qm", "merge " + branch, branch)
+        git(repo, "merge", "--no-ff", "-qm", "merge " + branch, branch, date=date)
         shas.append(git(repo, "rev-parse", "HEAD").stdout.strip())
     pulls = tmp_path / "pulls.json"
     pulls.write_text(json.dumps([
@@ -356,3 +364,120 @@ def test_the_read_subcommand_refuses_a_non_empty_file_and_can_read_a_subset(repo
     with pytest.raises(SystemExit):
         bench.fresh_out(answers)
     bench.fresh_out(tmp_path / "fresh.jsonl")
+
+
+@pytest.fixture
+def corpus(tmp_path):
+    """A committed corpus: its oos.jsonl carries the frozen tables, learned on OOS."""
+    path = tmp_path / "corpus-src"
+    path.mkdir()
+    bench.write_jsonl(path / "oos.jsonl", OOS)
+    return path
+
+
+def test_the_after_freeze_lot_reads_the_frozen_tables_on_the_prs_merged_after_the_freeze(
+        repo, corpus, tmp_path, capsys):
+    repo, pulls, shas = repo
+    out = tmp_path / "bis"
+    # pr-3 and pr-4 are the two eligible PRs merged after the corpus freeze; the frozen tables
+    # file pr-3 through the type table and pr-4 through the fallback: one of two, bar missed
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[1],
+                       "--freeze", shas[3], "--size", "2", "--dir", str(corpus),
+                       "--out", str(out)]) == 1
+    summary = json.loads((out / "bis.json").read_text(encoding="utf-8"))
+    assert (summary["eligible_after_freeze"], summary["lot"], summary["later"]) == (2, 2, 0)
+    # a PR merged before the corpus freeze is left out before its shape is looked at (pr-5)
+    assert summary["excluded"] == {"before_freeze": 3, "absent_from_clone": 1}
+    assert (summary["merged_after_freeze"], summary["days_after_freeze"]) == (3, 7.71)
+    assert summary["learned"] == dict(exact=1, pct=50.0, answered={"type": 1, "fallback": 1},
+                                      exact_by={"type": 1})
+    # the hand-written lexical rule files both (the adoption scope, the notes scope); the lot's
+    # majority is a tie, read as the earlier area of the closed list
+    assert (summary["lexical"]["exact"], summary["majority"]) == (2, dict(area="notes-records",
+                                                                         exact=1, pct=50.0))
+    assert summary["verdict"] == "bar-missed"
+    assert [row["id"] for row in bench.read_jsonl(out / "gold.jsonl")] == ["pr-3", "pr-4"]
+    assert [row["title"] for row in bench.read_jsonl(out / "units.jsonl")] == \
+        ["docs(notes): two", "feat(adoption): driver"]
+    assert [(row["area"], row["by"]) for row in bench.read_jsonl(out / "answers.jsonl")] == \
+        [("notes-records", "type"), ("ops-scripts", "fallback")]
+    assert all(len(summary["sha256"][name]) == 64 for name in summary["sha256"])
+    assert len(summary["tables_sha256"]) == 64
+    printed = capsys.readouterr().out
+    assert ("after-freeze lot: 2 of 2 eligible PRs merged after %s (0 later" % shas[1][:10]) \
+        in printed
+    assert "1/2 = 50.0 %  answered {'type': 1, 'fallback': 1}" in printed
+    assert "bar >= 80 %: MISSED" in printed
+
+
+def test_the_lot_takes_the_prs_in_merge_order_and_stops_at_its_size(repo, corpus, tmp_path):
+    repo, pulls, shas = repo
+    out = tmp_path / "bis"
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[1],
+                       "--freeze", "HEAD", "--size", "1", "--dir", str(corpus),
+                       "--out", str(out)]) == 0
+    summary = json.loads((out / "bis.json").read_text(encoding="utf-8"))
+    assert (summary["lot"], summary["later"], summary["learned"]["pct"]) == (1, 1, 100.0)
+    assert summary["verdict"] == "bar-met"
+
+
+def test_a_lot_shorter_than_its_size_decides_nothing(repo, corpus, tmp_path, capsys):
+    repo, pulls, shas = repo
+    out = tmp_path / "bis"
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[1],
+                       "--freeze", shas[3], "--size", "3", "--dir", str(corpus),
+                       "--out", str(out)]) == 3
+    summary = json.loads((out / "bis.json").read_text(encoding="utf-8"))
+    assert (summary["lot"], summary["verdict"]) == (2, "undecidable")
+    assert "UNDECIDABLE, fewer than 3 eligible PRs" in capsys.readouterr().out
+
+
+def test_a_pr_merged_after_the_lot_freeze_is_left_out(repo, corpus, tmp_path):
+    repo, pulls, shas = repo
+    out = tmp_path / "bis"
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[0],
+                       "--freeze", shas[2], "--size", "2", "--dir", str(corpus),
+                       "--out", str(out)]) == 3
+    summary = json.loads((out / "bis.json").read_text(encoding="utf-8"))
+    assert (summary["eligible_after_freeze"], summary["lot"]) == (1, 1)
+    assert summary["excluded"] == {"before_freeze": 2, "multi_area": 1, "off_freeze": 1,
+                                   "absent_from_clone": 1}
+    assert [row["id"] for row in bench.read_jsonl(out / "gold.jsonl")] == ["pr-3"]
+
+
+def test_the_lot_waits_for_seven_days_after_the_corpus_freeze(repo, corpus, tmp_path, capsys):
+    repo, pulls, shas = repo
+    out = tmp_path / "bis"
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[2],
+                       "--freeze", shas[3], "--size", "1", "--dir", str(corpus),
+                       "--out", str(out)]) == 3
+    assert "UNDECIDABLE: the lot's freeze comes 0.0 days after the corpus freeze" in \
+        capsys.readouterr().out
+    assert not (out / "bis.json").exists()
+
+
+def test_an_unknown_freeze_commit_decides_nothing(repo, corpus, tmp_path, capsys):
+    repo, pulls, shas = repo
+    assert bench.main(["bis", "--pulls", str(pulls), "--repo", str(repo), "--since", shas[1],
+                       "--freeze", "0" * 40, "--out", str(tmp_path / "bis")]) == 3
+    assert "is not a commit of the clone" in capsys.readouterr().out
+
+
+def test_the_committed_after_freeze_lot_reproduces_its_published_reading():
+    """n° 7-bis (vllm#663): the committed tables read the committed lot to 32/40 -- the reading
+    anyone recounts from the committed bytes, without REST, model or network."""
+    root = os.path.join(os.path.dirname(SRC), "title_area")
+    lot = os.path.join(root, "bis")
+    tables = bench.learn_tables(bench.read_jsonl(os.path.join(root, "oos.jsonl")))
+    gold = bench.read_jsonl(os.path.join(lot, "gold.jsonl"))
+    recomputed = []
+    for row in bench.read_jsonl(os.path.join(lot, "units.jsonl")):
+        area, by = bench.classify_title(row["title"], tables)
+        recomputed.append(dict(id=row["id"], area=area, by=by))
+    assert recomputed == bench.read_jsonl(os.path.join(lot, "answers.jsonl"))
+    assert len(recomputed) == len(gold) == bench.BIS_SIZE
+    assert all(row["id"] == "pr-%d" % row["number"] for row in gold)
+    areas = {row["id"]: row["area"] for row in gold}
+    assert sum(answer["area"] == areas[answer["id"]] for answer in recomputed) == 32
+    assert sum(answer["area"] == areas[answer["id"]] for answer in recomputed) >= \
+        bench.BIS_BAR * bench.BIS_SIZE

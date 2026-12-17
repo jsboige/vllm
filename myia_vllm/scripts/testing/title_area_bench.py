@@ -21,6 +21,10 @@ does not depend on who reads. The floors learn on the eligible PRs outside the s
   classify  titles -> {"title", "area", "by"} with the learned rule of the committed corpus
           (scope table, then type table, then the outside-set majority): the rule serving
           outside this script, no model and no network
+  bis     the pre-registered n° 7-bis: the tables of the committed corpus, frozen there, read
+          again on the first 40 eligible PRs merged after that corpus was frozen (same
+          eligibility, ordered by merge time) -> units.jsonl, gold.jsonl, answers.jsonl and
+          bis.json; bar >= 80 %; exit 0 met, 1 missed, 3 undecidable; no model and no network
 
 Floors (no model):
   majority   the most frequent area of the sample
@@ -42,6 +46,8 @@ usage (python -I, from the repository root):
       [--answers b=...] [--answers b2=...] [--answers v=...] [--disagreements FILE]
   title_area_bench.py classify --title "docs(seat): ..." [--title ...] [--titles FILE]
       [--units FILE] [--dir DIR]
+  title_area_bench.py bis --pulls .tmp/n7bis/pulls-p*.json --repo . --since SHA --freeze SHA
+      [--size 40] [--dir DIR] [--out DIR]
 """
 import argparse
 import glob
@@ -100,6 +106,9 @@ RULES = (
 )
 DEFAULT_SEED = "po2026-titre-aire-20261209"
 DEFAULT_SAMPLE = 120
+BIS_SIZE = 40          # the after-freeze lot: the first eligible PRs merged after the freeze
+BIS_BAR = 0.80         # ... read by the frozen tables, which must keep this share of them
+FREEZE_DAYS = 7        # ... at least this many days after the corpus was frozen
 TITLE = re.compile(r"^\s*([A-Za-z]+)\s*(?:\(([^)]*)\))?\s*!?\s*:\s*(.*)$")
 # The hand-written half of the lexical floor: scope -> area, then keywords over the lower-cased
 # title, then the outside-set majority. Written from `scopes` and the repository layout alone,
@@ -192,21 +201,24 @@ def load_pulls(patterns):
     return prs, files
 
 
-def cmd_build(a):
-    prs, pull_files = load_pulls(a.pulls)
+def single_area_prs(prs, repo, place):
+    """The eligible PRs among `prs`: merged, a two-parent merge the clone carries, with files
+    that all fall in one area. `place(sha)` says where a merge commit sits: "keep", the reason
+    to leave it out, or None when the clone does not carry it."""
     rows, excluded = [], Counter()
     for number in sorted(prs):
         pr = prs[number]
         if not pr.get("merged_at"):
             continue
         sha = pr.get("merge_commit_sha") or ""
-        if not sha or git(a.repo, "rev-list", "--parents", "-n", "1", sha).returncode:
+        where = place(sha) if sha else None
+        if where is None:
             excluded["absent_from_clone"] += 1
             continue
-        if git(a.repo, "merge-base", "--is-ancestor", sha, a.freeze).returncode:
-            excluded["off_freeze"] += 1
+        if where != "keep":
+            excluded[where] += 1
             continue
-        files = files_of(a.repo, sha)
+        files = files_of(repo, sha)
         if files is None:
             excluded["not_a_merge"] += 1
             continue
@@ -219,6 +231,20 @@ def cmd_build(a):
             continue
         rows.append(dict(id="pr-%d" % number, number=number, title=pr.get("title") or "",
                          area=areas.pop(), files=sorted(files)))
+    return rows, excluded
+
+
+def cmd_build(a):
+    prs, pull_files = load_pulls(a.pulls)
+
+    def place(sha):
+        if git(a.repo, "rev-list", "--parents", "-n", "1", sha).returncode:
+            return None
+        if git(a.repo, "merge-base", "--is-ancestor", sha, a.freeze).returncode:
+            return "off_freeze"
+        return "keep"
+
+    rows, excluded = single_area_prs(prs, a.repo, place)
     rows.sort(key=lambda r: sample_key(a.seed, r["number"]))
     sample, oos = rows[:a.sample], rows[a.sample:]
     sample.sort(key=lambda r: r["number"])
@@ -590,6 +616,91 @@ def cmd_classify(a):
     return 0
 
 
+def cmd_bis(a):
+    """The pre-registered n° 7-bis: the tables learned on the committed corpus and frozen there,
+    read again on the first PRs merged after that corpus was frozen -- the same eligibility and
+    the same rule, no model and no network. Exit 0 when the bar is met, 1 when it is missed,
+    3 when the lot cannot decide."""
+    stamps = [git(a.repo, "show", "-s", "--format=%ct", sha) for sha in (a.since, a.freeze)]
+    if any(r.returncode or not r.stdout.strip() for r in stamps):
+        print("UNDECIDABLE: --since or --freeze is not a commit of the clone")
+        return 3
+    days = (int(stamps[1].stdout.strip()) - int(stamps[0].stdout.strip())) / 86400.0
+    if days < FREEZE_DAYS:
+        print("UNDECIDABLE: the lot's freeze comes %.1f days after the corpus freeze; the reading "
+              "waits for %d days, as pre-registered" % (days, FREEZE_DAYS))
+        return 3
+    prs, pull_files = load_pulls(a.pulls)
+    corpus = Path(a.dir)
+    tables = learn_tables(read_jsonl(corpus / "oos.jsonl"))
+
+    def place(sha):
+        if git(a.repo, "rev-list", "--parents", "-n", "1", sha).returncode:
+            return None
+        if git(a.repo, "merge-base", "--is-ancestor", sha, a.since).returncode == 0:
+            return "before_freeze"
+        if git(a.repo, "merge-base", "--is-ancestor", sha, a.freeze).returncode:
+            return "off_freeze"
+        return "keep"
+
+    rows, excluded = single_area_prs(prs, a.repo, place)
+    rows.sort(key=lambda r: (prs[r["number"]].get("merged_at") or "", r["number"]))
+    lot, later = rows[:a.size], rows[a.size:]
+    answers = []
+    for row in lot:
+        area, by = classify_title(row["title"], tables)
+        answers.append(dict(id=row["id"], area=area, by=by, exact=area == row["area"]))
+    n = len(lot)
+    exact = sum(answer["exact"] for answer in answers)
+    answered_by = Counter(answer["by"] for answer in answers)
+    exact_by = Counter(answer["by"] for answer in answers if answer["exact"])
+    lexical = sum(predict_lexical(row["title"], tables[2]) == row["area"] for row in lot)
+    majority = best_area(Counter(row["area"] for row in lot))
+    majority_ok = sum(majority == row["area"] for row in lot)
+    verdict = ("undecidable" if n < a.size
+               else "bar-met" if exact >= BIS_BAR * n else "bar-missed")
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    write_jsonl(out / "units.jsonl", [dict(id=r["id"], title=r["title"]) for r in lot])
+    write_jsonl(out / "gold.jsonl", [dict(id=r["id"], number=r["number"], area=r["area"],
+                                          files=r["files"]) for r in lot])
+    write_jsonl(out / "answers.jsonl", [dict(id=q["id"], area=q["area"], by=q["by"])
+                                        for q in answers])
+    summary = dict(
+        since=a.since, freeze=a.freeze, days_after_freeze=round(days, 2), size=a.size,
+        order="merged_at, then number", bar=BIS_BAR,
+        corpus=str(corpus).replace("\\", "/"), pulls=pull_files,
+        merged_after_freeze=len(rows) + sum(count for reason, count in excluded.items()
+                                            if reason != "before_freeze"),
+        eligible_after_freeze=len(rows), excluded=dict(excluded), lot=n, later=len(later),
+        learned=dict(exact=exact, pct=round(100.0 * exact / max(1, n), 1),
+                     answered=dict(answered_by), exact_by=dict(exact_by)),
+        lexical=dict(exact=lexical, pct=round(100.0 * lexical / max(1, n), 1)),
+        majority=dict(area=majority, exact=majority_ok,
+                      pct=round(100.0 * majority_ok / max(1, n), 1)),
+        tables_sha256=hashlib.sha256((corpus / "oos.jsonl").read_bytes()).hexdigest(),
+        verdict=verdict, sha256={}, bytes={})
+    for name in ("units.jsonl", "gold.jsonl", "answers.jsonl"):
+        data = (out / name).read_bytes()
+        summary["sha256"][name] = hashlib.sha256(data).hexdigest()
+        summary["bytes"][name] = len(data)
+    (out / "bis.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1) + "\n",
+                                  encoding="utf-8", newline="\n")
+    print("after-freeze lot: %d of %d eligible PRs merged after %s (%d later ones left out); "
+          "excluded %s" % (n, len(rows), a.since[:10], len(later), dict(excluded)))
+    print("frozen tables     %3d/%d = %4.1f %%  answered %s, exact %s" % (
+        exact, n, summary["learned"]["pct"], dict(answered_by), dict(exact_by)))
+    print("lexical floor     %3d/%d = %4.1f %%" % (lexical, n, summary["lexical"]["pct"]))
+    print("majority of lot   %3d/%d = %4.1f %%  (%s)" % (
+        majority_ok, n, summary["majority"]["pct"], majority))
+    print("bar >= %.0f %%: %s" % (
+        100 * BIS_BAR, {"bar-met": "MET", "bar-missed": "MISSED",
+                        "undecidable": "UNDECIDABLE, fewer than %d eligible PRs" % a.size}
+        [verdict]))
+    print("sha256 " + " ".join("%s=%s" % (k, v[:16]) for k, v in summary["sha256"].items()))
+    return {"bar-met": 0, "bar-missed": 1, "undecidable": 3}[verdict]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -641,6 +752,20 @@ def main(argv=None):
     p.add_argument("--titles", metavar="FILE", help="one title per line")
     p.add_argument("--units", metavar="FILE", help="jsonl rows carrying at least a title")
     p.set_defaults(fn=cmd_classify)
+    p = sub.add_parser("bis")
+    p.add_argument("--pulls", nargs="+", required=True, metavar="FILE",
+                   help="REST pages of pulls?state=closed, saved as JSON")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--since", required=True,
+                   help="the commit the committed corpus was frozen at: the PRs merged there or "
+                        "before are left out")
+    p.add_argument("--freeze", required=True,
+                   help="the commit the after-freeze lot is frozen at (at least 7 days later)")
+    p.add_argument("--size", type=int, default=BIS_SIZE)
+    p.add_argument("--dir", default=str(Path(__file__).with_name("title_area")),
+                   help="the committed corpus (its oos.jsonl holds the frozen tables)")
+    p.add_argument("--out", required=True)
+    p.set_defaults(fn=cmd_bis)
     args = parser.parse_args(argv)
     return args.fn(args)
 

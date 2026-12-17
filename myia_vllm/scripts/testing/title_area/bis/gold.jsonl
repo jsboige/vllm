@@ -1,0 +1,40 @@
+{"id": "pr-765", "number": 765, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/campagne_624.py"]}
+{"id": "pr-771", "number": 771, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/start_voltron_service.ps1"]}
+{"id": "pr-770", "number": 770, "area": "harness-docs", "files": ["CLAUDE.md"]}
+{"id": "pr-762", "number": 762, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/test_voltron_outage.py", "myia_vllm/scripts/testing/voltron_harness_server.py"]}
+{"id": "pr-773", "number": 773, "area": "harness-docs", "files": ["CLAUDE.md"]}
+{"id": "pr-774", "number": 774, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-776", "number": 776, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-777", "number": 777, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/harness_select_run.py", "myia_vllm/scripts/testing/test_harness_select_report.py"]}
+{"id": "pr-781", "number": 781, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-784", "number": 784, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-790", "number": 790, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md", "CLAUDE.md"]}
+{"id": "pr-791", "number": 791, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/test_voltron_duo.py", "myia_vllm/scripts/testing/test_voltron_pointer.py", "myia_vllm/scripts/testing/test_voltron_stage_cap.py", "myia_vllm/scripts/testing/voltron_harness_server.py"]}
+{"id": "pr-787", "number": 787, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md", "myia_vllm/_iteration_log/qwen4_35b_a3b_prep/hub-quants.md"]}
+{"id": "pr-796", "number": 796, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md"]}
+{"id": "pr-797", "number": 797, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/test_voltron_evidence.py", "myia_vllm/scripts/testing/voltron_harness_server.py"]}
+{"id": "pr-801", "number": 801, "area": "notes-records", "files": ["myia_vllm/_iteration_log/harness_s1_po2026/NOTES.md"]}
+{"id": "pr-802", "number": 802, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-803", "number": 803, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/qwen4_w4/bench_conc.py", "myia_vllm/scripts/testing/qwen4_w4/ctx_probe.py"]}
+{"id": "pr-805", "number": 805, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-804", "number": 804, "area": "notes-records", "files": ["myia_vllm/_iteration_log/harness_s1_po2026/NOTES.md"]}
+{"id": "pr-811", "number": 811, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-808", "number": 808, "area": "notes-records", "files": ["myia_vllm/_iteration_log/harness_s1_po2026/NOTES.md"]}
+{"id": "pr-813", "number": 813, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-832", "number": 832, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-833", "number": 833, "area": "notes-records", "files": ["myia_vllm/_iteration_log/qwen4_35b_a3b_prep/COMPARISON_QWEN4_VS_SWIFT.md", "myia_vllm/_iteration_log/qwen4_35b_a3b_prep/LOOPED_ADAPTER_ASSESSMENT.md", "myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md"]}
+{"id": "pr-834", "number": 834, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md", "myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/kit_manifest.txt"]}
+{"id": "pr-835", "number": 835, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/test_voltron_evidence.py", "myia_vllm/scripts/testing/voltron_harness_server.py"]}
+{"id": "pr-837", "number": 837, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-838", "number": 838, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-839", "number": 839, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-840", "number": 840, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-841", "number": 841, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-842", "number": 842, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-843", "number": 843, "area": "harness-docs", "files": [".claude/commands/vllm-surveillance.md", "CLAUDE.md", "myia_vllm/docs/history/claude-md-archive-20261215.md", "myia_vllm/docs/history/vllm-surveillance-spec-20261215.md"]}
+{"id": "pr-845", "number": 845, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-846", "number": 846, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-847", "number": 847, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
+{"id": "pr-848", "number": 848, "area": "bench-harness", "files": ["myia_vllm/scripts/testing/qwen4_upstream_watch.py", "myia_vllm/scripts/testing/test_voltron_qwen4_upstream_watch.py"]}
+{"id": "pr-824", "number": 824, "area": "deployment", "files": ["myia_vllm/configs/po2026_upstream_watch.json"]}
+{"id": "pr-856", "number": 856, "area": "notes-records", "files": ["myia_vllm/_iteration_log/nbcoder_wave12_rust_supply/NOTES.md"]}
