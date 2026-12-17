@@ -1765,3 +1765,22 @@ probe; not read in a log).
 remains supposed. With v6.3 the watchdog reads the counters at any age, so on the next occurrence it
 should restart the engine at its first WEDGE cycle (about 2 min) instead of letting the engine's own RPC
 timeout come first — to be checked on the first `WEDGE` lines of the watchdog log, not assumed.
+
+## 2026-12-17 08:16:47Z → 08:23:12Z — FOURTH WEDGE, ENDED BY WATCHDOG v6.3 (its first effective restart)
+
+- **Measured chronology** (engine log, watchdog log, telemetry sidecar, `docker inspect`; all UTC):
+  - 08:16:37Z — normal: 4 running, 0 waiting, KV 52.9 %, ≈ 312 tok/s generated.
+  - 08:16:47Z — generation falls to 36.8 tok/s; 08:16:57Z — **0.0 tok/s**, still 4 running, 0 waiting, KV 52.9 %.
+  - 08:16:54Z — watchdog: `WEDGE health=200 decode=000 (fail 1/2; snapshot p=161819215 g=2654360)`.
+  - 08:17:39Z, 08:18:40Z, 08:19:40Z — three `shm_broadcast: No available shared memory broadcast block found in 60 seconds` (EngineCore pid 99): the signature of the three earlier wedges.
+  - 08:18:54Z — watchdog: `RESTARTING myia_vllm-medium-qwen4-35b-a3b (WEDGE: API up but decode stuck, counters flat p=161819215 g=2654360)`, then `Restart issued. Waiting 600s for boot...`.
+  - 08:20:25Z — API server `shutdown triggered`; SIGTERM sent to EngineCore, then force-killed (hung).
+  - 08:20:32Z — container stopped (`FinishedAt` 08:20:32.431Z) and started again (`StartedAt` 08:20:32.905Z); `Created` unchanged (2026-12-14T11:37:03Z); **`RestartCount` back to 0** (a manual restart resets it), exit code 0, not OOM-killed.
+  - 08:22:49Z — `GPU KV cache size: 1,187,246 tokens`; 08:23:11Z — routes registered; `Application startup complete` right after (≈ 08:23:12Z).
+  - 08:24:16Z — telemetry sees generation again; 08:30:33Z — first watchdog `OK health=200 decode=200 (warm-up grace consumed — engine is warm)`.
+- **Durations**: detection **2 min 07 s** (generation stop 08:16:47Z → restart decision 08:18:54Z); **91 s** between the decision and the SIGTERM; stop 7 s; boot ≈ 2 min 40 s. Service absent for **≈ 6 min 25 s** (08:16:47Z → ≈ 08:23:12Z): the 13th unavailability window of Qwen4. The watchdog's first `OK` came 7 min 21 s after the startup completed — its line lags the service (200s again at 08:24Z in the request log), it is not the return time.
+- **Instrument note**: the two watchdog lines carry the same second because the script stamps both with the iteration's start (`$TS` is computed once per loop, profile l.297-306). The 91 s were spent in the `docker exec` shm purge that precedes `docker restart`, or in the restart call itself — not told apart; a stamp per step would tell.
+- **Load at onset**: 4 running requests, 0 waiting, KV 52.9 % (≈ 628K tokens in the cache), 0 preemption. The streams cut at the shutdown carried **585 239, 613 035 and 669 012-byte bodies** (seats po-2024, po-2028, po-2027; Bun clients), and the minutes before carried the same traffic (po-2028: six requests of 544-597 KB completed between 08:13:10Z and 08:15:35Z). So: few requests, long contexts. No VRAM sample at that instant (the telemetry sidecar has no GPU access); GPU 0/1 read at 08:39:57Z: 23 761 / 22 926 MiB (GPU 0 margin ≈ 0.8 GiB). **Cause not established**; the VRAM ↔ wedge link stays supposed.
+- **Effects**: the streams in flight between 08:16:47Z and ≈ 08:23:12Z were cut (three long ones at 08:20:25Z, plus one **500** on a 100 627-byte `AsyncOpenAI/Python` request: « The server had an error while processing your request »); the nbaudit hourly pass of 08:20:38Z failed (`runner_rc` 1, `consecutive_failures` 1, planned 1, published 0) — to be read again next cycle, it should recover by itself; the nb_coder tapis logged 6 `held gate-unknown`, then `held gate-yellow` at 08:25:42Z, no grain lost (pending 0, active 0).
+- **Reported**: `[WARN] ai01-vllm-warn-wedge4-20261217T0816Z` on `global` (cross-posted to machine ai-01 and workspace vllm) at ≈ 08:42Z; its « light load » wording is completed by the body sizes above in the cycle's `[DONE]`. The host watchdog's own DOWN/RESTORED pair was delivered (`vllm-watchdog-myia-ai-01-20261217T082134827Z-restored`, delivered 08:26:41Z).
+- **No manual action on the engine by the lane**: the restart is the watchdog's. The 05:10Z prediction is now checked on the log, not assumed: v6.3 restarted at its second WEDGE cycle, with readable counters at 3 h 33 min of uptime (161.8M prompt tokens — still below the 2³¹ limit that blinded v6.2, so this occurrence does not test that fix).
