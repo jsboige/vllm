@@ -1792,3 +1792,10 @@ timeout come first — to be checked on the first `WEDGE` lines of the watchdog 
 - **Deployment (sidecar only, engine untouched)**: window announced on workspace-vllm (`ai01-vllm-telemetry-vram-20261217T0943Z`, tag TASK) BEFORE the gesture; `compose … up -d --no-deps --dry-run --force-recreate wedge-telemetry-qwen4` showed only the telemetry container, then the same without `--dry-run`, rc 0. Engine `StartedAt=2026-12-17T08:20:32.905418697Z` unchanged; `docker ps`: telemetry Up, watchdog Up, engine Up (healthy).
 - **Verified after deployment**: the first two appended records (ts 1797500650 = 09:44:10Z and 1797500710 = 09:45:10Z) carry `"mem"` for both GPUs: 23 841 / 22 926 MiB and 23 839 / 22 926 MiB (kv_pct 57.5 / 59.9, running 5). `grep -c '"mem"'` on the last 400 lines = 2. The VRAM ↔ wedge link is still supposed, not established; the trap now exists for the next wedge.
 - No question open on Q104 after this: default option (a) was applied on silence at the 09:34Z cycle (see the registry fiche).
+
+## 2026-12-17 09:44Z → 11:35Z — first VRAM readings from the telemetry sidecar (112 samples)
+
+- **Measured** (`wedge_telemetry.jsonl`, samples carrying `mem`): 112 records from 09:44:10Z to 11:35:25Z. **GPU 0**: min 23 708 / max 23 917 / last 23 904 MiB; **GPU 1**: 22 926 MiB constant (22 926 at 09:44:10Z and at 11:35:25Z).
+- **Reading**: GPU 0 sits above the boot steady band (23 207-23 223 MiB, measured 14/12 at 0.86) and stays **below the proposed alert threshold 24 100 MiB** (margin to 24 564 total ≈ 660 MiB at the max). No wedge since 08:23Z, so no sample exists at a wedge instant yet — the VRAM ↔ wedge link remains supposed, not established.
+- **Host spot values** (nvidia-smi 11:33Z): GPU 0 23 905, GPU 1 22 926, GPU 2 23 985 MiB (GPU 2 = CoursIA job, 100 % util — not vLLM).
+- **Engine state**: `StartedAt=2026-12-17T08:20:32.905418697Z` unchanged (6th boot, watchdog v6.3 restart of 08:18:54Z); KV 1 187 246 at boot; 0 OOM, 0 preemption; prefix hit 92.0 % since boot (11:35Z).
