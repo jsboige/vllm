@@ -216,12 +216,19 @@ services:
         METRICS_KO=0
         METRICS_KO_MAX=3
 
+        # v6.3: the counters are printed with "%.0f", never "%d". Under the busybox
+        # awk of this image "%d" is a 32-bit integer: once the cumulative prompt
+        # counter passed 2,147,483,647 (2026-12-17, 65 h after a boot) the reader
+        # printed -2147483648, i.e. "unreadable" (WEDGE-UNKNOWN), the restart came
+        # at the 3rd cycle instead of the 2nd, and the "counters advance = no
+        # restart" gate was off. Reproduced in docker:cli; the shell comparisons
+        # below are 64-bit.
         read_counters() {
           curl -s --max-time 15 "http://host.docker.internal:$$PORT/metrics" 2>/dev/null \
-            | awk '/^vllm:prompt_tokens_total\{/{p=$$2} /^vllm:generation_tokens_total\{/{g=$$2} END{if (p=="" || g=="") printf "-1 -1"; else printf "%d %d", p, g}'
+            | awk '/^vllm:prompt_tokens_total\{/{p=$$2} /^vllm:generation_tokens_total\{/{g=$$2} END{if (p=="" || g=="") printf "-1 -1"; else printf "%.0f %.0f", p, g}'
         }
 
-        echo "Watchdog v6.2 for Qwen4-35B-A3B (same logic as the Swift v6.2: no restart while counters advance or are unreadable)"
+        echo "Watchdog v6.3 for Qwen4-35B-A3B (v6.2 + 64-bit counter formatting: no restart while counters advance or are unreadable)"
         echo "  Interval: $${INTERVAL}s (a WEDGE cycle lasts ~2 min). Probes host.docker.internal. BUSY alert every $${BUSY_MAX} cycles."
 
         while true; do

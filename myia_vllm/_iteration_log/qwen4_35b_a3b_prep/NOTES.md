@@ -1709,3 +1709,36 @@ entrées de cache** (≈ 0,56× de capacité), et le garde multi-couches est un 
 statistique de sortie), et le mode `T=1` est le canari de fidélité du wrapper. Verdict inchangé : pas de
 fenêtre. Comparaison Qwen4/Swift et implications Haiku/nb_audit/nb_coder :
 [`COMPARISON_QWEN4_VS_SWIFT.md`](COMPARISON_QWEN4_VS_SWIFT.md).
+
+## 2026-12-17 04:38Z → 04:47:46Z — THIRD WEDGE, AND THE WATCHDOG'S 32-BIT COUNTER (v6.3)
+
+**Window (UTC, measured).** Decode probe failing from 04:38:20Z while `/health` still answered 200.
+The engine died on its own at 04:43:15Z (`EngineCore encountered a fatal error` — `TimeoutError:
+RPC call to sample_tokens timed out`, after four `shm_broadcast: No available shared memory
+broadcast block found in 60 seconds` at 04:39:16, 04:40:16, 04:41:16 and 04:42:16Z; 0 OOM in the
+5 000-line log tail). Docker's `restart: unless-stopped` brought the container back
+(`RestartCount` 0 → 1, `StartedAt` 04:43:55Z). `Application startup complete` 04:47:35Z; first
+`OK health=200 decode=200` 04:47:46Z; real generation `391` at 04:49:36Z. KV 1 187 246 tokens at
+boot, VRAM cold 22 391 / 21 692 MiB. About 9 min degraded or unavailable. Same signature as the two
+WEDGE of 14/12. Cause of the hang still not established: no VRAM sample at that moment (the
+telemetry sidecar logs no VRAM). Load just before, from the telemetry: 3-4 requests, prompt
+throughput 12 000-29 000 tok/s, KV 43-52 %.
+
+**Why the watchdog did not restart it (read in the profile, reproduced in `docker:cli`).** The
+v6.2 reader printed the counters with awk `printf "%d"`, a 32-bit integer under busybox awk. The
+cumulative `prompt_tokens_total` passed 2 147 483 647 during the uptime: interpolated from the
+counter readings kept in the grain traces (1 400 673 815 on 16/12 00:01:34Z, 2 194 679 970 on
+16/12 20:33:33Z, so about 19:20Z — not measured directly, no snapshot in between). From there every
+reading was `-2147483648`, read as "unreadable": `WEDGE-UNKNOWN … NOT restarting on a missing
+reading (1/3)` at 04:40:20Z, `(2/3)` at 04:42:20Z. The restart would have come at the 3rd cycle,
+about 6 min after the first failure instead of about 2, and the gate "counters advance = no
+restart" was off. The engine's own RPC timeout came first. Boundary reproduced in the watchdog
+image: 2147483647 passes, 2147484000 → `-2147483648`.
+
+**Fix v6.3 — both profiles (this one and the Swift rollback, same logic): `printf "%.0f %.0f"`.**
+Validated before deployment, on 2026-12-17 04:57-05:00Z: `compose config -q` rc 0 on both
+profiles; the rendered watchdog script passes `sh -n`; the rendered `read_counters`, fed by a
+fake `curl` in `docker:cli`, prints `2483055967 46509715` in both metric notations, `161 12` on
+small counters and `-1 -1` when `/metrics` is unreachable; the shell comparisons above 2^31 are
+correct; `up -d --no-deps --dry-run watchdog-qwen4-35b-a3b` recreates that container only. The
+generation counter is far below the boundary (about 46.5 M after 65 h).
