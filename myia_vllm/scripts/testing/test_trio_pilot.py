@@ -1287,6 +1287,41 @@ def test_two_launches_are_never_twins_even_at_the_same_millisecond(tmp_path, url
     assert pilot.door_count(str(tmp_path), "m1") == (8, 8)
 
 
+@pytest.mark.parametrize("stopped", [4, 10])
+def test_a_stopped_pass_replayed_under_its_original_name_is_counted_once(
+        tmp_path, url, pauses, monkeypatch, stopped):
+    # Relecture d'ai-01:vllm (18/12 11:05Z, review 6409346483, mesure sur 4fe5bccfa4) :
+    # remarque non bloquante, preexistante sur 9cc7912a2c. Procedure nominale du §10 : un
+    # lancement arrete apres k requetes, sa trace renommee `stageA-m1.stopped.jsonl`, puis
+    # rejoue sous son nom d'origine `stageA-m1.jsonl` (10 requetes). Les k lignes du
+    # registre du passage arrete portent ce nom d'origine, que la trace du rejeu porte
+    # maintenant : le raccourci par le nom les sautait, `migrate_door` ecrivait k lignes
+    # d'historique et la porte lisait k + 10 + k au lieu de k + 10 (18 au lieu de 14 pour
+    # k = 4, 30 au lieu de 20 pour k = 10 ; une porte de 40 refusait l'etape B a k = 10).
+    real, seen = pilot.http_call, []
+
+    def failing(*args, **kwargs):
+        seen.append(1)
+        if len(seen) == stopped:
+            return {"http": 400, "error": "arret voulu", "retryable": False, "ms": 0}
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(pilot, "http_call", failing)
+    assert arm(tmp_path, url, "A", "m1", "good") == 2
+    monkeypatch.setattr(pilot, "http_call", real)
+    assert pilot.door_count(str(tmp_path), "m1") == (stopped, stopped)
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.jsonl"),
+               os.path.join(str(tmp_path), "stageA-m1.stopped.jsonl"))
+    sent = len(Fake.calls)
+    # Rejeu sous le nom d'origine : 10 requetes, le compte reste k + 10.
+    assert arm(tmp_path, url, "A", "m1", "good") == 0
+    assert len(Fake.calls) == sent + 10
+    assert pilot.door_count(str(tmp_path), "m1") == (stopped + 10, stopped + 10)
+    # Aucune ligne d'historique en plus : k + 10 requetes engagees, ni k + 10 + k.
+    assert pilot.migrate_door(str(tmp_path), "m1") == 0
+    assert pilot.door_count(str(tmp_path), "m1") == (stopped + 10, stopped + 10)
+
+
 def test_an_unreadable_door_registry_refuses_the_launch(tmp_path, url, pauses):
     # Un registre illisible n'est pas un registre vide : rien ne part.
     registry = os.path.join(str(tmp_path), "door-m1.jsonl")

@@ -485,16 +485,22 @@ def migrate_door(directory, slot):
     son melange avec un lancement neuf compte la somme des requetes, pas le plus grand
     des deux comptes : la trace ancienne, deplacee ensuite, ne rouvre pas la porte.
     Chaque ligne du registre n'est attribuee qu'une fois -- par empreinte pour les
-    lignes d'historique, par son jumeau pour une reservation (une ligne dont le nom de
-    trace nomme un fichier present n'appartient qu'a lui) : meme identifiant de
+    lignes d'historique, par son jumeau pour une reservation : meme identifiant de
     lancement, tache, nature et tentative ; pour une ligne d'avant l'identifiant, meme
-    etape, tache, nature, tentative et instant (`reservation_twin`). Une trace
-    renommee, ancienne ou nouvelle, n'est jamais reprise deux fois, et une trace ecrite
-    sans registre ne consomme jamais les lignes d'un autre lancement, ni sur les memes
-    triplets (relecture d'ai-01:vllm, 18/12 04:28Z), ni sur le meme instant, d'etape
-    differente ou non (relecture de po-2025:vllm, 18/12 07:49Z). Une trace illisible
-    l'est aussi ici (TraceError). Rien n'est ecrit quand rien ne manque. Retour : le
-    nombre de lignes ajoutees."""
+    etape, tache, nature, tentative et instant (`reservation_twin`). Une ligne qui porte
+    un identifiant de lancement se decide par son jumeau seul, avant tout raccourci par
+    le nom de trace : un passage arrete renomme `stageA-m1.stopped.jsonl` puis rejoue
+    sous son nom d'origine `stageA-m1.jsonl` laisse ses lignes de registre portant ce
+    nom d'origine, que la trace du rejeu porte maintenant -- le raccourci les sautait et
+    la porte lisait k + 10 + k au lieu de k + 10 (relecture d'ai-01:vllm, 18/12 11:05Z).
+    Le raccourci reste pour une ligne sans identifiant (une ligne dont le nom de trace
+    nomme un fichier present n'appartient qu'a lui). Une trace renommee, ancienne ou
+    nouvelle, n'est jamais reprise deux fois, et une trace ecrite sans registre ne
+    consomme jamais les lignes d'un autre lancement, ni sur les memes triplets
+    (relecture d'ai-01:vllm, 18/12 04:28Z), ni sur le meme instant, d'etape differente
+    ou non (relecture de po-2025:vllm, 18/12 07:49Z). Une trace illisible l'est aussi ici
+    (TraceError). Rien n'est ecrit quand rien ne manque. Retour : le nombre de lignes
+    ajoutees."""
     rows = door_rows(directory, slot)
     taken = [False] * len(rows)
     added = 0
@@ -515,9 +521,18 @@ def migrate_door(directory, slot):
                 taken[index] = True
                 consumed += 1
                 continue
+            key = reservation_twin(row)
+            if row.get("launch"):
+                # Une ligne qui porte un identifiant de lancement se decide par son jumeau
+                # seul : son nom de trace peut nommer le rejeu d'un passage arrete, qui
+                # porte le nom d'origine sans etre ce lancement.
+                if twins.get(key, 0) > 0:
+                    twins[key] -= 1
+                    taken[index] = True
+                    consumed += 1
+                continue
             if row.get("trace") != name and row.get("trace") in present:
                 continue  # ligne d'une autre trace presente : elle lui appartient
-            key = reservation_twin(row)
             if twins.get(key, 0) > 0:
                 twins[key] -= 1
                 taken[index] = True
