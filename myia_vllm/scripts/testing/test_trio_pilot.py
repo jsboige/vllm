@@ -55,6 +55,7 @@ class Fake(BaseHTTPRequestHandler):
     content_parts = set()  # taches : reponse 200 dont le contenu n'est pas une chaine
     falsy = {}             # taches : reponse 200 dont le contenu est `falsy_value`
     falsy_value = False    # false, 0, [] ou {} : une valeur fausse, non textuelle
+    missing = set()        # taches : reponse 200 dont le message n'a pas de cle content
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -84,6 +85,11 @@ class Fake(BaseHTTPRequestHandler):
             self.falsy.discard(task["id"])
             body = {"model": "fake", "choices": [{"message": {
                 "content": self.falsy_value}, "finish_reason": "stop"}]}
+            return self.reply_raw(200, json.dumps(body).encode())
+        if task["id"] in self.missing:
+            self.missing.discard(task["id"])
+            body = {"model": "fake", "choices": [{"message": {},
+                                                  "finish_reason": "stop"}]}
             return self.reply_raw(200, json.dumps(body).encode())
         if "REPONSE_1:" in prompt:
             content = self.critique(task, model, prompt)
@@ -152,7 +158,7 @@ def pauses():
     pilot.CALL_PAUSE_S = pilot.RETRY_PAUSE_S = 0
     Fake.calls, Fake.fails, Fake.fail_once, Fake.probe_status = [], {}, set(), 200
     Fake.bad_body, Fake.content_parts, Fake.no_choices, Fake.falsy = {}, set(), {}, {}
-    Fake.falsy_value = False
+    Fake.falsy_value, Fake.missing = False, set()
     yield
     pilot.CALL_PAUSE_S, pilot.RETRY_PAUSE_S = saved
 
@@ -991,6 +997,23 @@ def test_a_falsy_non_textual_content_is_an_unreadable_200(tmp_path, url, pauses,
     assert code == 3 and out["stopped_passes"] == 1
 
 
+def test_a_200_without_a_content_key_is_an_unreadable_200(tmp_path, url, pauses):
+    # Revue independante de po-2025:vllm, point 1 (17/12 23:50Z) : `message.get("content")`
+    # confondait la cle absente et le null explicite. Le contrat documente le null :
+    # une reponse vide ; une cle absente est illisible, comme tout autre type que chaine.
+    # Son homologue null est teste plus haut (reponse vide, lue sans erreur).
+    Fake.missing = {"T2"}
+    assert arm(tmp_path, url, "A", "m1", "good", retries=0) == 2
+    rows, stopped = pilot.read_traces(os.path.join(str(tmp_path), "stageA-m1.jsonl"))
+    assert stopped == 1 and list(rows) == ["T1", "T2"] and len(Fake.calls) == 4
+    assert rows["T2"]["calls"][0]["response"]["http"] == 200
+    assert "content is missing in the message" in rows["T2"]["error"]
+    assert pilot.stage_label(TASKS[1], rows["T2"]) == "transport"
+    code, out = pilot.score_cli(argparse.Namespace(pack=PACK, a=["m1=%s" % tmp_path],
+                                                   b=None, baseline=None))
+    assert code == 3 and out["stopped_passes"] == 1
+
+
 def test_a_trace_moved_out_of_its_folder_does_not_reopen_the_door(tmp_path, url, pauses,
                                                                    monkeypatch,
                                                                    tmp_path_factory):
@@ -1036,6 +1059,64 @@ def test_a_trace_moved_out_of_its_folder_does_not_reopen_the_door(tmp_path, url,
     assert arm(tmp_path, url, "A", "m1", "good", door=16) == 0
     assert pilot.door_count(str(tmp_path), "m1") == (14, 10)
     assert pilot.requests_used(str(tmp_path), "m1") == 14 and len(Fake.calls) == 14
+
+
+def test_a_legacy_trace_without_registry_keeps_its_requests_once_moved_out(
+        tmp_path, url, pauses, monkeypatch, tmp_path_factory):
+    # Revue independante de po-2025:vllm, point 2 (17/12 23:50Z) : dans un dossier melange
+    # (trace ancienne ecrite sans registre + lancement neuf), requests_used retenait le
+    # plus grand des deux comptes, pas la somme -- apres le deplacement de la trace
+    # ancienne, 14 requetes engagees se lisaient 10 et la porte se rouvrait. La reprise
+    # d'historique inscrit au registre, avant la lecture de la porte, les requetes des
+    # traces presentes qui n'y sont pas (lignes kind=history, empreinte du fichier).
+    real, seen = pilot.http_call, []
+
+    def counting(*args, **kwargs):
+        seen.append(1)
+        out = real(*args, **kwargs)
+        if len(seen) == 4:
+            raise Died()
+        return out
+
+    monkeypatch.setattr(pilot, "http_call", counting)
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good")
+    monkeypatch.setattr(pilot, "http_call", real)
+    # Le dossier "ancien" : quatre requetes engagees, la trace arretee renommee, et le
+    # registre de la version d'avant -- il n'existe pas.
+    os.remove(os.path.join(str(tmp_path), "door-m1.jsonl"))
+    legacy = os.path.join(str(tmp_path), "stageA-m1.old.jsonl")
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.jsonl"), legacy)
+    assert pilot.requests_used(str(tmp_path), "m1") == 4
+    # Lancement neuf : la reprise inscrit les 4 requetes anciennes au registre avant la
+    # lecture de la porte ; 4 engagees + 12 prevues = 16.
+    assert arm(tmp_path, url, "A", "m1", "good", door=16) == 0
+    registry = os.path.join(str(tmp_path), "door-m1.jsonl")
+    with open(registry, encoding="utf-8") as fh:
+        rows = [json.loads(line) for line in fh if line.strip()]
+    history = [r for r in rows if r["kind"] == "history"]
+    assert len(rows) == 14 and len(history) == 4
+    assert {r["trace"] for r in history} == {"stageA-m1.old.jsonl"}
+    assert {r["schema"] for r in history} == {pilot.DOOR_SCHEMA}
+    assert all(r["event"] == pilot.RESERVATION and r["slot"] == "m1" for r in history)
+    assert len(Fake.calls) == 14 and pilot.requests_used(str(tmp_path), "m1") == 14
+    # Idempotente, renommage compris : les lignes d'historique portent l'empreinte du
+    # fichier, une trace renommee n'est pas reprise deux fois.
+    assert pilot.migrate_door(str(tmp_path), "m1") == 0
+    os.replace(legacy, os.path.join(str(tmp_path), "stageA-m1.older.jsonl"))
+    assert pilot.migrate_door(str(tmp_path), "m1") == 0
+    with open(registry, encoding="utf-8") as fh:
+        assert len([line for line in fh if line.strip()]) == 14
+    # Deplacement de la trace ancienne : ses 4 requetes restent engagees, la reprise est
+    # refusee (14 + 12 prevues > 15) -- sur la tete 55f45ecf7a, elle repartait a 10.
+    away = tmp_path_factory.mktemp("away")
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.older.jsonl"),
+               str(away / "stageA-m1.jsonl"))
+    assert pilot.door_count(str(tmp_path), "m1") == (14, 10)
+    sent = len(Fake.calls)
+    with pytest.raises(SystemExit, match=r"porte : 14 requetes deja faites"):
+        arm(tmp_path, url, "A", "m1", "good", door=15)
+    assert len(Fake.calls) == sent
 
 
 def test_an_unreadable_door_registry_refuses_the_launch(tmp_path, url, pauses):
