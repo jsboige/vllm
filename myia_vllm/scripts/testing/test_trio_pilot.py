@@ -1119,6 +1119,64 @@ def test_a_legacy_trace_without_registry_keeps_its_requests_once_moved_out(
     assert len(Fake.calls) == sent
 
 
+def test_a_registry_less_trace_never_consumes_the_lines_of_another_launch(
+        tmp_path, url, pauses, monkeypatch, tmp_path_factory):
+    # Relecture d'ai-01:vllm, point 3 (18/12 04:28Z, mesure sur fa8003f0f9) : une trace
+    # ecrite sans registre, apportee dans un dossier qui porte les lignes d'un lancement
+    # absent, y trouvait ses triplets (tache, nature, tentative) -- deux lancements du
+    # meme pack et du meme rang les portent a l'identique. La reprise les lui
+    # attribuait : 0 ligne d'historique, porte lue (4, 4) ou la somme veut dire 8. Une
+    # ligne du registre n'appartient a une trace presente que si elle est son jumeau
+    # (meme instant a la milliseconde).
+    real, seen = pilot.http_call, []
+
+    def counting(*args, **kwargs):
+        seen.append(1)
+        out = real(*args, **kwargs)
+        if len(seen) == 4:
+            raise Died()
+        return out
+
+    monkeypatch.setattr(pilot, "http_call", counting)
+    with pytest.raises(Died):
+        arm(tmp_path, url, "A", "m1", "good")
+    monkeypatch.setattr(pilot, "http_call", real)
+    # Lancement 1 arrete apres 4 requetes, sa trace deplacee hors du dossier : le
+    # registre garde ses 4 lignes, d'un lancement absent.
+    away = tmp_path_factory.mktemp("away")
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.jsonl"),
+               str(away / "stageA-m1.jsonl"))
+    assert pilot.door_count(str(tmp_path), "m1") == (4, 0)
+    # Lancement 2, meme pack, meme rang, sans registre : sa trace seule, copiee dans le
+    # dossier. Memes triplets, autres instants.
+    other = tmp_path_factory.mktemp("other")
+    seen.clear()
+    monkeypatch.setattr(pilot, "http_call", counting)
+    with pytest.raises(Died):
+        arm(other, url, "A", "m1", "good")
+    monkeypatch.setattr(pilot, "http_call", real)
+    os.remove(os.path.join(str(other), "door-m1.jsonl"))
+    os.replace(os.path.join(str(other), "stageA-m1.jsonl"),
+               os.path.join(str(tmp_path), "stageA-m1.copy.jsonl"))
+    # La reprise inscrit les 4 requetes de la trace sans registre : 4 + 4 = 8.
+    assert pilot.migrate_door(str(tmp_path), "m1") == 4
+    assert pilot.door_count(str(tmp_path), "m1") == (8, 4)
+    sent = len(Fake.calls)
+    refused = (r"porte : 8 requetes deja faites \(4 dans des traces absentes "
+               r"du dossier : historique deplace ou supprime\) \+ 12 prevues > 15")
+    with pytest.raises(SystemExit, match=refused):
+        arm(tmp_path, url, "A", "m1", "good", door=15)
+    assert len(Fake.calls) == sent
+    # Idempotente, renommage compris : les lignes d'historique portent l'empreinte.
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.copy.jsonl"),
+               os.path.join(str(tmp_path), "stageA-m1.copy2.jsonl"))
+    assert pilot.migrate_door(str(tmp_path), "m1") == 0
+    # 8 engagees + 12 prevues = 20 : le lancement part ; il envoie 10, 18 au total.
+    assert arm(tmp_path, url, "A", "m1", "good", door=20) == 0
+    assert pilot.door_count(str(tmp_path), "m1") == (18, 14)
+    assert len(Fake.calls) == sent + 10
+
+
 def test_an_unreadable_door_registry_refuses_the_launch(tmp_path, url, pauses):
     # Un registre illisible n'est pas un registre vide : rien ne part.
     registry = os.path.join(str(tmp_path), "door-m1.jsonl")

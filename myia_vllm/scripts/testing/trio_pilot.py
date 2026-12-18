@@ -32,8 +32,11 @@ rejeu et `score`) ou supprimee n'en rouvre pas le compte. Au lancement, la repri
 d'historique (`migrate_door`) inscrit d'abord au registre les requetes des traces
 presentes qui n'y sont pas : un dossier ecrit par une version sans registre se lit
 encore, et son melange avec un lancement neuf compte la somme des deux, pas le plus
-grand -- la trace ancienne deplacee ensuite ne rouvre pas le compte. Limite : un
-dossier vide de son registre ET de ses traces se lit comme un dossier neuf.
+grand -- la trace ancienne deplacee ensuite ne rouvre pas le compte. Une ligne de
+reservation du registre n'appartient a une trace presente que si elle est son jumeau
+(tache, nature, tentative, instant) : une trace ecrite sans registre ne consomme jamais
+les lignes d'un autre lancement, meme sur les memes triplets. Limite : un dossier vide
+de son registre ET de ses traces se lit comme un dossier neuf.
 Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, dont le JSON n'a pas de
 choix exploitable (pas d'objet, `choices` absent ou vide, choix ou message qui n'est pas un
 objet) ou de contenu textuel, est un echec de transport (fiche en erreur, etiquette
@@ -434,17 +437,21 @@ def door_rows(directory, slot):
     return rows
 
 
-def reservation_tuples(path):
-    """Triplets (tache, nature, tentative) des reservations d'un fichier de trace :
-    la signature d'un passage pour la reprise d'historique, inchangee par un
-    renommage. TraceError si une ligne n'est ni vide ni un objet JSON."""
+def reservation_twins(path):
+    """Jumeaux (tache, nature, tentative, instant) des reservations d'un fichier de
+    trace : la signature d'une requete reservee, inchangee par un renommage. Une
+    reservation est ecrite deux fois du meme dictionnaire (voir `reserve`) : dans la
+    trace et dans le registre de porte. Le triplet (tache, nature, tentative) seul ne
+    signe rien -- deux lancements du meme pack et du meme rang le portent a
+    l'identique -- ; l'instant, a la milliseconde, les distingue. TraceError si une
+    ligne n'est ni vide ni un objet JSON."""
     with open(path, "rb") as fh:
         raw = fh.read()
     try:
         rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
     except (UnicodeDecodeError, ValueError) as exc:
         raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
-    return [(row.get("task"), row.get("kind"), row.get("attempt"))
+    return [(row.get("task"), row.get("kind"), row.get("attempt"), row.get("at"))
             for row in rows if isinstance(row, dict) and is_reservation(row)]
 
 
@@ -456,11 +463,13 @@ def migrate_door(directory, slot):
     son melange avec un lancement neuf compte la somme des requetes, pas le plus grand
     des deux comptes : la trace ancienne, deplacee ensuite, ne rouvre pas la porte.
     Chaque ligne du registre n'est attribuee qu'une fois -- par empreinte pour les
-    lignes d'historique, par le triplet (tache, nature, tentative) d'une reservation
-    pour les autres (une ligne dont le nom de trace nomme un fichier present
-    n'appartient qu'a lui) : une trace renommee, ancienne ou non, n'est jamais reprise
-    deux fois. Une trace illisible l'est aussi ici (TraceError). Rien n'est ecrit quand
-    rien ne manque. Retour : le nombre de lignes ajoutees."""
+    lignes d'historique, par son jumeau (tache, nature, tentative, instant) pour une
+    reservation (une ligne dont le nom de trace nomme un fichier present
+    n'appartient qu'a lui) : une trace renommee, ancienne ou nouvelle, n'est jamais
+    reprise deux fois, et une trace ecrite sans registre ne consomme jamais les lignes
+    d'un autre lancement, meme quand il portait les memes triplets (relecture
+    d'ai-01:vllm, 18/12 04:28Z). Une trace illisible l'est aussi ici (TraceError).
+    Rien n'est ecrit quand rien ne manque. Retour : le nombre de lignes ajoutees."""
     rows = door_rows(directory, slot)
     taken = [False] * len(rows)
     added = 0
@@ -470,9 +479,9 @@ def migrate_door(directory, slot):
         trace = read_trace_file(path)
         sha, engaged = trace["sha256"], max(trace["started"], trace["recorded"])
         name = os.path.basename(path)
-        tuples = {}
-        for key in reservation_tuples(path):
-            tuples[key] = tuples.get(key, 0) + 1
+        twins = {}
+        for key in reservation_twins(path):
+            twins[key] = twins.get(key, 0) + 1
         consumed = 0
         for index, row in enumerate(rows):
             if taken[index]:
@@ -483,9 +492,9 @@ def migrate_door(directory, slot):
                 continue
             if row.get("trace") != name and row.get("trace") in present:
                 continue  # ligne d'une autre trace presente : elle lui appartient
-            key = (row.get("task"), row.get("kind"), row.get("attempt"))
-            if tuples.get(key, 0) > 0:
-                tuples[key] -= 1
+            key = (row.get("task"), row.get("kind"), row.get("attempt"), row.get("at"))
+            if twins.get(key, 0) > 0:
+                twins[key] -= 1
                 taken[index] = True
                 consumed += 1
         gap = engaged - consumed
