@@ -33,10 +33,13 @@ d'historique (`migrate_door`) inscrit d'abord au registre les requetes des trace
 presentes qui n'y sont pas : un dossier ecrit par une version sans registre se lit
 encore, et son melange avec un lancement neuf compte la somme des deux, pas le plus
 grand -- la trace ancienne deplacee ensuite ne rouvre pas le compte. Une ligne de
-reservation du registre n'appartient a une trace presente que si elle est son jumeau
-(tache, nature, tentative, instant) : une trace ecrite sans registre ne consomme jamais
-les lignes d'un autre lancement, meme sur les memes triplets. Limite : un dossier vide
-de son registre ET de ses traces se lit comme un dossier neuf.
+reservation du registre n'appartient a une trace presente que si elle est son jumeau :
+meme identifiant de lancement (un tirage par lancement, ecrit dans la trace et au
+registre), meme tache, nature et tentative ; pour une ligne d'avant l'identifiant, meme
+etape, tache, nature, tentative et meme instant. Une trace ecrite sans registre ne
+consomme jamais les lignes d'un autre lancement, quels que soient ses triplets ou ses
+instants. Limite : un dossier vide de son registre ET de ses traces se lit comme un
+dossier neuf.
 Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, dont le JSON n'a pas de
 choix exploitable (pas d'objet, `choices` absent ou vide, choix ou message qui n'est pas un
 objet) ou de contenu textuel, est un echec de transport (fiche en erreur, etiquette
@@ -65,6 +68,7 @@ import statistics
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 
 _spec = importlib.util.spec_from_file_location(
@@ -437,13 +441,31 @@ def door_rows(directory, slot):
     return rows
 
 
+def reservation_twin(row):
+    """Signature d'une ligne de reservation, trace ou registre : ce qui fait son jumeau.
+    Un lancement tire un identifiant (`launch`, voir `run`), ecrit dans chacune de ses
+    lignes de reservation, la trace et le registre : deux lancements n'en partagent
+    jamais un. Le jumeau est (identifiant, tache, nature, tentative) -- ni l'etape ni
+    l'horloge n'y entrent ; dans un lancement, (tache, nature, tentative) designe une
+    requete et une seule. Une ligne d'avant l'identifiant (revision du 18/12, relecture
+    de po-2025:vllm 07:49Z) ne peut etre jumelle que d'une ligne qui n'en porte pas non
+    plus : (etape, tache, nature, tentative, instant). L'instant seul distinguait deux
+    lancements, et l'etape n'y entrait pas : une reservation d'etape B d'un lancement
+    absent et une reservation d'etape A d'une trace ancienne tombant a la meme
+    milliseconde se confondaient."""
+    launch = row.get("launch")
+    if launch:
+        return ("launch", launch, row.get("task"), row.get("kind"), row.get("attempt"))
+    return ("before", row.get("stage"), row.get("task"), row.get("kind"), row.get("attempt"),
+            row.get("at"))
+
+
 def reservation_twins(path):
-    """Jumeaux (tache, nature, tentative, instant) des reservations d'un fichier de
-    trace : la signature d'une requete reservee, inchangee par un renommage. Une
-    reservation est ecrite deux fois du meme dictionnaire (voir `reserve`) : dans la
-    trace et dans le registre de porte. Le triplet (tache, nature, tentative) seul ne
-    signe rien -- deux lancements du meme pack et du meme rang le portent a
-    l'identique -- ; l'instant, a la milliseconde, les distingue. TraceError si une
+    """Jumeaux des reservations d'un fichier de trace (voir `reservation_twin`) : la
+    signature d'une requete reservee, inchangee par un renommage. Une reservation est
+    ecrite deux fois du meme dictionnaire (voir `reserve`) : dans la trace et dans le
+    registre de porte. Le triplet (tache, nature, tentative) seul ne signe rien -- deux
+    lancements du meme pack et du meme rang le portent a l'identique. TraceError si une
     ligne n'est ni vide ni un objet JSON."""
     with open(path, "rb") as fh:
         raw = fh.read()
@@ -451,7 +473,7 @@ def reservation_twins(path):
         rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
     except (UnicodeDecodeError, ValueError) as exc:
         raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
-    return [(row.get("task"), row.get("kind"), row.get("attempt"), row.get("at"))
+    return [reservation_twin(row)
             for row in rows if isinstance(row, dict) and is_reservation(row)]
 
 
@@ -463,13 +485,16 @@ def migrate_door(directory, slot):
     son melange avec un lancement neuf compte la somme des requetes, pas le plus grand
     des deux comptes : la trace ancienne, deplacee ensuite, ne rouvre pas la porte.
     Chaque ligne du registre n'est attribuee qu'une fois -- par empreinte pour les
-    lignes d'historique, par son jumeau (tache, nature, tentative, instant) pour une
-    reservation (une ligne dont le nom de trace nomme un fichier present
-    n'appartient qu'a lui) : une trace renommee, ancienne ou nouvelle, n'est jamais
-    reprise deux fois, et une trace ecrite sans registre ne consomme jamais les lignes
-    d'un autre lancement, meme quand il portait les memes triplets (relecture
-    d'ai-01:vllm, 18/12 04:28Z). Une trace illisible l'est aussi ici (TraceError).
-    Rien n'est ecrit quand rien ne manque. Retour : le nombre de lignes ajoutees."""
+    lignes d'historique, par son jumeau pour une reservation (une ligne dont le nom de
+    trace nomme un fichier present n'appartient qu'a lui) : meme identifiant de
+    lancement, tache, nature et tentative ; pour une ligne d'avant l'identifiant, meme
+    etape, tache, nature, tentative et instant (`reservation_twin`). Une trace
+    renommee, ancienne ou nouvelle, n'est jamais reprise deux fois, et une trace ecrite
+    sans registre ne consomme jamais les lignes d'un autre lancement, ni sur les memes
+    triplets (relecture d'ai-01:vllm, 18/12 04:28Z), ni sur le meme instant, d'etape
+    differente ou non (relecture de po-2025:vllm, 18/12 07:49Z). Une trace illisible
+    l'est aussi ici (TraceError). Rien n'est ecrit quand rien ne manque. Retour : le
+    nombre de lignes ajoutees."""
     rows = door_rows(directory, slot)
     taken = [False] * len(rows)
     added = 0
@@ -492,7 +517,7 @@ def migrate_door(directory, slot):
                 continue
             if row.get("trace") != name and row.get("trace") in present:
                 continue  # ligne d'une autre trace presente : elle lui appartient
-            key = (row.get("task"), row.get("kind"), row.get("attempt"), row.get("at"))
+            key = reservation_twin(row)
             if twins.get(key, 0) > 0:
                 twins[key] -= 1
                 taken[index] = True
@@ -541,15 +566,17 @@ def requests_used(directory, slot):
     return door_count(directory, slot)[0]
 
 
-def reserve(fh, door, trace, base, kind, attempt):
+def reserve(fh, door, trace, base, kind, attempt, launch):
     """Ligne ecrite AVANT l'envoi d'une requete : la porte compte deja cette requete,
     meme si le lancement s'interrompt entre l'envoi et la fiche de la tache. Ecrite
     deux fois, chacune rendue durable : dans la trace du passage (`fh`, fichier
     `trace`) et dans le registre de porte du rang (`door`), qui reste dans le dossier
-    quand la trace est renommee ou deplacee."""
+    quand la trace est renommee ou deplacee. Les deux lignes portent l'identifiant du
+    lancement (`launch`) : c'est lui, avec la tache, la nature et la tentative, qui les
+    fait jumelles (voir `reservation_twin`)."""
     row = {"schema": TRACE_SCHEMA, "stage": base["stage"], "slot": base["slot"],
            "event": RESERVATION, "task": base["task"], "kind": kind, "attempt": attempt,
-           "at": now()}
+           "at": now(), "launch": launch}
     write(fh, row)
     write(door, dict(row, schema=DOOR_SCHEMA, trace=os.path.basename(trace),
                      pack_sha256=base["pack_sha256"]))
@@ -782,6 +809,11 @@ def run(args):
     # d'historique (`migrate_door`, lignes `kind=history`) mise a part : elle
     # n'inscrit que des requetes deja engagees, et idempotentes.
     registry = door_path(args.out, args.slot)
+    # Identifiant du lancement : un tirage par lancement, porte par chacune de ses lignes
+    # de reservation, dans la trace et au registre -- voir `reservation_twin`. Tire avant
+    # la creation exclusive de la trace : un lancement refuse pour trace existante n'ecrit
+    # rien et l'identifiant n'est pas perdu.
+    launch = uuid.uuid4().hex
     with open(path, "x", encoding="utf-8", newline="\n") as fh, \
             open(registry, "a", encoding="utf-8", newline="\n") as door:
         for index, task in enumerate(tasks):
@@ -795,7 +827,7 @@ def run(args):
             for attempt in range(args.retries + 1):
                 call = {"probe": None, "response": None}
                 if args.probe == "each":
-                    reserve(fh, door, path, base, "probe", attempt)
+                    reserve(fh, door, path, base, "probe", attempt, launch)
                     probe = http_call(args.base_url, headers, PROBE_PROMPT, args.model,
                                       PROBE_TOKENS, PROBE_SECONDS)
                     call["probe"] = {k: probe[k] for k in ("http", "ms", "error")}
@@ -806,7 +838,7 @@ def run(args):
                 # La requete est reservee dans la trace avant d'etre envoyee : interrompu
                 # ici, le lancement laisse une requete comptee par la porte et un passage
                 # que `score` refuse (reservation sans resultat).
-                reserve(fh, door, path, base, "call", attempt)
+                reserve(fh, door, path, base, "call", attempt, launch)
                 call["response"] = http_call(args.base_url, headers, prompt, args.model,
                                              REQUEST["max_tokens"], CALL_SECONDS)
                 calls.append(call)

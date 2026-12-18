@@ -1177,6 +1177,116 @@ def test_a_registry_less_trace_never_consumes_the_lines_of_another_launch(
     assert len(Fake.calls) == sent + 10
 
 
+def reservation_line(stage, task, kind, attempt, at, launch=None):
+    """Ligne de reservation telle que `reserve` l'ecrit ; sans `launch`, celle d'avant
+    l'identifiant de lancement (revision du 18/12)."""
+    row = {"schema": pilot.TRACE_SCHEMA, "stage": stage, "slot": "m1", "event": pilot.RESERVATION,
+           "task": task, "kind": kind, "attempt": attempt, "at": at}
+    return dict(row, launch=launch) if launch else row
+
+
+def launch_identifiers(path):
+    """Identifiants de lancement portes par les lignes de reservation d'un fichier."""
+    with open(path, encoding="utf-8") as fh:
+        return {row.get("launch") for row in map(json.loads, filter(str.strip, fh))
+                if pilot.is_reservation(row)}
+
+
+@pytest.mark.parametrize("launch", [None, "etape-B-de-la-revision"])
+def test_a_reservation_never_closes_the_history_of_another_stage(tmp_path, url, pauses,
+                                                                  launch):
+    # Relecture de po-2025:vllm (18/12 07:49Z, mesure sur 9cc7912a2c) : l'identite de
+    # rapprochement etait (tache, nature, tentative, instant), sans etape ni identifiant de
+    # lancement. Une reservation d'etape B d'un lancement absent (sa trace a ete deplacee) et
+    # une reservation d'etape A d'une trace ancienne tombant a la meme milliseconde se
+    # confondaient : 0 ligne d'historique, porte lue (1, 1) pour 2 requetes engagees. La
+    # ligne du registre est prise dans les deux formats : avec son identifiant de lancement
+    # (elle n'est jumelle que de sa propre trace), sans (donnee d'avant l'identifiant :
+    # l'etape entre dans la signature).
+    at = "2026-12-18T07:30:00.123Z"
+    with open(os.path.join(str(tmp_path), "stageA-m1.old.jsonl"), "w", encoding="utf-8",
+              newline="\n") as fh:
+        fh.write(json.dumps(reservation_line("A", "T1", "call", 0, at)) + "\n")
+        fh.write(json.dumps({"schema": pilot.TRACE_SCHEMA, "pack_sha256": DIGEST, "stage": "A",
+                             "slot": "m1", "task": "T1", "at": at, "prompt": "p", "shown": None,
+                             "request": {}, "error": None,
+                             "calls": [{"probe": None, "response": {"content": "{}"}}]}) + "\n")
+    with open(os.path.join(str(tmp_path), "door-m1.jsonl"), "w", encoding="utf-8",
+              newline="\n") as fh:
+        fh.write(json.dumps(dict(reservation_line("B", "T1", "call", 0, at, launch),
+                                 schema=pilot.DOOR_SCHEMA, trace="stageB-m1.jsonl",
+                                 pack_sha256=DIGEST)) + "\n")
+    # La reprise inscrit la requete de la trace ancienne : 1 + 1 = 2.
+    assert pilot.migrate_door(str(tmp_path), "m1") == 1
+    assert pilot.door_count(str(tmp_path), "m1") == (2, 1)
+    # 2 engagees + 12 prevues > 13 : refusee, 0 requete envoyee -- sur 9cc7912a2c, 1 + 12 :
+    # le lancement partait et envoyait 10 requetes pour une porte de 13.
+    refused = (r"porte : 2 requetes deja faites \(1 dans des traces absentes "
+               r"du dossier : historique deplace ou supprime\) \+ 12 prevues > 13")
+    with pytest.raises(SystemExit, match=refused):
+        arm(tmp_path, url, "A", "m1", "good", door=13)
+    assert Fake.calls == []
+    # 2 engagees + 12 prevues = 14 : le lancement part et ses 10 requetes s'ajoutent.
+    assert arm(tmp_path, url, "A", "m1", "good", door=14) == 0
+    assert pilot.door_count(str(tmp_path), "m1") == (12, 11)
+    assert len(Fake.calls) == 10
+
+
+def test_two_launches_are_never_twins_even_at_the_same_millisecond(tmp_path, url, pauses,
+                                                                   monkeypatch,
+                                                                   tmp_path_factory):
+    # Relecture de po-2025:vllm (18/12 07:49Z), au-dela de l'etape : meme etape, meme tache,
+    # nature, tentative ET meme instant -- ce qu'un identifiant tire par lancement ferme et
+    # que ni l'etape ni l'horloge ne ferment. L'horloge est figee : les deux lancements
+    # ecrivent les memes instants a la milliseconde, ce que la sequentialite prescrite (§10)
+    # interdit en temps reel mais que le code ne verifie pas.
+    monkeypatch.setattr(pilot, "now", lambda: "2026-12-18T07:30:00.123Z")
+    real, seen = pilot.http_call, []
+    away, other = tmp_path_factory.mktemp("away"), tmp_path_factory.mktemp("other")
+
+    def counting(*args, **kwargs):
+        seen.append(1)
+        out = real(*args, **kwargs)
+        if len(seen) == 4:
+            raise Died()
+        return out
+
+    identifiers = []
+    for directory in (tmp_path, other):
+        seen.clear()
+        monkeypatch.setattr(pilot, "http_call", counting)
+        with pytest.raises(Died):
+            arm(directory, url, "A", "m1", "good")
+        monkeypatch.setattr(pilot, "http_call", real)
+        trace = os.path.join(str(directory), "stageA-m1.jsonl")
+        registry = os.path.join(str(directory), "door-m1.jsonl")
+        identifiers.append((launch_identifiers(trace), launch_identifiers(registry)))
+    # Un identifiant par lancement, le meme dans sa trace et dans son registre ; deux
+    # lancements, deux identifiants.
+    assert all(len(found) == 1 and found == written for found, written in identifiers)
+    assert identifiers[0][0] != identifiers[1][0]
+    # Lancement 1 arrete apres 4 requetes, sa trace deplacee : le registre garde ses 4
+    # lignes, d'un lancement absent. Lancement 2 sans registre, sa trace copiee dans le
+    # dossier : memes taches, natures, tentatives et instants que le lancement 1.
+    os.replace(os.path.join(str(tmp_path), "stageA-m1.jsonl"), str(away / "stageA-m1.jsonl"))
+    os.remove(os.path.join(str(other), "door-m1.jsonl"))
+    os.replace(os.path.join(str(other), "stageA-m1.jsonl"),
+               os.path.join(str(tmp_path), "stageA-m1.copy.jsonl"))
+    assert pilot.migrate_door(str(tmp_path), "m1") == 4
+    assert pilot.door_count(str(tmp_path), "m1") == (8, 4)
+    sent = len(Fake.calls)
+    refused = (r"porte : 8 requetes deja faites \(4 dans des traces absentes "
+               r"du dossier : historique deplace ou supprime\) \+ 12 prevues > 15")
+    with pytest.raises(SystemExit, match=refused):
+        arm(tmp_path, url, "A", "m1", "good", door=15)
+    assert len(Fake.calls) == sent
+    # Un passage renomme retrouve ses propres lignes : aucune ligne d'historique en plus.
+    os.replace(os.path.join(str(away), "stageA-m1.jsonl"),
+               os.path.join(str(tmp_path), "stageA-m1.stopped.jsonl"))
+    assert pilot.migrate_door(str(tmp_path), "m1") == 0
+    assert pilot.door_count(str(tmp_path), "m1") == (8, 8)
+
+
 def test_an_unreadable_door_registry_refuses_the_launch(tmp_path, url, pauses):
     # Un registre illisible n'est pas un registre vide : rien ne part.
     registry = os.path.join(str(tmp_path), "door-m1.jsonl")
