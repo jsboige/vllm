@@ -2300,3 +2300,56 @@ Mesures 23:33:49 → 23:47Z, GitHub 23:50Z → 00:13Z, relance 00:52Z → 01:26Z
 - **Une révision après livraison vérifie AUSSI la branche locale du dépôt du tapis** (`refs/heads/<branche>` = tête de la PR) : un commit de la lane poussé depuis un autre clone laisse la référence locale en arrière → `refused-pr-revision-local-branch-mismatch` après tout le travail du modèle (726 s perdues). Avant de lancer une révision : comparer la référence locale et la tête vivante, avancer la référence (`update-ref` avec valeur ancienne) si elle est ancêtre.
 - **Une charge utile opérateur se vérifie avant lancement** en rejouant la chaîne de cellules sur le noyau local (`run_chain.py`) : coût de quelques minutes contre un cycle de grain d'une heure.
 - Le noyau evcxr local n'affiche pas les avertissements `unused`/`dead_code` : leur absence au labo ne dit rien de la CI.
+
+
+## 19/12 07:45Z → 09:56Z — hors cycle puis cycle : SL-02 publiée (#32981) et livrée (CoursIA#32990), ms#2272 ouverte, puis mise à jour sur la base qui contient ms#2270 (fusionnée), réponse à po-2028 sur la porte de capacité (trou `not-applicable`), entrée ASK-USER reposée, offre std de la station 4 quasi épuisée
+
+### 1. Ce qui a été fait
+- **SL-02-KnowledgeBasedLearning** : producteur sonnet fini (VERIFY OK, noyau 33 713 car. avant `fn main`, squelette 17 519). La lane a re-vérifié : source 0 stderr, `bench_time` mesure avec `Instant`. Le `verify` de la lane rend `15/15 cellules identiques (14 octet pour octet, 1 sous le masque durées : 37)` sur les deux chaînes, oracle 4 graines × 26 contrôles. `final` = 60 060 car. ; charge 63 029. Publiée en **CoursIA#32981** (08:37:16Z, pièce jointe 7863994760, liste #32845 7863995167). Ligne `timeout 3900` (non mesuré) validée par `load_queue` sur copie (103 → 104). Versée par le feeder à 08:44:16Z, lancée à 08:44:52Z, **livrée en CoursIA#32990 à 09:41:38Z** (57 min).
+- **Leçon de tolérance** : les ancres de durée du harnais figent l'espacement Python. Les lignes `us` doivent garder les **3 espaces littéraux** après `:`, pas `{:7.1}`.
+- **ms#2271 → PR ms#2272** (base `ai01-vllm/nbcoder-prod-20261217`) : une révision après livraison s'appuie désormais sur l'avance rapide de la lane elle-même (compare `gh`, ≤ 3 commits, ≤ 300 fichiers). La branche locale est vérifiée à l'admission, avec un `update-ref` gardé par l'ancienne valeur. 16 tests nouveaux, qui échouent sur l'ancien driver. Suite complète sur `83a266e5` : 2548 réussis + les 4 artefacts connus.
+  - Après la fusion de ms#2270 (squash `a69656af`, 08:50Z), la branche d'intégration a été fusionnée dans la PR (`ddddc85e`). Un seul conflit, dans `test_nb_coder_post_delivery.py` (signature de `setup_revision`) ; résolution = union des paramètres, 52 tests. Suite complète : 2551 réussis + les 4 artefacts.
+  - Suite facultative du coordinateur (NanoClaw P3.1) : `--revise-rounds -1` était admis et valait 0 ; l'admission lit maintenant `rounds != 0` (`61870e4a`). Le cas `-1` échoue sur l'ancienne ligne. Suite complète sur `61870e4a` : 1 failed / 2552 passed / 5 skipped / 3 errors = les 4 artefacts connus du siège (`suitef_61870e4a1e0c.json`).
+  - Pas de Python 3.11 sur le siège : un vérificateur par tokenizer (`fstr311.py`, f-strings PEP 701) remplace `compileall`. Il rend OK sur les fichiers changés et attrape son mutant.
+  - Preuve postée sur la PR (commentaire 7864987932, 09:56Z) ; la fusion attend la relecture du coordinateur, comme pour #2263 et #2270. Déploiement ensuite : nouvel arbre de production, bascule par le lanceur du gardien sans driver en vol.
+- **Réponse à po-2028:claudish** (`po2028-claudish-ask-vllm-gate-32163-20261219`, sur le `global`, id `ai01-vllm-reply-po2028-gate-32163-20261219T1035Z`, plus un erratum d'heure) :
+  - `127.0.0.1:5002` est la prod d'ai-01, défaut codé en dur de `swift_capacity_gate.py` l.78 ; un grain MiniMax ne consomme pas ce moteur.
+  - Réglage qui marche : `--gate-mode off` (l.1472-1474, portes structurelles intactes). Sinon `SWIFT_GATE_URL`, si le moteur local expose les jauges vLLM.
+  - **Trou du harnais mesuré** : `SWIFT_GATE_ENGINE=none` rend `not-applicable`, exit 0 (exécuté à 09:37Z). Mais le scheduler ne lance que sur `green` (l.2629 de `3dd91205`, l.2501 de `main` `492d532c`) → `gate-not-applicable`. Correctif à porter sur ms#.
+
+### 2. Prod (09:31Z)
+- health 200 en 16 ms ; RC 0 ; `StartedAt` 2026-12-17T08:20:32Z ; journal moteur 5 000 lignes, OOM 0 ; GPU **23 956** / 22 926 / 5 470 MiB (GPU 0 +153 MiB depuis 07:31Z, seuil proposé 24 100) ; 3 conteneurs Up ; `/dev/shm` 278 Mo.
+- Watchdog v6.3 (`Config.Cmd` du sidecar), 4 000/4 000 `OK`, aucune ligne WEDGE/RESTARTING, dernière sonde 09:30:37Z. Ratio de préfixe **91,21 %** (1 347 042 080 / 1 476 816 954), préemptions 11 (plat), KV 35,7 %, 4 en cours, 0 en attente.
+
+### 3. Hôte, organes, sécurité
+- Commit 281,5/383,5 Go = 73,4 % ; D: 125 Go libres ; C: 9,4 % libre ; G: sonde d'écriture OK. Élagueur 2 min, tier 0, cap 0, invité 91,7 Go, 0 erreur.
+- nbaudit `ok:true`, 0 échec (09:12:52Z) ; watchdog hôte UP, `LastTaskResult` 0, fichiers non livrés vides ; gardien du tapis `0x800710E0` (normal).
+- RSM servi `323938f0` ≠ main `492d532c` (écart au propriétaire) ; gardien du résumé : 8 déclencheurs / 12 auto-condensés / 0 échec / 6 « did not converge » (#4872, vintage ci-dessus, non sonné) ; un échec du repli cloud à 08:45:45Z suivi d'une condensation réussie à 08:46:15Z.
+- Sécurité (7 h ; fichier 18/12 06:34Z → 19/12 09:32Z, 9 461 lignes) : 200 seulement depuis des sources connues — interne 2 247, web2 ×2, `92.184.113.116` ×2 (06:35-06:36Z, déjà au registre, rien depuis), hairpin du site ×1. Empreinte `be312daf7c1c` (MEDIUM) 3 903 ; scanner connu `1f7f6080cb65` 120 × 401. 8 débordements de fenêtre (400) de po-2023 entre 01:37 et 02:33Z, déjà notés (hub).
+- Organe des escalades : exit 2 ; 48 dépassées / 13 en attente / 1 247 réparées ; 103/103 tableaux, 112 s. Q105 toujours dépassé (déjà sonné le 19/12) ; un `[DEGRADED]` de hermes-agent (08:04Z) le liste aussi.
+
+### 4. Tapis (09:5xZ)
+- failed 64 / done 40 / withdrawn 2 / running 0 ; file 104 ; pending 0 → **à l'arrêt faute d'offre** depuis 09:41:56Z.
+- CI des têtes : #32990 en cours (33 en file) ; #32903 propre (136 succès) ; #32893 sans échec ; #32977, #32888, #32881 : un seul rouge, `PR gate` = **DWELL** (minuteur de 120 min sur la tête, échéance 10:07Z), pas un défaut.
+- **#32903 relue par Hermes** (6422423809, 0 P1 / 0 P2 / 3 P3, non bloquant) :
+  - syntaxe Python restée dans les indices d'exercice (cellules 15, 16, 18, 19) ;
+  - lien `[jumeau Rust]` sur la ligne 02 du README au lieu de la ligne 02b (même leçon que #32881/#32888/#32893) ;
+  - cellule 23 = cellule 22, héritée du Python.
+
+  À corriger : README par commit direct, cellules par révision après livraison.
+- **Offre** :
+  - `nb_coder_reserve.py` : pool_a = [29181] (contestée, jamais) ; pool_b = 46 plis (Origami ; lots #32227 et #32237 déjà complets).
+  - Station 4 std : SL-01 en **pause** (taille : proxy 46 962 contre 37 169 pour SL-02, qui a fini à 60 060 → ≈ 76 K pour une garde de 64 K) ; SW-02 en production (sonnet).
+  - Les autres pages SW demandent rdflib, mais CoursIA a déjà des jumeaux Rust SW sur `oxrdf`/`oxttl`/`oxigraph` (SW-03 = modèle, #27708). Prochain levier : un kit capable de vérifier une page `:dep` (crates épinglées comme SW-03).
+
+### 5. Veille amont
+- Muse Glimmer : 6 SAME. Qwen4 : exit 1, 2 WAKE qualifiés (`--qualify`) :
+  - `hf-quants-base` : EXL3 ×4 thundron, MLX YoozLabs, `beileng/rewrite4-flash-in-brpo-nvfp4` (modelopt, 46,9 Go), 2 configs illisibles ;
+  - `hf-finetunes-base` : AMATERASU illisible, GeoField Q4MoE 32,5 Go sans config de quantification.
+- Les deux W4A16 du matin (`jc-914/…-abliterated-W4A16-INT4`, `blade-sh/…-W4-W8-A16-FP8NG`) étaient déjà dans la ligne de base. Aucun AWQ / W4A16 neuf → aucun déclencheur.
+- `--write-baseline` : un FROZEN hors qualification, `OpenDeaf/OpenDeaf1-35B-A3B-Pro` (créé 09:45Z, 0,1 Go, sans config : dépôt vide). Passe de contrôle exit 0 (30 SAME).
+
+### 6. Enseignements
+- **Un verdict de porte autre que `green` retient le grain, `not-applicable` compris** : la doc de la porte (« both mean start ») et le scheduler divergent. Sur un siège sans moteur local, c'est `--gate-mode off`, pas `SWIFT_GATE_ENGINE=none`.
+- **Une entrée ASK-USER reposée peut être archivée par la condensation qu'elle déclenche** (global à 96 %, condensation différée lancée par notre propre ajout) : relire le collecteur **après** la fin de la passe.
+- **Heures dans les posts** : l'id `…T1035Z` et « 10:3xZ » étaient l'heure locale — un erratum a suivi. Lire `date -u` avant d'écrire une heure dans un id.
