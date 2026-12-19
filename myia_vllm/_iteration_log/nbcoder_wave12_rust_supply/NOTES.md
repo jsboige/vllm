@@ -2425,3 +2425,48 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
 - Suite : un rafraîchissement par fusion de `main` des trois branches dès que #32855 sera fusionnée. Un observateur unique suit #32855, à 5 min d'intervalle et borné.
 
 **Harnais** : ms#2281 fusionnée (`88793dbc`, 11:54:56Z ; ms#2280 close). po-2028 a été prévenue du SHA ; le redéploiement est son geste. Sur ms#2118 (fenêtre du réviseur), la décision est (a), partage de la fenêtre entre les sorties d'une cellule, et la lane la prend (commentaire 7868165667).
+
+## 19/12 13:5xZ → 15:4xZ — hors cycle (ms#2283, ms#2284, garde de claim, révision #32924 livrée, conflit README de #32927), cycle 15:31Z
+
+**Harnais, deux PR ouvertes sur `main` (`88793dbc`), relecture demandée au coordinateur** :
+- **ms#2283** (ms#2118), tête `7eebcdaf`. La fenêtre de révision est partagée entre les sorties d'une cellule :
+  - `_output_texts` donne le texte de chaque sortie, et la jointure reste identique à l'octet ;
+  - `_shared_window` répartit la fenêtre par remplissage ; chaque coupe est marquée `(k/n)` ;
+  - au-delà de 10 sorties, seules les 5 premières et les 5 dernières sont montrées, et le milieu est déclaré.
+  - Tests : le témoin de `test_nb_coder_json_display.py` est inversé, et `test_nb_coder_revision_window.py` est nouveau (8 tests). Suite complète : 1 échec / 2305 réussis / 3 erreurs, soit les 4 artefacts connus du siège.
+- **ms#2284** (ms#2279), tête `f470752c`. Pour un carnet Rust, chaque tranche de construction reçoit deux choses : la règle evcxr (les définitions persistent d'une cellule à l'autre) et l'inventaire des items et méthodes déjà définis (`rust_inventory`, au plus 150 lignes, coupe déclarée). Le run record gagne `rust_redeclaration`.
+  - Tests : 15 nouveaux. Un mutant (règle retirée) fait échouer 2 tests ; le pilote a été restauré par `cp` et vérifié par `cmp`. Suite complète : 1 / 2312 / 3, soit les artefacts connus.
+  - Mesure sur 5 carnets livrés (lignes déjà vues, items redéclarés) :
+
+    | PR | lignes déjà vues | items redéclarés |
+    |---|---|---|
+    | 32875 | 73,4 % | 89 |
+    | 32892 | 65,3 % | 30 |
+    | 32923 | 83,3 % | 73 |
+    | 32966 | 74,3 % | 79 |
+    | 32990 | 55,9 % | 66 |
+
+**Garde de claim CoursIA (le mur GraphQL)** : dans `check_lane_claim.py` (`fae2434d5da`), seule la jambe ISSUE a un repli REST. Les jambes PR-open et IMPLICIT passent par `gh repo view` puis `_gh_graphql`, si bien que poser `GH_REPO` ne fait que déplacer l'échec. Le constat a été envoyé à CoursIA avec les options (a) repli REST, (b) statu quo, (c) autre ; la lane recommande (a).
+
+**#32924 → #32927, révision opérateur livrée** :
+- Verdict `pr-created` à 14:36:37Z, tentative 4, 2465 s. Le vérificateur `critic` a rendu `approve` ; les 15 gates sont vertes, `rust-conformance` comprise.
+- Tête de PR `2707ac31` → `0c902949`. La branche locale avait été avancée sur la tête vivante avant le lancement, et aucun refus `local-branch-mismatch` n'est apparu.
+- Carnet : la vraie JVM tourne (Zulu 17, 42 JAR), le vrai `SimplePlReasoner` est appelé (`wet` True, `!wet` False). Les cellules 5, 7, 9 et 12 sont identiques au Python, sans stderr. La version de rustc et le nombre de JAR sont mesurés ; la version j4rs recopie l'épingle, et la cellule le déclare.
+- **Conflit README** : les changements étaient adjacents (ligne 56 dans la PR, lignes 57 et 65 dans `main`). Résolution :
+  1. clone nu partagé `.tmp/c32927/cx.git`, puis `merge-tree --write-tree` ;
+  2. blob README remplacé (README de `main`, ligne 00 avec le lien Rust et la phrase j4rs), index temporaire, `commit-tree` à deux parents ;
+  3. fusion `514d0215`, poussée en avance rapide, sans force. Par rapport à `main`, l'arbre ne touche que les 5 fichiers de la PR.
+- La PR passe de `dirty` à `blocked`. L'addendum H.1 est dans le corps, avec le commentaire 7869021341 et le message coordinateur `ai01-vllm-32927-h1-voie1-20261219T1445Z`.
+- La ref locale de D:/CoursIA reste sur `0c902949`, ancêtre de la nouvelle tête ; elle sera avancée avant toute nouvelle révision.
+
+**Cycle 15:31Z** :
+- **Prod** : health 200 (3,1 ms), RC 0, `StartedAt` 2026-12-17T08:20:32Z, 0 OOM sur 5000 lignes. GPU 23 760 / 22 926 / 5 173 MiB. Watchdog v6.3 (lu dans `Config.Cmd` du sidecar) : 4000/4000 `OK`. Préfixe 91,25 % ; 11 préemptions (stables) ; KV 27,6 %, 3 en cours, 0 en attente. `/dev/shm` 278 Mo.
+- **Hôte** : commit 270,1 / 383,5 Go = 70,4 % ; C: 342 Go libres (91 % utilisé) ; D: 124 Go libres ; G: écrit OK. Watchdog hôte : UP, résultat 0. nbaudit : `ok:true`, 0 échec.
+- **Condensation** : RSM servi `323938f0da` ≠ `main` `88793dbcb3` (écart à qualifier par le propriétaire). Gardien de taille : 18 déclencheurs, 25 auto-condensés, 14 non convergés, 1 échec de la tentative 1 ; 82 succès du repli cloud.
+- **Organe des escalades** : exit 2 — 49 échéances dépassées (dont 9 sur défaut connu de l'hôte), 13 en attente, 1 253 réparées ; 103/103 tableaux, 332 archives, 91 s. Pour la lane : la seule ouverte est Q105 (papermill, posée 18/12 18:18Z), déjà sonnée aujourd'hui à 04:22Z.
+- **Q105, papermill** : 2 serveurs `papermill_mcp` tournent. L'un a été lancé à 10:56Z par une autre fenêtre VS Code. L'autre (15:18Z) est un enfant du pilote nb_coder de #33025 : c'est le service d'exécution du tapis, pas un outil de session. `check-deny-fallback.py --workspace d:/vllm` rend exit 1, `[UNMEASURED]`, parce qu'il ne peut pas parcourir `llmcompressor_env\lib64` (WinError 1920). C'est un défaut de l'instrument, à signaler au propriétaire.
+- **Sécurité** : aucune nouvelle IP avec des 200. Q99 : aucune requête du bloc `92.184.113.x` depuis 11:36:32Z. `34.6.216.37` : une seule requête, 401 sur `/v1/.env` (un scanner, la porte tient). `108.165.33.236` : 70 refus.
+- **Veille Qwen4** : 2 WAKE, qualifiés. `hf-quants-base` : `capalmer1013/Qwen4-35B-A3B-oQ3e-mtp` (3 bits, groupe 64, 30,9 Go, sans étiquette vllm) ; `SkyIsNotGreen/scion-qwen4-ternary-native` et `huggingfaceglass/chitose-Qwen4-35B-A3B-JA` sans config lisible (404). `hf-finetunes-base` : `sss22213/Qwen4-35B-A3B-Heretic-NoRefusal-Balance`, non quantifié (113,7 Go). Aucun AWQ ni W4A16, donc pas de banc.
+  - Ligne de base réécrite : 4 touches FROZEN sur les 2 artefacts déjà qualifiés. Passe de contrôle : exit 0.
+  - Muse Glimmer : 6 SAME (`vllm-75696` toujours ouverte).
+- **Tapis** : scheduler `harness-4de92e41`, `held gate-yellow`. Grains : failed 64, done 40, withdrawn 2, running 1 (#33025, SW-02 : cellule 42 exécutée à 15:34Z, ronds r0/r1). File de 105 lignes. Le gardien rend `0x800710E0`, ce qui veut dire qu'il tient l'instance.
