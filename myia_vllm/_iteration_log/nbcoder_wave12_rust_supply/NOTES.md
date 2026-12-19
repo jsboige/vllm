@@ -2137,3 +2137,42 @@ Mesures 23:33:49 → 23:47Z, GitHub 23:50Z → 00:13Z, relance 00:52Z → 01:26Z
 - Une reprise `verify_from` étape 5 validée avec le `load_queue` de l'arbre CIBLE se déroule sans incident : la ligne ne change pas de forme, seul l'arbre qui la juge change.
 - Après un déploiement d'arbre, le mur d'étape 5 disparaît sans retouche des grains : 2 PR livrées en 16 min sur des feuilles jusqu'ici en échec.
 - La cause first du tapis n'est plus l'étape 5 mais l'alimentation (4 creux le 18/12, 13 à 32 min) : publier la spécification suivante dès qu'une feuille se libère.
+
+## 19/12 01:31Z → 02:05Z — cycle (session de reprise `c5753354`) : 2 README corrigés sur revue Hermes (#32888, #32881), ms#2263 relecture c0377 traitée et poussée (`da066b62`), tapis vide faute d'alimentation, `92.184.113.95` revenu, ligne de base amont réécrite
+
+**Déclencheur** : cron `3b22aa09` (`/vllm-surveillance`), premier cycle après `/reprise` (01:16Z → 01:29Z, `[DONE]` `ai01-vllm-reprise-done-20261219t0129z`). Le coordinateur (`myia-po-2025:claudish`, 02:38 local) déclare l'arrêt-pour-passation de 23:50Z satisfait : rien à exécuter.
+
+### 1. Surveillance (01:31Z, VÉRIFIÉ)
+- Health 200 en 3,3 ms ; RC=0, `StartedAt` 2026-12-17T08:20:32Z ; 5000 lignes, 0 OOM ; GPU 0/1/2 = 23 921 / 22 926 / 5 161 MiB ; 3 conteneurs Up ; /dev/shm 275M.
+- Watchdog v6.3 (bannière sortie du segment, version lue dans le `Config.Cmd` du sidecar) : 4000/4000 OK, aucun signal de blocage (aucun depuis 17/12 08:23Z ≈ 41 h). Le délai dépassé de la condensation `global` de 01:01Z n'est pas un blocage : le moteur journalisait toutes les 10 s, 0 ligne non-OK du watchdog sur 00:58-01:02Z (limite cliente de 103 s).
+- Préfixe canonique **91,03 %** (1 162 391 840 / 1 276 997 802) ; préemptions 11 (stables) ; KV 33,97 % ; 2 en cours / 0 en attente.
+- Pruneur : âge 10 min, tier 0, cap 0 (C: 9,8 % < 12 %, attendu), invité libre 86,0 Go, erreurs 0.
+- Condensation : 3 process RSM ; un `#2719 cloud fallback condensation failed` 01:16:24Z suivi de `Condensation completed` 01:17:41Z ; triplet gardien #4872 1 / 1 / 0 / 1 (défaut connu, cité sans sonner) ; servi `323938f0`.
+- Watchdog hôte UP (health 200/104 ms, exit 0, `LastTaskResult` 0, aucun fichier non livré). nbaudit `ok` 01:13:02Z (rc 0/0, 0 échec, planned 0, fresh_ahead 6).
+- G: sonde OK, 347 Go libres (9,3 %) ; commit 275,5/383,5 Go = 71,8 % (marge 108,0 Go) ; C: 365,2 Go (9,8 %) ; **D: 130,8 Go (14,0 %, +13,5 Go depuis 23:35Z)** ; E: 71,8 Go ; F: 666,0 Go.
+- Organe des escalades (reprise) : 1 ouverte de la lane (`jupyter-papermill`, posée 18/12 18:18Z, échéance 19/12 04:18Z, dans les délais) ; flotte overdue 55 / waiting 12 / repaired 1224 ; sonnerie du jour UTC déjà donnée à 01:12Z par roo-extensions.
+
+### 2. Sécurité (7 h)
+- **`92.184.113.95` : 3 × 200** les 19/12 00:18:02Z, 00:18:40Z, 01:12:32Z — `/v1/chat/completions`, modèle `qwen3.6-35b-a3b`, `OpenAI/JS 4.104.0`, clé interne partagée `be312daf7c1c` (celle de Q94), sans en-tête `x_claudish_*`, corps 7-12 Ko. Même profil que `92.184.113.115` le 18/12 (10:01Z, 10:02Z, 10:57Z). N'est pas l'IP mobile connue de po-2027 (`92.184.103.95`). Attribution supposée, non vérifiée : un client JS du user sur mobile. Q99 mise à jour au registre ; retrait 7 jours au plus tôt le 26/12 ~01:12Z.
+- Sinon : `?` (interne) 2058, `90.65.170.144` (hairpin) 83, `37.187.180.135` (web1) 2.
+
+### 3. Tapis nb_coder
+- Feeder vivant (`01:24:19Z drift-sweep 12 PRs, drifted=[]`, `PENDING-EMPTY`) ; scheduler `harness-7641767e`, dernier tick 01:10:11Z `held gate-yellow pending 0 active 0` ; grains failed 64 / done 35 / withdrawn 2 ; file 99 lignes, pending 0. **Vide depuis 00:39Z (livraison de #32924 → CoursIA#32927) : l'alimentation est le seul frein.**
+- Alimentation : le coordinateur a dit **oui aux 25 pages Python-only de 4a** (c0376, 00:45Z). Agent d'arrière-plan (sonnet) lancé à 01:2xZ : tri des 25 pages (`D:/vllm/.tmp/rust_std_st4_ref_py/TRIAGE.md`), puis noyau + oracle + squelette de la page la plus simple, jusqu'à « final vérifié », sans publication. L'agent 4b SemanticWeb de l'ancienne session écrivait encore à 01:13Z (kit `check_SW-16-ProofCarryingOntologies.*`) : ne pas y toucher, re-mesurer avant toute publication.
+
+### 4. GitHub
+- **#32888 (07c)** — revue Hermes 6419696204 : P2-2 README corrigé, `c88b1706..7ac6f071` (la ligne 63 redevient celle de `main`, `· [Rust](…07c…-Rust.ipynb)` en colonne « Notebook » de la rangée 07c, ligne 139) ; réponse point par point 7858869518. P2-1 (`cited_paths` : 3 jetons Rust l.10, 11, 96) et P3-1 (ancre `c18_text`) touchent des cellules : à faire par la révision après livraison (ms#2263) ou une fois `jupyter-papermill` revenu (Q105).
+- **#32881 (04b)** — revue Hermes 6419789329 : P2-1 README corrigé, `437be04f..90739d44` (ligne 60 = `main`, lien Rust en colonne « Notebook » de la rangée 04b, ligne 116) ; réponse 7858869890 ; P3-1/3/4 = cellules, même voie.
+- Méthode : commit construit par plomberie git (index temporaire `GIT_INDEX_FILE`, `commit-tree` sur la tête de la PR) dans `coursia_clone`, sans toucher à son checkout ; garde `check_readme_series_form --base-ref origin/main --head-ref <commit>` rc 0 (0 dégradation). **La garde rend aussi rc 0 sur l'ancienne tête : elle ne voit pas le défaut de colonne** ; la correction se juge sur le diff (1 ligne contre `main`).
+- **Faux pas, réparé** : dans `coursia_clone`, `origin` = `D:/CoursIA` (dépôt local), pas GitHub. Le premier `git push origin` a donc avancé en fast-forward les deux branches locales `nbcoder/auto-32883-…` et `nbcoder/auto-32876-…` de `D:/CoursIA` (branches du tapis, aucune worktree dessus, `main` de `D:/CoursIA` intact, toujours `main...origin/main`). Poussé ensuite vers `https://github.com/jsboige/CoursIA.git` explicitement. Les branches locales et distantes portent maintenant le même commit.
+- **ms#2263** — relecture c0377 (myia-ai-01:CoursIA, 23:44:31Z, review 6419795712, seule revue, 0 commentaire inline) : 2 🟡 + 2 mineurs corrigés par un agent sonnet (worktree `ms_postdeliv_wt`, commit `da066b62`, l'agent s'est arrêté sur un 429 du serveur après le commit). **Revérifié par la lane** : 306 passed sur les fichiers ciblés (post_delivery, revise_not_rejected, driver, scheduler*), `compileall` sous `python:3.11-slim` 3.11.18 rc 0 (111 fichiers). Poussé `a99efb39..da066b62` ; réponse 7858805138 ; DM au relecteur (`ai01-vllm-ms2263-c0377-fixed-20261219`). Reste ouvert, dit tel quel : `--revise-rounds 0` n'est exigé que par la doc.
+- CoursIA ouvertes de la lane : #32875, #32881, #32888, #32892, #32893, #32903, #32923, #32925, #32927 (toutes `blocked` ou sans revue ; #32875/#32903/#32923/#32925 : Notebook Validation PASS, Golden-Set 9/9).
+
+### 5. Veille amont
+- Qwen4 : exit 1, 3 WAKE (`hf-quants-base`, `hf-finetunes-base`, `hf-quants-swift`), 27 SAME. Ids neufs qualifiés : `eelgaev/Qwen4-35B-A3B-MTP-1207` (tête MTP modelopt 1,7 Go — famille spec-dec, CLOSE), `MATLOWAI/kvdeck-sigreg-router-qwen4-35b` (0 o), `hdbenni/Swift-Qwen4-35B-A3B-Uncensored-Heretic-v3-EXL3-Mid3-3.05bpw` (EXL3 24,6 Go) ; aucun tag `vllm`, pas d'AWQ → pas de banc. `--write-baseline` : 5 FROZEN sur les 3 mêmes artefacts, ids ajoutés = exactement les 3 qualifiés ; passe de contrôle exit 0 (30 SAME).
+- Muse Glimmer 1.5 : 6 SAME (`vllm-75696` toujours ouverte).
+
+### 6. Enseignements
+- Un clone de travail cloné depuis un dépôt local a ce dépôt pour `origin` : lire `git remote get-url origin` avant tout push, et pousser vers l'URL GitHub explicite.
+- Une garde de forme (`check_readme_series_form`) qui passe sur l'avant ET l'après ne prouve pas la correction : le témoin est le diff contre `main` et la comparaison aux rangées sœurs.
+- `gh` dérive entre deux appels (lu `myia-ai-01` entre le push et les commentaires) : `gh auth switch -u jsboige` + `gh api user` juste avant chaque écriture, pas une fois par cycle.
