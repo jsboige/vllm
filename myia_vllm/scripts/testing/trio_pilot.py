@@ -24,9 +24,29 @@ Journal : chaque requete est ecrite dans la trace (ligne `event: request`) AVANT
 envoyee. Un lancement interrompu entre l'envoi et la fiche de la tache laisse donc cette
 requete comptee par la porte, et `score` refuse un passage qui porte une reservation sans
 son resultat (`interrupted_passes`).
-Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, ou dont le JSON n'a pas de
-contenu textuel, est un echec de transport (fiche en erreur, etiquette `transport`) : repris
-quand le budget le permet, sinon le passage s'arrete.
+Porte : chaque reservation est ecrite deux fois avant l'envoi, en dur -- dans la trace
+du passage et dans le registre de porte du rang (`door-<rang>.jsonl`, une ligne par
+requete, toutes etapes). La porte retient le plus grand des deux comptes, registre et
+traces presentes : une trace renommee, deplacee hors du dossier (le geste entre un
+rejeu et `score`) ou supprimee n'en rouvre pas le compte. Au lancement, la reprise
+d'historique (`migrate_door`) inscrit d'abord au registre les requetes des traces
+presentes qui n'y sont pas : un dossier ecrit par une version sans registre se lit
+encore, et son melange avec un lancement neuf compte la somme des deux, pas le plus
+grand -- la trace ancienne deplacee ensuite ne rouvre pas le compte. Une ligne de
+reservation du registre n'appartient a une trace presente que si elle est son jumeau :
+meme identifiant de lancement (un tirage par lancement, ecrit dans la trace et au
+registre), meme tache, nature et tentative ; pour une ligne d'avant l'identifiant, meme
+etape, tache, nature, tentative et meme instant. Une trace ecrite sans registre ne
+consomme jamais les lignes d'un autre lancement, quels que soient ses triplets ou ses
+instants. Limite : un dossier vide de son registre ET de ses traces se lit comme un
+dossier neuf.
+Reponse illisible : un HTTP 200 dont le corps n'est pas du JSON, dont le JSON n'a pas de
+choix exploitable (pas d'objet, `choices` absent ou vide, choix ou message qui n'est pas un
+objet) ou de contenu textuel, est un echec de transport (fiche en erreur, etiquette
+`transport`) : repris quand le budget le permet, sinon le passage s'arrete. Seul un
+`content` null reste une reponse vide (etiquette `empty`) ; une cle `content` absente
+du message est illisible, comme tout autre contenu qu'une chaine (booleen, nombre,
+liste, objet, de valeur fausse ou non).
 `run` imprime a la fin d'un passage complet l'empreinte sha256 de son fichier de trace.
 L'etape B refuse de partir avant tout appel si, pour un pair : l'empreinte donnee par
 --expect manque ou differe de celle du fichier ; la trace d'etape A manque ; elle porte un
@@ -48,6 +68,7 @@ import statistics
 import time
 import urllib.error
 import urllib.request
+import uuid
 from datetime import datetime, timezone
 
 _spec = importlib.util.spec_from_file_location(
@@ -65,6 +86,7 @@ SLOTS = ("m1", "m2", "m3")
 FAMILIES = ("extract-json", "arith", "cite", "code-review", "adjudicate")
 FAILURES = ("format", "empty", "truncated", "transport", "missing")
 RESERVATION = "request"  # valeur de `event` sur la ligne ecrite avant l'envoi d'une requete
+DOOR_SCHEMA = "trio-pilot-door/1"  # registre de porte : une ligne par requete, par rang
 CRITIQUE_KEYS = {"REPONSE_1", "REPONSE_2", "final_answer"}
 PROBE_PROMPT = "Reply with the single word OK."
 PROBE_TOKENS, PROBE_SECONDS = 8, 30
@@ -82,6 +104,7 @@ ARMS = {
     "baseline": {"door": 24, "probe": "each", "retries": 1},  # porte fixee par ai-01:vllm, revue du 15/12 22:36Z
 }
 BAR_IN_FORMAT = 4  # §8 : au moins 4 appels notes sur 10 dans le format, pour chaque rang du trio
+BAR_VALID_VERDICTS = 8  # §8 : au moins 8 des 10 verdicts du critique valides, par rang du trio
 # Noms d'identite qu'aucune invite ne doit porter (controle mecanique du noteur).
 IDENTITY = re.compile(r"(?i)(?<![a-z0-9])(mellum|sensenova|voltron|qwen\d?|swift(?:-1\.5(?:-27b)?)?"
                       r"|lfm3|ai-01|po-?202[3-8]|m[123])(?![a-z0-9])")
@@ -212,8 +235,11 @@ def last_response(record):
 
 
 def critic_part(record, key):
-    """Champ `key` d'une critique lisible ; None sans critique dans le format attendu."""
-    if record is None or record.get("error"):
+    """Champ `key` d'une critique lisible ; None sans critique dans le format attendu, et
+    pour une critique tronquee (finish_reason = length, objet complet ou non) : ses deux
+    verdicts sont invalides, comme son final_answer est tronque."""
+    if (record is None or record.get("error")
+            or last_response(record).get("finish_reason") == "length"):
         return None
     critique = parse_critique(last_response(record)["content"])
     return critique.get(key) if critique else None
@@ -390,28 +416,185 @@ def requests_of(call):
     return (call.get("probe") is not None) + (call.get("response") is not None)
 
 
-def requests_used(directory, slot):
-    """Requetes deja engagees par ce rang dans ce dossier : toutes etapes, passages arretes
-    compris (un passage arrete se conserve en le renommant `stageA-m1.<suffixe>.jsonl`).
-    Par fichier, le plus grand des deux comptes : reservations ecrites avant l'envoi, et
-    appels dont le resultat est note -- une requete interrompue avant sa fiche compte."""
-    used = 0
+def door_path(directory, slot):
+    """Registre de porte du rang : `door-<rang>.jsonl` dans le dossier de lancement."""
+    return os.path.join(directory, "door-%s.jsonl" % slot)
+
+
+def door_rows(directory, slot):
+    """Lignes du registre de porte du rang : une par requete reservee avant son envoi,
+    toutes etapes. Un registre absent se lit vide ; TraceError si une ligne n'est
+    ni vide ni un objet JSON -- un registre illisible n'est pas un registre vide."""
+    path = door_path(directory, slot)
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        lines = raw.decode("utf-8").splitlines()
+        rows = [json.loads(line) for line in lines if line.strip()]
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
+    for number, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise TraceError("%s : ligne %d : pas un objet" % (path, number))
+    return rows
+
+
+def reservation_twin(row):
+    """Signature d'une ligne de reservation, trace ou registre : ce qui fait son jumeau.
+    Un lancement tire un identifiant (`launch`, voir `run`), ecrit dans chacune de ses
+    lignes de reservation, la trace et le registre : deux lancements n'en partagent
+    jamais un. Le jumeau est (identifiant, tache, nature, tentative) -- ni l'etape ni
+    l'horloge n'y entrent ; dans un lancement, (tache, nature, tentative) designe une
+    requete et une seule. Une ligne d'avant l'identifiant (revision du 18/12, relecture
+    de po-2025:vllm 07:49Z) ne peut etre jumelle que d'une ligne qui n'en porte pas non
+    plus : (etape, tache, nature, tentative, instant). L'instant seul distinguait deux
+    lancements, et l'etape n'y entrait pas : une reservation d'etape B d'un lancement
+    absent et une reservation d'etape A d'une trace ancienne tombant a la meme
+    milliseconde se confondaient."""
+    launch = row.get("launch")
+    if launch:
+        return ("launch", launch, row.get("task"), row.get("kind"), row.get("attempt"))
+    return ("before", row.get("stage"), row.get("task"), row.get("kind"), row.get("attempt"),
+            row.get("at"))
+
+
+def reservation_twins(path):
+    """Jumeaux des reservations d'un fichier de trace (voir `reservation_twin`) : la
+    signature d'une requete reservee, inchangee par un renommage. Une reservation est
+    ecrite deux fois du meme dictionnaire (voir `reserve`) : dans la trace et dans le
+    registre de porte. Le triplet (tache, nature, tentative) seul ne signe rien -- deux
+    lancements du meme pack et du meme rang le portent a l'identique. TraceError si une
+    ligne n'est ni vide ni un objet JSON."""
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    try:
+        rows = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()]
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise TraceError("%s : ligne illisible (%s)" % (path, repr(exc)[:120]))
+    return [reservation_twin(row)
+            for row in rows if isinstance(row, dict) and is_reservation(row)]
+
+
+def migrate_door(directory, slot):
+    """Reprise d'historique avant la lecture de la porte : les requetes engagees des
+    traces presentes du rang qui n'ont pas leur ligne de registre y sont ajoutees,
+    une par requete, marquees `kind=history` et portant l'empreinte du fichier
+    (`trace_sha256`). Un dossier ecrit par une version sans registre se lit encore, et
+    son melange avec un lancement neuf compte la somme des requetes, pas le plus grand
+    des deux comptes : la trace ancienne, deplacee ensuite, ne rouvre pas la porte.
+    Chaque ligne du registre n'est attribuee qu'une fois -- par empreinte pour les
+    lignes d'historique, par son jumeau pour une reservation : meme identifiant de
+    lancement, tache, nature et tentative ; pour une ligne d'avant l'identifiant, meme
+    etape, tache, nature, tentative et instant (`reservation_twin`). Une ligne qui porte
+    un identifiant de lancement se decide par son jumeau seul, avant tout raccourci par
+    le nom de trace : un passage arrete renomme `stageA-m1.stopped.jsonl` puis rejoue
+    sous son nom d'origine `stageA-m1.jsonl` laisse ses lignes de registre portant ce
+    nom d'origine, que la trace du rejeu porte maintenant -- le raccourci les sautait et
+    la porte lisait k + 10 + k au lieu de k + 10 (relecture d'ai-01:vllm, 18/12 11:05Z).
+    Le raccourci reste pour une ligne sans identifiant (une ligne dont le nom de trace
+    nomme un fichier present n'appartient qu'a lui). Une trace renommee, ancienne ou
+    nouvelle, n'est jamais reprise deux fois, et une trace ecrite sans registre ne
+    consomme jamais les lignes d'un autre lancement, ni sur les memes triplets
+    (relecture d'ai-01:vllm, 18/12 04:28Z), ni sur le meme instant, d'etape differente
+    ou non (relecture de po-2025:vllm, 18/12 07:49Z). Une trace illisible l'est aussi ici
+    (TraceError). Rien n'est ecrit quand rien ne manque. Retour : le nombre de lignes
+    ajoutees."""
+    rows = door_rows(directory, slot)
+    taken = [False] * len(rows)
+    added = 0
+    pattern = os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot)
+    present = {os.path.basename(p) for p in glob.glob(pattern)}
+    for path in sorted(glob.glob(pattern)):
+        trace = read_trace_file(path)
+        sha, engaged = trace["sha256"], max(trace["started"], trace["recorded"])
+        name = os.path.basename(path)
+        twins = {}
+        for key in reservation_twins(path):
+            twins[key] = twins.get(key, 0) + 1
+        consumed = 0
+        for index, row in enumerate(rows):
+            if taken[index]:
+                continue
+            if row.get("trace_sha256") == sha:
+                taken[index] = True
+                consumed += 1
+                continue
+            key = reservation_twin(row)
+            if row.get("launch"):
+                # Une ligne qui porte un identifiant de lancement se decide par son jumeau
+                # seul : son nom de trace peut nommer le rejeu d'un passage arrete, qui
+                # porte le nom d'origine sans etre ce lancement.
+                if twins.get(key, 0) > 0:
+                    twins[key] -= 1
+                    taken[index] = True
+                    consumed += 1
+                continue
+            if row.get("trace") != name and row.get("trace") in present:
+                continue  # ligne d'une autre trace presente : elle lui appartient
+            if twins.get(key, 0) > 0:
+                twins[key] -= 1
+                taken[index] = True
+                consumed += 1
+        gap = engaged - consumed
+        if gap <= 0:
+            continue
+        stage = name[5] if name.startswith("stage") and len(name) > 5 and name[5] in "AB" else None
+        pack = next((r.get("pack_sha256") for r in trace["records"].values()), None)
+        with open(door_path(directory, slot), "a", encoding="utf-8", newline="\n") as door:
+            for _ in range(gap):
+                write(door, {"schema": DOOR_SCHEMA, "stage": stage, "slot": slot,
+                             "event": RESERVATION, "task": None, "kind": "history",
+                             "attempt": None, "at": now(), "trace": name,
+                             "trace_sha256": sha, "pack_sha256": pack})
+        added += gap
+    return added
+
+
+def door_count(directory, slot):
+    """(requetes deja engagees par ce rang dans ce dossier, dont celles lues dans les
+    traces presentes) ; etapes et passages arretes compris. Deux comptes, le plus
+    grand fait foi. (1) Le registre de porte : une ligne par requete, ecrite avant
+    l'envoi ; il reste quand une trace est renommee, deplacee hors du dossier ou
+    supprimee -- l'historique deplace reste compte. (2) Par fichier de trace
+    present `stage[AB]-<rang>*.jsonl`, le plus grand des reservations ecrites avant
+    l'envoi et des appels dont le resultat est note : une requete interrompue avant
+    sa fiche compte, et un dossier ecrit par une version sans registre se lit
+    encore. Un registre absent ou incomplet ne rabaisse donc jamais le compte. La
+    difference des deux comptes est l'historique hors des traces presentes. (3) Avant
+    cette lecture, au lancement, `migrate_door` inscrit au registre les requetes des
+    traces presentes qui n'y sont pas : le melange ancien/nouveau compte la somme."""
+    in_traces = 0
     pattern = os.path.join(glob.escape(directory), "stage[AB]-%s*.jsonl" % slot)
     for path in sorted(glob.glob(pattern)):
         trace = read_trace_file(path)
-        used += max(trace["started"], trace["recorded"])
-    return used
+        in_traces += max(trace["started"], trace["recorded"])
+    return max(in_traces, len(door_rows(directory, slot))), in_traces
 
 
-def reserve(fh, base, kind, attempt):
-    """Ligne ecrite dans la trace AVANT l'envoi d'une requete : la porte compte deja cette
-    requete, meme si le lancement s'interrompt entre l'envoi et la fiche de la tache."""
+def requests_used(directory, slot):
+    """Requetes deja engagees par ce rang dans ce dossier : toutes etapes, passages
+    arretes compris (un passage arrete se conserve en le renommant
+    `stageA-m1.<suffixe>.jsonl`, et reste compte une fois deplace hors du dossier).
+    Voir `door_count`."""
+    return door_count(directory, slot)[0]
+
+
+def reserve(fh, door, trace, base, kind, attempt, launch):
+    """Ligne ecrite AVANT l'envoi d'une requete : la porte compte deja cette requete,
+    meme si le lancement s'interrompt entre l'envoi et la fiche de la tache. Ecrite
+    deux fois, chacune rendue durable : dans la trace du passage (`fh`, fichier
+    `trace`) et dans le registre de porte du rang (`door`), qui reste dans le dossier
+    quand la trace est renommee ou deplacee. Les deux lignes portent l'identifiant du
+    lancement (`launch`) : c'est lui, avec la tache, la nature et la tentative, qui les
+    fait jumelles (voir `reservation_twin`)."""
     row = {"schema": TRACE_SCHEMA, "stage": base["stage"], "slot": base["slot"],
            "event": RESERVATION, "task": base["task"], "kind": kind, "attempt": attempt,
-           "at": now()}
-    fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-    fh.flush()
-    os.fsync(fh.fileno())
+           "at": now(), "launch": launch}
+    write(fh, row)
+    write(door, dict(row, schema=DOOR_SCHEMA, trace=os.path.basename(trace),
+                     pack_sha256=base["pack_sha256"]))
 
 
 def slot_dirs(values):
@@ -522,9 +705,13 @@ def verified_peers(others, tasks, digest, expect=None):
 def http_call(base_url, headers, prompt, model, max_tokens, timeout):
     """Un appel chat ; `http` vaut None quand aucun statut n'est arrive. `error` est rempli
     des que la reponse ne peut pas etre lue : pas de statut, HTTP d'erreur, corps qui n'est
-    pas du JSON, ou JSON sans contenu textuel -- un HTTP 200 compris, qui garde son statut
-    dans la trace. `retryable` : une reprise est permise (pas de statut, 5xx, reponse
-    illisible) ; faux sur un 4xx."""
+    pas du JSON, JSON sans choix exploitable (pas d'objet, `choices` absent ou vide, choix ou
+    message qui n'est pas un objet, cle `content` absente) ou sans contenu textuel -- un HTTP
+    200 compris, qui garde son statut dans la trace. Seul un `content` null reste une reponse
+    vide, lue sans erreur ; une cle `content` absente et tout autre contenu qu'une chaine
+    sont illisibles.
+    `retryable` : une reprise est permise (pas de statut, 5xx, reponse illisible) ; faux sur
+    un 4xx."""
     payload = dict(REQUEST, model=model, max_tokens=max_tokens,
                    messages=[{"role": "user", "content": prompt}])
     request = urllib.request.Request(base_url.rstrip("/") + "/v1/chat/completions",
@@ -535,14 +722,31 @@ def http_call(base_url, headers, prompt, model, max_tokens, timeout):
         with urllib.request.urlopen(request, timeout=timeout) as response:
             out["http"] = response.status
             data = json.loads(response.read())
-        choice = (data.get("choices") or [{}])[0]
-        message = choice.get("message") or {}
-        out.update(content=message.get("content") or "",
+        # Reponse illisible : un 200 dont le JSON n'est pas un objet ou n'a pas de choix
+        # exploitable (choices absent ou vide, choix ou message qui n'est pas un objet,
+        # cle content absente) est un echec de transport, comme un corps qui n'est pas
+        # du JSON. Seul un content null reste une reponse vide : tout autre type que
+        # chaine (booleen, nombre, liste, objet) est refuse, de valeur fausse ou non --
+        # un `or ""` en faisait une reponse vide ; `.get("content")` confondait la cle
+        # absente et le null explicite (revue de po-2025:vllm du 17/12).
+        if not isinstance(data, dict):
+            raise ValueError("body is not a JSON object")
+        choices = data.get("choices")
+        if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+            raise ValueError("no choice in the body")
+        if not isinstance(choices[0].get("message"), dict):
+            raise ValueError("no message in the choice")
+        choice = choices[0]
+        message = choice["message"]
+        if "content" not in message:
+            raise ValueError("content is missing in the message")
+        content = message["content"]
+        if content is not None and not isinstance(content, str):
+            raise ValueError("content is not a string")
+        out.update(content="" if content is None else content,
                    reasoning=message.get("reasoning_content") or message.get("reasoning"),
                    finish_reason=choice.get("finish_reason"), model=data.get("model"),
                    usage=data.get("usage"))
-        if not isinstance(out["content"], str):
-            raise ValueError("content is not a string")
     except urllib.error.HTTPError as exc:
         out["http"], out["error"] = exc.code, "HTTP %d" % exc.code
     except (OSError, ValueError, AttributeError, TypeError, IndexError, KeyError,
@@ -590,13 +794,21 @@ def run(args):
     if len(tasks) > args.max_calls:
         raise SystemExit("%d taches pour --max-calls %d" % (len(tasks), args.max_calls))
     per_call = 1 + (args.probe == "each")
+    # Reprise d'historique avant la lecture de la porte : les requetes d'un dossier
+    # ecrit sans registre sont inscrites au registre, pour que le melange ancien/nouveau
+    # compte la somme des requetes et non le plus grand des deux comptes.
     try:
-        used = requests_used(args.out, args.slot)
+        migrate_door(args.out, args.slot)
+        used, in_traces = door_count(args.out, args.slot)
     except TraceError as exc:
         raise SystemExit("porte : trace illisible (%s)" % exc)
-    if used + (len(tasks) + args.retries) * per_call > args.door:
-        raise SystemExit("porte : %d requetes deja faites + %d prevues > %d"
-                         % (used, (len(tasks) + args.retries) * per_call, args.door))
+    planned = (len(tasks) + args.retries) * per_call
+    if used + planned > args.door:
+        away = ("" if used == in_traces else
+                " (%d dans des traces absentes du dossier : "
+                "historique deplace ou supprime)" % (used - in_traces))
+        raise SystemExit("porte : %d requetes deja faites%s + %d prevues > %d"
+                         % (used, away, planned, args.door))
     peers = verified_peers(others, tasks, digest, expect) if args.stage == "B" else {}
     key = os.environ.get(args.key_env, "") if args.key_env else ""
     headers = {"Content-Type": "application/json"}
@@ -607,7 +819,18 @@ def run(args):
     # Budget de reprise commun au lancement : la porte en reserve (len(tasks) + retries)
     # appels notes ; une boucle de reprise par tache pourrait depasser cette reserve.
     retries_left = args.retries
-    with open(path, "x", encoding="utf-8", newline="\n") as fh:
+    # Le registre de porte s'ouvre apres la creation exclusive de la trace : un
+    # lancement refuse pour trace existante n'y ecrit rien -- la reprise
+    # d'historique (`migrate_door`, lignes `kind=history`) mise a part : elle
+    # n'inscrit que des requetes deja engagees, et idempotentes.
+    registry = door_path(args.out, args.slot)
+    # Identifiant du lancement : un tirage par lancement, porte par chacune de ses lignes
+    # de reservation, dans la trace et au registre -- voir `reservation_twin`. Tire avant
+    # la creation exclusive de la trace : un lancement refuse pour trace existante n'ecrit
+    # rien et l'identifiant n'est pas perdu.
+    launch = uuid.uuid4().hex
+    with open(path, "x", encoding="utf-8", newline="\n") as fh, \
+            open(registry, "a", encoding="utf-8", newline="\n") as door:
         for index, task in enumerate(tasks):
             shown = shown_order(args.slot, index) if args.stage == "B" else None
             prompt = (critique_prompt(task, *(shown_text(peers[s].get(task["id"])) for s in shown))
@@ -619,7 +842,7 @@ def run(args):
             for attempt in range(args.retries + 1):
                 call = {"probe": None, "response": None}
                 if args.probe == "each":
-                    reserve(fh, base, "probe", attempt)
+                    reserve(fh, door, path, base, "probe", attempt, launch)
                     probe = http_call(args.base_url, headers, PROBE_PROMPT, args.model,
                                       PROBE_TOKENS, PROBE_SECONDS)
                     call["probe"] = {k: probe[k] for k in ("http", "ms", "error")}
@@ -630,7 +853,7 @@ def run(args):
                 # La requete est reservee dans la trace avant d'etre envoyee : interrompu
                 # ici, le lancement laisse une requete comptee par la porte et un passage
                 # que `score` refuse (reservation sans resultat).
-                reserve(fh, base, "call", attempt)
+                reserve(fh, door, path, base, "call", attempt, launch)
                 call["response"] = http_call(args.base_url, headers, prompt, args.model,
                                              REQUEST["max_tokens"], CALL_SECONDS)
                 calls.append(call)
@@ -745,17 +968,22 @@ def score(tasks, digest, stage_a, stage_b=None, baseline=None):
                       for label in ("exact", "wrong", "severe", "no_answer")}
 
     # Barre go/no-go (§8) : par rang du trio, les dix appels notes (cinq de l'etape A,
-    # cinq de l'etape B) et le nombre d'entre eux restes dans le format.
+    # cinq de l'etape B) et le nombre d'entre eux restes dans le format ; et, sur les dix
+    # verdicts du critique (deux par tache), le nombre de valides : un critique sans un
+    # verdict lisible ne franchit pas la barre.
     arms_ab = {}
     for slot in sorted(critics):
         labels = ([stage_label(t, stage_a[slot].get(t["id"])) for t in tasks]
                   + critics[slot]["own_answer"])
         in_format = sum(1 for label in labels if label in ("exact", "wrong", "severe"))
+        valid_verdicts = 2 * len(tasks) - critics[slot]["invalid_verdicts"]
         a, b = arm_summary(tasks, stage_a[slot]), arm_summary(tasks, stage_b[slot])
         arms_ab[slot] = {"scored_calls": len(labels), "in_format": in_format,
+                         "valid_verdicts": valid_verdicts,
                          "requests": a["requests"] + b["requests"],
                          "retries": a["retries"] + b["retries"],
-                         "bar_met": in_format >= BAR_IN_FORMAT}
+                         "bar_met": (in_format >= BAR_IN_FORMAT
+                                     and valid_verdicts >= BAR_VALID_VERDICTS)}
     return {"pack_sha256": digest, "checks": checks, "arms": arms, "arms_ab": arms_ab or None,
             "critics": critics, "trio": trio or None}
 
