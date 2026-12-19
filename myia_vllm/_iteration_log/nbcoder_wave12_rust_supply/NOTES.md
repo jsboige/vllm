@@ -2230,3 +2230,37 @@ Mesures 23:33:49 → 23:47Z, GitHub 23:50Z → 00:13Z, relance 00:52Z → 01:26Z
 ### 7. Enseignements
 - **La porte `rust-conformance` compare tous les flux, dans l'ordre des sorties** : une page dont la sortie committée porte du stderr exige ces lignes dans la spec, et la cellule Rust doit les émettre avant son premier `println!`. L'oracle et les attendus du kit ne lisent que stdout : balayer les sources pour du stderr avant de publier.
 - Ne jamais écrire dans une spec ce que fait l'organe sans l'avoir lu dans son code.
+
+## 19/12 05:31Z → 05:51Z — cycle : #32937 livré (CoursIA#32961), SL-10 livré (CoursIA#32966), Planners-03 publié (#32965) et lancé, ms#2263 fusionnée → arbre `harness-3dd91205` prêt (suite complète conforme), suite ms#2270 ouverte, #32875 corrigé sur revue Hermes
+
+### 1. Prod (05:31Z)
+- health 200 en 4,8 ms ; RC 0 ; `StartedAt` 2026-12-17T08:20:32Z ; journal moteur 5 000 lignes, OOM 0 ; GPU 23 795 / 22 926 / 5 468 MiB ; 3 conteneurs Up ; `/dev/shm` 278 Mo.
+- Watchdog : bannière v6.3, 4 000/4 000 `OK`, aucune ligne WEDGE. Ratio de préfixe **91,15 %**, préemptions 11 (plat), KV 67,6 %, 4 en cours, 0 en attente.
+
+### 2. Hôte, organes, sécurité
+- Commit 258,1/383,5 Go = 67,3 % ; C: 9,6 % libre ; D: 129,9 Go libres ; G: 340 Go libres, sonde OK. Élagueur 7 min, cap 0 (C: sous sa réserve), invité 87,9 Go, 0 erreur.
+- nbaudit `ok:true`, 0 échec consécutif (05:12:31Z) ; watchdog hôte UP, `LastTaskResult` 0, aucun fichier non livré ; gardien du tapis `0x800710E0` (normal).
+- RSM servi `323938f0` ≠ main `492d532c` (écart connu du propriétaire) ; gardien du résumé 3 déclencheurs / 3 auto-condensés / 0 échec / 2 « did not converge » ; une troncature à 02:05:15Z (5 015 octets).
+- Sécurité (7 h) : `92.184.113.95` 3 × 200 (Q99, inchangé) ; `38.166.157.114` 1 requête sans clé ; `108.165.33.236` 70 refus ; web2 2 × 200, site 163 × 200. Aucune IP neuve avec des 200.
+- Organe des escalades : exit 2 ; 56 dépassées / 10 en attente / 1 228 réparées ; 103/103 tableaux, 127 s. Notre `[DEGRADED]` Q105 toujours dépassé ; il a déjà sonné aujourd'hui (04:22Z) → pas de seconde sonnerie.
+
+### 3. Tapis nb_coder
+- **04:39Z** #32937 (page 09, relance après correctif de spec) `pr-created` → **CoursIA#32961** (3 450 s).
+- **Planners-03 publié** : cible 404, aucune issue homonyme, blobs Python/C# inchangés (`0b993424`/`1454e7d4`) → spec **CoursIA#32965** (attache 7861630277, liste du lot 7861630731), corps en ligne 63 695 = charge utile 63 694 une fois nettoyée ; ligne validée par `load_queue` sur copie (103 items, empreinte `a879b8f5d3db`), ajoutée à `pending.jsonl` 05:32:34Z, servie par le feeder 05:33:16Z, **lancée 05:33:57Z** (pid 79416, timeout 4 500 s).
+- **05:38:59Z** #32959 SL-10 `pr-created` → **CoursIA#32966** (4 418 s).
+- État 05:50Z : failed 64 / done 38 / withdrawn 2 / running 1 (#32965) ; file 103 ; pending 0. Une seule spec ouverte non livrée (#32965) → le plafond de 2 permet une page de plus : **SL-02-KnowledgeBasedLearning** en production (agent sonnet, arrière-plan) — cible 404, aucune issue homonyme, blobs `7ad709a7`/`19f92c9f` = `main` ; sa cellule 37 imprime des médianes murales → ligne de tolérance `durées : présence seule` (genre `duration` du harnais : décimaux masqués dans la cellule, entiers et texte exacts).
+
+### 4. Harnais
+- **ms#2263 fusionnée** par le coordinateur (squash `3dd91205c632`, arbre `b7593e705838` = arbre de la tête relue `da066b62`). Suite sur **arbre complet** : 1 failed / 2 532 passed / 5 skipped / 3 errors en 373 s = les 4 artefacts connus du siège. Clone indépendant `D:/Production/nbcoder/harness-3dd91205` (`.git` dossier, 0 fichier modifié), smoke OK (`revise_rounds_of`, `default_revise_rounds`, `--revise-from`, `--operator-cells`), lanceur `launch_nbcoder_20261219_3dd91205_seat3.sh` (3 lignes changées, `bash -n` OK), **gardien pointé dessus** (sauvegarde `keepalive_nbcoder.sh.pre-3dd91205`). Le scheduler vivant tourne encore sur 7641767e : bascule quand aucun driver n'est en vol (#32965 jusqu'à 06:49Z au plus tard). Retour arrière = ligne LAUNCHER remise sur le lanceur 7641767e.
+- **ms#2270** (demande du coordinateur, 05:07Z) : `--revise-rounds` > 0 refusé à l'admission en révision de PR (`refused-pr-revision-revise-rounds:<N>`, avant tout appel modèle, git ou jeton), 3 tests, `INVOCATION.md` ; 312 tests ciblés passés, `compileall` 3.11.18 rc 0 ; en attente de fusion.
+
+### 5. PR CoursIA
+- **#32875** : revue Hermes 05:31Z (0 P1 / 0 P2 / 3 P3) — P3-1 colonne README corrigée (`ee372a1a`, via l'API contents : ligne 07 rendue à `main`, lien Rust dans la colonne « Notebook » de la ligne 07b) ; CI rouge sur deux tests hors diff, corrigés sur `main` par #32902/#32880 → `update-branch` ; P3-2 et P3-3 sans changement ; réponse 7861710050.
+- `update-branch` aussi sur #32892 et #32903 (mêmes tests rouges). #32780 et #32833 en pause : `check-nav-chain` rouge sur les orphelins Rust 02e/13h de `main` lui-même, correctif = PR #32855 d'une autre lane (`WAIT_FOR` sa fusion). #32815 `dirty` (après #32810).
+- README de #32961 correct (sa propre ligne) ; #32956 cohérent (SC-08b n'a pas de ligne propre, lien à côté du jumeau C#).
+
+### 6. Veille amont
+- Muse Glimmer : 6 SAME. Qwen4 : exit 1, 3 WAKE qualifiés — `fork-open-prs` (vllm#880 fusionnée, #792 reste) ; `hf-quants-base` (`manitcor/…-OBLITERATED-MTP-experimental` GGUF Q4_K_M, `Shockem/…-Coder-NVFP4-Basalt`) ; `hf-finetunes-base` (deux adaptateurs MATLOWAI). Passes AWQ/W4A16 par nom : rien de plus récent que la ligne de base → aucun déclencheur de banc. `--write-baseline` : FROZEN = WAKE exactement ; passe de contrôle exit 0, 30 SAME.
+
+### 7. Enseignements
+- Une spec dont une cellule imprime des durées murales se décrit par le genre `duration` (« durées : présence seule ») plutôt que par un masque de colonne : il masque tous les décimaux de la cellule — y compris les ratios déterministes, qu'il ne faut alors pas annoncer comparés.
