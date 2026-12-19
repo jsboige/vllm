@@ -2470,3 +2470,68 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
   - Ligne de base réécrite : 4 touches FROZEN sur les 2 artefacts déjà qualifiés. Passe de contrôle : exit 0.
   - Muse Glimmer : 6 SAME (`vllm-75696` toujours ouverte).
 - **Tapis** : scheduler `harness-4de92e41`, `held gate-yellow`. Grains : failed 64, done 40, withdrawn 2, running 1 (#33025, SW-02 : cellule 42 exécutée à 15:34Z, ronds r0/r1). File de 105 lignes. Le gardien rend `0x800710E0`, ce qui veut dire qu'il tient l'instance.
+
+## 19/12 15:4xZ → 17:5xZ — #32927 fusionnée, cycle 17:31Z, visites c0382, reprise `verify_from` de #33025, cellules opérateur de #32644
+
+**#32927 fusionnée à 17:18:55Z** par le coordinateur. La réserve H.1 avait été levée par un `[OVERRIDE]` vers 15:5xZ. C'est la voie 1 de H.1 (vraie JVM par `j4rs`), livrée par une révision opérateur du grain #32924.
+
+**#33025 (SW-02) : panne du critique, reprise par `verify_from`** :
+- Le grain est en échec depuis 16:48:53Z (`verify-error`, 2 tentatives).
+- La première vérification (16:03Z, `glm-5.3-critic` servi par `glm-5.4`) a rejeté le carnet. Deux majeures sur la cellule 33 : prédicats Turtle perdus, JSON-LD invalide. La révision r2 les a corrigées : `nb_33025_built.ipynb` (16:33Z) contient les fragments `foaf:member ex:AliceMartin,` / `ex:BobDupont ;`, `"@type"` et `_:b`.
+- La revérification a échoué sur `Error code: 529`, un critique surchargé, pas un verdict. Les 15 portes sont vertes, `rust-conformance` comprise.
+- Des mineures restent ouvertes : les cellules 22, 43 et 44 parlent encore de rdflib, les cellules 43 et 44 de dotNetRDF, et la cellule 44 donne EPIC #26534 au lieu de #26510.
+- Ligne de file installée à 17:34:37Z :
+  - `verify_from` pointe sur une copie stable, `issue-33025.vfrom-20261219T1750Z.json` (sha256 `572b3e96762f6181`, identique à `issue-33025.json`). Le nom n'est qu'une étiquette : la copie date de 17:34Z.
+  - `retry 1`. `source_nb` et `meta_from` sont retirés.
+  - Validée par le `load_queue` de production sur une copie (105 items, hachage `5f356d6916d5`), installée après un `cmp` avec la sauvegarde `.tmp/cyc1731/queue.before-33025vfrom.jsonl`.
+- La reprise restaurera le worktree, qui a été supprimé.
+
+**Visites c0382 (17:42Z, REST, identité vérifiée)** :
+- #33025 : `[CLAIMED]` + état (commentaire 7871701222).
+- #32644 : `[CLAIMED]` + plan (commentaire 7871701666, corrigé à 17:42:47Z). La cellule 34 sera recopiée du prototype Leduc de po-2027 ; cibles : 936 infosets, `0.1178` à 100 itérations, `0.0261` à 1000. La majeure maintenue (round 2) est un solveur factice : exploitabilité constante à 0,0, 39 infosets, signe du fold faux.
+- #32561 : `[DIAG]` (7871701935). Déjà servie par la PR #32705 (po-2026:CoursIA, fusionnée le 18/12 à 22:30:42Z) ; fermeture proposée, aucun grain lancé.
+- #32979 : `[DIAG]` (7871702211). Bloquée par la PR ouverte #32023 (po-2023:CoursIA-2) : le fichier est encore à son ancien chemin. Correctif d'une ligne prêt (`9/20, 17/20 et 8/20` → `14/20, 17/20 et 14/20`), à appliquer au nouveau chemin après la fusion.
+- Notre grain #32656 a échoué le 18/12 à 01:53Z (`gates-failed:rust-conformance`). Il n'est pas réservé et vllm ne le relancera pas ; il est laissé à po-2028:claudish (message au coordinateur).
+- #33025 doit sortir de la liste de po-2028:claudish (message direct).
+
+**PR rafraîchies (update-branch), puis CI paginée** :
+- Têtes : #32555 `88fd16c5`, #32558 `90cd3ea1`, #32571 `f2964d53`, #32780 `2214abdc`, #32833 `4bb3ca25` puis `06decbb9`.
+- Les rouges restants viennent tous du shard (1) de `Scripts Tests (CPU)` et sont instables :
+  - #32555 : processus tué (`-9`) ;
+  - #32571 : `test_http_gateway` « Gateway indisponible », 1 échec sur 11 325 ;
+  - #32780 : watchdog XDIST (worker gw1 mort, signature #16288).
+- #32558 n'a que l'avis Naming.
+- Les 3 jobs ont été relancés à 17:38:08Z (201) ; tentative 2 en cours à 17:5xZ, shards (2) et (3) verts.
+- #32833 n'avait aucun workflow run sur `4bb3ca25` (label `pr-gate-missing`, cause non établie). Après un second update-branch, `06decbb9` porte 35 runs.
+
+**Cellules opérateur de #32644** : un sous-agent prépare `operator-cells-issue-32644-op20261219.json` à partir du prototype, avec une vérification par `cargo`. La sortie sera revérifiée par la lane avant de toucher la ligne 84 (`revise_from` = copie stable, `revise_rounds 0`).
+
+**Cycle 17:31Z** :
+- **Prod** (17:32:15Z) :
+  - `/health` 200 en 4,0 ms ; RC=0 ; `StartedAt` 2026-12-17T08:20:32Z ; 0 OOM sur 5000 lignes.
+  - GPU 23 689 / 22 926 / 5 217 MiB ; 3 conteneurs Up ; `/dev/shm` 278 Mo.
+  - Watchdog v6.3 : 4000/4000 `OK`.
+  - Préfixe 91,24 % ; 11 préemptions (stables) ; KV 21,0 % ; 1 requête en cours, 0 en attente.
+  - Élagueur : âge 5 min, tier 0, cap 0, invité 90,4 Go libres, C: 9,2 % libre.
+- **Hôte** :
+  - Commit 275,9 / 383,5 Go = 71,9 % ; C: 342 Go libres ; D: 122 Go libres ; G: 325 Go libres, écriture OK.
+  - Watchdog hôte UP, résultat 0, aucune alerte en attente.
+  - Gardien du tapis : `0x800710E0` (il tient l'instance).
+  - nbaudit 17:27:45Z : `ok:true`, 0 échec, 1 publié.
+- **Condensation** :
+  - RSM servi `323938f0` ≠ `main` `88793dbc` (écart au propriétaire).
+  - Gardien de taille : 20 déclencheurs, 26 auto-condensés, 15 non convergés, 1 échec de la tentative 1 ; 93 replis cloud.
+  - Les ERROR sont des baux `WsRefresh` tenus par un autre processus (périmètre RSM).
+- **Organe des escalades** : exit 2 ; 49 dépassées (dont 8 sur un défaut connu de l'hôte), 13 en attente, 1 254 réparées ; 103/103 tableaux, 329 archives, 132 s. Côté lane, seule Q105 est dépassée, déjà sonnée aujourd'hui.
+- **Sécurité** : aucune nouvelle IP. `108.165.33.236` : 20 requêtes, toutes refusées. Le site en épingle (`90.65.170.144`) a 1 requête en 200.
+- **Veille Qwen4** : 2 WAKE, qualifiés.
+  - `hf-quants-base` : `Le-Labs/Qwen4-35B-A3B-Uncensored-FP8` (fp8, 60,2 Go, ne tient pas sur 2 × 24 Go).
+  - `hf-finetunes-base` : `TheAiCollectiveART/…-Anywhere` et `MOXY2027/…-Anywhere` (config 404).
+  - Passes par nom : le plus récent des AWQ, `Mohammed-nabulsi/Qwen4-35B-A3B-AWQ-W4A16-Looped-Stage0`, est un checkpoint qlora pytorch sans `config.json`, non servable. Aucun AWQ ni W4A16 propre, donc pas de banc.
+  - Ligne de base réécrite : 4 touches FROZEN, toutes sur ces 3 dépôts (les `newest` figés sont leurs `createdAt`, 16:18:56Z et 17:33:00Z). Passe de contrôle : 30 SAME, exit 0.
+  - Muse Glimmer : 6 SAME.
+- **Tapis** :
+  - Scheduler `harness-4de92e41` ; porte jaune, `held`, 0 en attente / 0 actif.
+  - Grains : failed 65, done 40, withdrawn 2, running 0.
+  - File de 105 lignes (#33025 en reprise `verify_from`).
+- **Reste à faire** : le grain du kit `:dep` + SW-04-SPARQL (le coordinateur demande de la prendre maintenant), puis SL-01 (deux grains, ou une PR qui motive une garde plus haute).
