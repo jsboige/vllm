@@ -2353,3 +2353,45 @@ Mesures 23:33:49 → 23:47Z, GitHub 23:50Z → 00:13Z, relance 00:52Z → 01:26Z
 - **Un verdict de porte autre que `green` retient le grain, `not-applicable` compris** : la doc de la porte (« both mean start ») et le scheduler divergent. Sur un siège sans moteur local, c'est `--gate-mode off`, pas `SWIFT_GATE_ENGINE=none`.
 - **Une entrée ASK-USER reposée peut être archivée par la condensation qu'elle déclenche** (global à 96 %, condensation différée lancée par notre propre ajout) : relire le collecteur **après** la fin de la passe.
 - **Heures dans les posts** : l'id `…T1035Z` et « 10:3xZ » étaient l'heure locale — un erratum a suivi. Lire `date -u` avant d'écrire une heure dans un id.
+
+
+## 19/12 09:56Z → 11:5xZ — hors cycle (c0380, ms#2279/#2280/#2281), cycle 11:31Z, déploiement `harness-4de92e41`
+
+**Hors cycle (09:56Z → 10:15Z)** :
+- Dispatch du coordinateur CoursIA `ai01-c0380-vllm-rust-review` (09:47Z). Il approuve #32956 (SC-08b), #32966 (SL-10), #32923 (01b) et #32961 (09), fusionnées par lui entre 10:13 et 10:24Z. **#32927 (00-Setup-Tweety-Rust) est TENUE** sous le critère H.1, faute de vraie JVM. Deux voies : (1) piloter le vrai Tweety par j4rs/jni ; (2) un verdict RECOVERABLE-* prouvé dans le body, jamais INTRINSIC sans preuve. Dans les deux cas, aligner la ligne README. **#32903 / #32892 / #32875 relèvent de l'adjoint CoursIA, pas de cette lane.**
+- **ms#2279** (issue) : les tranches de construction Rust redéclarent ce qui a déjà été défini (lignes déjà vues / items redéclarés).
+
+  | Carnet | Lignes déjà vues | Items redéclarés |
+  |---|---|---|
+  | SL-10 | 75 % | 218 |
+  | 01b | 85 % | 73 |
+  | 06-JTMS | 66 % | 109 |
+  | 07b | 73 % | 247 |
+  | SL-02 | 56 % | 109 |
+
+  Outil : `.tmp/cyc0931/redecl.py`. Hypothèses : la consigne « sources COMPLÈTES », l'absence d'inventaire des items, une cascade de structs masquées, l'héritage du jumeau. Le coordinateur retient la mesure du ratio dans la trace avant toute porte.
+- **ms#2280** (issue) puis **ms#2281** (PR, base `main`, tête `50d72027`). `GATE_START_VERDICTS = {green, not-applicable}` en deux points du scheduler (`_observe_gate`, `tick`), plus 2 tests : 136/136 sur le fichier ; témoin (correctif retiré par cp) : 2 échecs. **CI 8/8 verte ; fusion bloquée par la protection de `main` (relecture exigée, auto-approbation impossible)** : relecture demandée au coordinateur à 11:43Z. Sans effet sur ce siège, dont la porte a un moteur local ; débloque po-2028 (scheduler arrêté, 655 sondes refusées selon son [TASK] de 11:11Z).
+- Trois agents sonnet en arrière-plan : producteur SW-02 ; sonde j4rs/Tweety (rapport attendu dans `.tmp/cyc0931/j4rs_probe/REPORT.md`) ; tri des pages SemanticWeb à crates (`.tmp/cyc0931/dep_triage/TRIAGE_DEP.md`).
+
+**Cycle 11:31Z** :
+- **Prod** : health 200 (4 ms), RC 0, `StartedAt` 2026-12-17T08:20:32Z, 0 OOM / 5000 lignes ; watchdog v6.3 (bannière dans `Config.Cmd` du sidecar), 4000/4000 `OK` ; GPU 23 871 / 22 926 / 5 499 MiB ; `/dev/shm` 278 Mo ; préfixe 91,36 %, 11 préemptions (stables), KV 28,4 %, running 2 / waiting 0.
+- **Hôte** : commit 288,4/383,5 Go = 75,2 % ; C: 9,4 % libre ; D: 124 Go ; G: OK. Élagueur : âge 5 min, cap 0 (pression C:, attendu).
+- **Condensation** : RSM servi `323938f0` ≠ main `8bdc8ed5` (écart à qualifier par le propriétaire) ; gardien de taille 11 déclencheurs / 14 auto-condensés / 7 non convergés (#4872), 0 échec de première tentative.
+- **Watchdog hôte** : `LastTaskResult` 0, rien en attente de livraison. **nbaudit** : `ok:true`, 0 échec consécutif, planned 0, fresh_ahead 6.
+- **Organe des escalades** : exit 2 ; 51 dépassées (dont 9 sur défaut connu de l'hôte) / 11 en attente / 1 248 réparées ; 103/103 tableaux, 346 archives, 146 s ; 3 WARN « portée sans cible » d'autres lanes.
+- **Sécurité** : seul `92.184.113.116` (Q99) a des 200 externes, et ce sont les deux de 06:35-06:36Z, déjà connus (aucun nouveau depuis). Refusés : `108.165.33.236` ×70 ; `34.6.216.37` ×1 (401 sur `/v1/.env`, scanner). Census : 4 055 lignes en 12 h (5,6 req/min) ; 200 ×3 922 / 401 ×122 / 400 ×11 ; sièges po-2024 782, po-2027 552, po-2028 479, po-2023 390.
+- **Veille** :
+  - Qwen4 : 2 WAKE qualifiés. `hf-quants-base` : `beileng/rewrite4-flash-in-brpo-q4km` et `-q3km` (dépôts GGUF, pas de `config.json`). `hf-finetunes-base` : `LaMedatino/Qwen4-35B-A3B-Uncensored` (non quantifié, 113,7 Go) ; `rthauby/…` sort de la fenêtre.
+  - Passes par nom AWQ / W4A16 : rien de nouveau (`hf-quants-swift` inchangé). Aucun déclencheur de banc.
+  - Ligne de base réécrite : 3 FROZEN, exactement ces ids ; passe de contrôle exit 0 (30 SAME). Muse Glimmer : 6 SAME.
+- **Tapis** : failed 64 / done 40 / withdrawn 2 / running 0 ; file 104 ; pending 0 (feeder `PENDING-EMPTY`, drift-sweep 13 PRs, aucune dérive). Les 2 interpréteurs du scheduler sont parent et enfant (lanceur du venv), pas un doublon.
+
+**Déploiement `harness-4de92e41`** (11:3xZ → 11:41:46Z) :
+1. ms#2272 a été fusionnée en squash par le coordinateur à 11:16:28Z (`4de92e41`, intégration = 43 commits d'avance / 21 de retard sur `main`). Le coordinateur demande la suite complète sur la tête fusionnée. L'arbre de `4de92e41` est celui de `61870e4a` (`47725d1c42520d3d750e71c055d9c087f4f2aaf6`, `rev-parse`), et la suite complète de `61870e4a` (1 failed / 2552 passed / 5 skipped / 3 errors = les 4 artefacts) vaut donc à l'identique.
+2. Clone indépendant `D:/Production/nbcoder/harness-4de92e41` : `.git` est un dossier, arbre propre, origin = GitHub. Imports et symboles vérifiés (`LANE_FF_MAX_COMMITS`, `_lane_fast_forward`, `_fast_forward_local_branch`, `_grain_file`).
+3. Lanceur `launch_nbcoder_20261219_4de92e41_seat3.sh` : copie de celui de 3dd91205, seuls `T`, `EXPECTED` et `NBCODER_SK_DIR` changent ; contrôlé par `bash -n` seul.
+4. Gardien : sauvegarde `keepalive_nbcoder.sh.pre-4de92e41`, puis bascule de la ligne `LAUNCHER`.
+5. Scheduler inactif arrêté à 11:38:44Z : 0 pilote, 0 grain ; `Stop-ScheduledTask` puis `Stop-Process` des pids 99612/84096 ; 0 interpréteur restant.
+6. Tir du gardien à 11:41:46Z : noyau rust prêt en 6,3 s ; interpréteurs 97308/42656 sur `harness-4de92e41` ; `state.json` mis à jour à 11:42:24Z.
+
+Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91205_seat3.sh`. Non mesuré : une révision réelle avec avance rapide de la lane sous cet arbre. La trace `TimeoutExpired` en fin de `scheduler-sk-agent.out` date du 14/12 21:47Z (arbre `04778b19`) : ce n'est pas un fait du jour.
