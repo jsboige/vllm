@@ -2176,3 +2176,57 @@ Mesures 23:33:49 → 23:47Z, GitHub 23:50Z → 00:13Z, relance 00:52Z → 01:26Z
 - Un clone de travail cloné depuis un dépôt local a ce dépôt pour `origin` : lire `git remote get-url origin` avant tout push, et pousser vers l'URL GitHub explicite.
 - Une garde de forme (`check_readme_series_form`) qui passe sur l'avant ET l'après ne prouve pas la correction : le témoin est le diff contre `main` et la comparaison aux rangées sœurs.
 - `gh` dérive entre deux appels (lu `myia-ai-01` entre le push et les commentaires) : `gh auth switch -u jsboige` + `gh api user` juste avant chaque écriture, pas une fois par cycle.
+
+## 19/12 02:05Z → 03:31Z — hors cycle : alimentation station 4 — page 09 publiée (#32937), SC-08b publiée (#32951) et lancée, SL-10 produite et vérifiée ; pages 10 et SW-16 en pause
+
+- **Page 09 `Argumentation-09-Guardrails-AI-Shield`** (Python-only, oui du coordinateur c0376) : publiée en spec CoursIA#32937, servie par le feeder et lancée.
+- **Tri 4c–4j** (24 cibles) : SC-08b et SL-10 retenues (std, jumeau C#) ; Planners-03, SL-02, SL-01 = std avec risque de taille ; 11 demandent une crate ; 8 sont des ponts.
+- **SC-08b-MEV-LP** (`SymbolicAI/SmartContracts/02-Solidity-Advanced`, jumeau C#) : spec CoursIA#32951, corps 45 784 car. = charge utile, commentaire d'attache 7859855707, liste sur #32845 7859856061, `publish_exit 0` ; ligne feeder (timeout 2700) validée par `load_queue` sur copie (101 items), posée dans `pending` 03:13:58Z ; servie 03:14:51Z, en file 03:15:10Z, **lancée 03:15:41Z** (pid 39084, tentative 1).
+- **SL-10-ActiveAutomataLearning** (`ML/ApprentissageSymbolique`, 49 cellules dont 17 de code, jumeau C# présent) : produite par un agent sonnet (noyau 32 039 car. avant `main`, oracle 25 vérifications, squelette 19 936 car.), revérifiée par la lane : VERIFY OK exit 0 — gnu et siège 17/17, oracle 4/4 graines × 25, rejeu générique 16/17 (diff cellule [41] : `ModuleNotFoundError: matplotlib` à l'import dans la sortie committée, aucune autre cellule n'en dépend ; raison écrite dans `reason.json`). Final 59 624 car., charge utile **62 845**, attache unique 32 376 ; titre, cible et absence de chemins locaux contrôlés. **Prête, attend une place sous le plafond de 2 feuilles ouvertes** (#32937 et #32951 les tiennent). Famille `ApprentissageSymbolique` ajoutée à `build.py`, `feeder_lines.py` (timeout 3900, non mesuré : page la plus grande de la série), `lots.txt`.
+- **En pause** : page 10 (noyau trop grand pour le corps, garde 64 000) ; SW-16 (le portage appellerait un binaire externe, pas fidèle).
+
+## 19/12 03:31Z → 04:30Z — cycle : #32937 en échec sur un défaut de spec (ligne stderr) corrigé, réarmé et relancé ; SC-08b livrée (CoursIA#32956) ; SL-10 publiée (#32959) ; Planners-03 produite ; 2 WAKE EXL3 ; échéance du [DEGRADED] Q105 dépassée, organe sonné
+
+### 1. Prod
+- health 200 en 5,4 ms ; `RestartCount=0`, `StartedAt` 2026-12-17T08:20:32Z (≈ 43 h sans WEDGE) ; journal moteur 5 000 lignes, 0 OOM ; GPU 23 798 / 22 926 / 5 216 MiB ; 3 conteneurs Up ; `/dev/shm` 278 Mo.
+- Watchdog : 4000/4000 `OK`, bannière lue dans le `Config.Cmd` du sidecar = v6.3, aucune ligne WEDGE/RESTARTING.
+- Élagueur : âge 6 min, tier 0, cap 0 (C: sous sa réserve), invité 90,3 Go libres, C: 9,6 % libre, 0 erreur.
+- `/metrics` : ratio préfixe canonique **90,99 %**, 11 préemptions (plat), KV 27,72 %, 2 en cours, 0 en attente.
+
+### 2. Condensation, watchdog hôte, nbaudit, disques
+- RSM servi `build-30fe82b61070df80`, sha `323938f0` ≠ main distant `492d532c` : écart à qualifier par la lane propriétaire (pas d'action ici). 3 fichiers de process ; triplet du gardien de taille : 3 déclencheurs / 3 succès / 2 non-convergés (#4872, connu) ; WARN = périmètre RSM seulement.
+- Watchdog hôte : journal UP (exit=0), fichiers non livrés vides, `LastTaskResult` 0.
+- Keeper : `LastTaskResult` 2147946720 (instance tenue, normal), 2 interpréteurs `nb_coder_scheduler.py`, « rust kernel ready in 4.8 s ».
+- nbaudit : `ok true`, `consecutive_failures 0`, publié 0, `fresh_ahead 6`.
+- G: 91 %, sonde OK ; commit 273,0/383,5 Go = 71,2 % (marge 110,5 Go) ; C: 359 Go libres ; D: 134 Go libres.
+
+### 3. Tapis nb_coder — échec de #32937 : la porte compare aussi stderr
+- **03:08:41Z** : grain #32937 (page 09) `gates-failed:rust-conformance`, cellule 9 : 8 lignes Rust contre 9 attendues. La sortie Python committée de la cellule 9 commence par une ligne **stderr** (« Shield layer llm_validator error: no API key configured — refusing to report 'no threat' for an unanalysed text (#2095) »).
+- **Causes** : (a) la spec affirmait à tort que l'organe ne compare que stdout ; or `_outputs_text` (`nb_coder_driver.py:7282`) concatène **tous** les flux, stderr compris, dans l'ordre des sorties ; (b) l'oracle du kit et les attendus (`fill.py`, `cmp02`) ne lisent que stdout ; (c) dans les trois révisions construites, l'`eprintln!` de la cellule 9 n'apparaît jamais alors que le code l'émet — les trois lignes stderr de la cellule 7, elles, apparaissent, en tête. **Mécanisme de capture d'evcxr non établi** (question ouverte : stderr émis après un `println!` dans la même cellule perdu ou réordonné ?).
+- **Correctif** : `cell9()` du noyau de référence valide d'abord et affiche ensuite (la panne de couche du preset advanced sort sur stderr avant la première ligne stdout) ; prose du squelette corrigée en 5 endroits + ligne du plan (cellule 9) ; revérification VERIFY OK exit 0 (gnu et siège 8/8, oracle 4/4 × 30, rejeu générique 3/8 diff [1,3,5,7,9] comme avant) ; C.1 propre. Charge utile 63 839 ; diff limité aux 29 lignes voulues (date 18/12 → 19/12 comprise). Corps de #32937 PATCHé (longueur 63 839 relue, 03:40:40Z) ; commentaire de révision 7860229640 ; attaches inchangées (l'oracle n'a pas changé).
+- **Réarmement** : ligne de #32937 dans `queue.jsonl` passée à `"retry": 1`, validée par `load_queue` sur copie (101 items, empreinte `b6e5e3459210`, seule cette ligne diffère), installée atomiquement à 03:41:00Z après contrôle que la file vivante n'avait pas bougé (sauvegarde `.tmp/cyc0331/queue_live_backup.jsonl`).
+- Balayage stderr de toutes les sources du kit : seule la page 09 a des sorties stderr (cellules 7 et 9) ; SC-08b et SL-10 non concernées.
+- État 03:31Z : failed 65 / done 35 / withdrawn 2 / running 1 (#32951) ; file 101 ; pending 0 ; feeder `PENDING-EMPTY`, drift-sweep 12 PR, aucune dérive, a servi 32951.
+- **03:41:27Z** `requeued` #32937 (`retry 1`, `previous_attempts 1`), **03:41:57Z** `launched` (pid 91764 ; le compteur `attempt` repart à 1 — l'observateur, qui filtrait `attempt 1`, ne l'a pas vu : il a fini en TIMEOUT, la relance est lue dans le journal).
+- **03:45:59Z** #32951 SC-08b `completed`, verdict **`pr-created`** (rc -1, 1 818 s) → **CoursIA#32956** (ouverte 03:45:28Z, `nbcoder/auto-32951-sc-08b-mev-lp-rust-bf00fe`, 24 cellules).
+- **SL-10 publiée** (place libérée par #32951) : cible absente de `main` (404) et aucune issue homonyme, puis `publish.py ApprentissageSymbolique --only SL-10-ActiveAutomataLearning` exit 0 → spec **CoursIA#32959** (04:22:51Z), attache 7860763462, liste sur #32845 7860763838 ; corps relu = charge utile (62 844 + le retour à la ligne final que GitHub retire). Ligne feeder (timeout 3900) validée par `load_queue` sur copie (102 items, empreinte `889d1d4d8ffc`), posée dans `pending` 04:23:25Z.
+- **Planners-03-State-Space produite** (agent sonnet, 32 min) : 24 cellules de code, 0 sortie stderr, VERIFY OK de l'agent (gnu et siège 24/24, oracle 4/4 × 26, rejeu générique 8/24 : networkx/numpy absents puis `NameError` en cascade), noyau 38 119 car. avant `main`, squelette maigre 13 383, page remplie mesurée 59 976, corps estimé ≈ 62 558. La ligne de version `networkx version: 3.6.1` (cellule 3) est reproduite en littéral (précédent SW-16/00) — choix à juger par la lane avant publication. Restent à la lane : revérification, famille `Planners` dans `pub/build.py`/`feeder_lines.py`/`lots.txt`, raison dans `reason.json`. Attend une place (#32937 et #32959 tiennent le plafond).
+
+### 4. Sécurité et census (12 h)
+- 200 : `90.65.170.144` (site), `92.184.113.95` 3 × 200 (Q99, inchangé), web1/web2. Refusés : `108.165.33.236` (70), nouveau refusé `38.166.157.114` (1 requête, la porte tient).
+- 4 041 lignes sur 719,7 min (≈ 5,6 req/min) ; Bun 3,2/min ; empreintes `be312daf7c1c` (3 914), `1f7f6080cb65` (120) ; corps 100K–1M 2 308, > 1M 20 ; statuts 200 / 401 / 400 ×12 — les 400 sont des refus d'image et des débordements de fenêtre de po-2023 via le hub, couverts par claudish #431 : pas une panne.
+
+### 5. Veille amont
+- Qwen4 : exit 1, 2 WAKE (`hf-quants-base`, `hf-quants-swift`), 28 SAME ; ids neufs = EXL3 (thundron Megazord-Nano EXL3 ×2, hdbenni Heretic-v3 EXL3 1,80/2,05 bpw) → aucun déclencheur vLLM/AWQ. `--write-baseline` : 4 FROZEN sur les deux mêmes artefacts (valeurs « newest » = celles des WAKE) ; passe de contrôle exit 0.
+- Muse Glimmer 1.5 : 6 SAME, exit 0 (`vllm-75696` ouverte). Recherche HF par nom : AWQ 15 ids, W4A16 60 ids (informatif).
+- ms#2263 : ouverte, tête `da066b62`, non fusionnée.
+
+### 6. Organe, registre, canaux
+- Organe des escalades : exit 2 ; 55 échéances dépassées (autres sièges), 12 en attente, 1 220 réparées ; 103/103 tableaux, 159 s. Notre `[DEGRADED]` (jupyter-papermill, Q105) ouvert, posé 18/12 18:18:11Z, **échéance 19/12 04:18:11Z**.
+- Boîte : 0 non lu. Tableaux : relais claudish 03:12Z « sortie de la liste : myia-ai-01:vllm » (rien à faire) ; `[BLOCKED]` po-2023:CoursIA sur #32085 (pas le nôtre).
+- Collecteur : notre entrée ASK-USER (02:02:31Z) lue « journal » → reposée à 04:24Z (`ai01-vllm-askuser-20261219t0424z`, un seul append, découpé en 2 parties), relue « live », 7/7 questions. Les âges sont lus « âge non porté » : la forme `Q105 — 0 j (posée …) —` n'est pas reconnue (le collecteur attend `Qnn — N j — texte`) — à corriger à la prochaine repose.
+- **Organe `--ring` à 04:22Z** (après l'échéance 04:18:11Z) : exit 2, `SONNERIE myia-ai-01|vllm postee 2026-12-18T18:18:11Z echeance 2026-12-19T04:18:11Z`, sonnerie ASK-USER postée sur le `global` (56 escalades) ; 56 dépassées / 10 en attente / 1 225 réparées, 103/103 tableaux, 143 s. Mesuré 04:22Z : 0 processus `papermill_mcp`.
+
+### 7. Enseignements
+- **La porte `rust-conformance` compare tous les flux, dans l'ordre des sorties** : une page dont la sortie committée porte du stderr exige ces lignes dans la spec, et la cellule Rust doit les émettre avant son premier `println!`. L'oracle et les attendus du kit ne lisent que stdout : balayer les sources pour du stderr avant de publier.
+- Ne jamais écrire dans une spec ce que fait l'organe sans l'avoir lu dans son code.
