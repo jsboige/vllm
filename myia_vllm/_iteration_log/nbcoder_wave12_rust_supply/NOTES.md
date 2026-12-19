@@ -2535,3 +2535,65 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
   - Grains : failed 65, done 40, withdrawn 2, running 0.
   - File de 105 lignes (#33025 en reprise `verify_from`).
 - **Reste à faire** : le grain du kit `:dep` + SW-04-SPARQL (le coordinateur demande de la prendre maintenant), puis SL-01 (deux grains, ou une PR qui motive une garde plus haute).
+
+## 19/12 17:5xZ → 21:0xZ — 5ᵉ WEDGE, `harness-9060ec5f`, trois livraisons (#33054, #33055, #33056), kit `:dep` (ms#2288), cycle 19:31Z
+
+**5ᵉ WEDGE, relancé par le watchdog v6.3** :
+- Chronologie : `WEDGE health=200 decode=000 (fail 1/2)` à 18:03:59Z, `RESTARTING` à 18:05:59Z (compteurs figés, p=1680291998 g=45206666). Côté moteur, `shm_broadcast … 60 seconds` à 18:04:50, 18:05:50 et 18:06:50Z, puis `Application startup complete` à 18:10:43Z. Environ 7 min d'indisponibilité.
+- Nouveau `StartedAt` : 2026-12-19T18:07:35Z, RC=0.
+- **Fait nouveau pour Q104** : la télémétrie par GPU (`wedge_telemetry.jsonl`, PR #874) rend GPU 0 entre 23 678 et 23 688 MiB, et GPU 1 à 22 926, de 17:58Z jusqu'au blocage. C'est sous le seuil proposé de 24 100 et bien en dessous des 24 024-24 041 du 14/12. Une seule requête tournait, KV 17,9 %. Le débit de génération est passé de 99 à 15 tok/s vers 18:04:40Z, puis à 0.
+- Le lien VRAM ↔ blocage n'est donc pas établi, et ce blocage-ci n'en montre aucun signe.
+
+**Scheduler sur `harness-9060ec5f` depuis 20:11:46Z** (= `4de92e41` + ms#2286, libellé de nav jumeau sans flèches).
+
+**Livraisons du tapis** :
+
+| PR | Grain | Créée | Tête |
+|---|---|---|---|
+| CoursIA#33054 | #33025 SW-02-RDFBasics-Rust (reprise `verify_from`) | 20:33:19Z | `64c824df` |
+| CoursIA#33055 | #33041 SW-04-SPARQL-Rust (premier `:dep`, oxigraph `=0.5.14`) | 20:37:45Z | `5fc00930` |
+| CoursIA#33056 | #32644 GameTheory-13-ImperfectInfo-CFR-Rust (cellules opérateur, retry 6) | 20:41:04Z | `347eafed` |
+
+- #33056 porte les cibles du prototype Leduc : `936`, `0.1178` et `0.0261`, mesurés dans le carnet de la tête.
+- Ni #33054 ni #33055 n'ajoutent la clé `rust:` à l'entrée de famille ; c'est le trou du générateur suivi par **ms#2289** (« Rust deliveries never declare the rust: side of the twin pair nor its C# gaps »).
+- Le geste #32780 (tête `73203cff`, commentaire 7874291320) a été proposé au coordinateur pour les deux PR : `rust:` + lignes d'écart C# nominatives + sceau Rust `--audit-kind manual`. Sans réponse au cycle suivant, la lane l'applique (option a).
+
+**ms#2288 (kit `:dep`, `nb_coder_dep_page.py`)** :
+- 119 tests ; passage réel sur SW-04 : 23/23 identiques sur 20 exécutions.
+- Commit `469f4975` : `test_nb_coder_dep_page.py` ajouté à la sélection pytest de `ci.yml`. Les gardes `test_ci_selection.py` et `test_harness_portable.py` en ont besoin : 22 passés en local.
+- Suite complète : 1 échec / 2416 passés / 5 ignorés / 3 erreurs, les mêmes non-verts que la base.
+
+**Production lancée (sous-agents)** :
+- Pages SW-06-RDFS et SW-15 du kit station 4 (pages `:dep`). SW-05, SW-07, SW-09 et SW-16 sont écartées : réseau, HermiT en sous-processus, 39,6 K de sorties plus un contexte JSON-LD distant, binaire externe.
+- Correctifs de revue de ms#2283 et ms#2284.
+- Checkpoint envoyé à po-2028:claudish à 20:39Z pour mutualiser le travail sk-agent (demande user 20:20Z), questions Q1-Q6 en attente.
+
+**CI des PR CoursIA** (paginée) :
+- #32780 et #32833 : seul l'avis « Naming canon advisory (#31801, non-blocking) » est rouge.
+- #32925 : `Scripts Tests (CPU) (1)` en échec sur `test_inventory_human_output_origin_main` (sous-processus tué, `-9` ; 11 588 passés), d'où le `PR gate` rouge. Les deux runs ont été relancés à 20:5xZ (201).
+
+**Cycle 19:31Z** (relevés 20:5xZ) :
+- **Prod** :
+  - `/health` 200 en 10 ms ; RC=0 ; `StartedAt` 18:07:35Z ; 0 OOM sur 5000 lignes.
+  - GPU 23 678 / 22 926 / 5 163 MiB ; 3 conteneurs Up ; `/dev/shm` 212 Mo.
+  - Watchdog v6.3 : 3996/4000 `OK` (les 4 autres sont le WEDGE).
+  - Préfixe 93,65 % depuis le boot de 18:07Z ; 0 préemption ; KV 41,3 % ; 3 en cours, 0 en attente.
+- **Hôte** : commit 276,8 / 383,5 Go = 72,2 % ; C: 342 Go, D: 118 Go, G: 325 Go libres ; écriture G: OK.
+- **nbaudit** 20:15:34Z : `ok:true`, 0 échec, 1 publié.
+- **Condensation** :
+  - RSM servi `6502f919` ≠ `main` `1461aa63` (écart au propriétaire).
+  - Gardien de taille : 25 déclencheurs, 30 auto-condensés, 18 non convergés, 1 échec de la tentative 1 ; 115 replis cloud ; 17 processus.
+- **Organe** : exit 2 ; 55 dépassées (dont 8 sur un défaut connu de l'hôte), 9 en attente, 1 260 réparées ; 103/103 tableaux, 329 archives, 116 s. Côté lane, seule Q105 est dépassée, déjà sonnée aujourd'hui.
+- **Sécurité** : aucune nouvelle IP en 200. `108.165.33.236` : 69 requêtes, toutes refusées. `31.59.107.14` et `31.59.107.17` : 3 requêtes, toutes refusées. Le site en épingle a 1 requête en 200.
+- **Veille Qwen4** :
+  - Deux écritures de ligne de base. La passe de contrôle après la première a réveillé `hf-quants-base-awq` : l'index de recherche du Hub sert des ids quelques minutes après le listing.
+  - Tous les FROZEN sont qualifiés, aucun déclencheur. Le seul id nouveau de la seconde écriture est `ldd19/Qwen4-35B-A3B-AWQ-W4A16-FP8PLE` (45,4 Go, compressed-tensors int4 g128, base Qwen4 et non Swift, aucun gain sur QAT-HAWQ).
+  - Autres ids qualifiés : bradharrison W8A8 (52/62 Go, AMD gfx906) ; yss-tazawa (GGUF seul) ; JoaoZaokk NVFP4 (43 Go, sm120) ; Estirius oQ4e (35,2 Go, hors vLLM) ; davetha B70 (déjà qualifié le 16/12, 43,8 Go).
+  - Passe de contrôle finale : 30 SAME, exit 0.
+- **Tapis** : grains failed 63, done 43, withdrawn 2, running 0 ; file de 106 lignes.
+
+**Leçons** :
+- `--write-baseline` peut manquer des ids que l'index du Hub sert quelques minutes plus tard : qualifier le réveil de la passe de contrôle, puis réécrire. Ne jamais réécrire sans qualifier.
+- La ligne `FROZEN` imprime l'ensemble complet, pas le delta : calculer le delta d'ids contre la ligne de base de `HEAD`.
+- Un nouveau module de test du harnais doit entrer dans la ligne pytest de `ci.yml` (ms#2288), sinon les gardes de sélection échouent.
+- La voie `:dep` est prouvée par une livraison (#33055) : les pages SW qui exigent des crates RDF sont débloquées, une par une, par le kit station 4.
