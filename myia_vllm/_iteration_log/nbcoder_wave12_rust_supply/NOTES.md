@@ -2597,3 +2597,41 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
 - La ligne `FROZEN` imprime l'ensemble complet, pas le delta : calculer le delta d'ids contre la ligne de base de `HEAD`.
 - Un nouveau module de test du harnais doit entrer dans la ligne pytest de `ci.yml` (ms#2288), sinon les gardes de sélection échouent.
 - La voie `:dep` est prouvée par une livraison (#33055) : les pages SW qui exigent des crates RDF sont débloquées, une par une, par le kit station 4.
+
+## 19/12 21:3xZ — cycle 21:31Z : deux fusions, vivier mesuré (451 pages), tri station 4 lancé
+
+**Cycle 21:31Z** (relevés 21:32-21:42Z) :
+- **Prod** :
+  - `/health` 200 en 3,5 ms ; RC=0 ; `StartedAt` 18:07:35Z inchangé ; 0 OOM sur 5000 lignes.
+  - GPU 23 676 / 22 926 / 5 163 MiB ; 3 conteneurs Up ; `/dev/shm` 212 Mo.
+  - Watchdog v6.3 (lu dans le `Config.Cmd` du sidecar) : 3996/4000 `OK`, aucun nouveau WEDGE.
+  - Préfixe 93,80 % (84,00 M / 89,55 M) ; 0 préemption ; KV 48,1 % ; 3 en cours, 0 en attente.
+- **Hôte** : commit 266,8 / 383,5 Go = 69,6 % ; C: 342 Go, D: 118 Go, G: 325 Go libres ; écriture G: OK ; élagueur 9 min, `cap 0` (C: sous sa réserve, attendu).
+- **Watchdog hôte** : `UP`, `LastTaskResult 0`, aucune alerte non livrée.
+- **nbaudit** 21:12:39Z : `ok:true`, 0 échec, 0 planifié, 6 en avance.
+- **Condensation** : RSM servi `6502f919` ≠ `main` `1461aa63` (inchangé, écart au propriétaire). Gardien de taille : 26 déclencheurs, 32 auto-condensés, 19 non convergés, 1 échec de la tentative 1 ; 119 replis cloud ; 17 processus.
+- **Organe** : 55 dépassées (dont 8 sur un défaut connu de l'hôte), 8 en attente, 1 262 réparées ; 103/103 tableaux, 324 archives, 112 s. Rien de neuf côté lane.
+- **Sécurité** : inchangée. `108.165.33.236` : 69 requêtes refusées ; `31.59.107.14/.17` : 3 refusées ; épingle `90.65.170.144` : 1 en 200.
+- **Veille** :
+  - Qwen4 : 29 SAME + 1 WAKE `hf-quants-base`. Delta : **une sortie seule**, `thundron/Qwen4-35B-A3B-Megazord-Nano-EXL3` (format EXL3, non servi par vLLM), aucune entrée. Décision : aucune action. Ligne de base réécrite (le FROZEN ne porte que cette sortie et les horodatages `measured`).
+  - Passe de contrôle : 2 WAKE de fenêtre. `hf-quants-base` : sortie de `Shockem/Qwen4-35b-A3B-Coder-NVFP4-Basalt` (NVFP4). `hf-finetunes-base` : retour de `WarCollarIndustries/Qwen4-35B-A3B-Chiseled` (finetune déjà vu, sorti à 20:14Z selon po-2026) et sortie de `JoemamaAI/Qwen4-35B-A3B-Uncensored-Genesis-BF16-Safetensors`. Aucun AWQ/W4A16 : aucune action. Seconde écriture (FROZEN = ces deux deltas), passe de contrôle finale **30 SAME, exit 0**.
+  - Muse Glimmer : 6 SAME (`vllm-75696` toujours ouverte).
+- **Tapis** : `harness-9060ec5f`, 2 interpréteurs ; grains failed 63, done 43, withdrawn 2 ; file 106 ; `held gate-yellow` (pending 0, active 0) ; feeder `PENDING-EMPTY`.
+
+**PR CoursIA** :
+- Fusionnées depuis le cycle 19:31Z : **#32977** (Planners-03, 19:18:46Z) et **#32990** (SL-02, 20:36:26Z).
+- #33054, #33055, #33056 : aucune revue humaine ; bots : validation des carnets PASS, golden set 9/9.
+  - #33054 : `Scripts Tests (CPU) (1)` tué par le chien de garde XDIST (worker `gw0` mort, signature #16288) → relance des jobs en échec (201, 21:36Z).
+  - #33055 et #32780 : `PR gate` = `DWELL` (minuteur, écoulé à 23:07Z), rien à corriger.
+  - #33056 : `Always-on guards` rouge par la porte rapide, dont le pré-contrôle « Output-failure ratchet » échoue sur son **auto-test** (`#14513 replay: metadata.path not seen in base ([])`), pas sur le carnet. Le même pré-contrôle est vert sur #33054/#33055 ; le détecteur n'a pas changé sur `main` depuis le 17/12 (#32609). Hypothèse (supposée) : lecture paresseuse d'un blob historique ratée dans le clone `blob:none`. Relance (201, 21:36Z).
+  - #32925 : `PR gate` `STARVED` (shard CPU en file, sans runner), re-convergé par le balayage.
+
+**Vivier** :
+- `nb_coder_reserve.py` (21:38Z) : `pool_a` = [29181] (contestée, jamais) ; `pool_b` 46 plis. Les 9 « plis » de #32250 et #32251 sont des critères d'acceptation de tâches de coordination, pas des carnets : rien à nourrir.
+- `rust_tapis.py` de CoursIA (`main`, exécuté en lecture seule : copie extraite par `git archive`, cache redirigé hors de `D:/CoursIA`) : **451 pages à porter, dont 419 « à spécifier »** (27 portées sans claim, 3 amorcées, 2 en portage). Station 4 : 62 à spécifier — Tweety 18, Z3 16, Planners 9, SL 8, SW 7, SC 2, SymPy 1, Argumentation 1. Le goulot est la production de specs, pas le gisement.
+- Tri de portabilité des 47 pages station 4 avec jumeau Python (SL, Planners, Z3, SC, SymPy, Tweety) lancé en sous-agent (sonnet) : `D:/vllm/.tmp/cyc1931/st4b/TRIAGE_ST4B.md`. Le tri du 18/12 ne couvrait que les pages Argumentation (4a). La voie j4rs + Tweety est prouvée par #32927 (fusionnée).
+
+**Leçons** :
+- `rust_tapis.py` écrit son cache sous `<repo>/.tmp/` : pour le lancer sans écrire dans `D:/CoursIA`, l'importer depuis une copie extraite et remplacer `_cache_path` (script `.tmp/cyc1931/run_tapis.py`). Il dépend de `scripts/check_lane_claim.py` → `grain_tag.py` : extraire tout `scripts/`.
+- Un `PR gate` rouge se lit dans le résumé de son check-run : `DWELL` = minuteur, `STARVED` = pas de runner, `FAIL -- failing checks: X` = lire le journal de X, puis distinguer l'organe de la PR.
+- Les clés de fenêtre `hf-*-base` (liste `lastModified` bornée) oscillent d'une minute à l'autre : des ids anciens y entrent et en sortent sans être neufs. Ne qualifier que les **entrées**, et ne pas réécrire plus de deux fois par cycle.
