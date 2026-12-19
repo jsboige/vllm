@@ -364,6 +364,10 @@ GITHUB_TOKEN="$(gh auth token)" python d:/vllm/myia_vllm/scripts/testing/qwen4_u
 #   `2` = au moins une erreur — un ERR est une panne d'instrument, jamais « rien de neuf ».
 #   `--qualify` = faits de config de chaque id Hub nouveau ; `--write-baseline` ne se lance qu'APRÈS
 #   action, sur une branche + PR (jamais pour faire taire un réveil). Élargir la liste = un commit.
+# 2e liste fermée — Muse Glimmer 1.5 (candidat upgrade Qwen4, user 18/12) : même script, `--manifest`.
+GITHUB_TOKEN="$(gh auth token)" python d:/vllm/myia_vllm/scripts/testing/qwen4_upstream_watch.py --manifest d:/vllm/myia_vllm/configs/muse_glimmer_upstream_watch.json
+#   SAME | WAKE | ERR — 6 artefacts (PR vllm#75696, 3 dépôts HF meta-models, 2 PR llama.cpp).
+#   WAKE vllm-75696 = le support vLLM 1.5 a atterri → qualifier puis tester (fiche memory project-muse-glimmer-15-eval).
 # Repli manuel, 1 appel par artefact (`updated_at` change sur commentaire/review/label).
 # `issues/<n>` rend AUSSI les PR (sous-objet `pull_request`, `merged_at` dedans). Un artefact
 # dont on ignore la nature se lit par `issues/`, jamais par `pulls/` : un 404 sur `pulls/` veut dire

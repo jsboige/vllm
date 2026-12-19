@@ -1,0 +1,83 @@
+{
+  "_doc": "Veille du candidat d'upgrade Muse Glimmer 1.5 30B (fiche memory project-muse-glimmer-15-eval, mandat user 19/12 : tester des que le support vLLM 1.5 atterrit). Closed list, criteres litteraux, lecture seule. Script : myia_vllm/scripts/testing/qwen4_upstream_watch.py --manifest myia_vllm/configs/muse_glimmer_upstream_watch.json. Un WAKE est un changement d'etat, jamais un verdict : lire l'artefact, puis agir (fenetre de test sur GO user + annonce globale + fiche).",
+  "artefacts": [
+    {
+      "id": "vllm-75696",
+      "why": "PR brouillon du support Muse Glimmer 1.5 dans vLLM (vision/video 1.5, encodeur vision quantifie, embeddings 4-bit, KV SWA hybride). merged -> le nightly suivant porte 1.5 : qualifier (banc + 34 controles + mini-run nb_coder).",
+      "url": "repos/vllm-project/vllm/issues/75696",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "hf-muse15-nvfp4",
+      "why": "checkpoint vLLM officiel NVFP4 ModelOpt (17,4 GB ; sur 4090 SM89 route W4A16_NVFP4/Marlin). lastModified change = nouveau checkpoint.",
+      "url": "models/meta-models/Muse-Glimmer-1.5-30B-NVFP4",
+      "keys": {
+        "modified": ".lastModified"
+      },
+      "baseline": {
+        "modified": "2026-12-18T21:19:47.000Z"
+      },
+      "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "hf-muse15-nvfp4-assistant",
+      "why": "drafter DFlash-2 NVFP4 (1,9 GB) pour --speculative-config method dflash (a mesurer : historique spec-dec CLOSE 0/5).",
+      "url": "models/meta-models/Muse-Glimmer-1.5-30B-NVFP4-assistant",
+      "keys": {
+        "modified": ".lastModified"
+      },
+      "baseline": {
+        "modified": "2026-12-18T21:19:52.000Z"
+      },
+      "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "hf-muse15-gguf",
+      "why": "GGUF Q4_K + mmproj + drafter : voie officielle pre-Blackwell (llama.cpp, autre moteur que notre pile).",
+      "url": "models/meta-models/Muse-Glimmer-1.5-30B-GGUF",
+      "keys": {
+        "modified": ".lastModified"
+      },
+      "baseline": {
+        "modified": "2026-12-18T21:19:48.000Z"
+      },
+      "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "llamacpp-35153",
+      "why": "PR llama.cpp vision & video muse-glimmer-1.5.",
+      "url": "repos/ggml-org/llama.cpp/issues/35153",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "closed",
+        "merged": "2026-12-18T21:20:24Z"
+      },
+      "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "llamacpp-35154",
+      "why": "PR llama.cpp KV SWA hybride (--cache-type-k-swa).",
+      "url": "repos/ggml-org/llama.cpp/issues/35154",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-18T23:03Z"
+    }
+  ]
+}
