@@ -1,9 +1,9 @@
 {
-  "_doc": "Veille du candidat d'upgrade Muse Glimmer 1.5 30B (fiche memory project-muse-glimmer-15-eval, mandat user 19/12 : tester des que le support vLLM 1.5 atterrit). Closed list, criteres litteraux, lecture seule. Script : myia_vllm/scripts/testing/qwen4_upstream_watch.py --manifest myia_vllm/configs/muse_glimmer_upstream_watch.json. Un WAKE est un changement d'etat, jamais un verdict : lire l'artefact, puis agir (fenetre de test sur GO user + annonce globale + fiche).",
+  "_doc": "Veille du candidat d upgrade Muse Glimmer 1.5 30B (fiche memory project-muse-glimmer-15-eval, mandat user 19/12 : tester des que le support vLLM 1.5 atterrit ; question user 20/12 sur les checkpoints communautaires GuilhermeCBR). Closed list, criteres litteraux, lecture seule. Script : myia_vllm/scripts/testing/qwen4_upstream_watch.py --manifest myia_vllm/configs/muse_glimmer_upstream_watch.json. Un WAKE est un changement d etat, jamais un verdict : lire l artefact, puis agir (fenetre de test sur GO user + annonce globale + fiche). Fait verifies le 20/12 11:13Z : l architecture MuseGlimmer est dans vLLM amont et dans notre arbre depuis 11/2026 (vllm/model_executor/models/muse_glimmer.py, registry lignes 196/586) ; la 1.5 est servie en texte par un build communautaire sur vLLM 0.35.0rc1.dev909 + 2 correctifs de son auteur (Vérifié par lecture de la carte, non mesuré par la lane).",
   "artefacts": [
     {
       "id": "vllm-75696",
-      "why": "PR brouillon du support Muse Glimmer 1.5 dans vLLM (vision/video 1.5, encodeur vision quantifie, embeddings 4-bit, KV SWA hybride). merged -> le nightly suivant porte 1.5 : qualifier (banc + 34 controles + mini-run nb_coder).",
+      "why": "PR brouillon ( cree 18/12 21:02Z, 3 commits, 1 fichier vllm/model_executor/models/muse_glimmer.py +456/-46 ) : mise a jour de la 1.5 dans le fichier modele, PAS l entree de l architecture (deja dans vLLM depuis 11/2026). merged -> le nightly suivant porte la 1.5 complete (vision/video, encodeur vision quantifie, embeddings 4-bit, KV SWA hybride) : qualifier (banc + 34 controles + mini-run nb_coder).",
       "url": "repos/vllm-project/vllm/issues/75696",
       "keys": {
         "state": ".state",
@@ -78,6 +78,60 @@
         "merged": "-"
       },
       "measured": "2026-12-18T23:03Z"
+    },
+    {
+      "id": "hf-gcb-int4-vllm",
+      "why": "checkpoint communautaire (cree 19/12 22:36Z, GuilhermeCBR, pas Meta, Apache-2.0, base_model declare = meta-models INT4) : codes INT4 de Meta relayoutes en compressed-tensors int4 g128 -> noyaux Marlin de vLLM sur Ampere, 15,51 Gio ; sert sur vLLM dev909 + correctifs 0001/0002 de guilhermedemelocabral/muse-glimmer-1.5-int4-vllm-ampere (0004 optionnel = port vision de la PR 75696). Chiffres de l auteur (2x RTX 3090, avec drafter DFlash-2) : prose 95 / code 333 tok/s seul, 206 tok/s a 4 requetes, 270 a 16 ; non mesure par la lane. Candidat n 1 de l essai texte seul TP=1.",
+      "url": "models/GuilhermeCBR/Muse-Glimmer-1.5-30B-INT4-vLLM",
+      "keys": {
+        "modified": ".lastModified",
+        "sha": ".sha"
+      },
+      "baseline": {
+        "modified": "2026-12-19T22:37:15.000Z",
+        "sha": "27363bc1cb8edc7c5d9714588c00487a20b4c7c3"
+      },
+      "measured": "2026-12-20T11:19Z"
+    },
+    {
+      "id": "hf-gcb-w4",
+      "why": "quantification post-entrainement W4 depuis BF16 par le meme auteur (cree 19/12 22:37Z, base_model = meta-models/Muse-Glimmer-1.5-30B), 16,99 Gio, tour vision 8 bits. Chiffres de l auteur : accord top-1 avec BF16 92,67 % (INT4-vLLM 90,21 %), GSM8K 0,9727, prose 99 / code 277 tok/s seul, 210 tok/s a 4 requetes. Candidat n 2 de l essai texte seul TP=1.",
+      "url": "models/GuilhermeCBR/Muse-Glimmer-1.5-30B-W4",
+      "keys": {
+        "modified": ".lastModified",
+        "sha": ".sha"
+      },
+      "baseline": {
+        "modified": "2026-12-19T22:42:19.000Z",
+        "sha": "70514800364374750f7533dbc0edfa242c216f29"
+      },
+      "measured": "2026-12-20T11:19Z"
+    },
+    {
+      "id": "hf-gcb-int4-drafter",
+      "why": "drafter DFlash-2 INT4 (1,67 Gio) assorti au checkpoint INT4-vLLM (--speculative-config method dflash, 7 jetons) ; les vitesses de l auteur le supposent. Decodage speculatif CLOSE 0/5 sur notre pile : a mesurer avec et sans.",
+      "url": "models/GuilhermeCBR/Muse-Glimmer-1.5-30B-INT4-assistant-vLLM",
+      "keys": {
+        "modified": ".lastModified",
+        "sha": ".sha"
+      },
+      "baseline": {
+        "modified": "2026-12-19T22:36:28.000Z",
+        "sha": "a1902fe681e3a827df540a378397a084a41fa1aa"
+      },
+      "measured": "2026-12-20T11:19Z"
+    },
+    {
+      "id": "gh-gcb-ampere-repo",
+      "why": "code de l auteur (MIT, cree 19/12 20:28Z) : correctifs vLLM 0001 (WNA16 offset par groupe, +63 lignes) et 0002 (+10), 0003 all-reduce en memoire hote, 0004 port optionnel de la vision 1.5 ; recettes et mesures. pushed_at change = nouveau correctif ou nouvelle recette.",
+      "url": "repos/guilhermedemelocabral/muse-glimmer-1.5-int4-vllm-ampere",
+      "keys": {
+        "pushed": ".pushed_at"
+      },
+      "baseline": {
+        "pushed": "2026-12-19T23:43:10Z"
+      },
+      "measured": "2026-12-20T11:19Z"
     }
   ]
 }
