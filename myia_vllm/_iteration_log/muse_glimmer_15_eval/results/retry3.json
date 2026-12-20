@@ -1,0 +1,29 @@
+[
+ {
+  "item": "i_five",
+  "max_tokens": 400,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 162,
+  "reasoning_len": 515,
+  "content": "Par la diffusion de Rayleigh."
+ },
+ {
+  "item": "i_french",
+  "max_tokens": 160,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 47,
+  "reasoning_len": 159,
+  "content": "Paris"
+ },
+ {
+  "item": "l_sum",
+  "max_tokens": 320,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 142,
+  "reasoning_len": 299,
+  "content": "262"
+ }
+]

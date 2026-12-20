@@ -1,0 +1,30 @@
+--- a/lru_fs_tier.py
++++ b/lru_fs_tier.py
+@@ -76,7 +76,6 @@
+ without the first still leaves correct LRU behaviour.
+ """
+ 
+-import dataclasses
+ import os
+ import time
+ from collections.abc import Collection
+@@ -227,10 +226,17 @@
+ 
+         # Partial: hand upstream a job carrying only the missing blocks,
+         # keeping job_id so the manager's per-job state stays consistent.
++        # The new base hands us a TieringTransferJob, a plain class (not a
++        # dataclass), so the dataclasses module's replace() raises TypeError
++        # here; rebuild the job through its constructor. A cascade job is
++        # materialized at construction from (keys, chunk_ids), which must
++        # stay aligned (len(chunk_ids) == len(keys) is asserted there).
+         chunk_ids = job_metadata.chunk_ids
+         super().submit_store(
+-            dataclasses.replace(
+-                job_metadata,
++            type(job_metadata)(
++                is_promotion=False,
++                job_id=job_metadata.job_id,
++                req_context=job_metadata.req_context,
+                 keys=[keys[i] for i in keep],
+                 chunk_ids=chunk_ids[keep] if chunk_ids is not None else None,
+             )
