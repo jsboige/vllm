@@ -2714,3 +2714,22 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
 - `guard-credential-read` refuse un heredoc Bash qui contient des `**` en markdown (verbe d'affichage sur joker) → écrire via l'outil Write puis `gh … --body-file`.
 - `json.loads` sur un sha hexadécimal commençant par des chiffres (`7857ac…`) lit `7857` puis « Extra data » : ne pas passer un sha nu à `json.loads`.
 - Une ligne `done` ré-ajoutée après retrait repart avec `retry` = la valeur de la ligne (absent → 0) ; `retry` n'est qu'un compteur de génération.
+
+
+## 20/12 04:0xZ → 04:1xZ — cycle 04:03Z : surveillance nominale, 4 révisions en vol, veille réécrite
+
+**Prod** (04:03Z) : health 200 en 5,9 ms ; RC=0 ; `StartedAt` 2026-12-19T18:07:35Z stable ; 5000 lignes lues, 0 OOM ; GPU 0/1/2 = 23 707 / 22 926 / 5 151 MiB ; 3 conteneurs Up ; `/dev/shm` 242M/63G (1 %) ; watchdog v6.3, 3996 `OK health=200 decode=200`, dernier WEDGE 19/12 18:03:59Z, aucune ligne `RESTARTING` ; prefix **94,90 %** (39 560 016 / 41 686 990), préemptions 0, `kv_cache_usage_perc` 0,4967 (49,7 %), running 3, waiting 0.
+
+**Hôte** : commit **72,6 %** (278,4/383,5 GB) ; C: 333 GB libres (92 %) ; D: 126 GB libres (13,5 %) ; G: sonde OK (317 GB) ; élagueur : âge 2 min, cap 0, invité 88,5 GB, 0 erreur ; nbaudit `ok:true` (03:12:53Z) ; journal du watchdog hôte UP (sonde 05:01:36 locale, health 200), fichier non-livré vide ; RSM servi `6502f919` ≠ main `4a4c4391` (écart connu, propriétaire).
+
+**Organe des escalades** (≈ 04:00Z) : **exit 2**, 54 échéances dépassées / 13 en attente / 1 270 réparées, 103/103 dashboards, 341 archives, 150 s, quelques `WARN portee sans cible` (autres lanes) ; pas de `--ring` ; défaut partagé du lecteur d'archives, aucune ligne vllm nouvelle.
+
+**Sécurité** (delta 7 h, journal moteur) : IP hors carte avec 200 : `92.184.113.168` ×2 (OpenAI/JS 4.104.0, clé fp `be312daf7c1c`, modèle `qwen3.6-35b-a3b`) — nouvelle adresse du bloc connu Q99 `92.184.113.x` ; `108.165.33.236` 70 au total (connue, refusée). IP internes `?` = passerelle, normal.
+
+**Tapis** (04:07Z) : failed 63 / done 42 / withdrawn 2 / **running 2** / pending 2 ; file 109 lignes, digest `989892f01899` ; **#32884 running depuis 04:01:54Z** (pid 92364, attempt 2), **#33025 lancé 04:07:00Z** (pid 84768, attempt 2), #33070 et #33090 `pending` (launch-gap 300 s, porte verte, prochain lancement ≈ 04:12Z) ; feeder : dernière ligne 03:56:18Z `PENDING-EMPTY`, pending.jsonl 0 ligne. Les 4 grains révisés ont quitté `done` (46 → 42).
+
+**Veille amont** (04:05-04:10Z) : passe nominale exit 1 — 27 SAME + 3 WAKE (`fork-open-prs` 792→910, mise à jour 03:58:42Z = PR #910 de po-2026:Embeddings ; `hf-quants-base` 03:48:03Z ; `hf-finetunes-base` 03:55:30Z). `--qualify` : 4 ids nouveaux — `NovaeonStudio/Qwen4-35B-A3B-OpenClaw-Pi-v5-oQ8-fp16-mtp` (Qwen4Moe, MLX oQ8, 63 GB, vllm=False), `bgg1996/Melirrhoe-…-BF16` (config 404), `Sadi0101/Qwen4-35B-A3B-Uncensored` (113,7 GB, vllm=False), `thetrung/qwen4-35b-a3b-iq3-xxs-basalt` (config 404) — aucun AWQ/W4A16 vLLM → pas de déclencheur. `--write-baseline` exit 0 (6 clés FROZEN sur 3 artefacts) ; passe de contrôle **exit 0, 30 SAME**. Muse Glimmer : 6 SAME, exit 0 (`vllm-75696` ouverte). po-2026:Embeddings a posté (04:01Z) les mêmes WAKE sur l'ancienne base ; notre réécriture les absorbe. Sorties `.tmp/cyc0203/`.
+
+**Planners-01-Introduction — pas publiable en l'état** : producteur achevé (oracle 8/8 cellules, 4/4 graines ; noyau Rust `.tmp/rust_std_st4_ref_pl01/kernel_Planners-01-Introduction.rs`), mais `final_Planners-01-Introduction.md` et `seedreplay{0..3}_Planners-01-Introduction.json` absents, et `FAM["Planners"]` de `pub/build.py` ne liste que `Planners-03-State-Space`. La source importe `unified_planning` (absent sous `-s -P`) : il faut une entrée `LOCAL_MOD` (+ `DATE_KEY`), lancer `fill.py <clé> --rust <kernel.rs> --result check_<clé>.log`, puis `pub/build.py specs Planners 32845`, l'attache, `pub/publish.py Planners --only …`, l'issue ajoutée à `pub/specs.txt` et la ligne de file validée par `load_queue` sur une copie. Rien modifié dans le kit ce cycle.
+
+**Coordination** : c0384 (grains #19694/#23997/#29446) toujours dans l'agent d'arrière-plan (aucune notification à la clôture) ; aucun doublon créé.
