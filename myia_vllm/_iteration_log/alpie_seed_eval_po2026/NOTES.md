@@ -134,3 +134,13 @@ re-downloadable from the pins above. The bench JSONs are under `myia_vllm/_logs/
 
 A second attempt (e.g. the two cfg-diff prompts with a longer client timeout) needs a new pre-registration;
 it is not part of this one.
+
+## Pass 2 — registered at c106, not launched
+
+- Registered at 06:26Z in `PREREGISTRATION-2.md` (commit `ab8bdd77e8`, pushed 06:28Z): client timeout 120 s →
+  900 s for both arms, applied by `real_task_bench_timeout_driver.py`; two launch conditions on memory derived
+  from the readings of pass 1 (free memory at least 12,1 GiB, commit at most 78 %).
+- Launch reading of c106 (06:32:58Z): processor 3 %, Mellum queue 0 running / 0 waiting, no `lean` process —
+  met; free memory 10,66 GiB, commit 78,8 % — **not met**. Nothing was started: the pass is paused, to be
+  re-read at the next fire (07:47Z). The figures of the pre-registration were not adjusted.
+- D: at the same reading: 373,60 GiB free (20,053 %) — not a condition of this pass (nothing to download).
