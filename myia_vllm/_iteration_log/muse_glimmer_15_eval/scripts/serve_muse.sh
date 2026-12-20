@@ -51,6 +51,16 @@ MODEL="$DST/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/$
 DRAFTER="$DST/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-assistant-vLLM/snapshots/$REV_DRAFTER"
 DRY="${MUSE_DRY:-1}"
 GPU2_MAX_MIB="${MUSE_GPU2_MAX_MIB:-1000}"
+# GPU memory utilization: 0.90 for the model alone; the DFlash-2 drafter needs more room for the
+# KV cache (0.90 + drafter => "No available memory for the cache blocks" at boot, 20/12 19:49Z;
+# the author serves at 0.95). Override with MUSE_GPU_UTIL=0.95.
+GPU_UTIL="${MUSE_GPU_UTIL:-0.90}"
+# On one 24 GB card the drafter costs +2.1 GiB (weights + non-torch), +2.0 GiB peak activations and +1.8 GiB
+# CUDA graphs: even at 0.95 "0 KV cache blocks fit" (20/12 19:55Z). MUSE_EXTRA_ARGS appends flags verbatim
+# (word-split; a repeated flag keeps its LAST value), e.g. for the drafter on one card:
+#   MUSE_EXTRA_ARGS="--max-num-seqs 32 --max-model-len 32768 --compilation-config {\"cudagraph_mode\":\"PIECEWISE\"}"
+EXTRA=()
+[ -z "${MUSE_EXTRA_ARGS:-}" ] || read -r -a EXTRA <<< "$MUSE_EXTRA_ARGS"
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 FAILED=0
 ok() { echo "[$(ts)] OK     $*"; }
@@ -74,7 +84,7 @@ else
 fi
 
 # 3. port
-if netstat -ano 2>/dev/null | grep -E -q -e '^\s*TCP\s+(127\.0\.0\.1|0\.0\.0\.0):'"$PORT"'\s' -e '^\s*TCP\s+(\[::\]|\[::1\]):'"$PORT"'\s'; then
+if netstat -ano 2>/dev/null | grep -E -q -e '^\s*TCP\s+(127\.0\.0\.1|0\.0\.0\.0):'"$PORT"'\s+\S+\s+LISTENING' -e '^\s*TCP\s+(\[::\]|\[::1\]):'"$PORT"'\s+\S+\s+LISTENING'; then
   refuse 4 "port $PORT is already bound on this host"
 else
   ok "port $PORT is free"
@@ -134,6 +144,7 @@ CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --
   -p "127.0.0.1:${PORT}:8000"
   -v "$SRC:$DST:ro"
   -e HF_HOME="$DST" -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1
+  -e CUDA_DEVICE_ORDER=PCI_BUS_ID -e CUDA_VISIBLE_DEVICES=2
   "$IMG"
   --host 0.0.0.0 --port 8000
   --model "$MODEL"
@@ -141,7 +152,7 @@ CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --
   --dtype bfloat16
   --tensor-parallel-size 1
   --max-model-len 65536
-  --gpu-memory-utilization 0.90
+  --gpu-memory-utilization "$GPU_UTIL"
   --enable-prefix-caching
   --kv-cache-dtype fp8
   --kv-cache-dtype-skip-layers sliding_window
@@ -157,6 +168,7 @@ CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --
 if [ "${MUSE_DRAFTER:-0}" = 1 ]; then
   CMD+=(--speculative-config "{\"method\":\"dflash\",\"model\":\"$DRAFTER\",\"num_speculative_tokens\":7}")
 fi
+[ ${#EXTRA[@]} -eq 0 ] || CMD+=("${EXTRA[@]}")
 echo "[$(ts)] command:"
 printf '  MSYS_NO_PATHCONV=1'; printf ' %q' "${CMD[@]}"; echo
 

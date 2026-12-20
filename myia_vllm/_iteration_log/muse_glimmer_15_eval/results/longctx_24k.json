@@ -1,0 +1,38 @@
+{
+ "doc_chars": 135618,
+ "runs": [
+  {
+   "section": "10",
+   "expected": "ZEBRA-4417",
+   "ok": true,
+   "content": "ZEBRA-4417",
+   "finish": "stop",
+   "prompt_tokens": 23628,
+   "cached_tokens": null,
+   "completion_tokens": 47,
+   "dt_s": 9.89
+  },
+  {
+   "section": "50",
+   "expected": "FALCON-9026",
+   "ok": true,
+   "content": "FALCON-9026",
+   "finish": "stop",
+   "prompt_tokens": 23628,
+   "cached_tokens": null,
+   "completion_tokens": 69,
+   "dt_s": 1.64
+  },
+  {
+   "section": "90",
+   "expected": "MANGO-3358",
+   "ok": true,
+   "content": "MANGO-3358",
+   "finish": "stop",
+   "prompt_tokens": 23628,
+   "cached_tokens": null,
+   "completion_tokens": 64,
+   "dt_s": 1.54
+  }
+ ]
+}

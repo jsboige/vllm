@@ -1,0 +1,454 @@
+{
+ "summary": {
+  "tools": {
+   "pass": 6,
+   "n": 6
+  },
+  "json": {
+   "pass": 4,
+   "n": 4
+  },
+  "instr": {
+   "pass": 2,
+   "n": 4
+  },
+  "reason": {
+   "pass": 6,
+   "n": 6
+  },
+  "code": {
+   "pass": 4,
+   "n": 4
+  },
+  "long": {
+   "pass": 1,
+   "n": 2
+  },
+  "rust": {
+   "pass": 4,
+   "n": 4
+  },
+  "rust_think": {
+   "pass": 4,
+   "n": 4
+  }
+ },
+ "results": [
+  {
+   "item": "t_simple",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 0.83,
+   "completion_tokens": 78,
+   "reasoning_len": 35,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Lyon"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_choose",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 0.73,
+   "completion_tokens": 93,
+   "reasoning_len": 68,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "run_python",
+     "args": {
+      "expression": "47 * 89"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_parallel",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 0.69,
+   "completion_tokens": 136,
+   "reasoning_len": 90,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Paris"
+     }
+    },
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Nice"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_enum",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 0.93,
+   "completion_tokens": 112,
+   "reasoning_len": 101,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "set_priority",
+     "args": {
+      "task": "deploiement",
+      "level": "high"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_no_call",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 0.54,
+   "completion_tokens": 48,
+   "reasoning_len": 136,
+   "finish": "stop",
+   "calls": [],
+   "head": "La capitale de l'Australie est **Canberra**."
+  },
+  {
+   "item": "t_nested",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 1.17,
+   "completion_tokens": 164,
+   "reasoning_len": 162,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "create_event",
+     "args": {
+      "title": "revue",
+      "when": {
+       "date": "2026-12-21",
+       "time": "09:00"
+      }
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "j_obj2",
+   "cat": "json",
+   "ok": true,
+   "dt_s": 0.98,
+   "completion_tokens": 131,
+   "reasoning_len": 434,
+   "finish": "stop",
+   "calls": [],
+   "head": "{\"nom\": \"Jean\", \"age\": 30}"
+  },
+  {
+   "item": "j_arr3",
+   "cat": "json",
+   "ok": true,
+   "dt_s": 0.76,
+   "completion_tokens": 112,
+   "reasoning_len": 184,
+   "finish": "stop",
+   "calls": [],
+   "head": "[{\"id\": 1, \"tag\": \"exemple\", \"ok\": true}, {\"id\": 2, \"tag\": \"test\", \"ok\": false}, {\"id\": 3, \"tag\": \"validation\", \"ok\": true}]"
+  },
+  {
+   "item": "j_nested",
+   "cat": "json",
+   "ok": true,
+   "dt_s": 1.07,
+   "completion_tokens": 150,
+   "reasoning_len": 451,
+   "finish": "stop",
+   "calls": [],
+   "head": "{\"user\": {\"name\": \"John Doe\", \"roles\": [\"admin\", \"user\", \"editor\"]}, \"active\": true}"
+  },
+  {
+   "item": "j_exact",
+   "cat": "json",
+   "ok": true,
+   "dt_s": 0.28,
+   "completion_tokens": 35,
+   "reasoning_len": 75,
+   "finish": "stop",
+   "calls": [],
+   "head": "{\"ok\": true}"
+  },
+  {
+   "item": "i_five",
+   "cat": "instr",
+   "ok": false,
+   "dt_s": 0.8,
+   "completion_tokens": 100,
+   "reasoning_len": 354,
+   "finish": "length",
+   "calls": [],
+   "head": ""
+  },
+  {
+   "item": "i_upper",
+   "cat": "instr",
+   "ok": true,
+   "dt_s": 0.31,
+   "completion_tokens": 35,
+   "reasoning_len": 78,
+   "finish": "stop",
+   "calls": [],
+   "head": "RUST"
+  },
+  {
+   "item": "i_bullets",
+   "cat": "instr",
+   "ok": true,
+   "dt_s": 1.42,
+   "completion_tokens": 114,
+   "reasoning_len": 289,
+   "finish": "stop",
+   "calls": [],
+   "head": "- Performance comparable au C/C++ sans garbage collector\n- Sécurité mémoire garantie à la compilation grâce à son système de propriété\n- Con"
+  },
+  {
+   "item": "i_french",
+   "cat": "instr",
+   "ok": false,
+   "dt_s": 0.76,
+   "completion_tokens": 40,
+   "reasoning_len": 159,
+   "finish": "length",
+   "calls": [],
+   "head": ""
+  },
+  {
+   "item": "r_word",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 0.59,
+   "completion_tokens": 62,
+   "reasoning_len": 180,
+   "finish": "stop",
+   "calls": [],
+   "head": "103"
+  },
+  {
+   "item": "r_pct",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 0.7,
+   "completion_tokens": 69,
+   "reasoning_len": 175,
+   "finish": "stop",
+   "calls": [],
+   "head": "24"
+  },
+  {
+   "item": "r_date",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 3.4,
+   "completion_tokens": 195,
+   "reasoning_len": 520,
+   "finish": "stop",
+   "calls": [],
+   "head": "Vendredi"
+  },
+  {
+   "item": "r_unit",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 0.86,
+   "completion_tokens": 73,
+   "reasoning_len": 162,
+   "finish": "stop",
+   "calls": [],
+   "head": "5 miles = **8,05 km**"
+  },
+  {
+   "item": "r_logic",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 1.48,
+   "completion_tokens": 148,
+   "reasoning_len": 482,
+   "finish": "stop",
+   "calls": [],
+   "head": "non"
+  },
+  {
+   "item": "r_seq",
+   "cat": "reason",
+   "ok": true,
+   "dt_s": 0.96,
+   "completion_tokens": 89,
+   "reasoning_len": 217,
+   "finish": "stop",
+   "calls": [],
+   "head": "27"
+  },
+  {
+   "item": "p_max",
+   "cat": "code",
+   "ok": true,
+   "dt_s": 1.09,
+   "completion_tokens": 98,
+   "reasoning_len": 175,
+   "finish": "stop",
+   "calls": [],
+   "head": "def max_sans_max(lst):\n    plus_grand = lst[0]\n    for element in lst[1:]:\n        if element > plus_grand:\n            plus_grand = element"
+  },
+  {
+   "item": "p_date",
+   "cat": "code",
+   "ok": true,
+   "dt_s": 2.48,
+   "completion_tokens": 269,
+   "reasoning_len": 502,
+   "finish": "stop",
+   "calls": [],
+   "head": "def valide_date(s):\n    if not isinstance(s, str) or len(s) != 10:\n        return False\n    if s[4] != \"-\" or s[7] != \"-\":\n        return Fa"
+  },
+  {
+   "item": "p_merge",
+   "cat": "code",
+   "ok": true,
+   "dt_s": 1.14,
+   "completion_tokens": 176,
+   "reasoning_len": 226,
+   "finish": "stop",
+   "calls": [],
+   "head": "def fusionne(intervalles):\n    if not intervalles:\n        return []\n    trie = sorted(intervalles, key=lambda x: x[0])\n    resultat = [list"
+  },
+  {
+   "item": "p_complexity",
+   "cat": "code",
+   "ok": true,
+   "dt_s": 0.74,
+   "completion_tokens": 70,
+   "reasoning_len": 235,
+   "finish": "stop",
+   "calls": [],
+   "head": "O(log n)"
+  },
+  {
+   "item": "l_needle",
+   "cat": "long",
+   "ok": true,
+   "dt_s": 7.7,
+   "completion_tokens": 76,
+   "reasoning_len": 251,
+   "finish": "stop",
+   "calls": [],
+   "head": "ZX-4471"
+  },
+  {
+   "item": "l_sum",
+   "cat": "long",
+   "ok": false,
+   "dt_s": 4.25,
+   "completion_tokens": 80,
+   "reasoning_len": 193,
+   "finish": "length",
+   "calls": [],
+   "head": ""
+  },
+  {
+   "item": "rs1",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 2.49,
+   "completion_tokens": 243,
+   "reasoning_len": 252,
+   "finish": "stop",
+   "calls": [],
+   "head": "fn parse_pairs(s: &str) -> Vec<(String, String)> {\n    s.split(';')\n        .filter(|part| !part.is_empty())\n        .filter_map(|part| {\n  "
+  },
+  {
+   "item": "rs2",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 1.78,
+   "completion_tokens": 162,
+   "reasoning_len": 397,
+   "finish": "stop",
+   "calls": [],
+   "head": "```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.clone() {\n        v.push(x);\n    }\n    println!(\"{}\", v.len());\n}\n```"
+  },
+  {
+   "item": "rs3",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 1.18,
+   "completion_tokens": 141,
+   "reasoning_len": 234,
+   "finish": "stop",
+   "calls": [],
+   "head": "```rust\nfn main() {\n    let mut items: Vec<String> = vec![\"b\", \"a\", \"b\", \"c\"]\n        .iter()\n        .map(|s| s.to_uppercase())\n        .co"
+  },
+  {
+   "item": "rs4",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 1.69,
+   "completion_tokens": 236,
+   "reasoning_len": 306,
+   "finish": "stop",
+   "calls": [],
+   "head": "```rust\nuse std::f64::consts::PI;\n\nenum Shape {\n    Circle(f64),\n    Rect(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        mat"
+  },
+  {
+   "item": "rs1_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 11.6,
+   "completion_tokens": 1230,
+   "reasoning_len": 4194,
+   "finish": "stop",
+   "head": "fn parse_pairs(s: &str) -> Vec<(String, String)> {\n    let mut pairs: Vec<(String, String)> = s\n        .split(';')\n        .filter_map(|par"
+  },
+  {
+   "item": "rs2_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 6.68,
+   "completion_tokens": 707,
+   "reasoning_len": 2584,
+   "finish": "stop",
+   "head": "```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.clone() {\n        v.push(x);\n    }\n    println!(\"{}\", v.len());\n}\n```"
+  },
+  {
+   "item": "rs3_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 5.73,
+   "completion_tokens": 654,
+   "reasoning_len": 2264,
+   "finish": "stop",
+   "head": "```rust\nfn main() {\n    let mut v: Vec<String> = vec![\"b\", \"a\", \"b\", \"c\"]\n        .iter()\n        .map(|s| s.to_uppercase())\n        .collec"
+  },
+  {
+   "item": "rs4_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 3.27,
+   "completion_tokens": 710,
+   "reasoning_len": 1941,
+   "finish": "stop",
+   "head": "```rust\nenum Shape {\n    Circle(f64),\n    Rect(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape"
+  }
+ ]
+}

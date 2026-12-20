@@ -31,7 +31,7 @@
 param([switch]$WhatIf)
 
 $ErrorActionPreference = 'Stop'
-$Container = 'myia_vllm-medium-swift15-27b'
+$Container = 'myia_vllm-medium-qwen4-35b-a3b'   # prod since 2026-12-13 23:05Z (was myia_vllm-medium-swift15-27b; 164 failed runs 13/12->20/12 until this fix)
 $Dir        = Join-Path $env:LOCALAPPDATA 'traffic-census'
 $OutFile    = Join-Path $Dir 'hourly.jsonl'
 $Checkpoint = Join-Path $Dir 'checkpoint.txt'
