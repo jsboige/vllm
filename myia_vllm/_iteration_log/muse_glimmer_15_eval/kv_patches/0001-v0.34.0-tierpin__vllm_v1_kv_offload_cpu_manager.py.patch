@@ -1,0 +1,19 @@
+--- a/vllm/v1/kv_offload/cpu/manager.py
++++ b/vllm/v1/kv_offload/cpu/manager.py
+@@ -269,6 +269,8 @@
+         self,
+         keys: Collection[OffloadKey],
+         req_context: ReqContext,
++        *,
++        extra_protected: Collection[OffloadKey] = (),
+     ) -> PrepareStoreOutput | None:
+         keys = list(keys)
+         state = self._get_request_cache_access(req_context)
+@@ -337,6 +339,7 @@
+             # Chunks from the original input are excluded from eviction candidates:
+             # a chunk that was already stored must remain in the cache after this call.
+             protected = set(keys)
++            protected.update(extra_protected)
+             evicted = self._policy.evict(num_chunks_to_evict, protected)
+             if evicted is None:
+                 return None

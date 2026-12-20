@@ -1,0 +1,945 @@
+{
+  "schema": "myia.kv_patches.manifest/1",
+  "generated_at_utc": "2026-12-20T16:58:01Z",
+  "purpose": "In-house vLLM KV-cache offload diffs extracted from the deployed overlay images, for the port onto upstream ebf0f0c00. Companion document: ../KV_TIERS_PORT_PLAN.md",
+  "apply_order_note": "patches are independent records, not a series: 0003 = 0002 (tierpin) + fs-admit on v0.34.0; 0004 = fs-admit alone on nightly 3d7020db. Only the fs-admit component (0004) is still to carry; tierpin (0001/0002) is superseded upstream.",
+  "line_endings": "LF in every patched file and in every patch (0 CR bytes, measured with: tr -cd '\\r' < file | wc -c). CAUTION: in this Git Bash, grep -c $'\\r' reports every line (MSYS grep strips the CR from the pattern) -- do not use it to detect CRLF.",
+  "extraction_verification": {
+    "method": "in each image: sha256sum of every *.py under sysconfig purelib + every file under /vllm-workspace (no /entrypoint.sh in these images; ENTRYPOINT = [vllm serve]); lists compared pairwise",
+    "v0.34.0": "35 176 entries per image; overlay vs base differ on exactly 2 files (cpu/manager.py, tiering/manager.py) + their .pyc",
+    "nightly_3d7020db": "37 387 entries per image; overlay vs base differ on exactly 1 file (tiering/manager.py) + its .pyc",
+    "prod_5a571ad7": "38 254 entries; stock (0 in-house files): vLLM 0.35.0rc1.dev892+g5a571ad7f, Python 3.14.11",
+    "git_tree_equals_image": "every .py of vllm/v1/kv_offload + offloading connector in the git tree is byte-identical to the installed image file: 86/86 at 5a571ad7, 77/77 at 3d7020db, 61/61 at v0.34.0 (62d4bc3c)",
+    "docker_layer_history": "each overlay = base + COPY of the patched .py + py_compile/assert + LABEL (docker history), nothing else"
+  },
+  "targets": {
+    "3d7020db2": {
+      "commit": "3d7020db2ea8e435eee38150c48bb758d9e34749",
+      "role": "control: the port's own base"
+    },
+    "5a571ad7f": {
+      "commit": "5a571ad7f7cbdfbd64085ec3302778e4de522409",
+      "role": "prod image commit (dev892)"
+    },
+    "ebf0f0c00": {
+      "commit": "ebf0f0c00ceaff5d77d097b8aedd73dfe8d06c71",
+      "role": "new base (git describe v0.35.0rc0-909-gebf0f0c00c, 2026-12-13T07:31:43-08:00), 17 commits after 5a571ad7, 798 after 3d7020db"
+    }
+  },
+  "patches": [
+    {
+      "patch": "0001-v0.34.0-tierpin__vllm_v1_kv_offload_cpu_manager.py.patch",
+      "sha256_patch": "c6a69a46336795c0cffd76476c9a77502e82251e5feaa119b6001902995c7819",
+      "upstream_file": "vllm/v1/kv_offload/cpu/manager.py",
+      "kind": "in-tree-patch",
+      "components": [
+        "tierpin"
+      ],
+      "base": {
+        "vllm_version": "0.34.0",
+        "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+        "image": "vllm/vllm-openai:latest (= tag v0.34.0, build commit 62d4bc3c; the overlay Dockerfile's base digest cf5b2fdd... is this build: identical layers, identical bytes on the 2 files)",
+        "image_id": "sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1",
+        "python": "3.12.3",
+        "site_packages": "/usr/local/lib/python3.12/dist-packages"
+      },
+      "overlay_image": {
+        "reference": "vllm-openai-v0340-fsadmit:v1",
+        "id": "sha256:69e76f2e5fa7e307bc4bf6505505ee6e1eb1c828ef9e3c9a62c86d2d36124ae3",
+        "vllm_version": "0.34.0"
+      },
+      "repo_source": "myia_vllm/configs/docker/overlay_v0340_fsadmit/vllm/v1/kv_offload/cpu/manager.py (byte-identical in overlay_v0340_tierpin)",
+      "extracted_from": "docker create + docker cp of vllm-openai-v0340-fsadmit:v1 and of its base vllm/vllm-openai:latest; bytes cross-checked by an in-container sha256 census of every .py under site-packages (35 176 entries each; exactly these files differ)",
+      "sha256_upstream_file": "009678096e610616119829c840037fda6b78c0b7ce05b7f55f8c583a7a4cf898",
+      "sha256_patched_file": "93110d5f23e416e848713b422a684304e12382e1b57607fc6e0d9248acb2d161",
+      "hunks": 2,
+      "lines_added": 3,
+      "lines_removed": 0,
+      "hunk_headers": [
+        "@@ -269,6 +269,8 @@",
+        "@@ -337,6 +339,7 @@"
+      ],
+      "dry_run": {
+        "3d7020db2": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 2,
+          "counts": {
+            "rejected": 1,
+            "applied_with_offset": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 269
+            },
+            "2": {
+              "status": "applied_with_offset",
+              "at_line": 432,
+              "fuzz": 0,
+              "offset": 95
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/cpu/manager.py",
+            "Hunk #1 FAILED at 269.",
+            "Hunk #2 succeeded at 432 (offset 95 lines).",
+            "1 out of 2 hunks FAILED"
+          ]
+        },
+        "5a571ad7f": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 2,
+          "counts": {
+            "rejected": 2
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 269
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 337
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/cpu/manager.py",
+            "Hunk #1 FAILED at 269.",
+            "Hunk #2 FAILED at 337.",
+            "2 out of 2 hunks FAILED"
+          ]
+        },
+        "ebf0f0c00": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 2,
+          "counts": {
+            "rejected": 2
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 269
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 337
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/cpu/manager.py",
+            "Hunk #1 FAILED at 269.",
+            "Hunk #2 FAILED at 337.",
+            "2 out of 2 hunks FAILED"
+          ]
+        }
+      },
+      "port_verdict": "DO NOT PORT. Superseded upstream: since nightly 3d7020db the connector holds the manager lock for the whole schedule() step ('Manager exclusion', offloading/scheduler.py) and commit_hits() refuses an evicted set (vllm#71363 + vllm#71362, both ancestors of ebf0f0c00). 2/2 hunks rejected on ebf0f0c00."
+    },
+    {
+      "patch": "0002-v0.34.0-tierpin__vllm_v1_kv_offload_tiering_manager.py.patch",
+      "sha256_patch": "e206c7d5a61e5132f10c58588959e563a57fac01d8fc1d280200ce2bdcf43b0d",
+      "upstream_file": "vllm/v1/kv_offload/tiering/manager.py",
+      "kind": "in-tree-patch",
+      "components": [
+        "tierpin"
+      ],
+      "base": {
+        "vllm_version": "0.34.0",
+        "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+        "image": "vllm/vllm-openai:latest (= tag v0.34.0, build commit 62d4bc3c; the overlay Dockerfile's base digest cf5b2fdd... is this build: identical layers, identical bytes on the 2 files)",
+        "image_id": "sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1",
+        "python": "3.12.3",
+        "site_packages": "/usr/local/lib/python3.12/dist-packages"
+      },
+      "overlay_image": {
+        "reference": "vllm-openai-v0340-tierpin:v1",
+        "id": "sha256:be9b93d707c9450950badd62b40474d4ee7006d4e694021bfcc354589c09c600",
+        "vllm_version": "0.34.0"
+      },
+      "repo_source": "myia_vllm/configs/docker/overlay_v0340_tierpin/vllm/v1/kv_offload/tiering/manager.py",
+      "extracted_from": "git blob HEAD:myia_vllm/configs/docker/overlay_v0340_tierpin/... (LF), sha256 equal to the file hashed in-container in vllm-openai-v0340-tierpin:v1; base file docker-cp'd from vllm/vllm-openai:latest",
+      "sha256_upstream_file": "893a3dee133584d13bd396c37809fd7738f4e2814523970583bf841bf8cb2db0",
+      "sha256_patched_file": "fba881f05f1f0eeea8e617760fe089066d173a0f3a5bc5e18c276c35af022268",
+      "hunks": 7,
+      "lines_added": 13,
+      "lines_removed": 1,
+      "hunk_headers": [
+        "@@ -338,6 +338,8 @@",
+        "@@ -498,6 +500,10 @@",
+        "@@ -505,6 +511,7 @@",
+        "@@ -743,6 +750,7 @@",
+        "@@ -819,7 +827,9 @@",
+        "@@ -1194,6 +1204,7 @@",
+        "@@ -1282,6 +1293,7 @@"
+      ],
+      "dry_run": {
+        "3d7020db2": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 7,
+          "counts": {
+            "rejected": 2,
+            "applied_with_offset": 5
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 338
+            },
+            "2": {
+              "status": "applied_with_offset",
+              "at_line": 516,
+              "fuzz": 0,
+              "offset": 18
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 527,
+              "fuzz": 0,
+              "offset": 18
+            },
+            "4": {
+              "status": "applied_with_offset",
+              "at_line": 773,
+              "fuzz": 0,
+              "offset": 25
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 899,
+              "fuzz": 0,
+              "offset": 74
+            },
+            "6": {
+              "status": "applied_with_offset",
+              "at_line": 1309,
+              "fuzz": 0,
+              "offset": 107
+            },
+            "7": {
+              "status": "rejected",
+              "at_line": 1291
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 338.",
+            "Hunk #2 succeeded at 516 (offset 18 lines).",
+            "Hunk #3 succeeded at 527 (offset 18 lines).",
+            "Hunk #4 succeeded at 773 (offset 25 lines).",
+            "Hunk #5 succeeded at 899 (offset 74 lines).",
+            "Hunk #6 succeeded at 1309 (offset 107 lines).",
+            "Hunk #7 FAILED at 1291.",
+            "2 out of 7 hunks FAILED"
+          ]
+        },
+        "5a571ad7f": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 7,
+          "counts": {
+            "rejected": 4,
+            "applied_with_offset": 2,
+            "applied_with_fuzz": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 338
+            },
+            "2": {
+              "status": "applied_with_offset",
+              "at_line": 657,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 668,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "4": {
+              "status": "rejected",
+              "at_line": 748
+            },
+            "5": {
+              "status": "rejected",
+              "at_line": 824
+            },
+            "6": {
+              "status": "applied_with_fuzz",
+              "at_line": 1733,
+              "fuzz": 2,
+              "offset": 534
+            },
+            "7": {
+              "status": "rejected",
+              "at_line": 1288
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 338.",
+            "Hunk #2 succeeded at 657 (offset 159 lines).",
+            "Hunk #3 succeeded at 668 (offset 159 lines).",
+            "Hunk #4 FAILED at 748.",
+            "Hunk #5 FAILED at 824.",
+            "Hunk #6 succeeded at 1733 with fuzz 2 (offset 534 lines).",
+            "Hunk #7 FAILED at 1288.",
+            "4 out of 7 hunks FAILED"
+          ]
+        },
+        "ebf0f0c00": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 7,
+          "counts": {
+            "rejected": 4,
+            "applied_with_offset": 2,
+            "applied_with_fuzz": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 338
+            },
+            "2": {
+              "status": "applied_with_offset",
+              "at_line": 657,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 668,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "4": {
+              "status": "rejected",
+              "at_line": 748
+            },
+            "5": {
+              "status": "rejected",
+              "at_line": 824
+            },
+            "6": {
+              "status": "applied_with_fuzz",
+              "at_line": 1733,
+              "fuzz": 2,
+              "offset": 534
+            },
+            "7": {
+              "status": "rejected",
+              "at_line": 1288
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 338.",
+            "Hunk #2 succeeded at 657 (offset 159 lines).",
+            "Hunk #3 succeeded at 668 (offset 159 lines).",
+            "Hunk #4 FAILED at 748.",
+            "Hunk #5 FAILED at 824.",
+            "Hunk #6 succeeded at 1733 with fuzz 2 (offset 534 lines).",
+            "Hunk #7 FAILED at 1288.",
+            "4 out of 7 hunks FAILED"
+          ]
+        }
+      },
+      "port_verdict": "DO NOT PORT (superseded, see 0001). On ebf0f0c00: 4/7 rejected; the 3 hunks that still apply land with offsets 159-534 on textually similar but different code (poll loop): they would compile and be wrong."
+    },
+    {
+      "patch": "0003-v0.34.0-tierpin+fsadmit__vllm_v1_kv_offload_tiering_manager.py.patch",
+      "sha256_patch": "ffbebc936cd54746e8cb284371e5991479a1642bccc9bbfc9eaec2d7fa23a20b",
+      "upstream_file": "vllm/v1/kv_offload/tiering/manager.py",
+      "kind": "in-tree-patch",
+      "components": [
+        "tierpin",
+        "fs-admit"
+      ],
+      "base": {
+        "vllm_version": "0.34.0",
+        "commit": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+        "image": "vllm/vllm-openai:latest (= tag v0.34.0, build commit 62d4bc3c; the overlay Dockerfile's base digest cf5b2fdd... is this build: identical layers, identical bytes on the 2 files)",
+        "image_id": "sha256:20fdb089454afbb324efa4110a2c025ff7b27cc1a086e07aa580b18df8ad1ce1",
+        "python": "3.12.3",
+        "site_packages": "/usr/local/lib/python3.12/dist-packages"
+      },
+      "overlay_image": {
+        "reference": "vllm-openai-v0340-fsadmit:v1",
+        "id": "sha256:69e76f2e5fa7e307bc4bf6505505ee6e1eb1c828ef9e3c9a62c86d2d36124ae3",
+        "vllm_version": "0.34.0"
+      },
+      "repo_source": "myia_vllm/configs/docker/overlay_v0340_fsadmit/vllm/v1/kv_offload/tiering/manager.py",
+      "extracted_from": "docker create + docker cp of vllm-openai-v0340-fsadmit:v1 and of its base vllm/vllm-openai:latest (census-verified)",
+      "sha256_upstream_file": "893a3dee133584d13bd396c37809fd7738f4e2814523970583bf841bf8cb2db0",
+      "sha256_patched_file": "ea197bf37fa7dc73c3a4b7d2ed9c8980cbd746773fc79f1240c1e82cc022aa73",
+      "hunks": 14,
+      "lines_added": 265,
+      "lines_removed": 2,
+      "hunk_headers": [
+        "@@ -9,6 +9,11 @@",
+        "@@ -19,6 +24,7 @@",
+        "@@ -36,6 +42,7 @@",
+        "@@ -85,6 +92,62 @@",
+        "@@ -300,6 +363,39 @@",
+        "@@ -338,6 +434,8 @@",
+        "@@ -498,6 +596,10 @@",
+        "@@ -505,6 +607,7 @@",
+        "@@ -695,6 +798,151 @@",
+        "@@ -743,6 +991,8 @@",
+        "@@ -819,7 +1069,9 @@",
+        "@@ -1064,10 +1316,19 @@",
+        "@@ -1194,6 +1455,7 @@",
+        "@@ -1282,6 +1544,7 @@"
+      ],
+      "dry_run": {
+        "3d7020db2": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 14,
+          "counts": {
+            "rejected": 4,
+            "applied_with_fuzz": 2,
+            "applied_with_offset": 7,
+            "applied_clean": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 9
+            },
+            "2": {
+              "status": "applied_with_fuzz",
+              "at_line": 19,
+              "fuzz": 1,
+              "offset": 0
+            },
+            "3": {
+              "status": "applied_clean"
+            },
+            "4": {
+              "status": "applied_with_fuzz",
+              "at_line": 90,
+              "fuzz": 2,
+              "offset": 3
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 381,
+              "fuzz": 0,
+              "offset": 23
+            },
+            "6": {
+              "status": "rejected",
+              "at_line": 429
+            },
+            "7": {
+              "status": "applied_with_offset",
+              "at_line": 607,
+              "fuzz": 0,
+              "offset": 18
+            },
+            "8": {
+              "status": "applied_with_offset",
+              "at_line": 618,
+              "fuzz": 0,
+              "offset": 18
+            },
+            "9": {
+              "status": "applied_with_offset",
+              "at_line": 816,
+              "fuzz": 0,
+              "offset": 25
+            },
+            "10": {
+              "status": "applied_with_offset",
+              "at_line": 1009,
+              "fuzz": 0,
+              "offset": 25
+            },
+            "11": {
+              "status": "applied_with_offset",
+              "at_line": 1136,
+              "fuzz": 0,
+              "offset": 74
+            },
+            "12": {
+              "status": "rejected",
+              "at_line": 1309
+            },
+            "13": {
+              "status": "applied_with_offset",
+              "at_line": 1546,
+              "fuzz": 0,
+              "offset": 107
+            },
+            "14": {
+              "status": "rejected",
+              "at_line": 1528
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 9.",
+            "Hunk #2 succeeded at 19 with fuzz 1.",
+            "Hunk #4 succeeded at 90 with fuzz 2 (offset 3 lines).",
+            "Hunk #5 succeeded at 381 (offset 23 lines).",
+            "Hunk #6 FAILED at 429.",
+            "Hunk #7 succeeded at 607 (offset 18 lines).",
+            "Hunk #8 succeeded at 618 (offset 18 lines).",
+            "Hunk #9 succeeded at 816 (offset 25 lines).",
+            "Hunk #10 succeeded at 1009 (offset 25 lines).",
+            "Hunk #11 succeeded at 1136 (offset 74 lines).",
+            "Hunk #12 FAILED at 1309.",
+            "Hunk #13 succeeded at 1546 (offset 107 lines).",
+            "Hunk #14 FAILED at 1528.",
+            "4 out of 14 hunks FAILED"
+          ]
+        },
+        "5a571ad7f": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 14,
+          "counts": {
+            "rejected": 7,
+            "applied_with_offset": 5,
+            "applied_with_fuzz": 2
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 9
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 19
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 37,
+              "fuzz": 0,
+              "offset": 1
+            },
+            "4": {
+              "status": "applied_with_fuzz",
+              "at_line": 91,
+              "fuzz": 2,
+              "offset": 5
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 510,
+              "fuzz": 0,
+              "offset": 153
+            },
+            "6": {
+              "status": "rejected",
+              "at_line": 428
+            },
+            "7": {
+              "status": "applied_with_offset",
+              "at_line": 747,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "8": {
+              "status": "applied_with_offset",
+              "at_line": 758,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "9": {
+              "status": "applied_with_offset",
+              "at_line": 991,
+              "fuzz": 0,
+              "offset": 201
+            },
+            "10": {
+              "status": "rejected",
+              "at_line": 983
+            },
+            "11": {
+              "status": "rejected",
+              "at_line": 1059
+            },
+            "12": {
+              "status": "rejected",
+              "at_line": 1304
+            },
+            "13": {
+              "status": "applied_with_fuzz",
+              "at_line": 1968,
+              "fuzz": 2,
+              "offset": 534
+            },
+            "14": {
+              "status": "rejected",
+              "at_line": 1523
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 9.",
+            "Hunk #2 FAILED at 19.",
+            "Hunk #3 succeeded at 37 (offset 1 line).",
+            "Hunk #4 succeeded at 91 with fuzz 2 (offset 5 lines).",
+            "Hunk #5 succeeded at 510 (offset 153 lines).",
+            "Hunk #6 FAILED at 428.",
+            "Hunk #7 succeeded at 747 (offset 159 lines).",
+            "Hunk #8 succeeded at 758 (offset 159 lines).",
+            "Hunk #9 succeeded at 991 (offset 201 lines).",
+            "Hunk #10 FAILED at 983.",
+            "Hunk #11 FAILED at 1059.",
+            "Hunk #12 FAILED at 1304.",
+            "Hunk #13 succeeded at 1968 with fuzz 2 (offset 534 lines).",
+            "Hunk #14 FAILED at 1523.",
+            "7 out of 14 hunks FAILED"
+          ]
+        },
+        "ebf0f0c00": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 14,
+          "counts": {
+            "rejected": 7,
+            "applied_with_offset": 5,
+            "applied_with_fuzz": 2
+          },
+          "per_hunk": {
+            "1": {
+              "status": "rejected",
+              "at_line": 9
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 19
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 37,
+              "fuzz": 0,
+              "offset": 1
+            },
+            "4": {
+              "status": "applied_with_fuzz",
+              "at_line": 91,
+              "fuzz": 2,
+              "offset": 5
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 510,
+              "fuzz": 0,
+              "offset": 153
+            },
+            "6": {
+              "status": "rejected",
+              "at_line": 428
+            },
+            "7": {
+              "status": "applied_with_offset",
+              "at_line": 747,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "8": {
+              "status": "applied_with_offset",
+              "at_line": 758,
+              "fuzz": 0,
+              "offset": 159
+            },
+            "9": {
+              "status": "applied_with_offset",
+              "at_line": 991,
+              "fuzz": 0,
+              "offset": 201
+            },
+            "10": {
+              "status": "rejected",
+              "at_line": 983
+            },
+            "11": {
+              "status": "rejected",
+              "at_line": 1059
+            },
+            "12": {
+              "status": "rejected",
+              "at_line": 1304
+            },
+            "13": {
+              "status": "applied_with_fuzz",
+              "at_line": 1968,
+              "fuzz": 2,
+              "offset": 534
+            },
+            "14": {
+              "status": "rejected",
+              "at_line": 1523
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #1 FAILED at 9.",
+            "Hunk #2 FAILED at 19.",
+            "Hunk #3 succeeded at 37 (offset 1 line).",
+            "Hunk #4 succeeded at 91 with fuzz 2 (offset 5 lines).",
+            "Hunk #5 succeeded at 510 (offset 153 lines).",
+            "Hunk #6 FAILED at 428.",
+            "Hunk #7 succeeded at 747 (offset 159 lines).",
+            "Hunk #8 succeeded at 758 (offset 159 lines).",
+            "Hunk #9 succeeded at 991 (offset 201 lines).",
+            "Hunk #10 FAILED at 983.",
+            "Hunk #11 FAILED at 1059.",
+            "Hunk #12 FAILED at 1304.",
+            "Hunk #13 succeeded at 1968 with fuzz 2 (offset 534 lines).",
+            "Hunk #14 FAILED at 1523.",
+            "7 out of 14 hunks FAILED"
+          ]
+        }
+      },
+      "port_verdict": "SUPERSEDED by 0004 for the filter half and by upstream for the tierpin half. On ebf0f0c00: 7/14 rejected."
+    },
+    {
+      "patch": "0004-nightly-3d7020db-fsadmit__vllm_v1_kv_offload_tiering_manager.py.patch",
+      "sha256_patch": "a9326a6d353150621803c23a6e40c439fe5d18028f0168187a06af2d4a068145",
+      "upstream_file": "vllm/v1/kv_offload/tiering/manager.py",
+      "kind": "in-tree-patch",
+      "components": [
+        "fs-admit"
+      ],
+      "base": {
+        "vllm_version": "0.35.0rc1.dev111+g3d7020db2",
+        "commit": "3d7020db2ea8e435eee38150c48bb758d9e34749",
+        "image": "vllm/vllm-openai:nightly-3d7020db2ea8e435eee38150c48bb758d9e34749 (= sha256:4d062f862c8e... in the overlay Dockerfile)",
+        "image_id": "sha256:4d062f862c8e905f99e5a0927d2833d042982e39e0ae2287b50e2500d0532cca",
+        "python": "3.14.10",
+        "site_packages": "/usr/local/lib/python3.14/dist-packages"
+      },
+      "overlay_image": {
+        "reference": "vllm-openai-nightly-3d7020db-fsadmit:v1",
+        "id": "sha256:d97b0b882b3327db746a8a270231f364bf411617ff87f8e33fd26ab31d30eba4",
+        "vllm_version": "0.35.0rc1.dev111+g3d7020db2"
+      },
+      "repo_source": "myia_vllm/configs/docker/overlay_nightly_3d7020db_fsadmit/vllm/v1/kv_offload/tiering/manager.py (+ port.py, PATCH.diff, tests/)",
+      "extracted_from": "docker create + docker cp of vllm-openai-nightly-3d7020db-fsadmit:v1 and of its base (census-verified: 37 387 entries each, exactly this file differs); body identical to the repo's PATCH.diff",
+      "sha256_upstream_file": "bc05ea0e9826c7adb2ecee2d5bad1e25fe0e5806b9e376b8e795505661cdd449",
+      "sha256_patched_file": "7e70f0767da0572bc8ac1f7ced56d4532436b28f32c6a6a266e6b5c5fb0e7bb0",
+      "hunks": 9,
+      "lines_added": 274,
+      "lines_removed": 2,
+      "hunk_headers": [
+        "@@ -9,6 +9,12 @@",
+        "@@ -19,6 +25,7 @@",
+        "@@ -36,6 +43,7 @@",
+        "@@ -88,6 +96,62 @@",
+        "@@ -323,6 +387,39 @@",
+        "@@ -720,6 +817,168 @@",
+        "@@ -768,6 +1027,7 @@",
+        "@@ -1093,7 +1353,13 @@",
+        "@@ -1154,7 +1420,13 @@"
+      ],
+      "dry_run": {
+        "3d7020db2": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 9,
+          "counts": {
+            "applied_clean": 9
+          },
+          "per_hunk": {
+            "1": {
+              "status": "applied_clean"
+            },
+            "2": {
+              "status": "applied_clean"
+            },
+            "3": {
+              "status": "applied_clean"
+            },
+            "4": {
+              "status": "applied_clean"
+            },
+            "5": {
+              "status": "applied_clean"
+            },
+            "6": {
+              "status": "applied_clean"
+            },
+            "7": {
+              "status": "applied_clean"
+            },
+            "8": {
+              "status": "applied_clean"
+            },
+            "9": {
+              "status": "applied_clean"
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py"
+          ]
+        },
+        "5a571ad7f": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 9,
+          "counts": {
+            "rejected": 4,
+            "applied_with_offset": 4,
+            "applied_clean": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "applied_clean"
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 25
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 43,
+              "fuzz": 0,
+              "offset": 1
+            },
+            "4": {
+              "status": "applied_with_offset",
+              "at_line": 97,
+              "fuzz": 0,
+              "offset": 2
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 516,
+              "fuzz": 0,
+              "offset": 130
+            },
+            "6": {
+              "status": "applied_with_offset",
+              "at_line": 992,
+              "fuzz": 0,
+              "offset": 176
+            },
+            "7": {
+              "status": "rejected",
+              "at_line": 1026
+            },
+            "8": {
+              "status": "rejected",
+              "at_line": 1351
+            },
+            "9": {
+              "status": "rejected",
+              "at_line": 1412
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #2 FAILED at 25.",
+            "Hunk #3 succeeded at 43 (offset 1 line).",
+            "Hunk #4 succeeded at 97 (offset 2 lines).",
+            "Hunk #5 succeeded at 516 (offset 130 lines).",
+            "Hunk #6 succeeded at 992 (offset 176 lines).",
+            "Hunk #7 FAILED at 1026.",
+            "Hunk #8 FAILED at 1351.",
+            "Hunk #9 FAILED at 1412.",
+            "4 out of 9 hunks FAILED"
+          ]
+        },
+        "ebf0f0c00": {
+          "tool": "GNU patch 2.7.6 --dry-run -p1 -N",
+          "hunks_total": 9,
+          "counts": {
+            "rejected": 4,
+            "applied_with_offset": 4,
+            "applied_clean": 1
+          },
+          "per_hunk": {
+            "1": {
+              "status": "applied_clean"
+            },
+            "2": {
+              "status": "rejected",
+              "at_line": 25
+            },
+            "3": {
+              "status": "applied_with_offset",
+              "at_line": 43,
+              "fuzz": 0,
+              "offset": 1
+            },
+            "4": {
+              "status": "applied_with_offset",
+              "at_line": 97,
+              "fuzz": 0,
+              "offset": 2
+            },
+            "5": {
+              "status": "applied_with_offset",
+              "at_line": 516,
+              "fuzz": 0,
+              "offset": 130
+            },
+            "6": {
+              "status": "applied_with_offset",
+              "at_line": 992,
+              "fuzz": 0,
+              "offset": 176
+            },
+            "7": {
+              "status": "rejected",
+              "at_line": 1026
+            },
+            "8": {
+              "status": "rejected",
+              "at_line": 1351
+            },
+            "9": {
+              "status": "rejected",
+              "at_line": 1412
+            }
+          },
+          "raw_output": [
+            "checking file vllm/v1/kv_offload/tiering/manager.py",
+            "Hunk #2 FAILED at 25.",
+            "Hunk #3 succeeded at 43 (offset 1 line).",
+            "Hunk #4 succeeded at 97 (offset 2 lines).",
+            "Hunk #5 succeeded at 516 (offset 130 lines).",
+            "Hunk #6 succeeded at 992 (offset 176 lines).",
+            "Hunk #7 FAILED at 1026.",
+            "Hunk #8 FAILED at 1351.",
+            "Hunk #9 FAILED at 1412.",
+            "4 out of 9 hunks FAILED"
+          ]
+        }
+      },
+      "port_verdict": "MUST BE RE-PORTED (not re-applied). On ebf0f0c00 (= 5a571ad7 for this file): 5/9 hunks apply textually (1 clean, 4 with offsets 1-176), 4/9 rejected. Rejected: #2 import os (import block rewritten), #7 primary-HIT hook in lookup() (3 new lines between the HIT test and the return), #8 and #9 the two cascade sites (create_store_job() no longer exists; both sites now use _claim() + tier.submit_store(claim.job)). WARNING: hunk #6 (the ~160 lines of filter methods) applies with offset 176 but still calls self.create_store_job(), which is gone: it compiles and would raise AttributeError on the first threshold crossing. All 9 anchors of a corrected port were checked unique on the ebf0f0c00 file (see KV_TIERS_PORT_PLAN.md, section 3b).",
+      "rejected_hunks_semantic_target": {
+        "2": "module import block",
+        "7": "TieringOffloadingManager.lookup (primary-tier HIT hook)",
+        "8": "_cascade_existing_chunks_to_request_level_tiers (cascade site 1)",
+        "9": "complete_store (cascade site 2)"
+      }
+    },
+    {
+      "patch": "0005-out-of-tree__lru_fs_tier.py.patch",
+      "sha256_patch": "efec2b33603f2346bb9be8e14cffa1d0e5897c36a5ff04edd78dcd91ea204af6",
+      "upstream_file": null,
+      "new_file": "lru_fs_tier.py",
+      "kind": "out-of-tree-module (new file; NOT installed by patch)",
+      "components": [
+        "fs-tier touch-on-hit (mtime = last use)",
+        "fs-tier skip-rewrite (MYIA_FS_SKIP_REWRITE)"
+      ],
+      "base": "image-independent: bind-mounted by the profile (myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml:267 -> /opt/kv_tier, PYTHONPATH line 242), loaded through --kv-transfer-config secondary_tiers[{type: TouchOnHitFsTier, module_path: lru_fs_tier}] (line 208)",
+      "repo_source": "myia_vllm/kv_tier/lru_fs_tier.py",
+      "tests": "myia_vllm/kv_tier/test_lru_fs_tier.py",
+      "sha256_patched_file": "1258558a4d4c3f198b9df2f0b2cf5082a26be4e6aa0900742a9e2d96b3a8a9dd",
+      "hunks": 1,
+      "lines_added": 260,
+      "lines_removed": 0,
+      "dry_run": "not applicable (new file)",
+      "compatibility_measured_on_5a571ad7_image_code": {
+        "note": "tiering/manager.py, tiering/base.py, tiering/fs/manager.py and file_mapper.py are byte-identical between 5a571ad7 (prod image, used for the measurement) and ebf0f0c00",
+        "tier_suite": "2 passed / 7 failed; all 7 failures are TypeError at test_lru_fs_tier.py:92: the test builds TransferJob(...), which is now an abstract class (tiering/base.py) -- test scaffolding is stale; the module's submit_store logic is not reached",
+        "dataclasses_replace_on_new_job_type": "RAISES: TypeError - replace() should be called on dataclass instances (TieringTransferJob is a plain class) -> lru_fs_tier.py:232 dataclasses.replace(job_metadata, keys=..., chunk_ids=...) must be rewritten (a type(job)(...) constructor was measured OK)",
+        "on_disk_layout_vs_pruner_regexes": "path for TP=2 rank 1: /kv-tier-fs/<model>_59d06a8a75d3_r1/613/0_g0/6130.bin -> ns/shard/mid regexes all match"
+      }
+    }
+  ]
+}

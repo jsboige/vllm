@@ -1,0 +1,41 @@
+Muse Glimmer model file: quantized embedding and DFlash drafter over pipeline parallel (required).
+
+Passes the quantization config to the token embedding, and lets the DFlash-2 drafter read the target's auxiliary
+hidden states when the target runs with pipeline parallelism (``supports_aux_hidden_states_over_pp``, which vLLM's
+speculative-decoding path already checks). Tested with compressed-tensors and unquantized checkpoints only.
+Original work of this repository. Against vLLM commit ebf0f0c00 (Apache-2.0).
+
+--- a/vllm/model_executor/models/muse_glimmer.py
++++ b/vllm/model_executor/models/muse_glimmer.py
+@@ -1049,6 +1049,9 @@
+ 
+ @support_torch_compile
+ class MuseGlimmerModel(nn.Module, EagleModelMixin):
++    # The forward below relays this stage's aux hidden states to the next PP stage.
++    supports_aux_hidden_states_over_pp = True
++
+     def __init__(self, *, vllm_config: VllmConfig, prefix: str = ""):
+         super().__init__()
+         config = _text_config(vllm_config.model_config.hf_config)
+@@ -1060,6 +1063,8 @@
+         self.embed_tokens = VocabParallelEmbedding(
+             config.vocab_size,
+             config.hidden_size,
++            quant_config=quant_config,
++            prefix=maybe_prefix(prefix, "embed_tokens"),
+         )
+         # MuseGlimmer normalizes token embeddings with a weightless RMSNorm instead of
+         # Gemma's sqrt(hidden_size) multiplier.
+@@ -1115,7 +1120,11 @@
+             )
+         if not get_pp_group().is_last_rank:
+             return IntermediateTensors(
+-                {"hidden_states": hidden_states, "residual": residual}
++                {
++                    "hidden_states": hidden_states,
++                    "residual": residual,
++                    **self.pack_local_aux_hidden_states(aux_hidden_states),
++                }
+             )
+         hidden_states = self.norm(hidden_states)
+         if len(aux_hidden_states) > 0:
