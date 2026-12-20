@@ -134,6 +134,7 @@ CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --
   -p "127.0.0.1:${PORT}:8000"
   -v "$SRC:$DST:ro"
   -e HF_HOME="$DST" -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1
+  -e CUDA_DEVICE_ORDER=PCI_BUS_ID -e CUDA_VISIBLE_DEVICES=2
   "$IMG"
   --host 0.0.0.0 --port 8000
   --model "$MODEL"
