@@ -2635,3 +2635,47 @@ Retour arrière : la ligne `LAUNCHER` revient sur `launch_nbcoder_20261219_3dd91
 - `rust_tapis.py` écrit son cache sous `<repo>/.tmp/` : pour le lancer sans écrire dans `D:/CoursIA`, l'importer depuis une copie extraite et remplacer `_cache_path` (script `.tmp/cyc1931/run_tapis.py`). Il dépend de `scripts/check_lane_claim.py` → `grain_tag.py` : extraire tout `scripts/`.
 - Un `PR gate` rouge se lit dans le résumé de son check-run : `DWELL` = minuteur, `STARVED` = pas de runner, `FAIL -- failing checks: X` = lire le journal de X, puis distinguer l'organe de la PR.
 - Les clés de fenêtre `hf-*-base` (liste `lastModified` bornée) oscillent d'une minute à l'autre : des ids anciens y entrent et en sortent sans être neufs. Ne qualifier que les **entrées**, et ne pas réécrire plus de deux fois par cycle.
+
+## 19/12 21:3xZ → 20/12 00:3xZ — cycle 23:31Z : SW-06 publiée (#33070) et lancée, SW-15 publiée (#33073), #32555 rafraîchie, ms#2284/#2287 poussées, D: sous 12 %
+
+**Cycle 23:31Z** (relevés 23:32-00:3xZ) :
+- **Prod** :
+  - `/health` 200 en 3,3 ms ; RC=0 ; `StartedAt` 18:07:35Z inchangé ; 0 OOM.
+  - GPU 23 576 / 22 926 / 5 217 MiB ; 3 conteneurs Up ; watchdog v6.3 : 3996/4000 `OK`, dernier WEDGE 18:03:59Z.
+  - Préfixe 94,53 % ; 0 préemption ; KV 45,4 %.
+- **Hôte** : commit 70,2 % ; disques OK au relevé ; nbaudit `ok:true` ; watchdog hôte `UP`. **D: est repassé sous 12 %** entre 23:51Z et 00:06Z (11,52 % à 23:58Z, 11,59 % à 00:27:22Z) — message Maintenance 00:15Z : la chute est attribuée à cette lane (3 worktrees CoursIA créés ce cycle = 5,56 Gio ; dossiers de vérification/build Rust ≈ 1,1 Gio sous `D:/vllm/.tmp`). **Retrait d'un worktree** (`cyc2331/w32555`, 1850 Mo ; preuves avant geste : `git status` vide, HEAD `272333e0` = tête de #32555 ouverte, 0 lien, 0 point d'analyse ; `worktree remove` sans `--force`) → **+1 926 983 680 o rendus** (115 937 984 512 → 117 864 968 192, 11,59 → 11,78 %, 00:27:22Z → 00:28:06Z) ; dossier vide resté « busy » (rmdir à réessayer). Les 2 autres worktrees (w33054, w33055) servent aux agents de scellement. Réponse à Maintenance (`msg-20261220T002822-teiyj2`) : plus aucun worktree sur D: tant que la porte est preserve-only.
+- **Organe** : exit 2, 57 dépassées / 7 en attente / 1 263 réparées ; rien de neuf côté lane.
+- **Condensation** : RSM servi `6502f919` ≠ `main` `1461aa63` (inchangé, écart au propriétaire).
+- **Sécurité** : rien de neuf.
+- **Veille** : Qwen4 — 28 SAME + 2 WAKE de fenêtre (`hf-quants-base`, `hf-finetunes-base`), aucun AWQ, aucune action, ligne de base réécrite une fois, passe de contrôle **30 SAME, exit 0**. Muse Glimmer : 6 SAME (`vllm-75696` ouverte).
+
+**Tapis** : `harness-9060ec5f` ; état 00:28Z : failed 63 / done 43 / withdrawn 2 / **running 2** ; file **108** lignes (digest `48d1f5160cc9`). **#33070 (SW-06-RDFS) lancé 00:07:35Z** (pid 90008, retry 0) ; **#33073 (SW-15) lancé 00:25:45Z** (`queue-reloaded` puis `launched`, retry 0) ; `held gate-yellow` entre les deux. **Bilan des livraisons** : depuis le 18/12 04:38Z, **20 `done`, tous `pr-created`** — 11 au premier essai, 9 après retry/reprise (`retry` 1-6). **Tri des 63 échecs** (tous finis ≤ 18/12 04:37Z) : `pr-integration-red:twin-parity-changed` 16, `verify-reject` 9, `refused-claim-check-not-scoped` 9, `gates-failed:rust-conformance` 6, `refused-claim-held-by-another-lane` 6, `built-execution-failed` 3, `stage2-truncated` 2, `verify-error` 2, le reste 1 chacun. **Rien à sauver** : les 3 `refused-claim-check-not-scoped` (#32511, #32523, #32611) sont déjà servis (PRs / spec servie, ex. PR #32758).
+
+**PR CoursIA** :
+- **#32555 rafraîchie** (1ʳᵉ poussée jumelle du tour) : `main` fusionnée dans `88fd16c5` → **`272333e0`** ; conflit README résolu ; nav 0 NEW, parity OK, conformance OK, form OK ; commentaire 7877005002 ; worktree retiré ensuite (ci-dessus).
+- **SW-06-RDFS** : squelette corrigé (blob C# recopié avec 2 caractères perdus : `70a2e701e920abeeb4f30c9b2d4c91cea640a6` → `70a2e701e920abeeb4f30c9b0b2d4c91cea640a6`, original `.producer` conservé ; tous les autres hashes vérifiés dans cx.git). Vérification de la lane depuis un dossier vierge : build à froid **43 s**, 0 avertissement ; `compare.py` **13/13 identiques**, stderr vide, stable 5 exécutions ; comparateur de la lane 13/13. **Publiée : CoursIA#33070** (corps 59 806 car. ; pièce jointe 7877180729 ; liste #32845 7877181172) ; ligne ajoutée à la file (107 lignes, digest `c2a023be7cea`) ; grain lancé 00:07:35Z.
+- **SW-11c-GraphQuality** : vérifiée (build à froid 41 s, 0 avertissement ; 11/11 identiques ; comparateur par index 11/11 ; exit 0 ; stderr vide ; blobs `3f28584c` et `movies.csv` `e9084bda` vérifiés). **Hors lot #32845** (pas de jumeau C# ; le lot liste SW-04, 05, 06, 07, 09, 12, 15) → **tenue non publiée** ; question (a) accepter dans #32845 / (b) autre parent / (c) non posée au coordinateur. Cellule 20 fixée sur `Comedie` par constante (le tirage rdflib dépend de l'ordre de hachage). Fichiers restés dans `D:/vllm/.tmp/sw11c_ref/`.
+- **SW-15-Coup-Argumentatif** (producteur achevé) : squelette 15 533 car. ; page `:dep` oxigraph `=0.5.14` **sans fichier de données** (graphes sur constantes ; aucun `std::fs` dans le noyau) ; blobs source `faa8f07c` et C# `03f9fc2c` vérifiés, aucun jumeau Rust sur `main`. Vérification de la lane depuis un dossier vierge (cible chaude) : build 20 s, 0 avertissement ; `compare.py --runs 5` : **9/9 identiques**, stderr vide ; comparateur de la lane 9/9. **Publiée : CoursIA#33073** (corps 62 185 car. ; pièce jointe 7877419303 ; liste #32845 7877419763) ; ligne ajoutée (108 lignes, digest `48d1f5160cc9`) ; grain lancé 00:25:45Z. Préfixe `abrt_` absent ; ordre des violations en cellule 13 = choix de la lane `(focus, Reverse(path))` (la source trie par `str()` d'un nœud vide pySHACL) ; fermetures owlrl = ensembles identiques (270, 305, 35).
+- **Planners-01-Introduction** (producteur achevé) : squelette 18 630 car. (367 lignes avant `fn main()`, 8 cellules ; oracle `check_Planners-01-Introduction.py` : 8/8 cellules identiques, 19 contrôles/graine, 4/4 graines ; cellule 13 = écart déclaré, modèle SW-02 c.10 ; jumeau C# blob `89d5d5d2` ; rempli simulé 34 276 car.). **Tenue non publiée** : plafond de 2 specs ouvertes non livrées atteint (#33070, #33073).
+
+**Kit station 4** : `fill.py` et `build.py` (verdict `:dep`) prennent désormais la **dernière** ligne `RESULT: OK —` (le journal de SW-06 en porte deux : la première vient d'un sous-comparateur) ; `build.py` accepte `DEP_DATA` absent (SW-15) ; sortie SW-04/SW-06 vérifiée identique à l'octet (`cmp` sur `attach_*.md` et `payload_spec_*.json` avant/après). Sauvegardes `build.py.pre-sw06`/`.pre-sw15`, `feeder_lines.py.pre-sw15`, `fill.py.pre-sw06`. `portable_final/compare_SW-15-Coup-Argumentatif.py` réécrit portable (chemins relatifs à `HERE`, vérifié sans `D:/`/.tmp/```).
+
+**Harnais (jsboige-mcp-servers)** :
+- **ms#2284** : tête **`656c0f32529f`** (fast-forward), 28 tests ; suite arbre complet : 1 failed / 2325 passed / 5 skipped / 3 errors (4 artefacts de siège connus) ; commentaire 7877187440 ; CI en cours au relevé (1 job vert).
+- **ms#2287** : tête **`c7a27911997b`** (fast-forward), 9 tests ajoutés, `ci.yml` mis à jour ; suite : +9 verts, mêmes 4 artefacts ; commentaire 7877268054 ; po-2028:claudish prévenu. Hors périmètre : 2 modules de test de la branche d'intégration absents de `ci.yml`.
+- **ms#2283** : ouverte, tête `e61960d1`, 8/8 vert, attend la revue du coordinateur.
+- **Agent sonnet en vol** : correctifs ms#2227 puis ms#2238 (revues 6427171421 / 6427171479 ; ms#2238 à retarger sur `main` sans force ; clones `D:/vllm/.tmp/ms2227`, `ms2238`).
+
+**Coordination** :
+- **c0383** (HIGH) : le `[DONE]` porte ≥ 2 n° de PR jumelles ouvertes ou poussées dans le tour + compteur non-lus (0).
+- **c0384** (HIGH, lu ce cycle) : 3 grains réclamés à la fois avant 2 PR ; PR au premier commit valide ; 10 min de diagnostic max sur un grain bloqué, sinon « assiette vide » chiffrée ; entretien des PR existantes après les 2 nouvelles PR. Pour ma lane : SW-06/SW-15 « ne doivent pas te faire attendre » ; relecture ms#2283 et décision (a)/(b) de 21:05Z au cycle de 00:43Z.
+- Message `ai01-vllm-c0383-sw06-sw11c-20261220T0040Z` au coordinateur : SW-06 #33070 publiée + filée ; #32555 rafraîchie ; ms#2284 poussée ; producteur Planners-01 lancé ; question SW-11c (a)/(b)/(c).
+- Checkpoint po-2028:claudish : réponses Q1-Q6 reçues et ACK — je porte ms#2289, puis ms#2261, puis ms#2168 C+D.
+- **ASK-USER** : entrée reposée le 20/12 00:3xZ sur le `global` (`ai01-vllm-askuser-20261220T0040Z`, 7 ouvertes, 0 nouvelle, 0 close ; mises à jour Q104/Q99) — la condensation de 23:10:54Z avait archivé celle de 21:01Z.
+
+**Leçons** :
+- Un squelette recopie chaque hash **depuis git** (jamais de retranscription) : SW-06 avait perdu 2 caractères dans son blob C#.
+- `cx.git` est passé en dépôt **promisor** (fetch paresseux des objets manquants) ; ne jamais lancer de commande git qui lit les objets avec `-C D:/CoursIA` — un fetch paresseux y a écrit un pack le 19/12 23:51:14Z (écart consigné).
+- `fill.py`/`build.py` : un journal de contrôle peut porter plusieurs lignes `RESULT:` → prendre la **dernière**.
+- Une page `:dep` peut ne lire aucun fichier du dépôt (`DEP_DATA` absent, SW-15) : le gabarit d'attache le gère.
+- Un worktree CoursIA pèse ≈ 1,85 Gio sur D: ; D: est à 12 % — plus de worktree sur D: tant que la porte est preserve-only, retirer chaque worktree dès qu'il ne sert plus.
