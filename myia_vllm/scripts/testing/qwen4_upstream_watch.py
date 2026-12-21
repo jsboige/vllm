@@ -7,12 +7,15 @@
 
 The list is `myia_vllm/configs/qwen4_upstream_watch.json`; this file holds no artefact.
 Every criterion is literal: a value read at a path, a substring test on one field.
-A failed read is reported, never read as "unchanged". No `gh` needed: anonymous
-GitHub reads (60/h) unless GITHUB_TOKEN is set in the environment.
+A failed read is reported, never read as "unchanged". GitHub is read with GITHUB_TOKEN when
+it is set, else with `gh auth token` when `gh` is logged in (read once, never printed), else
+anonymously (60/h per IP — the shared seat exhausts it). `ids` and `numbers` are compared as
+sets: another order is not a wake, an id added or removed is.
 """
 import argparse
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -22,14 +25,56 @@ MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", 
                         "qwen4_upstream_watch.json")
 GH = "https://api.github.com/"
 HF = "https://huggingface.co/api/"
+_TOKEN = None
+
+
+def _token():
+    """The GitHub token to send, or None for an anonymous read.
+
+    GITHUB_TOKEN first; else `gh auth token` once per process (captured, never printed): the
+    60/h anonymous bucket of the seat's IP is shared by every lane and was exhausted on 21/12
+    (five GitHub artefacts in ERR on a control pass). An authenticated read counts against the
+    5 000/h REST bucket shared by the user instead.
+    """
+    global _TOKEN
+    if _TOKEN is None:
+        tok = os.environ.get("GITHUB_TOKEN", "").strip()
+        if not tok:
+            try:
+                tok = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True,
+                                     timeout=15).stdout.strip()
+            except (OSError, subprocess.SubprocessError):   # no gh on PATH, or it timed out
+                tok = ""                                    # not logged in: exit 1, empty stdout
+        _TOKEN = tok or False
+    return _TOKEN or None
 
 
 def get(url):
     headers = {"User-Agent": "generic-client/1.0"}
-    if url.startswith(GH) and os.environ.get("GITHUB_TOKEN"):
-        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    token = _token() if url.startswith(GH) else None
+    if token:
+        headers["Authorization"] = "Bearer " + token
     with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
         return json.load(r)
+
+
+def key_change(expr, live, old):
+    """(changed, line) for one watched key against its baseline value.
+
+    `ids` and `numbers` are compared as SETS: the Hub answers a `sort=createdAt` query with ties
+    in an order that moves between two passes (21/12: a WAKE with no new id), and that is not a
+    change. An id added or removed is one.
+    """
+    if expr.split(" ")[0] in ("ids", "numbers"):
+        new, was = set(str(live).split()), set(str(old or "").split())
+        added, removed = sorted(new - was), sorted(was - new)
+        if not (added or removed):
+            return False, ""
+        return True, "+%d %s -%d %s" % (len(added), " ".join(added[:6]), len(removed),
+                                        " ".join(removed[:6]))
+    if live != old:
+        return True, f"{old} -> {live}"
+    return False, ""
 
 
 def read(doc, expr):
@@ -109,18 +154,22 @@ def main():
             # The write reads live: a change that landed after the nominal pass is frozen here
             # for good and will never be a WAKE again -> it is named, one line per frozen key.
             old = art.get("baseline") or {}
-            frozen = [k for k in live if k in old and live[k] != old[k]]
+            changes = {k: key_change(e, live[k], old.get(k)) for k, e in art["keys"].items()}
+            frozen = [k for k, (changed, _) in changes.items() if changed and k in old]
             frozen_keys += len(frozen)
             frozen_arts += bool(frozen)
             for k in frozen:
-                print(f"FROZEN {art['id']}  {k}: {old[k]} -> {live[k]}")
+                print(f"FROZEN {art['id']}  {k}: {changes[k][1]}")
             art["baseline"], art["measured"] = live, time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
             print(f"BASE {art['id']}  {live}")
             continue
-        diff = [k for k in live if live[k] != art["baseline"].get(k)]
+        diff = []
+        for k, e in art["keys"].items():
+            changed, line = key_change(e, live[k], art["baseline"].get(k))
+            if changed:
+                diff.append(k)
+                print(f"WAKE {art['id']}  {k}: {line}")
         wakes += bool(diff)
-        for k in diff:
-            print(f"WAKE {art['id']}  {k}: {art['baseline'].get(k)} -> {live[k]}")
         if not diff:
             print(f"SAME {art['id']}")
         if a.qualify and diff and "ids" in art["keys"].values():
