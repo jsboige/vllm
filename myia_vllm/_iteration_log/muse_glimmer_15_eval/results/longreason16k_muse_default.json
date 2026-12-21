@@ -1,0 +1,28 @@
+{
+ "model": "muse-glimmer-15-test",
+ "effort": "default",
+ "qwen_thinking": false,
+ "max_tokens": 16384,
+ "rows": [
+  {
+   "item": "long_rs_eval",
+   "ok": true,
+   "dt_s": 38.83,
+   "completion_tokens": 1415,
+   "reasoning_len": 2886,
+   "finish": "stop",
+   "detail": "got='14\\n20\\n8\\n30' compile_ok=True",
+   "head": "fn main() {\n    let exprs = [\"2+3*4\", \"(2+3)*4\", \"10-2*3+4\", \"100/(5+5)*3\"];\n    for expr in exprs {\n        println!(\"{}\", eval(expr));\n    }\n}\n\nfn eval(s: &str) -> i64 {\n    let mut parser = Parser "
+  },
+  {
+   "item": "long_coin",
+   "ok": false,
+   "dt_s": 94.58,
+   "completion_tokens": 4300,
+   "reasoning_len": 9425,
+   "finish": "stop",
+   "detail": "nums=['199887']",
+   "head": "199887"
+  }
+ ]
+}

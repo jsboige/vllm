@@ -140,7 +140,16 @@ prc=$?
 # profile (memswap_limit: 64g). --ipc host as specified by the lane: tensor parallel 1 opens no
 # shared-memory file; note the production watchdog purges /dev/shm/vllm_offload_*, psm_* and
 # sem.mp-* in that shared namespace at each production restart.
-CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --memory-swap 64g
+# MUSE_SHM_SIZE=<size> switches to a PRIVATE /dev/shm (--shm-size) instead of --ipc host: required
+# for a TIERED test (the RAM offload region lives in the container's shm; the prod watchdog purges
+# /dev/shm/vllm_offload_*, psm_* and sem.mp-* in the shared --ipc host namespace at each prod
+# restart). MUSE_MEMORY bounds the container (default 64g; --memory-swap equals --memory, no swap
+# beyond the limit, like the production profile).
+SHM_SIZE="${MUSE_SHM_SIZE:-}"
+MEMORY="${MUSE_MEMORY:-64g}"
+IPC_ARGS=(--ipc host)
+if [ -n "$SHM_SIZE" ]; then IPC_ARGS=(--shm-size "$SHM_SIZE"); fi
+CMD=(docker run -d --name "$NAME" --gpus '"device=2"' "${IPC_ARGS[@]}" --memory "$MEMORY" --memory-swap "$MEMORY"
   -p "127.0.0.1:${PORT}:8000"
   -v "$SRC:$DST:ro"
   -e HF_HOME="$DST" -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1
@@ -160,6 +169,17 @@ CMD=(docker run -d --name "$NAME" --gpus '"device=2"' --ipc host --memory 64g --
   --tool-call-parser muse_glimmer
   --reasoning-parser muse_glimmer
   --enable-auto-tool-choice)
+# Default reasoning effort, server-side: this build registers FrontendArgs.default_chat_template_kwargs
+# as `--default-chat-template-kwargs` (vllm/entrypoints/common/cli_args.py) and merges it UNDER the
+# request's chat_template_kwargs (ChatParams.with_defaults -> merge_kwargs(defaults, request); an
+# explicit request value wins, None keeps the default). The Muse template defaults to xhigh
+# ("Reasoning strength: 512.") when the caller passes nothing; MUSE_REASONING_EFFORT (default
+# medium -> "Reasoning strength: 32.") makes medium the default for every caller (user choice
+# 2026-12-21 for the migration). MUSE_REASONING_EFFORT=off omits the flag (template default xhigh).
+REASONING_EFFORT="${MUSE_REASONING_EFFORT:-medium}"
+if [ "$REASONING_EFFORT" != off ]; then
+  CMD+=(--default-chat-template-kwargs "{\"reasoning_effort\":\"$REASONING_EFFORT\"}")
+fi
 # Optional DFlash-2 drafter (Meta's INT4 assistant in the same layout, 1.67 GiB). The author
 # measured 1.78 tokens per step with INT4-vLLM on two RTX 3090. On this host speculative decoding
 # lost aggregate throughput under load for every method measured on Qwen4 (CLAUDE.md, "CLOSE

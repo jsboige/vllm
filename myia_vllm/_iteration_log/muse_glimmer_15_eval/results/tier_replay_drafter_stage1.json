@@ -1,0 +1,172 @@
+[
+ {
+  "step": "config_info",
+  "n": 2,
+  "sample": [
+   "{cpu_blocks_per_chunk=\"1\",cpu_kv_cache_size_bytes=\"12881756160\",cpu_kv_cache_size_tokens=\"1032192\",cpu_num_chunks=\"3780\",engine=\"0\",model_name=\"muse-glimmer-15-test\",tier=\"0:primary\"} = 1.0",
+   "{cpu_blocks_per_chunk=\"\",cpu_kv_cache_size_bytes=\"\",cpu_kv_cache_size_tokens=\"\",cpu_num_chunks=\"\",engine=\"0\",model_name=\"muse-glimmer-15-test\",tier=\"1:TouchOnHitFsTier\"} = 1.0"
+  ],
+  "tiering": {
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_bucket": 113657.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_count": 9477.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_sum": 0.008768008439801633,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_created": 3595635676.1651983,
+   "vllm:kv_offload_tiering_lookup_sync_time_seconds_total": 0.0386021276935935,
+   "vllm:kv_offload_tiering_lookup_sync_time_seconds_created": 3595635676.1650295,
+   "vllm:kv_offload_tiering_lookup_keys_queried_total": 27930.0,
+   "vllm:kv_offload_tiering_lookup_keys_queried_created": 3595635676.165071,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_bucket": 10131.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_count": 1476.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_sum": 56.96478471951559,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_created": 1797817838.0826855,
+   "vllm:kv_offload_tiering_write_bytes_total": 664535040.0,
+   "vllm:kv_offload_tiering_write_bytes_created": 1797817854.0435581,
+   "vllm:kv_offload_tiering_write_time_total": 22.280941550736316,
+   "vllm:kv_offload_tiering_write_time_created": 1797817854.0435708,
+   "vllm:kv_offload_tiering_chunk_queries_total": 9477.0,
+   "vllm:kv_offload_tiering_chunk_queries_created": 3595635676.1651073,
+   "vllm:kv_offload_tiering_chunk_hits_total": 269.0,
+   "vllm:kv_offload_tiering_chunk_hits_created": 1797817844.8849754,
+   "vllm:kv_offload_tiering_primary_write_usage_perc": 0.0,
+   "vllm:kv_offload_tiering_primary_read_usage_perc": 0.0,
+   "vllm:kv_offload_tiering_active_promotion_jobs": 0.0,
+   "vllm:kv_offload_tiering_active_cascade_jobs": 0.0,
+   "vllm:kv_offload_tiering_deferred_release_chunks": 0.0,
+   "vllm:kv_offload_tiering_write_bytes": 664535040.0
+  }
+ },
+ {
+  "step": "P_cold",
+  "dt_s": 1.3,
+  "prompt_tokens": 26854,
+  "completion_tokens": 16,
+  "cached_tokens": null,
+  "finish": "length",
+  "head": "",
+  "usage": {
+   "prompt_tokens": 26854,
+   "total_tokens": 26870,
+   "completion_tokens": 16,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "cached_by_source_delta": {
+   "device": 26624.0
+  },
+  "tiering_delta": {}
+ },
+ {
+  "step": "F1",
+  "dt_s": 0.42,
+  "prompt_tokens": 26833,
+  "cached": null,
+  "finish": "length"
+ },
+ {
+  "step": "F2",
+  "dt_s": 0.43,
+  "prompt_tokens": 26833,
+  "cached": null,
+  "finish": "length"
+ },
+ {
+  "step": "F3",
+  "dt_s": 10.82,
+  "prompt_tokens": 26833,
+  "cached": null,
+  "finish": "length"
+ },
+ {
+  "step": "P_replay1",
+  "dt_s": 6.5,
+  "prompt_tokens": 26854,
+  "completion_tokens": 16,
+  "cached_tokens": null,
+  "finish": "length",
+  "head": "",
+  "usage": {
+   "prompt_tokens": 26854,
+   "total_tokens": 26870,
+   "completion_tokens": 16,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "cached_by_source_delta": {
+   "host": 13312.0
+  },
+  "tiering_delta": {
+   "vllm:kv_offload_tiering_chunk_hits_total": 161.0,
+   "vllm:kv_offload_tiering_chunk_queries_total": 519.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_bucket": 1253.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_count": 179.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_sum": 7.1,
+   "vllm:kv_offload_tiering_lookup_keys_queried_total": 990.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_bucket": 6223.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_count": 519.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_sum": 0.0,
+   "vllm:kv_offload_tiering_lookup_sync_time_seconds_total": 0.0,
+   "vllm:kv_offload_tiering_write_bytes": 296484864.0,
+   "vllm:kv_offload_tiering_write_bytes_total": 296484864.0,
+   "vllm:kv_offload_tiering_write_time_total": 2.8
+  }
+ },
+ {
+  "step": "P_replay2",
+  "dt_s": 0.62,
+  "prompt_tokens": 26854,
+  "completion_tokens": 16,
+  "cached_tokens": null,
+  "finish": "length",
+  "head": "",
+  "usage": {
+   "prompt_tokens": 26854,
+   "total_tokens": 26870,
+   "completion_tokens": 16,
+   "completion_tokens_details": {
+    "reasoning_tokens": 0
+   }
+  },
+  "cached_by_source_delta": {
+   "device": 26624.0
+  },
+  "tiering_delta": {}
+ },
+ {
+  "step": "cascade_after_replay2",
+  "waited_s": 60,
+  "note": "write_bytes did not rise in 60 s"
+ },
+ {
+  "step": "final_metrics",
+  "tiering": {
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_bucket": 134192.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_count": 11190.0,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_sum": 0.019180066301487386,
+   "vllm:kv_offload_tiering_lookup_sync_delay_seconds_created": 3595635676.1651983,
+   "vllm:kv_offload_tiering_lookup_sync_time_seconds_total": 0.051353906048461795,
+   "vllm:kv_offload_tiering_lookup_sync_time_seconds_created": 3595635676.1650295,
+   "vllm:kv_offload_tiering_lookup_keys_queried_total": 31308.0,
+   "vllm:kv_offload_tiering_lookup_keys_queried_created": 3595635676.165071,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_bucket": 14282.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_count": 2069.0,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_sum": 74.01510803506244,
+   "vllm:kv_offload_tiering_lookup_async_delay_seconds_created": 1797817838.0826855,
+   "vllm:kv_offload_tiering_write_bytes_total": 1138229248.0,
+   "vllm:kv_offload_tiering_write_bytes_created": 1797817854.0435581,
+   "vllm:kv_offload_tiering_write_time_total": 27.23824118974153,
+   "vllm:kv_offload_tiering_write_time_created": 1797817854.0435708,
+   "vllm:kv_offload_tiering_chunk_queries_total": 11190.0,
+   "vllm:kv_offload_tiering_chunk_queries_created": 3595635676.1651073,
+   "vllm:kv_offload_tiering_chunk_hits_total": 484.0,
+   "vllm:kv_offload_tiering_chunk_hits_created": 1797817844.8849754,
+   "vllm:kv_offload_tiering_primary_write_usage_perc": 0.0,
+   "vllm:kv_offload_tiering_primary_read_usage_perc": 0.0,
+   "vllm:kv_offload_tiering_active_promotion_jobs": 0.0,
+   "vllm:kv_offload_tiering_active_cascade_jobs": 0.0,
+   "vllm:kv_offload_tiering_deferred_release_chunks": 0.0,
+   "vllm:kv_offload_tiering_write_bytes": 1138229248.0
+  }
+ }
+]

@@ -51,13 +51,23 @@ def wsl_path(p):
 
 
 class Client:
-    def __init__(self, base, model, key):
+    def __init__(self, base, model, key, effort="low", thinking_effort="high", qwen_thinking=False):
         self.base, self.model, self.key = base, model, key
+        self.effort, self.thinking_effort = effort, thinking_effort
+        self.qwen_thinking = qwen_thinking
 
     def ask(self, prompt, max_tokens=600, tools=None, thinking=False, timeout=600):
         body = {"model": self.model, "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.0, "max_tokens": max_tokens,
-                "chat_template_kwargs": {"reasoning_effort": ("high" if thinking else "low")}}
+                "temperature": 0.0, "max_tokens": max_tokens}
+        if self.qwen_thinking:
+            # Qwen4 template: enable_thinking only (no reasoning_effort variable)
+            body["chat_template_kwargs"] = {"enable_thinking": bool(thinking)}
+        else:
+            eff = self.thinking_effort if thinking else self.effort
+            if eff != "default":
+                # "default" = send NO chat_template_kwargs: exercises the server-side default
+                # (--default-chat-template-kwargs '{"reasoning_effort":"medium"}')
+                body["chat_template_kwargs"] = {"reasoning_effort": eff}
         if tools:
             body["tools"] = tools
         req = urllib.request.Request(
@@ -354,12 +364,23 @@ def main():
     ap.add_argument("--model", default="qwen4-35b-a3b")
     ap.add_argument("--env-file", default=str(REPO / "myia_vllm/.env"))
     ap.add_argument("--out", default=str(ROOT / "bench_capabilities_qwen4.json"))
+    ap.add_argument("--effort", default="low", choices=["low", "medium", "high", "xhigh", "default"],
+                    help="reasoning_effort sent (chat_template_kwargs); 'default' = send none (server default)")
+    ap.add_argument("--thinking-effort", default="high", choices=["low", "medium", "high", "xhigh", "default"],
+                    help="reasoning_effort on the thinking-ON second pass (rust_think)")
+    ap.add_argument("--qwen-thinking", action="store_true",
+                    help="Qwen4 template: send enable_thinking=true/false instead of reasoning_effort")
+    ap.add_argument("--cats", default="",
+                    help="comma-separated category filter (tools,json,instr,reason,code,long,rust); default = all")
     args = ap.parse_args()
-    c = Client(args.base, args.model, load_key(args.env_file))
+    c = Client(args.base, args.model, load_key(args.env_file), args.effort,
+               args.thinking_effort, args.qwen_thinking)
+    sel = set(x for x in args.cats.split(",") if x) or None
 
     results = []
-    print("suite: %d items, thinking OFF" % len(ITEMS), flush=True)
-    for name, cat, prompt, mt, tools, grader in ITEMS:
+    items = [it for it in ITEMS if sel is None or it[1] in sel]
+    print("suite: %d items, thinking OFF" % len(items), flush=True)
+    for name, cat, prompt, mt, tools, grader in items:
         try:
             r = c.ask(prompt, max_tokens=mt, tools=tools, thinking=False)
             ok = bool(grader(r))
@@ -373,7 +394,7 @@ def main():
         print(("PASS " if row.get("ok") else "FAIL ") + name + "  %.1fs" % row.get("dt_s", 0), flush=True)
 
     print("\nrust second pass: thinking ON", flush=True)
-    for name, cat, prompt, mt, tools, grader in ITEMS:
+    for name, cat, prompt, mt, tools, grader in items:
         if cat != "rust":
             continue
         try:

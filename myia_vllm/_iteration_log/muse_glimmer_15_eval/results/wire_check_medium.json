@@ -1,0 +1,60 @@
+{
+ "same": true,
+ "low_differs": true,
+ "rows": [
+  {
+   "prompt": 0,
+   "variant": "default",
+   "completion_tokens": 115,
+   "prompt_tokens": 167,
+   "finish": "stop",
+   "reasoning_len": 400,
+   "content": "391"
+  },
+  {
+   "prompt": 0,
+   "variant": "medium",
+   "completion_tokens": 115,
+   "prompt_tokens": 167,
+   "finish": "stop",
+   "reasoning_len": 400,
+   "content": "391"
+  },
+  {
+   "prompt": 0,
+   "variant": "low",
+   "completion_tokens": 58,
+   "prompt_tokens": 167,
+   "finish": "stop",
+   "reasoning_len": 165,
+   "content": "391"
+  },
+  {
+   "prompt": 1,
+   "variant": "default",
+   "completion_tokens": 623,
+   "prompt_tokens": 179,
+   "finish": "stop",
+   "reasoning_len": 2380,
+   "content": "```python\ndef somme_1_a_n(n):\n    return n * (n + 1) // 2\n```\n\nCette fonction calcule la somme des entiers de 1 à n grâce à la formule de Gauss n × (n + 1) / 2. Elle retourne donc directement le résul"
+  },
+  {
+   "prompt": 1,
+   "variant": "medium",
+   "completion_tokens": 623,
+   "prompt_tokens": 179,
+   "finish": "stop",
+   "reasoning_len": 2380,
+   "content": "```python\ndef somme_1_a_n(n):\n    return n * (n + 1) // 2\n```\n\nCette fonction calcule la somme des entiers de 1 à n grâce à la formule de Gauss n × (n + 1) / 2. Elle retourne donc directement le résul"
+  },
+  {
+   "prompt": 1,
+   "variant": "low",
+   "completion_tokens": 243,
+   "prompt_tokens": 179,
+   "finish": "stop",
+   "reasoning_len": 703,
+   "content": "```python\ndef somme_1_a_n(n):\n    return n * (n + 1) // 2\n```\n\nCette fonction retourne la somme des entiers de 1 à `n` en utilisant la formule `n * (n + 1) // 2`. Elle calcule donc directement le résu"
+  }
+ ]
+}
