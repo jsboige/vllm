@@ -1,0 +1,28 @@
+{
+ "model": "qwen4-35b-a3b",
+ "effort": "default",
+ "qwen_thinking": true,
+ "max_tokens": 16384,
+ "rows": [
+  {
+   "item": "long_rs_eval",
+   "ok": true,
+   "dt_s": 42.96,
+   "completion_tokens": 1825,
+   "reasoning_len": 3198,
+   "finish": "stop",
+   "detail": "got='14\\n20\\n8\\n30' compile_ok=True",
+   "head": "```rust\nuse std::io::Write;\n\nstruct Parser {\n    chars: Vec<char>,\n    pos: usize,\n}\n\nimpl Parser {\n    fn new(src: &str) -> Parser {\n        Parser {\n            chars: src.chars().collect(),\n       "
+  },
+  {
+   "item": "long_coin",
+   "ok": false,
+   "dt_s": 295.97,
+   "completion_tokens": 16384,
+   "reasoning_len": 20336,
+   "finish": "length",
+   "detail": "nums=[]",
+   "head": ""
+  }
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "started_utc": "2026-12-21T02:04:54Z",
+ "single_1k": {
+  "label": "1k",
+  "prompt_tokens": 856,
+  "cached_tokens": null,
+  "completion_tokens": 256,
+  "ttft_s": 0.379,
+  "total_s": 5.545,
+  "decode_tok_s": 49.4
+ },
+ "single_8k": {
+  "label": "8k",
+  "prompt_tokens": 8276,
+  "cached_tokens": null,
+  "completion_tokens": 256,
+  "ttft_s": 0.664,
+  "total_s": 6.258,
+  "decode_tok_s": 45.6
+ },
+ "prefix_cache": [
+  {
+   "call": 1,
+   "prompt_tokens": 5688,
+   "cached_tokens": null,
+   "ttft_s": 0.555
+  },
+  {
+   "call": 2,
+   "prompt_tokens": 5688,
+   "cached_tokens": null,
+   "ttft_s": 0.281
+  },
+  {
+   "call": 3,
+   "prompt_tokens": 5688,
+   "cached_tokens": null,
+   "ttft_s": 0.331
+  }
+ ],
+ "cold_prefill": [
+  {
+   "target_tokens": 1000,
+   "prompt_tokens": 1260,
+   "cached_tokens": null,
+   "ttft_s": 0.9188094139099121,
+   "total_s": 0.919
+  },
+  {
+   "target_tokens": 8000,
+   "prompt_tokens": 11218,
+   "cached_tokens": null,
+   "ttft_s": 4.676143646240234,
+   "total_s": 4.737
+  }
+ ],
+ "concurrency": [
+  {
+   "n": 1,
+   "wall_s": 1.91,
+   "completion_tokens": 96,
+   "prompt_tokens": 376,
+   "agg_decode_tok_s": 50.2,
+   "agg_total_tok_s": 246.7,
+   "lat_p50_s": 1.91,
+   "lat_p95_s": 1.91,
+   "engine_running_before": 0.0,
+   "engine_kv_before": 0
+  },
+  {
+   "n": 4,
+   "wall_s": 2.38,
+   "completion_tokens": 384,
+   "prompt_tokens": 1504,
+   "agg_decode_tok_s": 161.0,
+   "agg_total_tok_s": 791.7,
+   "lat_p50_s": 2.38,
+   "lat_p95_s": 2.38,
+   "engine_running_before": 0.0,
+   "engine_kv_before": 0
+  },
+  {
+   "n": 8,
+   "wall_s": 2.91,
+   "completion_tokens": 768,
+   "prompt_tokens": 3008,
+   "agg_decode_tok_s": 263.5,
+   "agg_total_tok_s": 1295.8,
+   "lat_p50_s": 2.87,
+   "lat_p95_s": 2.91,
+   "engine_running_before": 0.0,
+   "engine_kv_before": 0
+  },
+  {
+   "n": 16,
+   "wall_s": 4.26,
+   "completion_tokens": 1536,
+   "prompt_tokens": 6016,
+   "agg_decode_tok_s": 360.5,
+   "agg_total_tok_s": 1772.6,
+   "lat_p50_s": 4.09,
+   "lat_p95_s": 4.25,
+   "engine_running_before": 0.0,
+   "engine_kv_before": 0
+  }
+ ],
+ "prefix_ratio_window": 0.5147,
+ "ended_utc": "2026-12-21T02:05:28Z"
+}

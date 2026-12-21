@@ -1,0 +1,172 @@
+[
+ {
+  "item": "j_obj2",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 256,
+  "reasoning_len": 986,
+  "dt_s": 5.96,
+  "head": "{\"nom\": \"Marie\", \"age\": 28}"
+ },
+ {
+  "item": "j_arr3",
+  "max_tokens": 1200,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 353,
+  "reasoning_len": 1125,
+  "dt_s": 8.26,
+  "head": "[{\"id\": 1, \"tag\": \"alpha\", \"ok\": true}, {\"id\": 2, \"tag\": \"beta\", \"ok\": false}, {\"id\": 3, \"tag\": \"gamma\", \"ok\": true}]"
+ },
+ {
+  "item": "j_nested",
+  "max_tokens": 1200,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 313,
+  "reasoning_len": 1073,
+  "dt_s": 6.43,
+  "head": "{\"user\": {\"name\": \"John Doe\", \"roles\": [\"admin\", \"editor\", \"viewer\"]}, \"active\": true}"
+ },
+ {
+  "item": "j_exact",
+  "max_tokens": 240,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 165,
+  "reasoning_len": 667,
+  "dt_s": 3.57,
+  "head": "{\"ok\": true}"
+ },
+ {
+  "item": "i_five",
+  "max_tokens": 400,
+  "ok": false,
+  "finish": "length",
+  "completion_tokens": 400,
+  "reasoning_len": 1475,
+  "dt_s": 8.93,
+  "head": ""
+ },
+ {
+  "item": "i_five",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 488,
+  "reasoning_len": 1786,
+  "dt_s": 10.91,
+  "head": "Diffusion Rayleigh de la lumière"
+ },
+ {
+  "item": "i_upper",
+  "max_tokens": 160,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 144,
+  "reasoning_len": 545,
+  "dt_s": 3.1,
+  "head": "RUST"
+ },
+ {
+  "item": "i_bullets",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 380,
+  "reasoning_len": 1384,
+  "dt_s": 8.09,
+  "head": "- Performance élevée comparable à celle du C et du C++ sans garbage collector\n- Sécurité mémoire garantie à la compilation grâce au borrow checker, sans risque "
+ },
+ {
+  "item": "i_french",
+  "max_tokens": 160,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 60,
+  "reasoning_len": 215,
+  "dt_s": 1.24,
+  "head": "Paris"
+ },
+ {
+  "item": "r_date",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 417,
+  "reasoning_len": 1378,
+  "dt_s": 8.78,
+  "head": "vendredi"
+ },
+ {
+  "item": "r_unit",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 336,
+  "reasoning_len": 1247,
+  "dt_s": 6.95,
+  "head": "5 miles font **8,05 km**."
+ },
+ {
+  "item": "r_logic",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 319,
+  "reasoning_len": 1154,
+  "dt_s": 7.23,
+  "head": "Non"
+ },
+ {
+  "item": "r_seq",
+  "max_tokens": 800,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 283,
+  "reasoning_len": 734,
+  "dt_s": 6.35,
+  "head": "27"
+ },
+ {
+  "item": "p_date",
+  "max_tokens": 2400,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 606,
+  "reasoning_len": 1632,
+  "dt_s": 12.8,
+  "head": "def valide_date(s):\n    if not isinstance(s, str) or len(s) != 10:\n        return False\n    if s[4] != '-' or s[7] != '-':\n        return False\n    for i in (0,"
+ },
+ {
+  "item": "p_complexity",
+  "max_tokens": 400,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 293,
+  "reasoning_len": 1169,
+  "dt_s": 6.28,
+  "head": "O(log n)"
+ },
+ {
+  "item": "l_needle",
+  "max_tokens": 320,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 207,
+  "reasoning_len": 967,
+  "dt_s": 5.21,
+  "head": "ZX-4471"
+ },
+ {
+  "item": "l_sum",
+  "max_tokens": 320,
+  "ok": true,
+  "finish": "stop",
+  "completion_tokens": 232,
+  "reasoning_len": 659,
+  "dt_s": 5.32,
+  "head": "262"
+ }
+]
