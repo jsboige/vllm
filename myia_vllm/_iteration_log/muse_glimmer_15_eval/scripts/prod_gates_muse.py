@@ -23,8 +23,9 @@ Gates:
   shm      private /dev/shm of the engine container (expected 40G)
 
 The API key is read from VLLM_API_KEY_MEDIUM in the env file and never written out
-(sha256[:12] only).  Log lines are read with `docker logs --tail N`, N lowered while it returns
-nothing (a tail larger than the live segment renders 0 lines).
+(sha256[:12] only).  Log lines are read with `docker logs --tail N`, N descending from 20000
+until something renders (the boot lines sit at the START of the live segment; a tail larger
+than the segment can render 0 lines) -- see `engine_log`.
 """
 import argparse
 import hashlib
@@ -100,11 +101,23 @@ def docker(*args, timeout=60):
 
 
 def engine_log(container):
-    for n in (2000, 1000, 500, 200, 50):
+    """The fullest readable slice of the live log segment, as (text, tail_used).
+
+    The `log` gate reads BOOT lines (KV cache size, tiering manager, startup complete),
+    which sit at the START of the segment.  The former ascending list (2000, 1000, ...)
+    stopped at the first tail that rendered anything: on 2026-12-21 05:50Z the live
+    segment held 5 823 lines (3 h 20 of traffic since the 02:30Z boot), --tail 2000
+    rendered 2 000 of them and the gate FAILED on a healthy engine (kv_tokens null,
+    startup_complete false).  Measured the same minute: --tail 20000, 16000 and 12000
+    each render the whole segment (5 846 lines).  A tail larger than the segment can
+    also render 0 lines (measured 2026-10-30: 8 918 live lines, --tail 10000 -> 0),
+    hence a DESCENDING scan: the first tail that renders anything is the fullest.
+    """
+    for n in (20000, 12000, 8000, 6000, 4000, 3000, 2000, 1000, 500, 200, 50):
         rc, txt = docker("logs", "--tail", str(n), container)
         if rc == 0 and txt.strip():
-            return txt
-    return ""
+            return txt, n
+    return "", 0
 
 
 def chat(cl, model, prompt, effort=None, max_tokens=1500, extra_content=None):
@@ -203,7 +216,7 @@ def main():
                     "running": grab("num_requests_running"), "waiting": grab("num_requests_waiting"),
                     "kv_usage": grab("kv_cache_usage_perc"), "preemptions": grab("num_preemptions_total")}
 
-    log = engine_log(a.container)
+    log, log_tail = engine_log(a.container)
     def find(pattern, cast=float):
         mm = re.findall(pattern, log)
         return cast(mm[-1].replace(",", "")) if mm else None
@@ -217,7 +230,7 @@ def main():
     started = re.findall(r"Application startup complete", log)
     consumed = re.search(r"Actual usage is ([0-9.]+) GiB for consumed memory \(weights \+ non-torch\), ([0-9.]+) GiB for peak activation, and ([0-9.]+) GiB for CUDAGraph memory", log)
     g["log"] = {"pass": kv_tokens is not None and chunks is not None and tb == 0 and oom == 0 and bool(started),
-                "log_lines": log.count("\n"), "kv_tokens": kv_tokens, "kv_gib": kv_gib, "max_model_len_advertised": mll,
+                "log_lines": log.count("\n"), "log_tail": log_tail, "kv_tokens": kv_tokens, "kv_gib": kv_gib, "max_model_len_advertised": mll,
                 "max_concurrency_x": conc, "tier_chunks": chunks,
                 "fs_admission_banner": "fs admission: cascades to STORAGE tiers require" in log,
                 "consumed_weights_nontorch_gib": float(consumed.group(1)) if consumed else None,
