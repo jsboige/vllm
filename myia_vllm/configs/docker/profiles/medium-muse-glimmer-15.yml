@@ -17,12 +17,23 @@
 #     single stream, 425.5 tok/s aggregate at N=16 (364.7 with the tiers on, -14 %);
 #   - with the DFlash drafter (gpu-util 0.95, max-num-seqs 16, max-model-len 32768, PIECEWISE):
 #     158.8 tok/s single stream (x3.40), 496.8 tok/s at N=16, acceptance 64.5 %, price KV
-#     61 941 tokens (102.8 KB/token, x3.36);
+#     61 941 tokens (the GPU pool divided by 3.55);
 #   - capabilities: 34/34 effective at the default reasoning_effort=medium (Qwen4: 33/34);
 #   - KV tiers: RAM replay 0.93 s for a 47 595-token prefix (21.06 s cold), fs tier written
 #     after the 2nd RAM hit (935 chunks, 398 MB) and served again after `docker restart`
 #     (10.26 s), negative control 0.
-#   - TP=2 on GPUs 0/1 is measured in the switch window (see the header addendum below).
+#
+# PRODUCTION BOOT, TP=2 on GPUs 0/1 (switch window of 2026-12-21, user GO): cut of 5 min 50 s
+# (02:30:00Z -> "Application startup complete" 02:35:50Z); 7.21 GiB of weights per card,
+# torch.compile 88.7 s, graphs PIECEWISE 11 + FULL 7 (0.36 GiB); "Available KV cache memory:
+# 13.8 GiB"; 55 552 KV blocks (11.02 GiB) per card; "GPU KV cache size: 3,114,999 tokens,
+# Maximum concurrency for 262,144 tokens per request: 11.88x" (219 788 tokens on one card;
+# Qwen4 had 1 187 246); RAM tier region of 32 GiB in the private /dev/shm (33G/40G used);
+# VRAM under load 21 947-21 952 / 20 768-20 774 MiB (GPU 0 margin ~2.6 GiB, two readings
+# 17 min apart); 9/9 gates of scripts/prod_gates_muse.py at 03:03Z.  Per request the engine
+# reserves, per card, 3 328 B/token for the 13 full-attention layers (fp8, full length) plus
+# a bounded share for the 39 sliding-window layers (bf16, ~124 MB per request) -> 996 MB for
+# a 262 144-token request; "KB per token" is therefore NOT a constant for this model.
 #
 # NOT measured / known limits:
 #   - vision: overlay v1 serves TEXT ONLY (--limit-mm-per-prompt image:0, video:0 — the
@@ -179,7 +190,7 @@ services:
     memswap_limit: 256m
     pids_limit: 128
     entrypoint: ["/bin/sh", "-c"]
-    # Same logic as the Swift watchdog v6.2 (medium-swift15-27b-fstier.yml): only
+    # Same logic as the Swift watchdog v6.3 (medium-swift15-27b-fstier.yml): only
     # the container/service names and the boot-stall hint change. It never
     # restarts an engine whose counters advance or cannot be read.
     command:

@@ -11,8 +11,11 @@ Gates:
   models   /v1/models lists the 4 served names (the 3 Qwen4 aliases + muse-glimmer-15-30b)
   content  "17x23" -> 391 in the content, finish_reason stop (a completion whose CONTENT is checked:
            /health alone proved nothing on 04/12)
-  wire     server default reasoning_effort == explicit medium (same completion tokens and content at
-           temperature 0) and explicit low differs -- the wire check of round 2, with the API key
+  wire     server default reasoning_effort == explicit medium: the RENDERED PROMPT of /tokenize
+           (token ids, same renderer as the chat route) is identical without kwargs and with
+           reasoning_effort=medium, and differs with low.  Generated text at temperature 0 is
+           recorded as information only (not batch-invariant under foreign load: 21/12 first
+           prod boot)
   vision   a chat request carrying an image is refused (400): the engine serves text only
   metrics  /metrics exposes the engine counters AND the tiering counters (the KV connector is live)
   log      engine log: KV cache size, tiering manager created, no Traceback, no out-of-memory
@@ -155,23 +158,38 @@ def main():
                     "seconds": round(time.time() - t0, 2)}
 
     if not a.skip_wire:
+        # The gate is the RENDERED PROMPT.  The server hands its default chat template kwargs to
+        # the renderer shared by every entrypoint (`renderer.set_chat_template_config` in the
+        # api_server app_state), so /tokenize without chat_template_kwargs shows exactly what a
+        # default request sends.  Generated text at temperature 0 is recorded as information only:
+        # the engine is not batch-invariant (21/12 02:4xZ: default 593 vs medium 704 completion
+        # tokens on one prompt under 4 foreign requests, the two renderings token-identical).
+        rendered = {}
+        for vname, eff in (("default", None), ("medium", "medium"), ("low", "low")):
+            body = {"model": a.model, "messages": [{"role": "user", "content": WIRE_PROMPTS[0]}],
+                    "add_generation_prompt": True, "return_tokens": True}
+            if eff is not None:
+                body["chat_template_kwargs"] = {"reasoning_effort": eff}
+            st, d = cl.post("/tokenize", body, timeout=60)
+            toks = d.get("tokens") if isinstance(d, dict) else None
+            rendered[vname] = (st, toks if isinstance(toks, list) else None)
+        ok = all(s == 200 and t for s, t in rendered.values())
+        same = ok and rendered["default"][1] == rendered["medium"][1]
+        diff_low = ok and rendered["default"][1] != rendered["low"][1]
         rows = []
-        for pi, p in enumerate(WIRE_PROMPTS):
-            for vname, eff in (("default", None), ("medium", "medium"), ("low", "low")):
-                st, d = chat(cl, a.model, p, effort=eff)
-                ch = (d.get("choices") or [{}])[0]
-                m = ch.get("message") or {}
-                rows.append({"prompt": pi, "variant": vname, "status": st,
-                             "completion_tokens": (d.get("usage") or {}).get("completion_tokens"),
-                             "content": (m.get("content") or "").strip()[:200], "finish": ch.get("finish_reason")})
-                print(json.dumps(rows[-1], ensure_ascii=False), flush=True)
-        if all(r["status"] == 200 for r in rows):
-            same = all(rows[i]["completion_tokens"] == rows[i + 1]["completion_tokens"] and rows[i]["content"] == rows[i + 1]["content"] for i in (0, 3))
-            diff_low = any(rows[i]["completion_tokens"] != rows[i + 2]["completion_tokens"] or rows[i]["content"] != rows[i + 2]["content"] for i in (0, 3))
-        else:
-            same = diff_low = False
-        g["wire"] = {"pass": same and diff_low, "default_eq_medium": same, "low_differs": diff_low, "rows": rows}
-        print("default==medium on both prompts:", same, "| low differs:", diff_low)
+        for vname, eff in (("default", None), ("medium", "medium")):
+            st, d = chat(cl, a.model, WIRE_PROMPTS[0], effort=eff)
+            ch = (d.get("choices") or [{}])[0]
+            m = ch.get("message") or {}
+            rows.append({"variant": vname, "status": st, "completion_tokens": (d.get("usage") or {}).get("completion_tokens"),
+                         "content": (m.get("content") or "").strip()[:200], "finish": ch.get("finish_reason")})
+        gen_same = all(r["status"] == 200 for r in rows) and rows[0]["completion_tokens"] == rows[1]["completion_tokens"] and rows[0]["content"] == rows[1]["content"]
+        g["wire"] = {"pass": same and diff_low, "default_eq_medium_rendered": same, "low_differs_rendered": diff_low,
+                     "render_status": {k: v[0] for k, v in rendered.items()},
+                     "rendered_tokens": {k: (len(v[1]) if v[1] else None) for k, v in rendered.items()},
+                     "default_eq_medium_generated_info": gen_same, "generated_info": rows}
+        print("rendered default==medium:", same, "| rendered default!=low:", diff_low,
+              "| generated default==medium (info, not a gate):", gen_same)
 
     st, d = chat(cl, a.model, "Que vois-tu sur cette image ?", extra_content=[{"type": "image_url", "image_url": {"url": PNG_1PX}}], max_tokens=64)
     g["vision"] = {"pass": st == 400, "status": st, "error": str((d.get("error") or {}).get("message", ""))[:160]}

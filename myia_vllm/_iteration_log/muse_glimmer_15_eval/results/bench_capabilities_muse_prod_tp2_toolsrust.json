@@ -1,0 +1,214 @@
+{
+ "summary": {
+  "tools": {
+   "pass": 6,
+   "n": 6
+  },
+  "rust": {
+   "pass": 4,
+   "n": 4
+  },
+  "rust_think": {
+   "pass": 4,
+   "n": 4
+  }
+ },
+ "results": [
+  {
+   "item": "t_simple",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 5.17,
+   "completion_tokens": 119,
+   "reasoning_len": 203,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Lyon"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_choose",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 3.75,
+   "completion_tokens": 116,
+   "reasoning_len": 169,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "run_python",
+     "args": {
+      "expression": "47 * 89"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_parallel",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 6.11,
+   "completion_tokens": 209,
+   "reasoning_len": 468,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Paris"
+     }
+    },
+    {
+     "name": "get_weather",
+     "args": {
+      "city": "Nice"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_enum",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 7.69,
+   "completion_tokens": 162,
+   "reasoning_len": 302,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "set_priority",
+     "args": {
+      "task": "deploiement",
+      "level": "high"
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "t_no_call",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 6.52,
+   "completion_tokens": 170,
+   "reasoning_len": 668,
+   "finish": "stop",
+   "calls": [],
+   "head": "La capitale de l'Australie est **Canberra**."
+  },
+  {
+   "item": "t_nested",
+   "cat": "tools",
+   "ok": true,
+   "dt_s": 10.24,
+   "completion_tokens": 271,
+   "reasoning_len": 563,
+   "finish": "tool_calls",
+   "calls": [
+    {
+     "name": "create_event",
+     "args": {
+      "title": "revue",
+      "when": {
+       "date": "2026-12-22",
+       "time": "09:00"
+      }
+     }
+    }
+   ],
+   "head": ""
+  },
+  {
+   "item": "rs1",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 28.34,
+   "completion_tokens": 855,
+   "reasoning_len": 2644,
+   "finish": "stop",
+   "calls": [],
+   "head": "fn parse_pairs(s: &str) -> Vec<(String, String)> {\n    let mut pairs: Vec<(String, String)> = s\n        .split(';')\n        .filter(|part| !"
+  },
+  {
+   "item": "rs2",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 13.23,
+   "completion_tokens": 379,
+   "reasoning_len": 1182,
+   "finish": "stop",
+   "calls": [],
+   "head": "```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.clone() {\n        v.push(x);\n    }\n    println!(\"{}\", v.len());\n}\n```"
+  },
+  {
+   "item": "rs3",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 16.64,
+   "completion_tokens": 390,
+   "reasoning_len": 1227,
+   "finish": "stop",
+   "calls": [],
+   "head": "```rust\nfn main() {\n    let list = [\"b\", \"a\", \"b\", \"c\"];\n\n    let mut uppercased: Vec<String> = list\n        .iter()\n        .map(|s| s.to_u"
+  },
+  {
+   "item": "rs4",
+   "cat": "rust",
+   "ok": true,
+   "dt_s": 18.19,
+   "completion_tokens": 558,
+   "reasoning_len": 1557,
+   "finish": "stop",
+   "calls": [],
+   "head": "enum Shape {\n    Circle(f64),\n    Rect(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape::Circle"
+  },
+  {
+   "item": "rs1_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 59.29,
+   "completion_tokens": 792,
+   "reasoning_len": 2362,
+   "finish": "stop",
+   "head": "fn parse_pairs(s: &str) -> Vec<(String, String)> {\n    s.split(';')\n        .filter(|part| !part.trim().is_empty())\n        .filter_map(|par"
+  },
+  {
+   "item": "rs2_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 16.64,
+   "completion_tokens": 421,
+   "reasoning_len": 1406,
+   "finish": "stop",
+   "head": "```rust\nfn main() {\n    let mut v = vec![1, 2, 3];\n    for x in v.clone() {\n        v.push(x);\n    }\n    println!(\"{}\", v.len());\n}\n```"
+  },
+  {
+   "item": "rs3_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 16.26,
+   "completion_tokens": 455,
+   "reasoning_len": 1527,
+   "finish": "stop",
+   "head": "```rust\nfn main() {\n    let mut items: Vec<String> = vec![\"b\", \"a\", \"b\", \"c\"]\n        .iter()\n        .map(|s| s.to_uppercase())\n        .co"
+  },
+  {
+   "item": "rs4_think",
+   "cat": "rust_think",
+   "ok": true,
+   "dt_s": 20.9,
+   "completion_tokens": 549,
+   "reasoning_len": 1518,
+   "finish": "stop",
+   "head": "```rust\nenum Shape {\n    Circle(f64),\n    Rect(f64, f64),\n}\n\nimpl Shape {\n    fn area(&self) -> f64 {\n        match self {\n            Shape"
+  }
+ ]
+}

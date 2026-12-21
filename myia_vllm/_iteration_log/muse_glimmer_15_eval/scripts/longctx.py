@@ -3,6 +3,9 @@
 Three needles at 10 / 50 / 90 % depth of a filler prompt sized to ~N words, one question
 per needle. Prints prompt_tokens, cached_tokens, TTFT-ish wall time and decode speed.
 Usage: python longctx.py [--base URL] [--model NAME] [--words 25000] [--effort low|medium|high|xhigh]
+                    [--env-file d:/vllm/myia_vllm/.env] [--out results/<name>.json]
+The env file supplies VLLM_API_KEY_MEDIUM for a server that requires a key (the production
+engine on :5002); the key is sent and never printed.
 """
 import argparse
 import json
@@ -29,11 +32,21 @@ def build(n_words):
     return "".join(out)
 
 
-def ask(base, model, messages, max_tokens, effort, timeout=900):
+def load_key(env_file):
+    for line in open(env_file, encoding="utf-8", errors="replace"):
+        s = line.strip()
+        if s.startswith("VLLM_API_KEY_MEDIUM=") and not s.startswith("#"):
+            return s.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
+def ask(base, model, messages, max_tokens, effort, timeout=900, key=""):
     body = {"model": model, "messages": messages, "temperature": 0.0, "max_tokens": max_tokens,
             "chat_template_kwargs": {"reasoning_effort": effort}}
-    r = urllib.request.Request(base + "/v1/chat/completions", data=json.dumps(body).encode(),
-                               headers={"Content-Type": "application/json"})
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = "Bearer " + key
+    r = urllib.request.Request(base + "/v1/chat/completions", data=json.dumps(body).encode(), headers=headers)
     t0 = time.time()
     with urllib.request.urlopen(r, timeout=timeout) as resp:
         d = json.loads(resp.read())
@@ -51,7 +64,10 @@ def main():
     ap.add_argument("--model", default="muse-glimmer-15-test")
     ap.add_argument("--words", type=int, default=22000)
     ap.add_argument("--effort", default="low")
+    ap.add_argument("--env-file", default="")
+    ap.add_argument("--out", default="")
     a = ap.parse_args()
+    key = load_key(a.env_file) if a.env_file else ""
     doc = build(a.words)
     res = {"doc_chars": len(doc), "runs": []}
     for pct, code in CODES:
@@ -59,7 +75,7 @@ def main():
              "section X is WORD-NNNN'. What is the secret access code for section %s? Answer with the "
              "code only." % pct)
         msgs = [{"role": "user", "content": doc + "\n\n" + q}]
-        r = ask(a.base, a.model, msgs, 2000, a.effort)
+        r = ask(a.base, a.model, msgs, 2000, a.effort, key=key)
         ok = code in r["content"]
         u = r["usage"]
         cached = (u.get("prompt_tokens_details") or {}).get("cached_tokens")
@@ -69,7 +85,9 @@ def main():
         print(json.dumps(line, ensure_ascii=False), flush=True)
         res["runs"].append(line)
     print("RESULT", sum(1 for x in res["runs"] if x["ok"]), "/", len(res["runs"]))
-    json.dump(res, open(__file__.replace(".py", ".json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    out = a.out or __file__.replace(".py", ".json")
+    json.dump(res, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print("written", out)
 
 
 if __name__ == "__main__":
