@@ -19,7 +19,7 @@ Gates:
   vision   a chat request carrying an image is refused (400): the engine serves text only
   metrics  /metrics exposes the engine counters AND the tiering counters (the KV connector is live)
   log      engine log since the last boot: KV cache size, tiering manager created, no Traceback, no out-of-memory
-  sidecars watchdog + telemetry containers running, watchdog banner "Watchdog v6.3 for Muse Glimmer"
+  sidecars watchdog + telemetry containers running, watchdog banner "Watchdog v6.3 for Muse Glimmer" (v6.4 once the 2026-12-22 fix is deployed)
   shm      private /dev/shm of the engine container (expected 40G)
 
 The API key is read from VLLM_API_KEY_MEDIUM in the env file and never written out
@@ -266,7 +266,7 @@ def main():
         sides[name] = state
     rc, wtxt = docker("logs", "--tail", "4000", a.watchdog)  # the banner is the first line of the run
     banner = next((l for l in wtxt.splitlines() if "Watchdog v" in l), "") if rc == 0 else ""
-    g["sidecars"] = {"pass": all(v == "running" for v in sides.values()) and "Watchdog v6.3 for Muse Glimmer" in banner,
+    g["sidecars"] = {"pass": all(v == "running" for v in sides.values()) and any(f"Watchdog v6.{n} for Muse Glimmer" in banner for n in (3, 4)),
                      "states": sides, "watchdog_banner": banner[:110]}
 
     rc, shm = docker("exec", a.container, "df", "-h", "/dev/shm")

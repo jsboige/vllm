@@ -225,6 +225,8 @@ services:
         SNAP_GTOKS=-1
         METRICS_KO=0
         METRICS_KO_MAX=3
+        START_TRIES=12
+        START_WAIT=15
 
         # v6.3: the counters are printed with "%.0f", never "%d". Under the busybox
         # awk of this image "%d" is a 32-bit integer: once the cumulative prompt
@@ -238,7 +240,41 @@ services:
             | awk '/^vllm:prompt_tokens_total\{/{p=$$2} /^vllm:generation_tokens_total\{/{g=$$2} END{if (p=="" || g=="") printf "-1 -1"; else printf "%.0f %.0f", p, g}'
         }
 
-        echo "Watchdog v6.3 for Muse Glimmer 1.5 30B (v6.2 + 64-bit counter formatting: no restart while counters advance or are unreadable)"
+        # v6.4: "docker restart" can fail and still leave the engine stopped. On
+        # 2026-12-22 10:11Z the wedged worker could not be killed in time ("PID ... is
+        # zombie and can not be killed"): the command returned an error, the container
+        # exited 12 s later, "unless-stopped" does not relaunch a container
+        # stopped through the API, and the watchdog slept its 600 s on a dead engine.
+        # After a failed restart: wait for the exit, then start the container again.
+        # An engine that booted in spite of the error (new StartedAt) is a success:
+        # the caller must leave it the 600 s of a boot, not probe it down again.
+        restart_engine() {
+          BEFORE=$$(docker inspect --format '{{.State.Running}} {{.State.StartedAt}}' $$CONTAINER 2>/dev/null)
+          docker restart $$CONTAINER && return 0
+          echo "$$(date '+%Y-%m-%d %H:%M:%S') RESTART-FAILED $$CONTAINER - waiting for its exit, then docker start"
+          TRY=0
+          while [ $$TRY -lt $$START_TRIES ]; do
+            TRY=$$((TRY + 1))
+            sleep $$START_WAIT
+            STATE=$$(docker inspect --format '{{.State.Running}} {{.State.StartedAt}}' $$CONTAINER 2>/dev/null)
+            case "$$STATE" in
+              false*)
+                if docker start $$CONTAINER; then
+                  echo "$$(date '+%Y-%m-%d %H:%M:%S') STARTED $$CONTAINER after a failed restart (try $$TRY/$$START_TRIES)"
+                  return 0
+                fi ;;
+              true*)
+                if [ -n "$$BEFORE" ] && [ "$$STATE" != "$$BEFORE" ]; then
+                  echo "$$(date '+%Y-%m-%d %H:%M:%S') STARTED $$CONTAINER by itself after a failed restart (try $$TRY/$$START_TRIES)"
+                  return 0
+                fi ;;
+            esac
+          done
+          echo "$$(date '+%Y-%m-%d %H:%M:%S') RESTART-GAVE-UP $$CONTAINER not restarted after $$START_TRIES tries - HUMAN NEEDED"
+          return 1
+        }
+
+        echo "Watchdog v6.4 for Muse Glimmer 1.5 30B (v6.3 + docker start after a failed docker restart; no restart while counters advance or are unreadable)"
         echo "  Interval: $${INTERVAL}s (a WEDGE cycle lasts ~2 min). Probes host.docker.internal. BUSY alert every $${BUSY_MAX} cycles."
 
         while true; do
@@ -307,12 +343,13 @@ services:
                     echo "$$TS RESTARTING $$CONTAINER (WEDGE: API up but decode stuck, counters flat p=$$PT g=$$GT)"
                   fi
                   docker exec $$CONTAINER sh -c 'for f in /dev/shm/vllm_offload_* /dev/shm/psm_* /dev/shm/sem.mp-*; do [ -e "$$f" ] && rm -f "$$f"; done' >/dev/null 2>&1 || true
-                  docker restart $$CONTAINER
+                  restart_engine; RESTARTED=$$?
                   WEDGE_FAIL=0
                   BUSY_COUNT=0
                   METRICS_KO=0
                   SNAP_PTOKS=-1
                   WARMUP_LEFT=$$WARMUP_PROBES
+                  [ $$RESTARTED -eq 0 ] || continue
                   echo "$$TS Restart issued. Waiting 600s for boot..."
                   sleep 600
                   continue
@@ -375,9 +412,10 @@ services:
             fi
             if [ $$DOWN_FAIL -ge $$THRESH ]; then
               echo "$$TS RESTARTING $$CONTAINER (unresponsive $$DOWN_FAIL cycles, docker=$$HS)"
-              docker restart $$CONTAINER
+              restart_engine; RESTARTED=$$?
               DOWN_FAIL=0
               WARMUP_LEFT=$$WARMUP_PROBES
+              [ $$RESTARTED -eq 0 ] || continue
               echo "$$TS Restart issued. Waiting 600s for boot..."
               sleep 600
               continue
