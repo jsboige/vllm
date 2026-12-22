@@ -244,18 +244,29 @@ services:
         # exited 12 s later, "unless-stopped" does not relaunch a container
         # stopped through the API, and the watchdog slept its 600 s on a dead engine.
         # After a failed restart: wait for the exit, then start the container again.
+        # An engine that booted in spite of the error (new StartedAt) is a success:
+        # the caller must leave it the 600 s of a boot, not probe it down again.
         restart_engine() {
+          BEFORE=$$(docker inspect --format '{{.State.Running}} {{.State.StartedAt}}' $$CONTAINER 2>/dev/null)
           docker restart $$CONTAINER && return 0
           echo "$$(date '+%Y-%m-%d %H:%M:%S') RESTART-FAILED $$CONTAINER - waiting for its exit, then docker start"
           TRY=0
           while [ $$TRY -lt $$START_TRIES ]; do
             TRY=$$((TRY + 1))
             sleep $$START_WAIT
-            RUNNING=$$(docker inspect --format '{{.State.Running}}' $$CONTAINER 2>/dev/null)
-            if [ "$$RUNNING" = "false" ] && docker start $$CONTAINER; then
-              echo "$$(date '+%Y-%m-%d %H:%M:%S') STARTED $$CONTAINER after a failed restart (try $$TRY/$$START_TRIES)"
-              return 0
-            fi
+            STATE=$$(docker inspect --format '{{.State.Running}} {{.State.StartedAt}}' $$CONTAINER 2>/dev/null)
+            case "$$STATE" in
+              false*)
+                if docker start $$CONTAINER; then
+                  echo "$$(date '+%Y-%m-%d %H:%M:%S') STARTED $$CONTAINER after a failed restart (try $$TRY/$$START_TRIES)"
+                  return 0
+                fi ;;
+              true*)
+                if [ -n "$$BEFORE" ] && [ "$$STATE" != "$$BEFORE" ]; then
+                  echo "$$(date '+%Y-%m-%d %H:%M:%S') STARTED $$CONTAINER by itself after a failed restart (try $$TRY/$$START_TRIES)"
+                  return 0
+                fi ;;
+            esac
           done
           echo "$$(date '+%Y-%m-%d %H:%M:%S') RESTART-GAVE-UP $$CONTAINER not restarted after $$START_TRIES tries - HUMAN NEEDED"
           return 1

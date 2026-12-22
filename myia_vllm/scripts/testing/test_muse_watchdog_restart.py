@@ -36,7 +36,10 @@ def _function() -> str:
 
 
 def _run(restart_rc: int, running: str, start_rc: int = 0, tries: int = 3):
-    """`running`: the successive answers of `docker inspect`, one word per call (last one repeats)."""
+    """`running`: the state of the engine at each try, one word per try (last one repeats):
+    `true`, `false`, or `rebooted` for an engine that runs with a new start time."""
+    states = {"true": "true boot1", "false": "false boot1", "rebooted": "true boot2"}
+    words = [states[word] for word in running.split()]
     fake = f"""
 CONTAINER=engine; START_TRIES={tries}; START_WAIT=0
 docker() {{
@@ -46,13 +49,13 @@ docker() {{
   esac
 }}
 """
-    # `docker inspect` runs in a command substitution (a subshell): its answer is computed from TRY.
-    inspect = "\n".join(
-        f'    {i + 1}) echo {word} ;;' for i, word in enumerate(running.split())
-    )
+    # `docker inspect` runs in a command substitution (a subshell): its answer is computed from TRY,
+    # which is empty for the reading made before the restart.
+    inspect = "\n".join(f"    {i + 1}) echo {word} ;;" for i, word in enumerate(words))
     fake = fake.replace(
         "  esac\n}",
-        f'    inspect) case "$TRY" in\n{inspect}\n    *) echo {running.split()[-1]} ;; esac ;;\n  esac\n}}',
+        f'    inspect) case "$TRY" in\n    "") echo true boot1 ;;\n{inspect}\n'
+        f"    *) echo {words[-1]} ;; esac ;;\n  esac\n}}",
     )
     done = subprocess.run(
         [SH, "-c", fake + _function() + "restart_engine; echo RC=$?"],
@@ -74,6 +77,12 @@ def test_a_failed_restart_waits_for_the_exit_then_starts():
     out = _run(1, "true false")
     assert out.count("CALL start engine") == 1
     assert "STARTED engine after a failed restart (try 2/3)" in out and "RC=0" in out
+
+
+def test_an_engine_that_booted_in_spite_of_the_error_gets_its_boot_time():
+    out = _run(1, "true rebooted")
+    assert "CALL start" not in out and "RC=0" in out
+    assert "STARTED engine by itself after a failed restart (try 2/3)" in out
 
 
 def test_an_engine_that_never_exits_is_reported_and_never_started():
