@@ -544,3 +544,17 @@ This section was rewritten for the 21:45Z cycle; the previous snapshot (cycle 19
 **nb_coder:** 13 active grains at 05:58Z, seat cap 14, engine target 16, yellow/red 16/22, launch spacing 90 s; `SWIFT_GATE_WAITING_OK=1` on this seat (default remains 0). The gate probes loopback via IPv4. Production harness `e2568c9a`; source lives in `jsboige-mcp-servers`. Rust-only production continues; the review hygiene patch is not deployed. Dedicated CoursIA clone: `D:/Production/nbcoder/coursia-tapis`.
 
 **Next hosting measurement:** [read-only window preview](../../scripts/muse_pp2_window.sh), [latency probe](../../scripts/testing/probe_prefill_fairness.py), and `PARALLEL_FLAGS_MUSE15` (default preserves TP=2). Test the long-prefill cap and PP=2 in an announced window on user GO with an independent rollback. Do not treat either change as a measured improvement. [Cycle measurements](../../_iteration_log/muse_glimmer_15_eval/ROUND2_20261221.md) and global register Q113/Q114 (test window and internal key rotation).
+
+---
+
+## État archivé — Current State (22 Dec, 17:50Z UTC)
+
+**Host:** the machine ran out of memory on 22 Dec, was rebooted at 13:02Z, then Docker was killed a second time at 14:58Z by a Maintenance guard that read slowness as a stop (guard fixed the same day). **Muse is in service since 15:00:56Z**, unchanged configuration, health 200, 9 gates of 9 at 15:08Z, no preemption since.
+
+**Host memory is the limit, not the model.** At 17:49Z the engine had 0 request running and 25 GB of host memory were free of 191.8. The WSL VM holds most of it; the 32 GiB RAM tier of the KV cache returned 96 tokens of 882 229 looked up since 15:01Z. Reducing it to 8 GB is question Q116 (a 5 min cut, on user GO).
+
+**nb_coder:** launches follow [`swift_capacity_gate.py`](../../scripts/adoption/swift_capacity_gate.py), which also reads the Maintenance memory verdict and the space on D:. ORANGE = two grains at most, one start per 300 s; RED = no start; VERT = 8 seats at most (14 before the crash). `SWIFT_GATE_WAITING_OK=1` on this seat. Harness in service: pinned copy `D:/Production/nbcoder/harness-b5dd0910`, clone `D:/Production/nbcoder/coursia-tapis`; the harness goes back to `main` through `jsboige-mcp-servers#2349`. Rust only.
+
+**Removed from disk (22 Dec):** two unused models, 62.9 GiB; three profiles say so at the top ([list and hashes](hf-removed-20261222.json)).
+
+**Next hosting measurement:** [read-only window preview](../../scripts/muse_pp2_window.sh), [latency probe](../../scripts/testing/probe_prefill_fairness.py), and `PARALLEL_FLAGS_MUSE15` (default preserves TP=2). Test the long-prefill cap and PP=2 in an announced window on user GO with an independent rollback; neither is a measured improvement yet. One window can serve Q113 (this test), Q114 (key rotation), Q115 (watchdog), Q116 (RAM tier) and Q118 (parsers, note 4). [Cycle measurements](../../_iteration_log/muse_glimmer_15_eval/ROUND2_20261221.md); earlier states: [current-state-history.md](current-state-history.md).
