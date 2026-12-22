@@ -1,0 +1,45 @@
+name: mini tests
+
+# Unit tests of the myia_vllm scripts written by the local model of a seat and
+# kept by execution (myia_vllm/scripts/adoption/mini_tests), plus the tests of
+# that conveyor. Standard library and pytest only: no GPU, no engine, no Docker.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "myia_vllm/**.py"
+      - ".github/workflows/mini-tests.yml"
+  pull_request:
+    paths:
+      - "myia_vllm/**.py"
+      - ".github/workflows/mini-tests.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: mini-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Generated unit tests (no GPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: actions/setup-python@83679a892e2d95755f2dac6acb0bfd1e9ac5d548 # v6.1.0
+        with:
+          python-version: "3.13"
+      - name: Install pytest
+        run: python -m pip install --disable-pip-version-check pytest==9.0.3
+      # -c /dev/null and --confcutdir: neither vLLM's pytest settings nor its
+      # tests/conftest.py (which needs the full package) apply here.
+      - name: Run the generated tests and the tests of the conveyor
+        run: >
+          python -m pytest myia_vllm/tests/auto myia_vllm/tests/test_w1_reserves.py
+          myia_vllm/scripts/adoption/mini_tests
+          -c /dev/null --rootdir=. --confcutdir=myia_vllm
+          --import-mode=importlib -q -p no:cacheprovider

@@ -91,6 +91,15 @@ python myia_vllm/scripts/adoption/mini_tests/report.py ledger.jsonl --common
 The kill rate decides, then `killed_per_1k_tokens`, on the functions every arm has
 treated. Any OpenAI-compatible engine works (`--base-url`, `--model`, `--key-env`).
 
+To qualify a model of another seat, run the common sample at the common commit, then
+compare the two ledgers. It needs Docker, the sandbox image and no other dependency:
+
+```bash
+python myia_vllm/scripts/adoption/mini_tests/driver.py --repo . --ref 794c38a6b4 --subdirs myia_vllm \
+  --targets myia_vllm/scripts/adoption/mini_tests/bench16.jsonl --ledger .tmp/mini_tests/bench16-<model>.jsonl \
+  --arm <model> --base-url http://127.0.0.1:<port>/v1 --model <served name> --key-container <container>:<variable>
+```
+
 Measured on 22/12 with SenseNova-Loop-9B, 15 functions, 226 modified versions, one pass
 each: four rounds without reasoning detect 90.7 % for 37,022 tokens in 284 s; the former
 setting (`off,off,default,off`, before cut answers were salvaged) 85.8 % for 102,473
