@@ -372,6 +372,12 @@ def balle_pr(rows: list[Candidate]) -> str:
     return min((balle_point(r) for r in rows), key=lambda b: BALL_PRIORITY[b])
 
 
+def still_there(verdict: str) -> float:
+    """Share of an `n/m` verdict, -1 when the point has none."""
+    m = re.fullmatch(r"(\d+)/(\d+)", verdict or "")
+    return int(m[1]) / int(m[2]) if m and int(m[2]) else -1.0
+
+
 def facts_table(rows: list[Candidate], heads: dict) -> str:
     """Table de faits compacte, une ligne par PR — le SEUL texte donné au directeur."""
     lines = []
@@ -381,7 +387,8 @@ def facts_table(rows: list[Candidate], heads: dict) -> str:
         n_fermes = sum(1 for r in sub if balle_point(r) == "FERMÉ")
         gate_ok = sum(1 for r in sub if r.gate and r.gate.get("schema")
                       and r.gate.get("verbatim") == r.gate.get("verbatim_total"))
-        worst = next((r.verdict for r in sub if r.verdict and r.verdict not in ("—", "?", "échec")), "—")
+        # The worst point is the one with the largest share of its quoted tokens still at the head.
+        worst = max((r.verdict for r in sub if still_there(r.verdict) >= 0), key=still_there, default="—")
         lines.append(f"PR {pr} | tête {heads.get(pr, '?')[:7]} | points {len(sub)} "
                      f"(fiches {gate_ok} PASS) | balle {balle_pr(sub)} | "
                      f"levées {n_fermes}/{len(sub)} | plus ancien {oldest[:10]} | "
