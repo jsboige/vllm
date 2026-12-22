@@ -52,7 +52,9 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
     verdict: ROUGE -> red, ORANGE -> yellow, reason "host-memory". It is written every five
     minutes by the Maintenance lane (memory-headroom-gate.json). A verdict that is stale or
     unreadable also gives yellow: it is never read as room. A seat without that instrument
-    (no state directory) is not concerned.
+    (no state directory) is not concerned. SWIFT_GATE_ORANGE_STARTS=1 lifts the ORANGE cap
+    for a caller that limits its own light work at that level (the nb_coder scheduler,
+    --orange-max-active); ROUGE and an unreadable verdict still cap.
   + DISK (22/12): free space of the volume that carries the working copies: under 10 % ->
     red, under 15 % -> yellow, reason "disk".
   When several caps apply, "reason" names them all, joined by "+".
@@ -61,6 +63,7 @@ State: %LOCALAPPDATA%/vllm-capacity-gate/state.json (last probe, 10-min window).
 Overrides: SWIFT_GATE_URL, SWIFT_GATE_RED_RUNNING, SWIFT_GATE_YELLOW_RUNNING,
            SWIFT_GATE_STATE, SWIFT_GATE_WINDOW_S, SWIFT_GATE_TIMEOUTS,
            SWIFT_GATE_HOST_COMMIT_MAX_PCT, SWIFT_GATE_MEMORY_VERDICT (path; empty = off),
+           SWIFT_GATE_ORANGE_STARTS (1 = ORANGE does not cap),
            SWIFT_GATE_DISK (volume; empty = off), SWIFT_GATE_DISK_RED_PCT,
            SWIFT_GATE_DISK_YELLOW_PCT,
            SWIFT_GATE_ENGINE (default `swift`; `none` = this seat has no local engine).
@@ -99,6 +102,8 @@ MEMORY_VERDICT = os.environ.get("SWIFT_GATE_MEMORY_VERDICT", (
     r"C:\ProgramData\maint-scripts\state\memory-headroom-gate.json"
     if sys.platform == "win32" else ""))
 MEMORY_ORANGE_PCT = 13.0  # same value as check_memory_headroom.ps1 (-OrangePct)
+MEMORY_RED_PCT = 8.0      # same value as record_commit_pressure.ps1 (-HeadroomRedPct)
+ORANGE_STARTS = os.environ.get("SWIFT_GATE_ORANGE_STARTS", "").strip() == "1"
 DISK_VOLUME = os.environ.get("SWIFT_GATE_DISK", "D:/" if sys.platform == "win32" else "")
 DISK_RED_PCT = float(os.environ.get("SWIFT_GATE_DISK_RED_PCT", "10"))
 DISK_YELLOW_PCT = float(os.environ.get("SWIFT_GATE_DISK_YELLOW_PCT", "15"))
@@ -256,7 +261,8 @@ def host_memory_level(path=None, now=None):
     instrument. A missing, unreadable, unknown or stale verdict where the instrument lives is
     "unmeasured" -- a late writer is itself a sign of saturation (22/12: up to 33 min late).
     The level needs three low readings to change, so VERT with a last reading already under
-    the ORANGE floor is ORANGE, as in check_memory_headroom.ps1.
+    the ORANGE floor is ORANGE, as in check_memory_headroom.ps1, and one under the ROUGE floor
+    is ROUGE whatever the level says (22/12, 14:50Z: ORANGE with 5 % available).
     """
     path = MEMORY_VERDICT if path is None else path
     if not path or not os.path.isdir(os.path.dirname(path)):
@@ -269,9 +275,12 @@ def host_memory_level(path=None, now=None):
         if (now - updated).total_seconds() > 60 * float(g.get("staleAfterMinutes") or 15):
             return "unmeasured"
         level = g["level"]
-        if level == "VERT" and float(g["availablePct"]) < MEMORY_ORANGE_PCT:
-            return "ORANGE"
-        return level if level in ("VERT", "ORANGE", "ROUGE") else "unmeasured"
+        if level not in ("VERT", "ORANGE", "ROUGE"):
+            return "unmeasured"
+        available = float(g["availablePct"])
+        if available < MEMORY_RED_PCT:
+            return "ROUGE"
+        return "ORANGE" if level == "VERT" and available < MEMORY_ORANGE_PCT else level
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return "unmeasured"
 
@@ -288,15 +297,17 @@ def disk_free_perc(volume=None):
     return 100.0 * usage.free / usage.total if usage.total else None
 
 
-def with_host_room(verdict, memory, disk_free):
+def with_host_room(verdict, memory, disk_free, orange_starts=None):
     """Cap a verdict with the host's memory verdict and the free space of the volume.
 
     Returns (verdict, reasons). A cap only ever hardens the verdict, and its reason is named
-    whenever it applies, even on a verdict that was already as hard.
+    whenever it applies, even on a verdict that was already as hard. orange_starts (default
+    ORANGE_STARTS) leaves ORANGE uncapped: the caller limits its own work at that level.
     """
+    orange_starts = ORANGE_STARTS if orange_starts is None else orange_starts
     order = ("green", "yellow", "red")
     caps = []
-    if memory is not None and memory != "VERT":
+    if memory not in (None, "VERT") and not (orange_starts and memory == "ORANGE"):
         caps.append(("red" if memory == "ROUGE" else "yellow", "host-memory"))
     if disk_free is not None and disk_free < max(DISK_RED_PCT, DISK_YELLOW_PCT):
         caps.append(("red" if disk_free < DISK_RED_PCT else "yellow", "disk"))
@@ -486,7 +497,7 @@ def selftest():
         ("red", "ORANGE", 40.0, "red", ["host-memory"]),           # a cap never softens
     ]
     for verdict, memory, free, exp, exp_reasons in room_cases:
-        got, reasons = with_host_room(verdict, memory, free)
+        got, reasons = with_host_room(verdict, memory, free, orange_starts=False)
         good = (got, reasons) == (exp, exp_reasons)
         ok = ok and good
         print("host room %s / %s %% free over %s -> %s %s (%s)"
