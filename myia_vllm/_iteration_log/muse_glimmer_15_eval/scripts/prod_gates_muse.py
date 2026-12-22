@@ -18,7 +18,7 @@ Gates:
            prod boot)
   vision   a chat request carrying an image is refused (400): the engine serves text only
   metrics  /metrics exposes the engine counters AND the tiering counters (the KV connector is live)
-  log      engine log: KV cache size, tiering manager created, no Traceback, no out-of-memory
+  log      engine log since the last boot: KV cache size, tiering manager created, no Traceback, no out-of-memory
   sidecars watchdog + telemetry containers running, watchdog banner "Watchdog v6.3 for Muse Glimmer" (v6.4 once the 2026-12-22 fix is deployed)
   shm      private /dev/shm of the engine container (expected 40G)
 
@@ -94,10 +94,25 @@ class Client:
 
 def docker(*args, timeout=60):
     try:
-        p = subprocess.run(["docker", *args], capture_output=True, text=True, timeout=timeout, encoding="utf-8", errors="replace")
-        return p.returncode, (p.stdout or "") + (p.stderr or "")
+        # One pipe for both streams: appended after stdout, an old traceback (stderr) would be read
+        # as the newest line of the log and `current_boot` could not leave it out.
+        p = subprocess.run(["docker", *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=timeout, encoding="utf-8", errors="replace")
+        return p.returncode, p.stdout or ""
     except Exception as e:
         return 1, str(e)
+
+
+BOOT_MARKER = "] non-default args: {"
+
+
+def current_boot(log):
+    """(the log from the last boot on, boots seen before it).  `docker logs` keeps every run of
+    the container: on 22/12 two tracebacks of a boot aborted at 13:00:58Z made `log` fail on the
+    healthy boot of 13:04:56Z.  Without a marker the text is returned whole: nothing is hidden."""
+    at = log.rfind(BOOT_MARKER)
+    if at < 0:
+        return log, None
+    return log[log.rfind("\n", 0, at) + 1:], log.count(BOOT_MARKER) - 1
 
 
 def engine_log(container):
@@ -217,6 +232,7 @@ def main():
                     "kv_usage": grab("kv_cache_usage_perc"), "preemptions": grab("num_preemptions_total")}
 
     log, log_tail = engine_log(a.container)
+    log, earlier_boots = current_boot(log)
     def find(pattern, cast=float):
         mm = re.findall(pattern, log)
         return cast(mm[-1].replace(",", "")) if mm else None
@@ -230,7 +246,7 @@ def main():
     started = re.findall(r"Application startup complete", log)
     consumed = re.search(r"Actual usage is ([0-9.]+) GiB for consumed memory \(weights \+ non-torch\), ([0-9.]+) GiB for peak activation, and ([0-9.]+) GiB for CUDAGraph memory", log)
     g["log"] = {"pass": kv_tokens is not None and chunks is not None and tb == 0 and oom == 0 and bool(started),
-                "log_lines": log.count("\n"), "log_tail": log_tail, "kv_tokens": kv_tokens, "kv_gib": kv_gib, "max_model_len_advertised": mll,
+                "log_lines": log.count("\n"), "log_tail": log_tail, "earlier_boots": earlier_boots, "kv_tokens": kv_tokens, "kv_gib": kv_gib, "max_model_len_advertised": mll,
                 "max_concurrency_x": conc, "tier_chunks": chunks,
                 "fs_admission_banner": "fs admission: cascades to STORAGE tiers require" in log,
                 "consumed_weights_nontorch_gib": float(consumed.group(1)) if consumed else None,
