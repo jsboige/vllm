@@ -25,6 +25,7 @@ import targets as target_list  # noqa: E402
 
 IMAGE = "mini-tests-sandbox:v1"
 
+HEADER_IMPORTS = {"import importlib.util", "import sys", "import pytest", "from pathlib import Path"}
 HEADER = '''"""Unit tests of `{path}`, written by a local model, kept by execution.
 
 A test is here because it passes on the code of commit {sha} and fails on at
@@ -50,6 +51,15 @@ def _load():
 
 
 mod = _load()
+
+
+@pytest.fixture(autouse=True)
+def _module_as_loaded():
+    """What a test replaces in the module does not outlive the test."""
+    before = dict(vars(mod))
+    yield
+    vars(mod).clear()
+    vars(mod).update(before)
 '''
 
 
@@ -96,7 +106,7 @@ def covered(repo, target, path):
 
 def render(path, records, relative, dropped=(), sha=""):
     """The text of one test file; `dropped`: test names left out; `sha`: commit of the replay."""
-    imports = {"import importlib.util", "import sys", "from pathlib import Path"}
+    imports = set(HEADER_IMPORTS)
     sections, used = [], {}
 
     def free(name, code):
@@ -132,7 +142,7 @@ def render(path, records, relative, dropped=(), sha=""):
     lines = []
     for item in sorted(imports, key=lambda i: (i.startswith("from"), i)):
         bound = [w.split(" as ")[-1].strip().split(".")[0] for w in item.split("import ", 1)[1].split(",")]
-        if item in {"import importlib.util", "import sys", "from pathlib import Path"} or any(
+        if item in HEADER_IMPORTS or any(
             re.search(r"\b%s\b" % re.escape(b), body) for b in bound
         ):
             lines.append(item)
@@ -169,7 +179,7 @@ def replay(copy, files):
         command = ["docker", "run", "--rm", "--pull", "never", "--network", "none", "--read-only",
                    "--tmpfs", "/tmp:rw,exec,size=1g",
                    "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
-                   "-e", "HOME=/tmp", "-v", "%s:/repo:ro" % Path(copy).resolve()]
+                   "-e", "HOME=/tmp", "-e", "TZ=IST-5:30", "-v", "%s:/repo:ro" % Path(copy).resolve()]
         for mount in mounts:
             command += ["-v", mount]
         done = subprocess.run(command + [IMAGE, "sh", "-c", script], capture_output=True, text=True,

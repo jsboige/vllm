@@ -68,7 +68,9 @@ def gate_partition(corpus: Sequence[str], a: Sequence[str], b: Sequence[str]) ->
     # Sans contrainte de multiplicite, une ligne presente 2x dans la source et
     # 3x dans l'union passerait: on compare donc les multiplicités.
     over = [ln for ln, n in union_ms.items() if n > corpus_ms.get(ln, 0)]
-    intersection = sum(1 for ln, n in union_ms.items() if n > 1)
+    # Disjoint = aucune ligne classee des deux cotes. Une ligne que la source porte deux fois
+    # et qui revient deux fois du meme cote est juste: le total est deja controle par `over`.
+    intersection = len(set(a) & set(b))
     missing = sorted(ln for ln in corpus_ms if ln not in union_ms)
 
     passed = (

@@ -187,6 +187,20 @@ def test_a_slow_test_is_not_an_endless_one():
     assert sandboxed(slow, [later], timeout=12)["kills"] == {"0": []}
 
 
+def test_a_test_that_depends_on_the_time_zone_is_unstable():
+    tests = ("def test_a():\n    import datetime\n    assert datetime.datetime.fromtimestamp(0).hour == mod.f(0)\n\n"
+             "def test_b():\n    assert mod.f(1) == 1\n")
+    answer = sandboxed(tests)
+    assert set(answer["base"]["outcomes"].values()) == {"passed"} and answer["unstable"] == ["test_a"]
+
+
+def test_what_a_test_replaces_in_the_module_does_not_outlive_it():
+    tests = ("def test_a():\n    mod.f = lambda n: 5\n    mod.extra = 1\n    assert mod.f(1) == 5\n\n"
+             "def test_b():\n    assert mod.f(1) == 1 and not hasattr(mod, 'extra')\n")
+    answer = sandboxed(tests)
+    assert set(answer["base"]["outcomes"].values()) == {"passed"} and answer["unstable"] == []
+
+
 def test_a_test_that_leaves_a_file_next_to_its_caller_fails():
     tests = ("def test_a(tmp_path):\n    (tmp_path / 'x').write_text('')\n    assert mod.f(1) == 1\n\n"
              "def test_b():\n    name = 'left.txt'\n    open(name, 'w').close()\n    assert mod.f(1) == 1\n")
@@ -469,7 +483,7 @@ def test_rendered_file_runs_and_has_no_idle_import(tmp_path):
     (tmp_path / "s").mkdir()
     (tmp_path / "s" / "a.py").write_text(SOURCE, "utf-8")
     text = assemble.render("s/a.py", [record()], "a.py")
-    assert "import pytest" not in text and "import re\n" not in text
+    assert "import re\n" not in text and "autouse=True" in text
     assert "# pick: 4 of 5 modified versions detected" in text
     namespace = {"__file__": str(tmp_path / "s" / "test_gen_a.py")}
     exec(compile(text, "generated", "exec"), namespace)  # noqa: S102 - our own text

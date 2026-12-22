@@ -15,7 +15,7 @@ judges its own work: every decision is computed.
    older than its rules. It lowers a risk, it is not a wall: read a generated file
    before you merge it, as you would the code of a contributor.
 4. The sandbox runs the tests. A test is accepted if it passes on the real code,
-   twice, with two hash seeds, and leaves no file behind.
+   twice, with two hash seeds and two time zones, and leaves no file behind.
 5. The accepted tests run on modified versions of the function (`mutate.py`: a
    comparison flipped, a constant changed, a statement removed...). The versions
    nobody detects go back to the model, which writes tests aimed at them. A version
