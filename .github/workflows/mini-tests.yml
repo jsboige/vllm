@@ -44,6 +44,7 @@ jobs:
           python -m pytest myia_vllm/tests/auto myia_vllm/tests/test_w1_reserves.py
           myia_vllm/tests/test_frognano_gate.py
           myia_vllm/tests/test_harness_budget.py
+          myia_vllm/tests/test_muse_parser_check.py
           myia_vllm/scripts/adoption/mini_tests
           -c /dev/null --rootdir=. --confcutdir=myia_vllm
           --import-mode=importlib -q -p no:cacheprovider
