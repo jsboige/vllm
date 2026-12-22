@@ -63,7 +63,7 @@ class Collector:
         self.litter = {}
         self.directory = directory
         self.journal = open(os.path.join(directory, "journal"), "w", encoding="utf-8")
-        self.known = {"bt", *os.listdir(directory)}
+        self.known = {"bt", "__pycache__", *os.listdir(directory)}
 
     def _name(self, nodeid):
         return nodeid.split("::")[-1].split("[")[0]
