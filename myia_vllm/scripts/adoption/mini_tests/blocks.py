@@ -204,6 +204,11 @@ def rename(code, mapping):
     for token in tokenize.generate_tokens(io.StringIO(code + "\n").readline):
         if token.type == tokenize.NAME and token.string in mapping and previous != ".":
             edits.append((token.start[0] - 1, token.start[1], token.end[1], mapping[token.string]))
+        elif token.type == tokenize.STRING and token.start[0] == token.end[0] and re.match("(?i)r?f", token.string):
+            # Before Python 3.12 an f-string is one token.
+            names = r"(?<![.\w])(%s)\b" % "|".join(map(re.escape, mapping))
+            new = re.sub(r"\{[^{}]*\}", lambda part: re.sub(names, lambda m: mapping[m[1]], part[0]), token.string)
+            edits.append((token.start[0] - 1, token.start[1], token.end[1], new))
         if token.type not in (tokenize.NL, tokenize.COMMENT):
             previous = token.string
     for row, start, end, new in reversed(edits):
