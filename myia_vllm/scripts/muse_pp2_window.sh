@@ -48,6 +48,7 @@ health() { curl -s -o /dev/null -w '%{http_code}' --max-time 8 http://127.0.0.1:
 # --- preflight (the dry run stops here on a refusal) ---
 for f in "$PROFILE" "$ENV_FILE" "$GATES" "$BENCH" "$FAIR"; do [ -f "$f" ] || die 3 "absent: $f"; done
 docker info >/dev/null 2>&1 || die 4 "docker daemon unreachable"
+[ -z "${PARALLEL_FLAGS_MUSE15:-}" ] || die 3 "PARALLEL_FLAGS_MUSE15 is already set in this shell: unset it first"
 grep -q '^PARALLEL_FLAGS_MUSE15=' "$ENV_FILE" && die 3 "PARALLEL_FLAGS_MUSE15 is already set in .env: read it first"
 LIVE="$(docker inspect "$C" --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' 2>/dev/null)"
 [ -n "$LIVE" ] || die 4 "engine container absent: $C"

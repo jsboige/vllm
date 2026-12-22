@@ -36,6 +36,10 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
         OR waiting > WAITING_OK on two consecutive probes (queue is sustained)
   YELLOW if waiting > WAITING_OK (transient) OR running >= 8   (WAITING_OK = 0 by default)
   GREEN  otherwise
+  "waiting" = requests waiting for CAPACITY (vllm:num_requests_waiting_by_reason,
+  reason="capacity") when the engine exposes the split, else the total. A request the
+  scheduler DEFERRED (a KV-tier lookup in progress) says nothing about capacity; it is
+  reported apart as "deferred".
   kv_gpu_perc is reported for information only: with the RAM/fs tiers active a
   high GPU-KV gauge means spilling, not failure — it does not classify.
   + HOST COMMIT (24/11): when the probed engine runs on THIS host, a commit charge at or
@@ -44,20 +48,35 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
     (user, 19/11: operate around 90 %, failures were seen above 95 %). The reading is the
     Task Manager "Committed" figure; it is not taken for a remote engine (another host's
     charge says nothing about the engine's), and off Windows it is not taken at all.
+  + HOST MEMORY (22/12): on the same condition, the seat's own memory verdict caps the
+    verdict: ROUGE -> red, ORANGE -> yellow, reason "host-memory". It is written every five
+    minutes by the Maintenance lane (memory-headroom-gate.json). A verdict that is stale or
+    unreadable also gives yellow: it is never read as room. A seat without that instrument
+    (no state directory) is not concerned. SWIFT_GATE_ORANGE_STARTS=1 lifts the ORANGE cap
+    for a caller that limits its own light work at that level (the nb_coder scheduler,
+    --orange-max-active); ROUGE and an unreadable verdict still cap.
+  + DISK (22/12): free space of the volume that carries the working copies: under 10 % ->
+    red, under 15 % -> yellow, reason "disk".
+  When several caps apply, "reason" names them all, joined by "+".
 
 State: %LOCALAPPDATA%/vllm-capacity-gate/state.json (last probe, 10-min window).
 Overrides: SWIFT_GATE_URL, SWIFT_GATE_RED_RUNNING, SWIFT_GATE_YELLOW_RUNNING,
            SWIFT_GATE_WAITING_OK (requests allowed to wait, default 0),
            SWIFT_GATE_STATE, SWIFT_GATE_WINDOW_S, SWIFT_GATE_TIMEOUTS,
-           SWIFT_GATE_HOST_COMMIT_MAX_PCT,
+           SWIFT_GATE_HOST_COMMIT_MAX_PCT, SWIFT_GATE_MEMORY_VERDICT (path; empty = off),
+           SWIFT_GATE_ORANGE_STARTS (1 = ORANGE does not cap),
+           SWIFT_GATE_DISK (volume; empty = off), SWIFT_GATE_DISK_RED_PCT,
+           SWIFT_GATE_DISK_YELLOW_PCT,
            SWIFT_GATE_ENGINE (default `swift`; `none` = this seat has no local engine).
 
 Self-test: python swift_capacity_gate.py --selftest   (offline, no engine call)
 """
 
+import datetime
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -77,7 +96,10 @@ def ipv4_loopback(url):
     parts = urllib.parse.urlsplit(url or "")
     if (parts.hostname or "").lower() != "localhost":
         return url
-    port = ":%d" % parts.port if parts.port else ""
+    try:
+        port = ":%d" % parts.port if parts.port else ""
+    except ValueError:  # malformed port: the probe reports the URL as it was given
+        return url
     return urllib.parse.urlunsplit(parts._replace(netloc="127.0.0.1" + port))
 
 
@@ -96,6 +118,17 @@ WINDOW_S = float(os.environ.get("SWIFT_GATE_WINDOW_S", "600"))
 # Measured 23:36Z on the same instant: the gate answered green (running 2, exit 0) while the
 # host stood at 95.96 % commit, free to launch.
 HOST_COMMIT_MAX_PCT = float(os.environ.get("SWIFT_GATE_HOST_COMMIT_MAX_PCT", "90"))
+# 22/12: available RAM fell to 5 % of 191.8 GB with the commit charge at 70 %, so the ceiling
+# above let new grains start on a saturated host; D: lost up to 0.6 % an hour to working copies.
+MEMORY_VERDICT = os.environ.get("SWIFT_GATE_MEMORY_VERDICT", (
+    r"C:\ProgramData\maint-scripts\state\memory-headroom-gate.json"
+    if sys.platform == "win32" else ""))
+MEMORY_ORANGE_PCT = 13.0  # same value as check_memory_headroom.ps1 (-OrangePct)
+MEMORY_RED_PCT = 8.0      # same value as record_commit_pressure.ps1 (-HeadroomRedPct)
+ORANGE_STARTS = os.environ.get("SWIFT_GATE_ORANGE_STARTS", "").strip() == "1"
+DISK_VOLUME = os.environ.get("SWIFT_GATE_DISK", "D:/" if sys.platform == "win32" else "")
+DISK_RED_PCT = float(os.environ.get("SWIFT_GATE_DISK_RED_PCT", "10"))
+DISK_YELLOW_PCT = float(os.environ.get("SWIFT_GATE_DISK_YELLOW_PCT", "15"))
 DEFAULT_STATE = os.path.join(
     os.environ.get("LOCALAPPDATA", os.environ.get("TEMP", "/tmp")),
     "vllm-capacity-gate", "state.json")
@@ -116,6 +149,25 @@ def _metric(text, name):
     """Return the float value of a vLLM gauge/counter, or None if absent."""
     m = re.search(r"^%s\{[^}]*\}\s+([0-9.eE+-]+)" % re.escape(name), text, re.M)
     return float(m.group(1)) if m else None
+
+
+def capacity_waiting(text):
+    """(requests waiting for capacity, requests deferred or None).
+
+    22/12, measured on ai-01: with the KV tiers on, `num_requests_waiting` goes to 1 while the
+    engine looks a prompt up in the tier (14:02:25Z: running 2, KV 5 %, capacity 0, deferred 1).
+    Read as a queue, it held the conveyor yellow then red on a nearly empty engine (13:54:30Z to
+    13:56:47Z, 14:00:55Z, 14:01:27Z). An engine without the split keeps the total: a silence
+    never turns a queue into spare capacity.
+    """
+    by_reason = {}
+    for reason in ("capacity", "deferred"):
+        m = re.search(r'^vllm:num_requests_waiting_by_reason\{[^}]*reason="%s"[^}]*\}\s+([0-9.eE+-]+)'
+                      % reason, text, re.M)
+        by_reason[reason] = float(m.group(1)) if m else None
+    if by_reason["capacity"] is None:
+        return _metric(text, "vllm:num_requests_waiting"), by_reason["deferred"]
+    return by_reason["capacity"], by_reason["deferred"]
 
 
 def read_metrics(url, timeout=5.0):
@@ -225,6 +277,68 @@ def with_host_commit(verdict, commit, max_pct=None):
     return verdict, None
 
 
+def host_memory_level(path=None, now=None):
+    """The seat's memory verdict: VERT, ORANGE, ROUGE, "unmeasured", or None (no instrument).
+
+    None only when the directory of the verdict does not exist: this seat never had the
+    instrument. A missing, unreadable, unknown or stale verdict where the instrument lives is
+    "unmeasured" -- a late writer is itself a sign of saturation (22/12: up to 33 min late).
+    The level needs three low readings to change, so VERT with a last reading already under
+    the ORANGE floor is ORANGE, as in check_memory_headroom.ps1, and one under the ROUGE floor
+    is ROUGE whatever the level says (22/12, 14:50Z: ORANGE with 5 % available).
+    """
+    path = MEMORY_VERDICT if path is None else path
+    if not path or not os.path.isdir(os.path.dirname(path)):
+        return None
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            g = json.load(f)
+        updated = datetime.datetime.fromisoformat(g["updatedUtc"].replace("Z", "+00:00"))
+        if (now - updated).total_seconds() > 60 * float(g.get("staleAfterMinutes") or 15):
+            return "unmeasured"
+        level = g["level"]
+        if level not in ("VERT", "ORANGE", "ROUGE"):
+            return "unmeasured"
+        available = float(g["availablePct"])
+        if available < MEMORY_RED_PCT:
+            return "ROUGE"
+        return "ORANGE" if level == "VERT" and available < MEMORY_ORANGE_PCT else level
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "unmeasured"
+
+
+def disk_free_perc(volume=None):
+    """Free space of the working copies' volume in percent, or None when there is no volume."""
+    volume = DISK_VOLUME if volume is None else volume
+    if not volume:
+        return None
+    try:
+        usage = shutil.disk_usage(volume)
+    except OSError:
+        return None
+    return 100.0 * usage.free / usage.total if usage.total else None
+
+
+def with_host_room(verdict, memory, disk_free, orange_starts=None):
+    """Cap a verdict with the host's memory verdict and the free space of the volume.
+
+    Returns (verdict, reasons). A cap only ever hardens the verdict, and its reason is named
+    whenever it applies, even on a verdict that was already as hard. orange_starts (default
+    ORANGE_STARTS) leaves ORANGE uncapped: the caller limits its own work at that level.
+    """
+    orange_starts = ORANGE_STARTS if orange_starts is None else orange_starts
+    order = ("green", "yellow", "red")
+    caps = []
+    if memory not in (None, "VERT") and not (orange_starts and memory == "ORANGE"):
+        caps.append(("red" if memory == "ROUGE" else "yellow", "host-memory"))
+    if disk_free is not None and disk_free < max(DISK_RED_PCT, DISK_YELLOW_PCT):
+        caps.append(("red" if disk_free < DISK_RED_PCT else "yellow", "disk"))
+    for cap, _ in caps:
+        verdict = max(verdict, cap, key=order.index)
+    return verdict, [reason for _, reason in caps]
+
+
 def probe(url=DEFAULT_URL, state_path=None):
     state_path = state_path or os.environ.get("SWIFT_GATE_STATE", DEFAULT_STATE)
     engine = declared_engine()
@@ -237,7 +351,7 @@ def probe(url=DEFAULT_URL, state_path=None):
                 "preempt_delta": None, "kv_gpu_perc": None, "age_s": None}, 0
     text, tries = read_metrics_retry(url)
     running = _metric(text, "vllm:num_requests_running")
-    waiting = _metric(text, "vllm:num_requests_waiting")
+    waiting, deferred = capacity_waiting(text)
     preempt = _metric(text, "vllm:num_preemptions_total")
     # v0.32 exposes vllm:kv_cache_usage_perc (older name gpu_cache_usage_perc kept as fallback)
     kv = _metric(text, "vllm:kv_cache_usage_perc")
@@ -266,10 +380,16 @@ def probe(url=DEFAULT_URL, state_path=None):
         return {"verdict": "unknown", "host_commit_perc": None,
                 "error": "host commit charge unreadable (GetPerformanceInfo)"}, 3
     verdict, reason = with_host_commit(verdict, commit)
-    out = {"verdict": verdict, "running": running, "waiting": waiting,
+    memory = host_memory_level() if local else None
+    disk_free = disk_free_perc() if local else None
+    verdict, room = with_host_room(verdict, memory, disk_free)
+    reason = "+".join(([reason] if reason else []) + room)
+    out = {"verdict": verdict, "running": running, "waiting": waiting, "deferred": deferred,
            "preemptions": preempt,
            "preempt_delta": preempt_delta, "kv_gpu_perc": kv, "tries": tries,
            "host_commit_perc": round(commit, 2) if commit is not None else None,
+           "host_memory": memory,
+           "disk_free_perc": round(disk_free, 1) if disk_free is not None else None,
            "age_s": round(age_s, 1) if age_s else None}
     if reason:
         out["reason"] = reason
@@ -310,6 +430,17 @@ def selftest():
         ok = ok and got == exp
         print("waiting_ok=1: running=%d waiting=%d prev_wait=%d preempt_delta=%d -> %s (%s)"
               % (r, w, wp, pd, got, "ok" if got == exp else "FAIL"))
+    # 22/12: only a request waiting for capacity is a queue. The second text is the reading of
+    # 14:02:25Z; the last one is an engine that does not expose the split.
+    total = 'vllm:num_requests_waiting{engine="0"} %s\n'
+    split = 'vllm:num_requests_waiting_by_reason{engine="0",reason="%s"} %s\n'
+    for name, text, exp in (
+            ("capacity queue", total % 3 + split % ("capacity", 2) + split % ("deferred", 1), (2.0, 1.0)),
+            ("deferred only", total % 1 + split % ("capacity", 0) + split % ("deferred", 1), (0.0, 1.0)),
+            ("no split exposed", total % 4, (4.0, None))):
+        got = capacity_waiting(text)
+        ok = ok and got == exp
+        print("waiting, %s -> %s (%s)" % (name, got, "ok" if got == exp else "FAIL"))
 
     # The declaration short-circuits BEFORE the network. An unroutable URL is the
     # proof: with the declaration it must never be contacted.
@@ -383,6 +514,26 @@ def selftest():
         ok = ok and good
         print("host commit %s over %s, ceiling %s -> %s reason=%s (%s)"
               % (commit, verdict, ceiling, got, reason, "ok" if good else "FAIL"))
+    # 22/12: the seat's memory verdict and the free space of the volume.
+    room_cases = [
+        # (verdict, memory level, disk free %, expected verdict, expected reasons)
+        ("green", "VERT", 40.0, "green", []),
+        ("green", "ORANGE", 40.0, "yellow", ["host-memory"]),
+        ("green", "ROUGE", 40.0, "red", ["host-memory"]),
+        ("green", "unmeasured", 40.0, "yellow", ["host-memory"]),  # never read as room
+        ("green", None, None, "green", []),                        # no instrument, no volume
+        ("green", "VERT", 14.9, "yellow", ["disk"]),
+        ("green", "VERT", 15.0, "green", []),
+        ("green", "VERT", 9.9, "red", ["disk"]),
+        ("green", "ORANGE", 9.9, "red", ["host-memory", "disk"]),
+        ("red", "ORANGE", 40.0, "red", ["host-memory"]),           # a cap never softens
+    ]
+    for verdict, memory, free, exp, exp_reasons in room_cases:
+        got, reasons = with_host_room(verdict, memory, free, orange_starts=False)
+        good = (got, reasons) == (exp, exp_reasons)
+        ok = ok and good
+        print("host room %s / %s %% free over %s -> %s %s (%s)"
+              % (memory, free, verdict, got, reasons, "ok" if good else "FAIL"))
     locality = (engine_is_local("http://localhost:5002/metrics")
                 and engine_is_local("http://127.0.0.1:5002/metrics")
                 and engine_is_local(DEFAULT_URL)
@@ -390,6 +541,7 @@ def selftest():
                 and not engine_is_local("https://models.example.io/v1/metrics"))
     loopback = (ipv4_loopback("http://localhost:5002/metrics") == "http://127.0.0.1:5002/metrics"
                 and ipv4_loopback("https://localhost.example.io/m") == "https://localhost.example.io/m"
+                and ipv4_loopback("http://localhost:abc/") == "http://localhost:abc/"
                 and ipv4_loopback("http://192.168.0.50:5002/metrics")
                 == "http://192.168.0.50:5002/metrics")
     print("url: localhost probed on its IPv4 leg, other hosts untouched (%s)"
