@@ -1,5 +1,9 @@
 # Docker Compose profile - K2-Horizon-MoVA-36B-A4B GPTQ INT4 (eval)
 # ============================================================================
+# WEIGHTS NOT ON DISK since 2026-12-22: Siladrim/K2-Horizon-MoVA-36B-A4B-GPTQ-Int4 (rev 308c093e, 20.3 GiB)
+# was removed from the Linux disk to free space; download it again before using this profile.
+# File list and hashes: myia_vllm/docs/history/hf-removed-20261222.json
+#
 # EVAL PROFILE (2026-09-22, fork-approach arbitrated OK by user) — K2-Horizon
 # 36B-A4B MoE (MoVA attention, 512K native) vs prod Qwen3.6-35B-A3B.
 # Quality case (IFM card): Terminal-Bench 2.1 58.6 vs 32.6, tau3-Banking 26.8

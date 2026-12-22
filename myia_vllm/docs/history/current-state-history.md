@@ -534,3 +534,13 @@ This section was rewritten for the 21:45Z cycle; the previous snapshot (cycle 19
 **Cycle clock**: cron `7721d1e4` (« Every 2 hours at :17 », local time) is shifted by the scheduler and fires at **:45** — 21:45:24Z this cycle; next fire 00:45 local on 22/12 = **23:45Z**. (The 19:45Z `[DONE]` announced 20:45Z: wrong.)
 
 **Coordination** (21:45Z cycle): dashboards re-read 21:56Z (sub-agent) — nothing addressed to the lane; inbox: two messages addressed to `myia-ai-01:vllm`, both read, answered and marked read (the CoursIA decision c0395; the Hermes C5 report on Actuariat-03 — the Actuariat-01 C# dossier is not promised: campaign 17073 is outside the nbaudit series). The CoursIA GPU-2 slot DM `msg-20261221T081300-hx9e58` is unanswered.
+
+---
+
+## État archivé — Current State (22 Dec, 05:59Z UTC)
+
+**Muse unchanged:** health 200, no restart since 21 Dec 02:30:17Z. At 05:58Z: 16–17 engine requests running, zero queued on the scheduler probe, no preemption, GPU KV 45.9%, host commit ≈77%. The prior state is archived in [current-state-history.md](current-state-history.md).
+
+**nb_coder:** 13 active grains at 05:58Z, seat cap 14, engine target 16, yellow/red 16/22, launch spacing 90 s; `SWIFT_GATE_WAITING_OK=1` on this seat (default remains 0). The gate probes loopback via IPv4. Production harness `e2568c9a`; source lives in `jsboige-mcp-servers`. Rust-only production continues; the review hygiene patch is not deployed. Dedicated CoursIA clone: `D:/Production/nbcoder/coursia-tapis`.
+
+**Next hosting measurement:** [read-only window preview](../../scripts/muse_pp2_window.sh), [latency probe](../../scripts/testing/probe_prefill_fairness.py), and `PARALLEL_FLAGS_MUSE15` (default preserves TP=2). Test the long-prefill cap and PP=2 in an announced window on user GO with an independent rollback. Do not treat either change as a measured improvement. [Cycle measurements](../../_iteration_log/muse_glimmer_15_eval/ROUND2_20261221.md) and global register Q113/Q114 (test window and internal key rotation).
