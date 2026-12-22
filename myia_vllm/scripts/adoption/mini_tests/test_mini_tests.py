@@ -1,0 +1,463 @@
+"""Tests of the conveyor itself: no model, no container."""
+
+import ast
+import collections
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location("mini_tests_" + name, HERE / (name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+ask, assemble, blocks, driver, mutate, report, targets, triage = map(
+    load, ["ask", "assemble", "blocks", "driver", "mutate", "report", "targets", "triage"])
+conveyor = load("conveyor")
+
+SOURCE = '''\
+import re
+
+LIMIT = 3
+
+
+def helper(x):
+    return x + LIMIT
+
+
+def pick(items, low=0):
+    """Docstring with a number 7."""
+    kept = []
+    for item in items:
+        if item > low and item != 5:
+            kept.append(helper(item))
+    return kept or None
+'''
+
+
+# --- mutants ---------------------------------------------------------------
+
+def test_mutants_are_valid_distinct_and_leave_the_rest_alone():
+    mutants = mutate.make_mutants(SOURCE, "pick")
+    sources = [m["source"] for m in mutants]
+    assert len(mutants) >= 5
+    assert len(set(sources)) == len(sources)
+    for text in sources:
+        ast.parse(text)
+        assert text.startswith(SOURCE[: SOURCE.index("def pick")])
+        assert "number 7" in text
+
+
+def test_mutant_line_counts_from_the_function():
+    mutants = mutate.make_mutants(SOURCE, "pick")
+    lines = {m["line"] for m in mutants if m["kind"] == "compare"}
+    assert lines == {5}
+
+
+def test_a_name_defined_twice_means_the_last_definition(tmp_path):
+    twice = "def pick(x, y):\n    return 1 if x > y and x else 2\n\n\n" + SOURCE
+    mutants = mutate.make_mutants(twice, "pick")
+    assert all(m["source"].startswith("def pick(x, y):\n    return 1 if x > y and x else 2\n") for m in mutants)
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "a.py").write_text(twice, "utf-8")
+    assert len(targets.list_targets(tmp_path, ["s"])) == 1
+
+
+def test_mutants_cap_and_seed_are_stable():
+    first = [m["source"] for m in mutate.make_mutants(SOURCE, "pick", cap=3)]
+    assert len(first) == 3
+    assert first == [m["source"] for m in mutate.make_mutants(SOURCE, "pick", cap=3)]
+
+
+# --- static gate -----------------------------------------------------------
+
+def gate(body, head="", known=None):
+    return blocks.Block(head + body, "pick", known)
+
+
+def test_gate_keeps_a_plain_test():
+    block = gate("def test_pick_a():\n    assert mod.pick([1]) == [4]\n", "import pytest\n")
+    assert (block.imports, list(block.tests), block.refused) == (["import pytest"], ["test_pick_a"], [])
+
+
+@pytest.mark.parametrize(
+    "body, reason",
+    [
+        ("def test_a():\n    assert True\n", "never calls"),
+        ("def test_a():\n    mod.pick([1])\n", "asserts nothing"),
+        ("def test_a():\n    assert eval('1') == mod.pick([1])\n", "uses eval"),
+        ("def test_a():\n    import subprocess\n    assert mod.pick([1]) == [4]\n", "import of subprocess"),
+        ("def test_a():\n    from os import system\n    assert mod.pick([1]) == [4]\n", "import of os, system"),
+        ("def test_a():\n    with mock.patch.object(mod, 'pick', len):\n        assert mod.pick([1]) == 1\n",
+         "replaces the function"),
+        ("@patch('mod.pick')\ndef test_a(m):\n    assert mod.pick([1]) == 1\n", "replaces the function"),
+        ("def test_a():\n    open('x', 'w')\n    assert mod.pick([1]) == [4]\n", "outside tmp_path"),
+        ("def test_a():\n    Path('x').write_text('')\n    assert mod.pick([1]) == [4]\n", "outside tmp_path"),
+        ("def test_a(monkeypatch):\n    monkeypatch.setattr(mod, 'pick', len)\n    assert mod.pick([1]) == 1\n",
+         "replaces the function"),
+    ],
+)
+def test_gate_refuses(body, reason):
+    block = gate(body)
+    assert not block.tests
+    assert reason in block.refused[0]
+
+
+def test_gate_accepts_mock_and_an_import_inside_a_test():
+    block = gate("def test_a():\n    import os\n    with mock.patch.object(mod, 'helper', len):\n"
+                 "        assert mod.pick([os.sep]) == [1]\n", "from unittest import mock\n")
+    assert (block.imports, list(block.tests), block.refused) == (["from unittest import mock"], ["test_a"], [])
+
+
+def test_long_failure_starts_with_what_went_wrong():
+    pytest.importorskip("resource", reason="the sandbox runs on Linux")
+    summary = load("sandbox_runner").summary
+    text = "file x, line 1\nE       fixture 'url' not found\n" + "> available fixtures\n" * 80 + "x.py:3"
+    short = summary(text)
+    assert short.startswith("E       fixture 'url' not found\n...\n") and short.endswith("x.py:3")
+    assert len(short) <= 900
+    assert summary('Fixture "dec" called directly.\n' + "y" * 2000).startswith('Fixture "dec" called directly.\n')
+    assert summary("short") == "short"
+
+
+def test_gate_repairs_the_usual_slips():
+    block = gate("def test_a(kind):\n    d = tmp_path / 'x' / 'y'\n    d.mkdir()\n"
+                 "    assert mod.pick([__import__('types').SimpleNamespace()]) == [4]\n")
+    assert block.imports == ["import types"] and not block.refused
+    assert block.tests["test_a"].splitlines() == [
+        "def test_a(tmp_path, kind):", "    d = tmp_path / 'x' / 'y'", "    d.mkdir(parents=True, exist_ok=True)",
+        "    assert mod.pick([types.SimpleNamespace()]) == [4]"]
+    assert gate("def test_a():\n    assert mod.pick([__import__('socket')]) == [4]\n").refused[0] == "import of socket"
+
+
+def test_gate_repairs_patches_given_as_text():
+    block = gate("def test_a(monkeypatch):\n    monkeypatch.setattr('mod.helper', len)\n"
+                 "    with mock.patch(\"mod.re.compile\", len):\n        assert mod.pick([1]) == [4]\n")
+    assert 'setattr(mod, "helper", len)' in block.tests["test_a"]
+    assert 'mock.patch.object(mod.re, "compile", len)' in block.tests["test_a"]
+
+
+def test_gate_repairs_fixtures_used_as_functions_or_as_names():
+    block = gate("@pytest.fixture\ndef make():\n    return [1]\n\n@pytest.fixture\ndef one():\n    return [1]\n\n"
+                 "def test_a():\n    assert mod.pick(make()) == [4]\n\ndef test_b():\n    assert mod.pick(one) == [4]\n")
+    assert "fixture" not in block.helpers["make"] and "fixture" in block.helpers["one"]
+    assert block.tests["test_a"].startswith("def test_a():")
+    assert block.tests["test_b"].startswith("def test_b(one):")
+
+
+def test_gate_qualifies_the_other_names_of_the_module():
+    code = "from tool import LIMIT\n\ndef test_a():\n    assert mod.pick([helper(LIMIT)]) == [Path]\n"
+    block = blocks.Block(code, "pick", None, {"helper", "LIMIT", "pick"})
+    assert not block.refused
+    assert block.tests["test_a"].endswith("assert mod.pick([mod.helper(mod.LIMIT)]) == [Path]")
+    # a helper of the model with the same name stays its own
+    block = blocks.Block("def helper(x):\n    return x\n\n" + code, "pick", None, {"helper", "LIMIT", "pick"})
+    assert "mod.pick([helper(mod.LIMIT)])" in block.tests["test_a"]
+
+
+def test_function_that_reads_a_control_token_is_not_a_target(tmp_path):
+    body = "def cut(text, low=0):\n    if text and low:\n        return text.split('%s')[0]\n    return text\n"
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "a.py").write_text(body % "</think>", "utf-8")
+    (tmp_path / "s" / "b.py").write_text(body % "</thinking>", "utf-8")
+    assert [t["path"] for t in targets.list_targets(tmp_path, ["s"])] == ["s/b.py"]
+
+
+def test_gate_refuses_an_import_outside_the_list():
+    block = gate("def test_a():\n    assert mod.pick([1]) == [4]\n", "import socket\nimport mod\n")
+    assert (block.imports, list(block.tests), block.refused) == ([], ["test_a"], ["import of socket"])
+
+
+def test_gate_reports_a_syntax_error():
+    assert gate("def test_a(:\n").refused[0].startswith("syntax error line 1")
+
+
+HELPERS = """\
+BASE = [1]
+
+def _run(items):
+    return mod.pick(items)
+
+@pytest.fixture
+def numbers():
+    return BASE + [2]
+
+def _unused():
+    return 0
+
+def test_a(numbers):
+    assert _run(numbers) == [4, 5]
+"""
+
+
+def test_helpers_and_fixtures_follow_the_tests_that_need_them():
+    block = gate(HELPERS)
+    assert block.refused == []
+    assert block.needs == {"test_a": ["BASE", "_run", "numbers"]}
+    assert block.helpers["numbers"].startswith("@pytest.fixture")
+
+
+def test_a_refused_helper_refuses_the_tests_that_only_it_connects():
+    block = gate(HELPERS.replace("return mod.pick(items)", "return eval('mod').pick(items)"))
+    assert block.refused == ["_run: uses eval", "test_a: never calls mod.pick"]
+
+
+def test_a_later_round_reuses_or_redefines_a_helper():
+    known = gate(HELPERS).helpers
+    again = gate("def test_b():\n    assert _run([9]) == [12]\n", known=known)
+    assert again.needs == {"test_b": ["_run"]} and again.helpers == {}
+    other = gate("def _run(x):\n    return mod.pick(x, 1)\n\ndef test_b():\n    assert _run([9]) == [12]\n", known=known)
+    assert other.needs == {"test_b": ["_run_2"]}
+    assert "_run_2([9])" in other.tests["test_b"] and other.helpers["_run_2"].startswith("def _run_2(x)")
+
+
+def test_rename_leaves_attributes_and_strings():
+    code = "def f(_run):\n    s = '_run'\n    return _run(1).x._run, s, f'{_run}'"
+    assert blocks.rename(code, {"_run": "z"}) == "def f(z):\n    s = '_run'\n    return z(1).x._run, s, f'{z}'"
+
+
+def test_ordered_puts_a_constant_after_what_builds_it():
+    helpers = {"CASES": "CASES = [_make(1)]", "_make": "def _make(x):\n    return x"}
+    assert blocks.ordered(helpers) == ["def _make(x):\n    return x", "CASES = [_make(1)]"]
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "def test_a():\n    assert pick([1]) == [4]\n",
+        "from pkg.tool import pick\ndef test_a():\n    assert pick([1]) == [4]\n",
+        "from mod import pick as p, other\ndef test_a():\n    assert p([1]) == [4]\n",
+        "import pkg.tool as t\ndef test_a():\n    assert t.pick([1]) == [4]\n",
+        "from pkg import tool\ndef test_a():\n    assert tool.pick([1]) == [4]\n",
+        "def test_a():\n    from tool import pick\n    assert pick([1]) == [4]\n",
+    ],
+)
+def test_the_function_is_always_reached_through_mod(code):
+    block = gate(code)
+    assert block.refused == []
+    assert "assert mod.pick([1]) == [4]" in block.tests["test_a"]
+
+
+def test_a_copy_of_the_function_is_not_the_function():
+    block = gate("def pick(x):\n    return x\n\ndef test_a():\n    assert pick([1]) == [1]\n")
+    assert block.refused == ["test_a: never calls mod.pick"]
+
+
+def test_extract_code_takes_the_longest_block():
+    text = "```python\na = 1\n```\nthen\n```py\nlonger = 22\n```"
+    assert blocks.extract_code(text) == "longer = 22\n"
+    assert blocks.extract_code("no block") == ""
+
+
+def test_suspects_are_read_from_comments():
+    assert blocks.suspects("# SUSPECT test_a: the docstring says 3\n") == [("test_a", "the docstring says 3")]
+
+
+# --- selection -------------------------------------------------------------
+
+def test_minimal_keeps_every_kill_with_few_tests():
+    kills = {"0": ["test_a", "test_b"], "1": ["test_b"], "2": ["test_c"], "3": ["<timeout>"], "4": []}
+    assert sorted(driver.minimal(kills)) == ["test_b", "test_c"]
+
+
+def test_next_round_jumps_to_another_mode_when_stuck():
+    modes = ["off", "off", "default", "off"]
+    assert driver.next_round(modes, 0, False) == 1
+    assert driver.next_round(modes, 0, True) == 2
+    assert driver.next_round(modes, 2, True) == 3
+    assert driver.next_round(modes, 3, False) is None
+    assert driver.next_round(["off", "off"], 0, True) is None
+
+
+def test_context_shows_what_the_function_uses():
+    imports, helpers, function = targets.context(SOURCE, "pick")
+    assert imports == "import re"
+    assert "LIMIT = 3" in helpers and "def helper" in helpers
+    assert function.startswith("def pick")
+
+
+def test_targets_skip_tested_third_party_and_overlays(tmp_path):
+    (tmp_path / "s" / "overlay_x").mkdir(parents=True)
+    (tmp_path / "s" / "a.py").write_text(SOURCE, "utf-8")
+    (tmp_path / "s" / "overlay_x" / "b.py").write_text(SOURCE, "utf-8")
+    (tmp_path / "s" / "c.py").write_text("import numpy\n" + SOURCE, "utf-8")
+    assert [t["path"] for t in targets.list_targets(tmp_path, ["s"])] == ["s/a.py"]
+    (tmp_path / "s" / "test_a.py").write_text("mod.pick", "utf-8")
+    assert targets.list_targets(tmp_path, ["s"]) == []
+
+
+def test_a_function_comes_back_only_when_it_or_a_helper_changes(tmp_path):
+    before = targets.fingerprint(SOURCE, "pick")
+    assert targets.fingerprint(SOURCE + "\n\ndef unrelated():\n    return 1\n", "pick") == before
+    assert targets.fingerprint(SOURCE.replace("LIMIT = 3", "LIMIT = 4"), "pick") != before
+    ledger = tmp_path / "l.jsonl"
+    ledger.write_text(json.dumps(record(arm="", fingerprint=before)), "utf-8")
+    assert driver.done_already(ledger, "m", "") == {("s/a.py", "pick", before)}
+    assert driver.done_already(ledger, "other", "") == set()
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "a.py").write_text(SOURCE, "utf-8")
+    keep = assemble.unchanged(tmp_path)
+    assert keep(record(fingerprint=before)) and not keep(record(fingerprint="old"))
+    assert not keep(record(path="s/gone.py", fingerprint=before))
+
+
+# --- delivery --------------------------------------------------------------
+
+def record(**extra):
+    return {
+        "path": "s/a.py", "function": "pick", "sha": "0" * 40, "status": "ok", "killed": 4, "mutants": 5,
+        "kill_rate": 0.8, "imports": ["import re", "import pytest"], "model": "m", "delivered": 1,
+        "tokens_out": 500, "suspects": [],
+        "rounds": [{"written": 2, "failed": 1, "finish": "stop", "killed": 3}],
+        "tests": {"test_pick_a": "def test_pick_a():\n    assert mod.pick([1]) == [4]"}, **extra,
+    }
+
+
+def test_best_record_wins_and_weak_ones_stay_out():
+    rows = [record(), record(kill_rate=0.9), record(function="other", status="weak")]
+    best = assemble.best_records(rows)
+    assert list(best) == [("s/a.py", "pick")]
+    assert best["s/a.py", "pick"]["kill_rate"] == 0.9
+
+
+def test_rendered_file_runs_and_has_no_idle_import(tmp_path):
+    (tmp_path / "s").mkdir()
+    (tmp_path / "s" / "a.py").write_text(SOURCE, "utf-8")
+    text = assemble.render("s/a.py", [record()], "a.py")
+    assert "import pytest" not in text and "import re\n" not in text
+    assert "# pick: 4 of 5 modified versions detected" in text
+    namespace = {"__file__": str(tmp_path / "s" / "test_gen_a.py")}
+    exec(compile(text, "generated", "exec"), namespace)  # noqa: S102 - our own text
+    namespace["test_pick_a"]()
+
+
+def test_render_renames_a_repeated_test_name():
+    text = assemble.render("s/a.py", [record(), record(function="z")], "a.py")
+    assert "def test_pick_a():" in text and "def test_pick_a_bis():" in text
+
+
+def test_render_carries_helpers_and_separates_namesakes():
+    helped = {"tests": {"test_a": "def test_a():\n    assert _run([1]) == [4]"},
+              "helpers": {"_run": "def _run(x):\n    return mod.pick(x)"}}
+    other = {"tests": {"test_b": "def test_b():\n    assert _run([2]) == [5]"},
+             "helpers": {"_run": "def _run(x):\n    return mod.pick(x, 0)"}}
+    text = assemble.render("s/a.py", [record(**helped), record(function="z", **other)], "a.py")
+    assert text.count("def _run(x)") == 1 and text.count("def _run_bis(x)") == 1
+    assert "assert _run_bis([2]) == [5]" in text
+    same = assemble.render("s/a.py", [record(**helped), record(function="z", **helped)], "a.py")
+    assert same.count("def _run(x)") == 1 and "def test_a_bis():\n    assert _run([1])" in same
+
+
+def test_destination_next_to_the_module_or_in_one_directory():
+    assert assemble.destination("x/y-z.py", None) == "x/test_gen_y_z.py"
+    assert assemble.destination("x/y-z.py", "t/auto") == "t/auto/test_gen_x_y_z.py"
+
+
+# --- permanent run ---------------------------------------------------------
+
+def test_the_most_changed_files_come_first():
+    items = [{"path": p, "function": f} for p, f in (("a.py", "x"), ("b.py", "z"), ("b.py", "y"))]
+    ordered = driver.by_activity(items, collections.Counter({"b.py": 4, "a.py": 1}))
+    assert [(t["path"], t["function"]) for t in ordered] == [("b.py", "z"), ("b.py", "y"), ("a.py", "x")]
+
+
+def test_conveyor_command_carries_the_shared_options(tmp_path):
+    queue = {"driver": {"model": "m", "modes": "off,default"}}
+    line = conveyor.command({"repo": "R", "subdirs": ["s", "t"], "only": "x"}, queue, tmp_path, 1.5)
+    assert line[2:] == ["--repo", "R", "--ref", "origin/main", "--work", str(tmp_path), "--hours", "1.500",
+                        "--subdirs", "s", "t", "--only", "x", "--model", "m", "--modes", "off,default"]
+
+
+def test_conveyor_runs_alone(tmp_path):
+    first = conveyor.lock(tmp_path / "l")
+    assert first is not None and conveyor.lock(tmp_path / "l") is None
+    first.close()
+    again = conveyor.lock(tmp_path / "l")
+    assert again is not None
+    again.close()
+
+
+def test_the_queue_of_the_seat_is_readable(capsys):
+    assert conveyor.main(["--queue", str(HERE / "queue.po2025.json"), "--dry-run"]) == 0
+    assert "--key-container" in capsys.readouterr().out
+
+
+# --- figures ---------------------------------------------------------------
+
+def test_report_counts_and_compares_on_common_ground(tmp_path, capsys):
+    rows = [record(arm="a", rounds=[{"written": 2, "failed": 1, "finish": "stop", "killed": 3}]),
+            record(arm="a", function="only_a"), record(arm="b")]
+    ledger = tmp_path / "l.jsonl"
+    ledger.write_text("\n".join(json.dumps(r) for r in rows), "utf-8")
+    assert report.main([str(ledger), "--common"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("functions              1") == 2
+    figures = report.summary(rows[:1])
+    assert (figures["kill_rate"], figures["kill_rate_round_1"], figures["killed_per_1k_tokens"]) == (0.8, 0.6, 8.0)
+
+
+def failure(test, error):
+    return {"round": 0, "test": test, "code": "def %s(): ..." % test, "error": error}
+
+
+VALUE = "test_generated.py:5: in test_a\n    assert x\nE   AssertionError: assert %d == 2"
+RAISED = "test_generated.py:5: in test_b\n    mod.f()\n/repo/a.py:9: in f\n    d[0]\nE   KeyError: 0"
+UNDEFINED = "test_generated.py:5: in test_c\n    _w()\nE   NameError: name '_w' is not defined"
+
+
+def test_triage_sorts_what_a_failure_says():
+    assert [triage.kind(e) for e in (VALUE % 1, RAISED, UNDEFINED)] == ["value", "raised", "harness"]
+    assert triage.kind("file /j/test_generated.py, line 3\nE       fixture 'pair' not found") == "harness"
+
+
+def test_triage_folds_equal_failures_and_puts_exceptions_first():
+    rows = [
+        {"path": "a.py", "function": "f", "divergences": [
+            failure("test_a", VALUE % 1), failure("test_a2", VALUE % 7), failure("test_c", UNDEFINED)]},
+        {"path": "b.py", "function": "g", "divergences": [failure("test_b", RAISED)]},
+    ]
+    found = triage.collect(rows)
+    assert list(found) == [("b.py", "g"), ("a.py", "f")]
+    assert [(w, i["test"]) for w, i in found["a.py", "f"]] == [("value", "test_a")]
+    assert triage.collect(rows, keep=lambda row: False) == {}
+
+
+def ask_rows():
+    return [record(tests={"test_a": "def test_a():\n    assert mod.pick([1]) == [4]",
+                          "test_b": "def test_b():\n    assert mod.pick([2]) == [5]"},
+                   delivered=2, survivors=[], divergences=[failure("test_c", VALUE % 1)])]
+
+
+def test_ask_drops_a_test_that_fails_in_the_assembled_file():
+    seen = []
+
+    def replay(copy, files):
+        seen.append(files)
+        (target, text), = files.items()
+        return ({(target, "test_b")} if "test_b" in text else set()), [], "done"
+
+    path = ask_rows()[0]["path"]
+    answer = ask.answer_for(ask_rows(), path, "abc", "copy", replay=replay)
+    assert (len(seen), answer["ok"], "test_a" in answer["text"], "test_b" in answer["text"]) == (2, True, True, False)
+    assert [r["test"] for r in answer["to_review"]] == ["test_c"]
+
+
+def test_ask_gives_no_text_when_the_file_does_not_load():
+    answer = ask.answer_for(ask_rows(), ask_rows()[0]["path"], "abc", "copy", replay=lambda c, f: (set(), ["x"], "boom"))
+    assert (answer["ok"], answer["text"], answer["replay"]) == (False, "", "boom")
+
+
+def test_ask_engine_options_give_way_to_the_caller():
+    options = ask.engine_options(["--model", "other", "--key-env", "K"])
+    assert options.count("--model") == 1 and options[-4:] == ["--model", "other", "--key-env", "K"]
+    assert "--key-container" not in options and "--base-url" in options
