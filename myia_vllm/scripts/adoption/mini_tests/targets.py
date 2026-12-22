@@ -132,6 +132,21 @@ def read_source(copy, path):
     return (Path(copy) / path).read_text("utf-8-sig", "replace").replace("\r\n", "\n")
 
 
+def read_rows(path):
+    """Rows of a JSON lines file; the line that a stop has cut is left out.
+
+    Split on the newline alone: str.splitlines() also cuts at U+2028, that a test may hold."""
+    rows = []
+    for line in Path(path).read_text("utf-8", "replace").split("\n"):
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict):
+            rows.append(row)
+    return rows
+
+
 def list_targets(root, subdirs):
     root = Path(root)
     files = list(python_files(root, subdirs))

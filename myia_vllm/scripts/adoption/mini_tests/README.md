@@ -11,14 +11,17 @@ judges its own work: every decision is computed.
    parents, one test with a syntax error among good ones, an answer cut before its
    end), then refuses a test that imports, replaces, calls or writes what it must
    not. The helpers and fixtures of the model follow the same rules and are delivered
-   with the tests that use them.
+   with the tests that use them. The gate runs again before delivery: a ledger may be
+   older than its rules. It lowers a risk, it is not a wall: read a generated file
+   before you merge it, as you would the code of a contributor.
 4. The sandbox runs the tests. A test is accepted if it passes on the real code,
-   twice, with two hash seeds.
+   twice, with two hash seeds, and leaves no file behind.
 5. The accepted tests run on modified versions of the function (`mutate.py`: a
    comparison flipped, a constant changed, a statement removed...). The versions
-   nobody detects go back to the model, which writes tests aimed at them.
-6. `assemble.py` keeps the smallest set of tests that detects as much, writes one
-   file per module, and runs the files again as a whole.
+   nobody detects go back to the model, which writes tests aimed at them. A version
+   that never ends is credited to the test that was running, and to no other.
+6. `assemble.py` keeps the smallest set of tests that detects as much, runs the files
+   again as a whole, and writes one file per module. It never writes over a file.
 
 A function is delivered when its tests detect at least 60 % of the modified
 versions. The rest stays in the ledger.
@@ -26,20 +29,21 @@ versions. The rest stays in the ledger.
 ## Run
 
 ```bash
-# once
-docker build -t mini-tests-sandbox:v1 -f myia_vllm/scripts/adoption/mini_tests/Dockerfile.sandbox myia_vllm/scripts/adoption/mini_tests
-
 python myia_vllm/scripts/adoption/mini_tests/driver.py \
   --repo . --subdirs myia_vllm --base-url http://127.0.0.1:5003/v1 --model sensenova-9b \
   --key-container myia_vllm-mini-sensenova-9b:VLLM_API_KEY
 
 python myia_vllm/scripts/adoption/mini_tests/assemble.py \
-  --ledger .tmp/mini_tests/ledger.jsonl --copy .tmp/mini_tests/<repo>-<sha> \
+  --ledger .tmp/mini_tests/ledger.jsonl --copy <copy> \
   --repo . --out-dir myia_vllm/tests/auto
 ```
 
+`<copy>` is the frozen copy that the driver names in its first line. The first run
+builds the sandbox image (`Dockerfile.sandbox`).
+
 The driver restarts where it stopped: a function already in the ledger for this
-model and arm is skipped, as long as it, its helpers and its imports read the same.
+repository, model and arm is skipped, as long as it, its helpers and its imports read
+the same. A crash is tried again, up to three times.
 
 ## One file, on demand
 
@@ -61,7 +65,7 @@ ledger (`divergences`). Most are arithmetic slips of the model. Some are defects
 of the code: they need a reader of a higher tier, never the model itself.
 
 ```bash
-python myia_vllm/scripts/adoption/mini_tests/triage.py --ledger .tmp/mini_tests/ledger.jsonl --copy .tmp/mini_tests/<repo>-<sha> --list
+python myia_vllm/scripts/adoption/mini_tests/triage.py --ledger .tmp/mini_tests/ledger.jsonl --copy <copy> --list
 ```
 
 Without `--list`, it prints one question per function, ready for that reader. A
@@ -92,7 +96,7 @@ The kill rate decides, then `killed_per_1k_tokens`, on the functions every arm h
 treated. Any OpenAI-compatible engine works (`--base-url`, `--model`, `--key-env`).
 
 To qualify a model of another seat, run the common sample at the common commit, then
-compare the two ledgers. It needs Docker, the sandbox image and no other dependency:
+compare the two ledgers. It needs Docker and no other dependency:
 
 ```bash
 python myia_vllm/scripts/adoption/mini_tests/driver.py --repo . --ref 794c38a6b4 --subdirs myia_vllm \

@@ -5,11 +5,10 @@ model or a defect of the code. This script sorts them, removes what says nothing
 about the code (undefined names, unknown fixtures) and prints one question per
 function: source, failing tests, what happened. It decides nothing.
 
-    python triage.py --ledger L.jsonl --copy .tmp/mini_tests/REPO-SHA [--only REGEX] [--limit 10]
+    python triage.py --ledger L.jsonl --copy COPY [--only REGEX] [--limit 10]
 """
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -99,8 +98,7 @@ def main(argv=None):
 
     from assemble import unchanged
 
-    rows = [json.loads(line) for ledger in args.ledger
-            for line in Path(ledger).read_text("utf-8").splitlines() if line.strip()]
+    rows = [row for ledger in args.ledger for row in target_list.read_rows(ledger)]
     found = collect(rows, args.only, unchanged(args.copy))
     if args.list:
         for (path, name), items in found.items():

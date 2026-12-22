@@ -6,13 +6,15 @@ Protocol: one JSON job per stdin line, one JSON answer per stdout line.
      "mutants": [{"id": 0, "source": "..."}], "timeout": 10}
 
 Every run happens in a forked child with CPU and memory limits, so that an
-endless loop or a memory blow-up in a mutant costs that run only.
+endless loop or a memory blow-up in a mutant costs that run only. The child writes
+a journal: when it is killed, the test it was running is the one that found the loop.
 """
 
 import json
 import os
 import resource
 import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -54,18 +56,37 @@ def summary(text, size=900):
 class Collector:
     """Outcome of every test, parametrised cases folded into their function."""
 
-    def __init__(self):
+    def __init__(self, directory):
         self.outcomes = {}
         self.details = {}
         self.errors = []
+        self.litter = {}
+        self.directory = directory
+        self.journal = open(os.path.join(directory, "journal"), "w", encoding="utf-8")
+        self.known = {"bt", *os.listdir(directory)}
 
     def _name(self, nodeid):
         return nodeid.split("::")[-1].split("[")[0]
+
+    def _note(self, what, name):
+        self.journal.write("%s %s\n" % (what, name))
+        self.journal.flush()
+
+    def pytest_runtest_logstart(self, nodeid):
+        self._note("start", self._name(nodeid))
+
+    def pytest_runtest_logfinish(self, nodeid):
+        """A test that leaves a file in the current directory would leave it in the clone of its reader."""
+        for left in set(os.listdir(self.directory)) - self.known:
+            self.litter.setdefault(self._name(nodeid), []).append(left)
+            path = os.path.join(self.directory, left)
+            shutil.rmtree(path, ignore_errors=True) if os.path.isdir(path) else os.unlink(path)
 
     def pytest_runtest_logreport(self, report):
         name = self._name(report.nodeid)
         if report.when == "call" or report.failed:
             if report.failed:
+                self._note("failed", name)
                 self.outcomes[name] = "failed"
                 if name not in self.details:
                     self.details[name] = summary(str(report.longrepr))
@@ -85,23 +106,37 @@ def _limits(seconds):
     resource.setrlimit(resource.RLIMIT_FSIZE, (16 << 20, 16 << 20))
 
 
-def run_tests(directory):
-    """Run test_generated.py of `directory` in this process."""
-    collector = Collector()
+def run_tests(directory, only=()):
+    """Run test_generated.py of `directory` in this process; `only`: names of tests."""
+    collector = Collector(directory)
     os.chdir(directory)
+    file = os.path.join(directory, "test_generated.py")
     devnull = os.open(os.devnull, os.O_WRONLY)
     os.dup2(devnull, 1)
     os.dup2(devnull, 2)
     pytest.main(
         ["-q", "-p", "no:cacheprovider", "--tb=short", "--basetemp", os.path.join(directory, "bt"),
-         os.path.join(directory, "test_generated.py")],
+         *(["%s::%s" % (file, name) for name in only] or [file])],
         plugins=[collector],
     )
-    return {"outcomes": collector.outcomes, "details": collector.details, "errors": collector.errors}
+    return {"outcomes": collector.outcomes, "details": collector.details, "errors": collector.errors,
+            "litter": collector.litter}
 
 
-def forked(directory, env, timeout):
+def interrupted(directory):
+    """Tests that a killed run had already failed, and the one it was running, from its journal."""
+    try:
+        with open(os.path.join(directory, "journal"), encoding="utf-8") as handle:
+            events = [line.split() for line in handle if line.endswith("\n")]
+    except OSError:
+        return []
+    running = [name for what, name in events if what == "start"][-1:]
+    return sorted({name for what, name in events if what == "failed"} | set(running))
+
+
+def forked(directory, env, timeout, only=()):
     """run_tests in a child; {"timeout": True} when it does not come back."""
+    write(os.path.join(directory, "journal"), "")
     reader, writer = os.pipe()
     pid = os.fork()
     if pid == 0:
@@ -111,7 +146,7 @@ def forked(directory, env, timeout):
         try:
             os.environ.update(env)
             _limits(int(timeout) + 1)
-            result = run_tests(directory)
+            result = run_tests(directory, only)
         except BaseException as exc:  # noqa: BLE001 - reported to the parent
             result = {"outcomes": {}, "details": {}, "errors": ["%s: %s" % (type(exc).__name__, exc)]}
         out.write(json.dumps(result))
@@ -172,7 +207,14 @@ def handle(job):
         env = _env(job, directory)
         write(env["MT_SRC"], job["source"])
         write(os.path.join(directory, "test_generated.py"), PREAMBLE + "\n" + job["tests"])
+        started = time.monotonic()
         base = forked(directory, env, timeout)
+        # A slow run must not pass for an endless loop: at least twice the time of the real code.
+        limit = min(max(5, 3 * (time.monotonic() - started) + 2), 2 * timeout)
+        for name, left in base.pop("litter", {}).items():
+            base["outcomes"][name] = "failed"
+            base["details"][name] = "E   the test leaves %s in the current directory: write under tmp_path" % (
+                ", ".join(sorted(left))[:200])
         answer = {"base": base, "unstable": [], "kills": {}}
         passing = sorted(n for n, o in base["outcomes"].items() if o == "passed")
         if not passing:
@@ -191,9 +233,10 @@ def handle(job):
         answer["unstable"] = [n for n in passing if second.get(n) != "passed"]
         for mutant in job.get("mutants", []):
             write(env["MT_SRC"], mutant["source"])
-            result = forked(directory, env, min(timeout, 5))
+            result = forked(directory, env, limit, passing)
             if result.get("timeout"):
-                killers = ["<timeout>"]
+                # No test had started: the module itself no longer loads.
+                killers = [n for n in interrupted(directory) if n in passing] or ["<import>"]
             elif result["errors"]:
                 killers = ["<import>"]
             else:

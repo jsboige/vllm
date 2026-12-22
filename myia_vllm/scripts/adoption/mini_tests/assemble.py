@@ -1,15 +1,15 @@
 """Turns the ledger into test files, one per module, ready for a pull request.
 
-Only `ok` records of functions that are unchanged in the frozen copy are used; when
-a function was treated several times, the best kill rate wins. Every file is then run again as a whole,
-in the sandbox, on the frozen copy: a test that only passed alone is removed.
+Only `ok` records of functions that are unchanged in the frozen copy are used, and only if the gate of today
+still accepts them; when a function was treated several times, the best kill rate wins. Every file is then
+run again as a whole, in the sandbox, on the frozen copy: a test that only passed alone is removed.
+A file that exists is never written over: the functions it covers are left out, the others go next to it.
 
-    python assemble.py --ledger L.jsonl --copy .tmp/mini_tests/REPO-SHA --repo . [--out-dir DIR]
+    python assemble.py --ledger L.jsonl --copy COPY --repo . [--out-dir DIR]
 """
 
 import argparse
 import collections
-import json
 import os
 import re
 import subprocess
@@ -68,12 +68,30 @@ def best_records(rows, keep=lambda row: True):
     """(path, function) -> the `ok` record with the best kill rate."""
     best = {}
     for row in rows:
-        if row.get("status") != "ok" or not keep(row):
+        if row.get("status") != "ok" or not keep(row) or blocks.refused_now(row):
             continue
         key = row["path"], row["function"]
         if key not in best or row["kill_rate"] > best[key]["kill_rate"]:
             best[key] = row
     return best
+
+
+def free_name(target, *roots):
+    """`target`, or the first numbered name that no root holds."""
+    stem, number = target[:-3], 2
+    while any((Path(root) / target).exists() for root in roots):
+        target = "%s_%d.py" % (stem, number)
+        number += 1
+    return target
+
+
+def covered(repo, target, path):
+    """Functions of the module `path` that its generated files already test in the checkout."""
+    folder = Path(repo) / os.path.dirname(target)
+    files = folder.glob(os.path.basename(target)[:-3] + "*.py") if folder.is_dir() else []
+    texts = [file.read_text("utf-8", "replace") for file in files]
+    return {name for text in texts if "`%s`" % path in text for name in re.findall(
+        r"^# (\w+): \d+ of \d+ modified versions detected", text, flags=re.M)}
 
 
 def render(path, records, relative, dropped=(), sha=""):
@@ -134,29 +152,43 @@ def destination(path, out_dir):
 
 
 def replay(copy, files):
-    """Run the files over the frozen copy in the sandbox; set of (file, test) that fail."""
+    """Run the files over the frozen copy in the sandbox: (file, test) that fail, errors, last line.
+
+    A run that did not reach its end, or that left a file in the tree, is an error."""
     with tempfile.TemporaryDirectory() as staging:
         mounts = []
         for i, (name, text) in enumerate(files.items()):
             local = Path(staging) / ("%d.py" % i)
             local.write_text(text, encoding="utf-8", newline="\n")
             mounts += ["%s:/overlay/%d.py:ro" % (local, i)]
-        script = "cp -r /repo /tmp/w && cd /tmp/w && " + " && ".join(
+        script = "{ cp -r /repo /tmp/w && cd /tmp/w && %s && touch /tmp/mark; } || exit 90\n" % " && ".join(
             "mkdir -p '%s' && cp /overlay/%d.py '%s'" % (os.path.dirname(n) or ".", i, n)
             for i, n in enumerate(files)
-        ) + " && python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. -c /dev/null -rfE --tb=line " + " ".join(
-            "'%s'" % n for n in files)
-        command = ["docker", "run", "--rm", "--network", "none", "--tmpfs", "/tmp:rw,exec,size=1g",
+        ) + "python -m pytest -q -p no:cacheprovider --import-mode=importlib --rootdir=. -c /dev/null -rfE --tb=line " + " ".join(
+            "'%s'" % n for n in files) + "\ncode=$?\nfind . -newer /tmp/mark -type f | sed 's/^/LEFT /'\nexit $code\n"
+        command = ["docker", "run", "--rm", "--pull", "never", "--network", "none", "--read-only",
+                   "--tmpfs", "/tmp:rw,exec,size=1g",
                    "--memory", "2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
                    "-e", "HOME=/tmp", "-v", "%s:/repo:ro" % Path(copy).resolve()]
         for mount in mounts:
             command += ["-v", mount]
         done = subprocess.run(command + [IMAGE, "sh", "-c", script], capture_output=True, text=True,
                               encoding="utf-8", errors="replace", check=False)
-    failed = {(f, t.split("[")[0]) for f, t in re.findall(r"^FAILED (\S+?)::(\S+)", done.stdout, flags=re.M)}
-    errors = re.findall(r"^ERROR (\S+)", done.stdout, flags=re.M)
-    summary = done.stdout.strip().splitlines()[-1] if done.stdout.strip() else done.stderr[-400:]
-    return failed, errors, summary
+    return verdict(done.returncode, done.stdout, done.stderr)
+
+
+def verdict(code, stdout, stderr):
+    """What a replay says. Silence is not success: exit 1 without a named failure is an error too."""
+    lines = stdout.strip().splitlines()
+    left = [line[5:] for line in lines if line.startswith("LEFT ")]
+    lines = [line for line in lines if not line.startswith("LEFT ")]
+    named = re.findall(r"^(?:FAILED|ERROR) (\S+?)::(\S+)", stdout, flags=re.M)
+    failed = {(file, test.split("[")[0]) for file, test in named}
+    errors = [name for name in re.findall(r"^ERROR (\S+)", stdout, flags=re.M) if "::" not in name]
+    errors += ["the tests write in the repository: %s" % name for name in left]
+    if code not in (0, 1) or (code == 1 and not failed and not errors):
+        errors.append("the replay did not finish (exit %d): %s" % (code, stderr.strip()[-300:]))
+    return failed, errors, lines[-1] if lines else stderr[-400:]
 
 
 def main(argv=None):
@@ -169,17 +201,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     sha = (Path(args.copy) / ".frozen").read_text("utf-8").strip()
-    rows = [json.loads(line) for ledger in args.ledger
-            for line in Path(ledger).read_text("utf-8").splitlines() if line.strip()]
-    modules = collections.defaultdict(list)
-    for (path, _), record in best_records(rows, unchanged(args.copy)).items():
-        if not args.only or re.search(args.only, path):
-            modules[path].append(record)
+    rows = [row for ledger in args.ledger for row in target_list.read_rows(ledger)]
+    modules, names = collections.defaultdict(list), {}
+    for (path, name), record in best_records(rows, unchanged(args.copy)).items():
+        if args.only and not re.search(args.only, path):
+            continue
+        target = destination(path, args.out_dir)
+        if name in covered(args.repo, target, path):
+            print("already covered in the checkout, left out: %s::%s" % (path, name))
+            continue
+        names[path] = free_name(target, args.repo)
+        modules[path].append(record)
 
     def build(dropped):
         files = {}
         for path, records in sorted(modules.items()):
-            target = destination(path, args.out_dir)
+            target = names[path]
             relative = os.path.relpath(path, os.path.dirname(target) or ".").replace("\\", "/")
             text = render(path, records, relative, {t for f, t in dropped if f == target}, sha)
             if text:
@@ -201,12 +238,13 @@ def main(argv=None):
             print("still failing: %s" % sorted(again))
             return 1
     if errors:
-        print("files that do not load (a package whose __init__ needs a library? use --out-dir): %s" % errors)
+        print("nothing written (a package whose __init__ needs a library? use --out-dir): %s" % errors)
         return 1
     for target, text in files.items():
         out = Path(args.repo) / target
         out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(text, encoding="utf-8", newline="\n")
+        with open(out, "x", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
     mutants = sum(r["mutants"] for rs in modules.values() for r in rs)
     killed = sum(r["killed"] for rs in modules.values() for r in rs)
     print("%d files, %d functions, %d tests, %d of %d modified versions detected" % (

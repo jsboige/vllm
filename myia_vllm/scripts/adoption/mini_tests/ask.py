@@ -5,7 +5,7 @@
 For a lane that has just written or changed a script. The code is read from a
 commit (`--ref`, default HEAD), never from the working copy: commit first. Nothing
 is written in the repository; the answer carries the test file and where to put it.
-Count about a minute per function on the po-2025 seat.
+Count 20 seconds to one minute per function on the po-2025 seat.
 
 The last line printed is the answer:
 
@@ -53,10 +53,10 @@ def engine_options(extra, queue_file=HERE / "queue.po2025.json"):
     return options + extra
 
 
-def answer_for(rows, path, sha, copy, out_dir=None, replay=assemble.replay):
-    """What the caller gets, from the records of one file."""
+def answer_for(rows, path, sha, copy, out_dir=None, replay=assemble.replay, repo=None):
+    """What the caller gets, from the records of one file. `repo`: its clone, for a name still free there."""
     best = [r for (p, _), r in assemble.best_records(rows).items() if p == path]
-    target = assemble.destination(path, out_dir)
+    target = assemble.free_name(assemble.destination(path, out_dir), copy, repo or copy)
     relative = os.path.relpath(path, os.path.dirname(target) or ".").replace("\\", "/")
     text, note = "", ""
     dropped = set()
@@ -112,11 +112,14 @@ def main(argv=None):
         wanted, ledger = ticket.with_suffix(".targets"), ticket.with_suffix(".jsonl")
         wanted.write_text("".join(json.dumps(i) + "\n" for i in items), "utf-8")
         with contextlib.redirect_stdout(io.StringIO()) as log:
-            code = driver.main(["--repo", args.repo, "--ref", sha, "--work", str(work), "--subdirs", sub,
-                                "--targets", str(wanted), "--ledger", str(ledger), *engine_options(args.extra)])
-        rows = [json.loads(line) for line in ledger.read_text("utf-8").splitlines()] if ledger.exists() else []
+            try:
+                code = driver.main(["--repo", args.repo, "--ref", sha, "--work", str(work), "--subdirs", sub,
+                                    "--targets", str(wanted), "--ledger", str(ledger), *engine_options(args.extra)])
+            except SystemExit as exc:  # no Docker, no key: the reason is the answer
+                print(exc.code)
+        rows = target_list.read_rows(ledger) if ledger.exists() else []
         if rows:
-            answer = answer_for(rows, path, sha, copy, args.out_dir)
+            answer = answer_for(rows, path, sha, copy, args.out_dir, repo=args.repo)
         else:
             answer["error"] = (log.getvalue().strip().splitlines() or ["no record"])[-1]
     answer["repo"] = frozen.repo_name

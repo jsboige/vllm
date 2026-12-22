@@ -6,9 +6,12 @@ modified versions per GPU hour, not when its answers read well.
 
 import argparse
 import collections
-import json
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from targets import read_rows  # noqa: E402
 
 
 def summary(rows):
@@ -50,10 +53,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     groups = collections.defaultdict(list)
     for name in args.ledger:
-        for line in Path(name).read_text("utf-8").splitlines():
-            if line.strip():
-                row = json.loads(line)
-                groups["%s %s" % (row["model"], row.get("arm") or "-")].append(row)
+        for row in read_rows(name):
+            groups["%s %s" % (row["model"], row.get("arm") or "-")].append(row)
     if args.common:
         groups = common(groups)
     for arm, rows in groups.items():

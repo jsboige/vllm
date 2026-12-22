@@ -2,6 +2,11 @@
 
 A test may lean on helpers and fixtures defined next to it. They are checked like
 the tests, and they travel with the tests that need them.
+
+The gate lowers a risk, it is not a wall: a delivered test runs outside the sandbox,
+on a workstation or in CI. It refuses the direct ways to a process, the network or a
+file of the caller, and the reflection that would hide them. What stops a hostile
+text is the sandbox before delivery, and the reader of the pull request after it.
 """
 
 import ast
@@ -22,8 +27,37 @@ FORBIDDEN_NAMES = {
     "eval", "exec", "compile", "__import__", "globals", "locals", "input", "breakpoint",
     "getsource", "subprocess", "socket", "urlopen", "system", "popen", "skip", "xfail",
     "importorskip", "environ", "sleep", "rmtree", "kill", "killpg", "fork", "chdir", "removedirs", "startfile",
-    "TestCase", "HTTPServer", "ThreadingHTTPServer", "HTTPConnection",
+    "TestCase", "HTTPServer", "ThreadingHTTPServer", "HTTPConnection", "HTTPSConnection",
+    # What reaches a name without writing it, or runs a text.
+    "getattr", "vars", "importlib", "import_module", "pkgutil", "runpy", "resolve_name", "attrgetter",
+    "methodcaller", "get_type_hints", "ForwardRef", "FunctionType", "CodeType", "Formatter", "get_original",
+    "temp_original", "ctypes", "pickle", "marshal", "multiprocessing",
 }
+# Modules of which a test may use a few harmless names only, under their own name.
+# Without any attribute, they may only be the target of setattr or patch.object.
+GUARDED = {
+    "os": {
+        "path", "sep", "altsep", "linesep", "pardir", "curdir", "name", "devnull", "fspath", "fsencode",
+        "fsdecode", "PathLike", "getcwd", "listdir", "scandir", "walk", "stat", "stat_result", "utime",
+        "mkdir", "makedirs", "access", "R_OK", "W_OK", "X_OK", "F_OK", "cpu_count", "getpid", "urandom",
+    },
+    "sys": {
+        "argv", "platform", "version_info", "maxsize", "float_info", "byteorder", "stdin", "stdout",
+        "stderr", "getsizeof",
+    },
+    "shutil": set(),
+    "unittest": {"mock"},
+}
+HARMLESS_DUNDERS = {
+    "__name__", "__qualname__", "__doc__", "__file__", "__class__", "__init__", "__len__", "__str__", "__repr__",
+    "__eq__", "__hash__", "__iter__", "__next__", "__enter__", "__exit__", "__call__", "__contains__",
+    "__getitem__", "__cause__", "__context__", "__version__",
+}
+WRITERS = {
+    "write_text", "write_bytes", "mkdir", "touch", "unlink", "rename", "replace", "rmdir", "open",
+    "symlink_to", "hardlink_to", "chmod",
+}
+SAME_PLACE = {"resolve", "absolute", "joinpath", "with_name", "with_suffix"}
 BUILTIN_FIXTURES = {"tmp_path", "monkeypatch", "capsys"}
 REPLACERS = {"setattr", "patch", "object"}  # monkeypatch.setattr, mock.patch, mock.patch.object
 FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
@@ -39,26 +73,69 @@ def names_in(node):
     return names | parameters(node)  # a fixture is used by the name of a parameter
 
 
+def last_name(node):
+    """`c` for `a.b.c` or `c`; empty for anything else."""
+    return getattr(node, "attr", getattr(node, "id", "")) if isinstance(node, (ast.Attribute, ast.Name)) else ""
+
+
+def fixed_path(node):
+    """Path("x"), Path(__file__).parent / name...: a place next to the caller, not in tmp_path."""
+    if isinstance(node, ast.BinOp):
+        return fixed_path(node.left)
+    if isinstance(node, ast.Attribute):
+        return node.attr == "parent" and fixed_path(node.value)
+    if not isinstance(node, ast.Call):
+        return False
+    if isinstance(node.func, ast.Attribute) and node.func.attr in SAME_PLACE:
+        return fixed_path(node.func.value)
+    return last_name(node.func) == "Path" and all(
+        isinstance(a, ast.Constant) or last_name(a) == "__file__" for a in node.args)
+
+
 def constant_path(node):
     """open("x") or Path("x").write_text(...): a file next to the caller, not in tmp_path."""
     if not isinstance(node, ast.Call):
         return False
-    first = node.args[0] if node.args else None
-    if isinstance(node.func, ast.Name) and node.func.id == "open":
-        return isinstance(first, ast.Constant)
-    if isinstance(node.func, ast.Attribute) and node.func.attr in {"write_text", "write_bytes", "mkdir", "touch"}:
-        base = node.func.value
-        return (isinstance(base, ast.Call) and isinstance(base.func, ast.Name) and base.func.id == "Path"
-                and all(isinstance(a, ast.Constant) for a in base.args))
-    return False
+    if isinstance(node.func, ast.Name) and node.func.id == "open" or (
+            isinstance(node.func, ast.Attribute) and node.func.attr == "open" and last_name(node.func.value) == "io"):
+        return bool(node.args) and (isinstance(node.args[0], ast.Constant) or fixed_path(node.args[0]))
+    return isinstance(node.func, ast.Attribute) and node.func.attr in WRITERS and fixed_path(node.func.value)
+
+
+def guarded_use(node):
+    """The use of a guarded module that is not allowed, or None. `mod.os` is `os`."""
+    allowed = set()
+    for part in ast.walk(node):
+        if isinstance(part, ast.Attribute) and last_name(part.value) in GUARDED:
+            if part.attr not in GUARDED[last_name(part.value)]:
+                return "%s.%s" % (last_name(part.value), part.attr)
+            allowed.add(id(part.value))
+        elif isinstance(part, ast.Call) and last_name(part.func) in REPLACERS | {"dict"} and part.args:
+            allowed.add(id(part.args[0]))  # patch.dict(mod.__dict__, ...)
+        elif isinstance(part, ast.Call) and last_name(part.func) == "update":
+            allowed.add(id(part.func.value) if isinstance(part.func, ast.Attribute) else 0)
+    for part in ast.walk(node):
+        if id(part) in allowed and last_name(part) in {"__dict__", *GUARDED}:
+            continue
+        if last_name(part) in GUARDED:
+            return "%s as a value" % last_name(part)
+        if last_name(part).startswith("__") and last_name(part) not in HARMLESS_DUNDERS:
+            return last_name(part)
+    return None
 
 
 def import_refusal(node):
     """Why this import statement is refused, or None."""
     if isinstance(node, ast.Import):
         roots = {a.name.split(".")[0] for a in node.names}
+        for alias in node.names:
+            if alias.name in GUARDED and alias.asname:
+                return "import of %s under another name" % alias.name
     else:
         roots = {(node.module or "").split(".")[0]}
+        others = {a.name for a in node.names} - GUARDED.get(node.module, {a.name for a in node.names})
+        if others and roots <= ALLOWED_IMPORTS:
+            return "import of %s, %s" % (node.module, ", ".join(sorted(others)))
     last = {a.name.split(".")[-1] for a in node.names}
     if roots - ALLOWED_IMPORTS or (names_in(node) | last) & FORBIDDEN_NAMES:
         return "import of %s" % ", ".join(sorted(roots | last & FORBIDDEN_NAMES))
@@ -68,16 +145,34 @@ def import_refusal(node):
 def refusal(node, name):
     """Why this definition (test or helper) is refused before execution, or None."""
     bad = names_in(node) & FORBIDDEN_NAMES - parameters(node)
+    bad |= {n for n in names_in(node) if re.match(r"(exec|spawn)[lv]|posix_spawn", n)}
     if bad:
         return "uses %s" % ", ".join(sorted(bad))
+    if guarded_use(node):
+        return "uses %s" % guarded_use(node)
     for part in ast.walk(node):
-        if isinstance(part, ast.Call) and getattr(part.func, "attr", getattr(part.func, "id", "")) in REPLACERS:
+        if isinstance(part, ast.Call) and last_name(part.func) in REPLACERS:
             if any(isinstance(a, ast.Constant) and str(a.value).split(".")[-1] == name for a in part.args):
                 return "replaces the function under test"
         if isinstance(part, (ast.Import, ast.ImportFrom)) and import_refusal(part):
             return import_refusal(part)
         if constant_path(part):
             return "writes outside tmp_path"
+    return None
+
+
+def refused_now(record):
+    """Why the gate of today refuses what an earlier one let through, or None.
+
+    A ledger outlives the gate that filled it: this runs again before any delivery."""
+    codes = [*(record.get("imports") or []), *(record.get("helpers") or {}).values(),
+             *(record.get("tests") or {}).values()]
+    for code in codes:
+        for node in ast.parse(code).body:
+            imported = isinstance(node, (ast.Import, ast.ImportFrom))
+            why = import_refusal(node) if imported else refusal(node, record["function"])
+            if why:
+                return why
     return None
 
 

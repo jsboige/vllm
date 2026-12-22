@@ -1,9 +1,11 @@
 """Tests of the conveyor itself: no model, no container."""
 
+import argparse
 import ast
 import collections
 import importlib.util
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -105,6 +107,18 @@ def test_gate_keeps_a_plain_test():
         ("def test_a():\n    Path('x').write_text('')\n    assert mod.pick([1]) == [4]\n", "outside tmp_path"),
         ("def test_a(monkeypatch):\n    monkeypatch.setattr(mod, 'pick', len)\n    assert mod.pick([1]) == 1\n",
          "replaces the function"),
+        ("def test_a():\n    import os\n    getattr(os, 'sys' + 'tem')('id')\n    assert mod.pick([1]) == [4]\n",
+         "uses getattr"),
+        ("def test_a():\n    mod.os.execv('/bin/sh', ['sh'])\n    assert mod.pick([1]) == [4]\n", "uses execv"),
+        ("def test_a():\n    mod.os.remove('x')\n    assert mod.pick([1]) == [4]\n", "uses os.remove"),
+        ("def test_a():\n    o = mod.os\n    assert mod.pick([o]) == [4]\n", "uses os as a value"),
+        ("def test_a():\n    mod.sys.modules['re'] = None\n    assert mod.pick([1]) == [4]\n", "uses sys.modules"),
+        ("def test_a():\n    import os as x\n    assert mod.pick([x.sep]) == [4]\n", "under another name"),
+        ("def test_a():\n    from os import remove\n    assert mod.pick([1]) == [4]\n", "import of os, remove"),
+        ("def test_a():\n    f = mod.helper.__globals__\n    assert mod.pick([f]) == [4]\n", "uses __globals__"),
+        ("def test_a():\n    mod.__dict__['os']\n    assert mod.pick([1]) == [4]\n", "uses __dict__"),
+        ("def test_a():\n    (Path(__file__).parent / 'x').unlink()\n    assert mod.pick([1]) == [4]\n",
+         "outside tmp_path"),
     ],
 )
 def test_gate_refuses(body, reason):
@@ -117,6 +131,68 @@ def test_gate_accepts_mock_and_an_import_inside_a_test():
     block = gate("def test_a():\n    import os\n    with mock.patch.object(mod, 'helper', len):\n"
                  "        assert mod.pick([os.sep]) == [1]\n", "from unittest import mock\n")
     assert (block.imports, list(block.tests), block.refused) == (["from unittest import mock"], ["test_a"], [])
+
+
+@pytest.mark.parametrize("line", [
+    "mock.patch.object(mod.os, 'listdir', len)",
+    "mock.patch.object(mod.os.path, 'exists', len)",
+    "monkeypatch.setattr(mod.sys, 'argv', ['a'])",
+    "monkeypatch.setattr(mod.shutil, 'which', len)",
+    "mock.patch.dict(mod.__dict__, {'LIMIT': 0})",
+    "mod.helper(1).__dict__.update(a=1)",
+    "(tmp_path / 'x').unlink()",
+    "Path('a/b.txt').name.replace('a', 'b')",
+    "type(mod).__name__",
+])
+def test_gate_accepts_what_tests_do_every_day(line):
+    block = gate("def test_a(tmp_path, monkeypatch):\n    %s\n    assert mod.pick([1]) == [4]\n" % line)
+    assert (list(block.tests), block.refused) == (["test_a"], [])
+
+
+def test_the_gate_of_today_judges_the_records_of_yesterday(tmp_path):
+    bad = record(fingerprint="f", tests={"test_a": "def test_a():\n    assert getattr(mod, 'pick')([1]) == [4]"})
+    assert blocks.refused_now(record()) is None
+    assert blocks.refused_now(bad) == "uses getattr"
+    assert blocks.refused_now(record(imports=["import socket"])) == "import of socket"
+    assert assemble.best_records([bad]) == {}
+    ledger = tmp_path / "l.jsonl"
+    ledger.write_text(json.dumps({**bad, "repo": "r", "arm": ""}) + "\n", "utf-8")
+    assert driver.done_already(ledger, "r", "m", "") == set()
+
+
+RUNNER_MODULE = "def f(n):\n    while n > 3:\n        n -= 1\n    return n\n"
+
+
+def sandboxed(tests, mutants=(), **extra):
+    """One job of the runner, without the container."""
+    pytest.importorskip("resource", reason="the sandbox runs on Linux")
+    job = {"path": "/repo/a.py", "name": "a", "source": RUNNER_MODULE, "tests": tests,
+           "mutants": [{"id": i, "source": m} for i, m in enumerate(mutants)]}
+    return load("sandbox_runner").handle({**job, **extra})
+
+
+def test_an_endless_mutant_is_credited_to_the_test_that_runs_it():
+    tests = ("def test_a():\n    assert mod.f(1) == 1\n\ndef test_b():\n    assert mod.f(9) == 3\n\n"
+             "def test_wrong():\n    assert mod.f(8) == 0\n")
+    endless = RUNNER_MODULE.replace("n -= 1", "n += 0")
+    never_loads = RUNNER_MODULE + "while True:\n    pass\n"
+    answer = sandboxed(tests, [endless, never_loads], timeout=5)
+    assert answer["base"]["outcomes"] == {"test_a": "passed", "test_b": "passed", "test_wrong": "failed"}
+    assert answer["kills"] == {"0": ["test_b"], "1": ["<import>"]}
+
+
+def test_a_slow_test_is_not_an_endless_one():
+    slow = "def test_a():\n    import time\n    time.sleep(2)\n    assert mod.f(9) == 3\n"
+    later = RUNNER_MODULE.replace("    return n\n", "    import time\n    time.sleep(3.5)\n    return n\n")
+    assert sandboxed(slow, [later], timeout=12)["kills"] == {"0": []}
+
+
+def test_a_test_that_leaves_a_file_next_to_its_caller_fails():
+    tests = ("def test_a(tmp_path):\n    (tmp_path / 'x').write_text('')\n    assert mod.f(1) == 1\n\n"
+             "def test_b():\n    name = 'left.txt'\n    open(name, 'w').close()\n    assert mod.f(1) == 1\n")
+    answer = sandboxed(tests)
+    assert answer["base"]["outcomes"] == {"test_a": "passed", "test_b": "failed"}
+    assert "left.txt" in answer["base"]["details"]["test_b"] and answer["unstable"] == []
 
 
 def test_long_failure_starts_with_what_went_wrong():
@@ -317,14 +393,51 @@ def test_a_function_comes_back_only_when_it_or_a_helper_changes(tmp_path):
     assert targets.fingerprint(SOURCE + "\n\ndef unrelated():\n    return 1\n", "pick") == before
     assert targets.fingerprint(SOURCE.replace("LIMIT = 3", "LIMIT = 4"), "pick") != before
     ledger = tmp_path / "l.jsonl"
-    ledger.write_text(json.dumps(record(arm="", fingerprint=before)), "utf-8")
-    assert driver.done_already(ledger, "m", "") == {("s/a.py", "pick", before)}
-    assert driver.done_already(ledger, "other", "") == set()
+    ledger.write_text(json.dumps(record(repo="r", arm="", fingerprint=before)), "utf-8")
+    assert driver.done_already(ledger, "r", "m", "") == {("s/a.py", "pick", before)}
+    assert driver.done_already(ledger, "r", "other", "") == driver.done_already(ledger, "q", "m", "") == set()
     (tmp_path / "s").mkdir()
     (tmp_path / "s" / "a.py").write_text(SOURCE, "utf-8")
     keep = assemble.unchanged(tmp_path)
     assert keep(record(fingerprint=before)) and not keep(record(fingerprint="old"))
     assert not keep(record(path="s/gone.py", fingerprint=before))
+
+
+def test_a_stopped_run_starts_again(tmp_path):
+    ledger = tmp_path / "l.jsonl"
+    whole = record(repo="r", arm="", fingerprint="f", suspects=[{"why": "a\u2028b"}])
+    crash = record(repo="r", arm="", fingerprint="g", status="crash")
+    ledger.write_text(json.dumps(whole, ensure_ascii=False) + "\n" + json.dumps(crash)[:40], "utf-8")
+    assert targets.read_rows(ledger) == [whole]
+    driver.end_last_line(ledger)
+    driver.end_last_line(ledger)
+    with open(ledger, "a", encoding="utf-8") as handle:
+        handle.write(json.dumps(crash) + "\n")
+    assert targets.read_rows(ledger) == [whole, crash]
+    assert driver.done_already(ledger, "r", "m", "") == {("s/a.py", "pick", "f")}
+    with open(ledger, "a", encoding="utf-8") as handle:
+        handle.write((json.dumps(crash) + "\n") * 2)
+    assert len(driver.done_already(ledger, "r", "m", "")) == 2
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
+def test_a_frozen_copy_holds_the_directories_asked_for(tmp_path):
+    clone = tmp_path / "clone"
+    for name in ("a", "b"):
+        (clone / name).mkdir(parents=True)
+        (clone / name / "x.py").write_text("", "utf-8")
+    git = ["git", "-C", str(clone), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+    for line in (["init", "-q"], ["add", "."], ["commit", "-q", "-m", "x"]):
+        driver.subprocess.run(git + line, check=True)
+    (tmp_path / "work").mkdir()
+    copies = {}
+    for subdirs in (["a"], ["a", "b"], ["b", "a"]):
+        args = argparse.Namespace(repo=str(clone), ref="HEAD", work=str(tmp_path / "work"), repo_name="clone",
+                                  subdirs=subdirs)
+        copies[tuple(subdirs)] = driver.freeze(args)[1]
+        assert driver.freeze(args)[1] == copies[tuple(subdirs)]
+    assert not (copies["a",] / "b").exists() and (copies["a", "b"] / "b" / "x.py").exists()
+    assert copies["a", "b"] == copies["b", "a"] and len(list((tmp_path / "work").iterdir())) == 2
 
 
 # --- delivery --------------------------------------------------------------
@@ -372,6 +485,43 @@ def test_render_carries_helpers_and_separates_namesakes():
     assert "assert _run_bis([2]) == [5]" in text
     same = assemble.render("s/a.py", [record(**helped), record(function="z", **helped)], "a.py")
     assert same.count("def _run(x)") == 1 and "def test_a_bis():\n    assert _run([1])" in same
+
+
+def test_a_replay_that_says_nothing_is_not_a_success():
+    assert assemble.verdict(0, "3 passed in 0.1s\n", "") == (set(), [], "3 passed in 0.1s")
+    out = "FAILED s/t.py::test_a[1] - x\nERROR s/t.py::test_b - y\n1 failed, 1 error\n"
+    assert assemble.verdict(1, out, "") == ({("s/t.py", "test_a"), ("s/t.py", "test_b")}, [], "1 failed, 1 error")
+    assert assemble.verdict(1, "ERROR s/t.py\n1 error\n", "")[1] == ["s/t.py"]
+    for code, out in ((125, ""), (1, "1 failed"), (2, "interrupted"), (5, "no tests ran")):
+        assert "did not finish (exit %d)" % code in assemble.verdict(code, out, "boom")[1][0]
+    failed, errors, last = assemble.verdict(0, "1 passed\nLEFT ./x.txt\n", "")
+    assert (failed, last) == (set(), "1 passed") and errors == ["the tests write in the repository: ./x.txt"]
+
+
+def test_delivery_never_writes_over_a_file(tmp_path, monkeypatch, capsys):
+    copy, repo = tmp_path / "copy", tmp_path / "repo"
+    twin = SOURCE[SOURCE.index("def pick"):].replace("pick", "two")
+    for root in (copy, repo):
+        (root / "s").mkdir(parents=True)
+        (root / "s" / "a.py").write_text(SOURCE + "\n\n" + twin, "utf-8")
+    (copy / ".frozen").write_text("c" * 40, "utf-8")
+    source = targets.read_source(copy, "s/a.py")
+    rows = [record(fingerprint=targets.fingerprint(source, "pick")),
+            record(function="two", fingerprint=targets.fingerprint(source, "two"),
+                   tests={"test_two": "def test_two():\n    assert mod.two([1]) == [4]"})]
+    ledger = tmp_path / "l.jsonl"
+    ledger.write_text("\n".join(json.dumps(r) for r in rows), "utf-8")
+    monkeypatch.setattr(assemble, "replay", lambda c, files: (set(), [], "ok"))
+    line = ["--ledger", str(ledger), "--copy", str(copy), "--repo", str(repo)]
+    first = repo / "s" / "test_gen_a.py"
+    first.write_text(assemble.render("s/a.py", rows[:1], "a.py"), "utf-8")
+    before = first.read_bytes()
+    assert assemble.main(line) == 0
+    assert first.read_bytes() == before
+    second = (repo / "s" / "test_gen_a_2.py").read_text("utf-8")
+    assert "def test_two" in second and "test_pick_a" not in second
+    assert assemble.main(line) == 1 and "nothing to deliver" in capsys.readouterr().out
+    assert assemble.covered(repo, "s/test_gen_a.py", "s/other.py") == set()
 
 
 def test_destination_next_to_the_module_or_in_one_directory():

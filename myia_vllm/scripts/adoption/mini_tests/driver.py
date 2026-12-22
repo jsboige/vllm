@@ -19,13 +19,16 @@ import ast
 import collections
 import concurrent.futures
 import datetime
+import hashlib
 import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import threading
 import time
 import urllib.error
@@ -126,6 +129,18 @@ def minimal(kills):
     return chosen
 
 
+def ensure_image():
+    """Build the sandbox image when the host does not have it."""
+    found = subprocess.run(["docker", "image", "inspect", IMAGE], capture_output=True, check=False)
+    if found.returncode == 0:
+        return
+    print("%s building %s" % (now(), IMAGE), flush=True)
+    done = subprocess.run(["docker", "build", "-t", IMAGE, "-"], input=(HERE / "Dockerfile.sandbox").read_bytes(),
+                          capture_output=True, check=False)
+    if done.returncode:
+        raise SystemExit("no sandbox image, and it cannot be built: %s" % done.stderr.decode("utf-8", "replace")[-300:])
+
+
 class Sandbox:
     """One long-lived container that runs jobs in sequence."""
 
@@ -136,7 +151,7 @@ class Sandbox:
     def _start(self):
         self.process = subprocess.Popen(
             [
-                "docker", "run", "-i", "--rm", "--network", "none", "--read-only",
+                "docker", "run", "-i", "--rm", "--pull", "never", "--network", "none", "--read-only",
                 "--tmpfs", "/tmp:rw,size=256m", "--memory", "1g", "--cpus", "2",
                 "--pids-limit", "128", "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges", "--label", "myia=mini-tests",
@@ -299,6 +314,8 @@ def work(target, args, model, sandboxes):
             sandboxes.put(box)
 
     probe = sandbox({"import_only": True})
+    if probe.get("fatal"):  # says nothing about the function: it will be tried again
+        raise RuntimeError("sandbox: %s" % probe["fatal"])
     if probe.get("outcomes", {}).get("test_import") != "passed":
         record.update(status="unloadable", reason=str(probe.get("errors") or probe)[-300:])
         return record
@@ -415,17 +432,29 @@ def freeze(args):
     """Tracked files only, at one commit: no secret of the clone reaches the sandbox."""
     sha = subprocess.run(["git", "-C", args.repo, "rev-parse", args.ref], capture_output=True,
                          text=True, check=True).stdout.strip()
-    copy = Path(args.work) / ("%s-%s" % (args.repo_name, sha[:12]))
-    if not (copy / ".frozen").exists():
-        copy.mkdir(parents=True, exist_ok=True)
-        archive = copy.with_suffix(".tar")
+    # Another set of directories is another copy; two runs may ask for the same one at the same time.
+    scope = hashlib.sha1("\0".join(sorted(set(args.subdirs))).encode("utf-8")).hexdigest()[:6]
+    copy = Path(args.work) / ("%s-%s-%s" % (args.repo_name, sha[:12], scope))
+    if (copy / ".frozen").exists():
+        return sha, copy
+    with tempfile.TemporaryDirectory(dir=args.work, prefix="freeze-") as building:
+        archive, tree = Path(building) / "a.tar", Path(building) / "tree"
         with open(archive, "wb") as handle:
             subprocess.run(["git", "-C", args.repo, "-c", "core.autocrlf=false", "archive", sha, "--",
                             *args.subdirs], stdout=handle, check=True)
         with tarfile.open(archive) as tar:
-            tar.extractall(copy, filter="data")
-        archive.unlink()
-        (copy / ".frozen").write_text(sha, encoding="utf-8")
+            tar.extractall(tree, filter="data")
+        (tree / ".frozen").write_text(sha, encoding="utf-8")
+        for attempt in range(5):
+            try:
+                os.replace(tree, copy)
+                break
+            except OSError:  # the other run came first, or Windows still scans the new files
+                if (copy / ".frozen").exists():
+                    break
+                if attempt == 4:
+                    raise
+                time.sleep(1)
     return sha, copy
 
 
@@ -453,15 +482,32 @@ def container_key(spec):
     raise SystemExit("variable %s absent from %s" % (variable, container))
 
 
-def done_already(ledger, model, arm):
-    """Functions already treated, by content: a new commit elsewhere does not bring them back."""
-    seen = set()
-    if ledger.exists():
-        for line in ledger.read_text("utf-8").splitlines():
-            row = json.loads(line)
-            if (row.get("model"), row.get("arm")) == (model, arm):
-                seen.add((row["path"], row["function"], row.get("fingerprint")))
+def done_already(ledger, repo, model, arm):
+    """Functions already treated, by content: a new commit elsewhere does not bring them back.
+
+    Two things do: tests that the gate now refuses, and a crash (up to three times)."""
+    seen, crashes = set(), collections.Counter()
+    for row in target_list.read_rows(ledger) if ledger.exists() else []:
+        if (row.get("repo"), row.get("model"), row.get("arm")) != (repo, model, arm):
+            continue
+        key = row["path"], row["function"], row.get("fingerprint")
+        crashes[key] += row.get("status") == "crash"
+        if row.get("status") == "crash" and crashes[key] < 3:
+            continue
+        if row.get("status") == "ok" and blocks.refused_now(row):
+            seen.discard(key)
+        else:
+            seen.add(key)
     return seen
+
+
+def end_last_line(ledger):
+    """A stop may have cut the last line: the next one must not be glued to it."""
+    if ledger.exists() and ledger.stat().st_size:
+        with open(ledger, "rb+") as handle:
+            handle.seek(-1, os.SEEK_END)
+            if handle.read(1) != b"\n":
+                handle.write(b"\n")
 
 
 def main(argv=None):
@@ -501,7 +547,7 @@ def main(argv=None):
     args.sha, args.copy = freeze(args)
     ledger = Path(args.ledger or Path(args.work) / "ledger.jsonl")
     if args.targets:
-        items = [json.loads(line) for line in Path(args.targets).read_text("utf-8").splitlines() if line.strip()]
+        items = list({(t["path"], t["function"]): t for t in target_list.read_rows(args.targets)}.values())
     else:
         items = by_activity(target_list.list_targets(args.copy, args.subdirs), recent_changes(args))
     if args.only:
@@ -509,12 +555,17 @@ def main(argv=None):
     for item in items:
         item["fingerprint"] = target_list.fingerprint(
             target_list.read_source(args.copy, item["path"]), item["function"])
-    seen = done_already(ledger, args.model, args.arm)
+    end_last_line(ledger)
+    seen = done_already(ledger, args.repo_name, args.model, args.arm)
     items = [t for t in items if (t["path"], t["function"], t["fingerprint"]) not in seen]
     if args.limit:
         items = items[: args.limit]
-    print("%s %s@%s: %d functions, model %s" % (now(), args.repo_name, args.sha[:10], len(items), args.model), flush=True)
+    print("%s %s@%s: %d functions, model %s, copy %s" % (
+        now(), args.repo_name, args.sha[:10], len(items), args.model, args.copy.as_posix()), flush=True)
+    if not items:
+        return 0
 
+    ensure_image()
     key = container_key(args.key_container) if args.key_container else os.environ.get(args.key_env, "")
     model = Model(args, key)
     boxes = queue.Queue()
