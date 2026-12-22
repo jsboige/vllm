@@ -27,6 +27,7 @@ import pytest
 # so that relative imports of sibling scripts keep working on a mutated source.
 PREAMBLE = '''\
 import os as _os, sys as _sys, types as _types
+import pytest as _pytest
 
 def _load():
     path, name = _os.environ["MT_PATH"], _os.environ["MT_NAME"]
@@ -41,6 +42,13 @@ def _load():
     return module
 
 mod = _load()
+
+@_pytest.fixture(autouse=True)
+def _module_as_loaded():
+    before = dict(vars(mod))
+    yield
+    vars(mod).clear()
+    vars(mod).update(before)
 '''
 
 
@@ -219,11 +227,11 @@ def handle(job):
         passing = sorted(n for n, o in base["outcomes"].items() if o == "passed")
         if not passing:
             return answer
-        # Same tests, another hash seed, a fresh interpreter: an order-dependent
-        # or time-dependent test must not survive.
+        # Same tests, another hash seed, another time zone, a fresh interpreter: a test
+        # that depends on the order, the time or the zone of the machine must not survive.
         again = subprocess.run(
             [sys.executable, os.path.abspath(__file__), "--once", directory],
-            env={**os.environ, **env, "PYTHONHASHSEED": "4242"},
+            env={**os.environ, **env, "PYTHONHASHSEED": "4242", "TZ": "IST-5:30"},
             capture_output=True, text=True, timeout=timeout * 3, check=False,
         )
         try:

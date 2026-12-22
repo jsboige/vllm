@@ -40,6 +40,7 @@ jobs:
       - name: Run the generated tests and the tests of the conveyor
         run: >
           python -m pytest myia_vllm/tests/auto myia_vllm/tests/test_w1_reserves.py
+          myia_vllm/tests/test_frognano_gate.py
           myia_vllm/scripts/adoption/mini_tests
           -c /dev/null --rootdir=. --confcutdir=myia_vllm
           --import-mode=importlib -q -p no:cacheprovider
