@@ -27,3 +27,8 @@ def test_length_bounds_order_and_duplicates():
     body = "`abc` `%s` `%s` `abc` `` `zz`" % ("a" * 80, "b" * 81)
     assert w1.quoted_tokens(body) == ["abc", "a" * 80]
     assert w1.quoted_tokens("`aaa` `bbb` `ccc`", limit=2) == ["aaa", "bbb"]
+
+
+def test_an_extension_that_only_starts_like_a_known_one_is_not_a_file():
+    assert w1.file_refs("ledger.jsonl, readme.txtx, page.shtml") == []
+    assert w1.file_refs("see a/b.json, c.yml:42 and d.py.") == ["a/b.json", "c.yml", "d.py"]

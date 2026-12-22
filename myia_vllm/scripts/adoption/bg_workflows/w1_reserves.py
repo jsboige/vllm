@@ -172,7 +172,7 @@ def quoted_tokens(body: str, limit: int = 12) -> list[str]:
 
 
 def file_refs(body: str, limit: int = 6) -> list[str]:
-    refs = re.findall(r"\b([\w./-]+\.(?:py|ipynb|md|yml|yaml|json|lean|txt|ps1|sh))(?::\d+)?", body)
+    refs = re.findall(r"\b([\w./-]+\.(?:py|ipynb|md|yml|yaml|json|lean|txt|ps1|sh))(?!\w)(?::\d+)?", body)
     seen, out = set(), []
     for r in refs:
         if r not in seen:
