@@ -422,8 +422,7 @@ def work(target, args, model, sandboxes):
     record["imports"] = sorted(imports)
     record["tests"] = {t: accepted[t] for t in accepted if t in chosen}
     record["helpers"] = {n: helpers[n] for t in record["tests"] for n in needs[t]}
-    ok = record["kill_rate"] >= MIN_KILL_RATE and len(chosen) >= MIN_TESTS
-    record["status"] = "ok" if ok else "weak"
+    record["status"] = "ok" if deliverable(killed, len(mutants), len(chosen)) else "weak"
     record["seconds"] = round(time.monotonic() - started, 1)
     return record
 
@@ -499,6 +498,11 @@ def done_already(ledger, repo, model, arm):
         else:
             seen.add(key)
     return seen
+
+
+def deliverable(killed, mutants, tests):
+    """Enough versions detected, by two tests at least, or all of them by a single one."""
+    return tests > 0 and killed >= MIN_KILL_RATE * mutants and (tests >= MIN_TESTS or killed == mutants)
 
 
 def end_last_line(ledger):

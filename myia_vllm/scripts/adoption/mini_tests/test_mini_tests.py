@@ -313,6 +313,12 @@ def test_a_later_round_reuses_or_redefines_a_helper():
     assert "_run_2([9])" in other.tests["test_b"] and other.helpers["_run_2"].startswith("def _run_2(x)")
 
 
+@pytest.mark.parametrize("killed, mutants, tests, expected", [
+    (6, 10, 2, True), (5, 10, 2, False), (12, 12, 1, True), (11, 12, 1, False), (0, 0, 0, False)])
+def test_deliverable(killed, mutants, tests, expected):
+    assert driver.deliverable(killed, mutants, tests) is expected
+
+
 def test_rename_leaves_attributes_and_strings():
     code = "def f(_run):\n    s = '_run'\n    return _run(1).x._run, s, f'{_run}'"
     assert blocks.rename(code, {"_run": "z"}) == "def f(z):\n    s = '_run'\n    return z(1).x._run, s, f'{z}'"
