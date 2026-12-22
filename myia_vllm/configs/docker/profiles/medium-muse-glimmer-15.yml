@@ -57,6 +57,8 @@
 # KNOBS (.env): VLLM_IMAGE_MUSE15, GPU_UTIL_MUSE15 (0.90), MAX_MODEL_LEN_MUSE15 (262144),
 #   MAX_SEQS_MUSE15 (32), KV_OFFLOAD_GB_MUSE15 (32), MYIA_FS_ADMIT_MIN_HITS (2),
 #   KV_FS_TIER_PATH, VLLM_PORT_GLM.
+#   PARALLEL_FLAGS_MUSE15 (default "--tensor-parallel-size 2"; "--pipeline-parallel-size 2" is the
+#   candidate of myia_vllm/scripts/muse_pp2_window.sh: config accepted by this image, NOT measured).
 #   UNSET by default = the flags are not passed at all (the measured boots pass neither):
 #   VLLM_SPEC_CONFIG_MUSE15 (one compact JSON value = the drafter), CUDAGRAPH_CONFIG_MUSE15
 #   (one compact JSON value, e.g. {"cudagraph_mode":"PIECEWISE"}).
@@ -107,7 +109,7 @@ services:
           --model ${VLLM_MODEL_MUSE15:-/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3} \
           --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b muse-glimmer-15-30b \
           --api-key ${VLLM_API_KEY_MEDIUM} \
-          --tensor-parallel-size 2 \
+          ${PARALLEL_FLAGS_MUSE15:---tensor-parallel-size 2} \
           --disable-custom-all-reduce \
           --distributed-executor-backend mp \
           --dtype bfloat16 \

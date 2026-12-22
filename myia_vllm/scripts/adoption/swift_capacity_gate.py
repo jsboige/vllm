@@ -33,8 +33,8 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
   RED   if running >= 12 (KV knee for long-context sessions — preemptions climb,
                           hit drops to ~74%, decode/streams falls to ~34 t/s)
         OR preempt_delta > 0 within the last window (saturation in progress)
-        OR waiting > 0 on two consecutive probes (queue is sustained)
-  YELLOW if waiting > 0 (transient) OR running >= 8
+        OR waiting > WAITING_OK on two consecutive probes (queue is sustained)
+  YELLOW if waiting > WAITING_OK (transient) OR running >= 8   (WAITING_OK = 0 by default)
   GREEN  otherwise
   "waiting" = requests waiting for CAPACITY (vllm:num_requests_waiting_by_reason,
   reason="capacity") when the engine exposes the split, else the total. A request the
@@ -61,6 +61,7 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
 
 State: %LOCALAPPDATA%/vllm-capacity-gate/state.json (last probe, 10-min window).
 Overrides: SWIFT_GATE_URL, SWIFT_GATE_RED_RUNNING, SWIFT_GATE_YELLOW_RUNNING,
+           SWIFT_GATE_WAITING_OK (requests allowed to wait, default 0),
            SWIFT_GATE_STATE, SWIFT_GATE_WINDOW_S, SWIFT_GATE_TIMEOUTS,
            SWIFT_GATE_HOST_COMMIT_MAX_PCT, SWIFT_GATE_MEMORY_VERDICT (path; empty = off),
            SWIFT_GATE_ORANGE_STARTS (1 = ORANGE does not cap),
@@ -87,9 +88,30 @@ import urllib.request
 #   http://localhost:5002/health -> no answer (the name is tried on ::1 first)
 # With `localhost` the gate burned its whole timeout ladder and answered gate-unknown (exit 3)
 # at 11:48:40Z while the engine was healthy: instrument artefact, not a capacity verdict.
-DEFAULT_URL = os.environ.get("SWIFT_GATE_URL", "http://127.0.0.1:5002/metrics")
+# 22/12: the seat entry of sk-agent still declares `localhost` in SWIFT_GATE_URL, and its gate
+# kills the probe at 15 s, less than the ladder below: one frozen ::1 leg is an `unknown`, and
+# every refusal costs the grain 60 s. The declared name is honoured, on its IPv4 leg.
+def ipv4_loopback(url):
+    """`localhost` replaced by 127.0.0.1 in the authority part; any other host is untouched."""
+    parts = urllib.parse.urlsplit(url or "")
+    if (parts.hostname or "").lower() != "localhost":
+        return url
+    try:
+        port = ":%d" % parts.port if parts.port else ""
+    except ValueError:  # malformed port: the probe reports the URL as it was given
+        return url
+    return urllib.parse.urlunsplit(parts._replace(netloc="127.0.0.1" + port))
+
+
+DEFAULT_URL = ipv4_loopback(os.environ.get("SWIFT_GATE_URL", "http://127.0.0.1:5002/metrics"))
 RED_RUNNING = float(os.environ.get("SWIFT_GATE_RED_RUNNING", "12"))
 YELLOW_RUNNING = float(os.environ.get("SWIFT_GATE_YELLOW_RUNNING", "8"))
+# Requests allowed to wait before the queue counts. 0 (default) = any waiting request, the rule
+# calibrated on Swift/Qwen4. On Muse (dense, 2 048 tokens per step) ONE request waits whenever a big
+# uncached prompt is being read, with a nearly empty KV pool: measured 2026-12-22 00:00Z-03:30Z,
+# waiting >= 1 on 25 % of the samples and >= 2 on 13 %, KV <= 33 %, 0 preemption. Each refusal costs
+# a grain 60 s (up to 719 s lost against 1 682 s served on one grain). That seat exports 1.
+WAITING_OK = float(os.environ.get("SWIFT_GATE_WAITING_OK", "0"))
 WINDOW_S = float(os.environ.get("SWIFT_GATE_WINDOW_S", "600"))
 # 24/11 (user ceiling, 19/11): nb_coder may run "around 90 %" of host commit; failures were seen
 # above 95 %. The gate read engine capacity only, so that rule lived in the operator's memory.
@@ -192,15 +214,16 @@ def save_state(path, snapshot):
         pass  # state is an optimisation, not a requirement
 
 
-def classify(running, waiting, preempt_delta, waiting_prev, age_s):
+def classify(running, waiting, preempt_delta, waiting_prev, age_s, waiting_ok=None):
     """Pure classifier — unit-testable, no IO. Returns 'green'|'yellow'|'red'."""
+    ok = WAITING_OK if waiting_ok is None else waiting_ok
     if running >= RED_RUNNING:
         return "red"
     if preempt_delta is not None and preempt_delta > 0:
         return "red"
-    if waiting > 0 and waiting_prev is not None and age_s <= WINDOW_S and waiting_prev > 0:
+    if waiting > ok and waiting_prev is not None and age_s <= WINDOW_S and waiting_prev > ok:
         return "red"  # queue sustained across two probes
-    if waiting > 0 or running >= YELLOW_RUNNING:
+    if waiting > ok or running >= YELLOW_RUNNING:
         return "yellow"
     return "green"
 
@@ -389,15 +412,24 @@ def selftest():
     ]
     ok = True
     for i, (r, w, pd, wp, age, exp) in enumerate(cases):
-        got = classify(r, w, pd, wp, age if age is not None else 0)
+        got = classify(r, w, pd, wp, age if age is not None else 0, waiting_ok=0)
         # case 9: emulate "no state" by preempt_delta None
         if i == 8:
-            got = classify(r, w, None, None, 0)
+            got = classify(r, w, None, None, 0, waiting_ok=0)
         status = "ok" if got == exp else "FAIL"
         ok = ok and got == exp
         print("case %d: running=%d waiting=%d preempt_delta=%s prev_wait=%s -> %s (%s)"
               % (i + 1, r, w, pd, wp, got, status))
 
+    # One request allowed to wait: a single waiter is not a queue, two are; preemption and the
+    # running ceilings do not move.
+    for r, w, pd, wp, exp in [(3, 1, 0, 1, "green"), (3, 2, 0, 1, "yellow"), (3, 2, 0, 2, "red"),
+                              (3, 1, 5, 1, "red"), (RED_RUNNING, 1, 0, 1, "red"),
+                              (YELLOW_RUNNING, 1, 0, 1, "yellow")]:
+        got = classify(r, w, pd, wp, 60, waiting_ok=1)
+        ok = ok and got == exp
+        print("waiting_ok=1: running=%d waiting=%d prev_wait=%d preempt_delta=%d -> %s (%s)"
+              % (r, w, wp, pd, got, "ok" if got == exp else "FAIL"))
     # 22/12: only a request waiting for capacity is a queue. The second text is the reading of
     # 14:02:25Z; the last one is an engine that does not expose the split.
     total = 'vllm:num_requests_waiting{engine="0"} %s\n'
@@ -507,6 +539,14 @@ def selftest():
                 and engine_is_local(DEFAULT_URL)
                 and not engine_is_local("http://192.168.0.50:5002/metrics")
                 and not engine_is_local("https://models.example.io/v1/metrics"))
+    loopback = (ipv4_loopback("http://localhost:5002/metrics") == "http://127.0.0.1:5002/metrics"
+                and ipv4_loopback("https://localhost.example.io/m") == "https://localhost.example.io/m"
+                and ipv4_loopback("http://localhost:abc/") == "http://localhost:abc/"
+                and ipv4_loopback("http://192.168.0.50:5002/metrics")
+                == "http://192.168.0.50:5002/metrics")
+    print("url: localhost probed on its IPv4 leg, other hosts untouched (%s)"
+          % ("ok" if loopback else "FAIL"))
+    ok = ok and loopback
     print("host commit: read only for an engine on this host (%s)" % ("ok" if locality else "FAIL"))
     ok = ok and locality
     if sys.platform == "win32":
