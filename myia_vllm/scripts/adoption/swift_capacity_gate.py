@@ -36,6 +36,10 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
         OR waiting > 0 on two consecutive probes (queue is sustained)
   YELLOW if waiting > 0 (transient) OR running >= 8
   GREEN  otherwise
+  "waiting" = requests waiting for CAPACITY (vllm:num_requests_waiting_by_reason,
+  reason="capacity") when the engine exposes the split, else the total. A request the
+  scheduler DEFERRED (a KV-tier lookup in progress) says nothing about capacity; it is
+  reported apart as "deferred".
   kv_gpu_perc is reported for information only: with the RAM/fs tiers active a
   high GPU-KV gauge means spilling, not failure — it does not classify.
   + HOST COMMIT (24/11): when the probed engine runs on THIS host, a commit charge at or
@@ -97,6 +101,25 @@ def _metric(text, name):
     """Return the float value of a vLLM gauge/counter, or None if absent."""
     m = re.search(r"^%s\{[^}]*\}\s+([0-9.eE+-]+)" % re.escape(name), text, re.M)
     return float(m.group(1)) if m else None
+
+
+def capacity_waiting(text):
+    """(requests waiting for capacity, requests deferred or None).
+
+    22/12, measured on ai-01: with the KV tiers on, `num_requests_waiting` goes to 1 while the
+    engine looks a prompt up in the tier (14:02:25Z: running 2, KV 5 %, capacity 0, deferred 1).
+    Read as a queue, it held the conveyor yellow then red on a nearly empty engine (13:54:30Z to
+    13:56:47Z, 14:00:55Z, 14:01:27Z). An engine without the split keeps the total: a silence
+    never turns a queue into spare capacity.
+    """
+    by_reason = {}
+    for reason in ("capacity", "deferred"):
+        m = re.search(r'^vllm:num_requests_waiting_by_reason\{[^}]*reason="%s"[^}]*\}\s+([0-9.eE+-]+)'
+                      % reason, text, re.M)
+        by_reason[reason] = float(m.group(1)) if m else None
+    if by_reason["capacity"] is None:
+        return _metric(text, "vllm:num_requests_waiting"), by_reason["deferred"]
+    return by_reason["capacity"], by_reason["deferred"]
 
 
 def read_metrics(url, timeout=5.0):
@@ -217,7 +240,7 @@ def probe(url=DEFAULT_URL, state_path=None):
                 "preempt_delta": None, "kv_gpu_perc": None, "age_s": None}, 0
     text, tries = read_metrics_retry(url)
     running = _metric(text, "vllm:num_requests_running")
-    waiting = _metric(text, "vllm:num_requests_waiting")
+    waiting, deferred = capacity_waiting(text)
     preempt = _metric(text, "vllm:num_preemptions_total")
     # v0.32 exposes vllm:kv_cache_usage_perc (older name gpu_cache_usage_perc kept as fallback)
     kv = _metric(text, "vllm:kv_cache_usage_perc")
@@ -246,7 +269,7 @@ def probe(url=DEFAULT_URL, state_path=None):
         return {"verdict": "unknown", "host_commit_perc": None,
                 "error": "host commit charge unreadable (GetPerformanceInfo)"}, 3
     verdict, reason = with_host_commit(verdict, commit)
-    out = {"verdict": verdict, "running": running, "waiting": waiting,
+    out = {"verdict": verdict, "running": running, "waiting": waiting, "deferred": deferred,
            "preemptions": preempt,
            "preempt_delta": preempt_delta, "kv_gpu_perc": kv, "tries": tries,
            "host_commit_perc": round(commit, 2) if commit is not None else None,
@@ -280,6 +303,18 @@ def selftest():
         ok = ok and got == exp
         print("case %d: running=%d waiting=%d preempt_delta=%s prev_wait=%s -> %s (%s)"
               % (i + 1, r, w, pd, wp, got, status))
+
+    # 22/12: only a request waiting for capacity is a queue. The second text is the reading of
+    # 14:02:25Z; the last one is an engine that does not expose the split.
+    total = 'vllm:num_requests_waiting{engine="0"} %s\n'
+    split = 'vllm:num_requests_waiting_by_reason{engine="0",reason="%s"} %s\n'
+    for name, text, exp in (
+            ("capacity queue", total % 3 + split % ("capacity", 2) + split % ("deferred", 1), (2.0, 1.0)),
+            ("deferred only", total % 1 + split % ("capacity", 0) + split % ("deferred", 1), (0.0, 1.0)),
+            ("no split exposed", total % 4, (4.0, None))):
+        got = capacity_waiting(text)
+        ok = ok and got == exp
+        print("waiting, %s -> %s (%s)" % (name, got, "ok" if got == exp else "FAIL"))
 
     # The declaration short-circuits BEFORE the network. An unroutable URL is the
     # proof: with the declaration it must never be contacted.
