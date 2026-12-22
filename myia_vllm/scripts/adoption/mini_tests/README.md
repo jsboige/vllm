@@ -104,10 +104,11 @@ python myia_vllm/scripts/adoption/mini_tests/driver.py --repo . --ref 794c38a6b4
   --arm <model> --base-url http://127.0.0.1:<port>/v1 --model <served name> --key-container <container>:<variable>
 ```
 
-Measured on 22/12 with SenseNova-Loop-9B, 15 functions, 226 modified versions, one pass
-each: four rounds without reasoning detect 90.7 % for 37,022 tokens in 284 s; the former
-setting (`off,off,default,off`, before cut answers were salvaged) 85.8 % for 102,473
-tokens in 748 s. The round with reasoning hit its 8,192-token limit 6 times out of 9.
+Measured on 2026-12-22 with SenseNova-Loop-9B, four rounds without reasoning, 15 functions,
+226 modified versions: three passes detect 79 %, 92 % and 88 % for about 33,000 tokens and
+five minutes each. One pass moves by 13 points: compare settings on three passes, not one.
+Reasoning in the third round gave 86 % in one pass, inside that noise, for three times the
+tokens; it is off by default.
 
 ## Limits on the host
 
