@@ -21,13 +21,16 @@ import targets as target_list  # noqa: E402
 
 QUESTION = """\
 Below: a function that runs in production, then tests written by a small model that fail on it.
-The small model is often wrong. For each test, answer on one line:
+The small model is often wrong. Answer with one line per test, nothing else:
 
-<test name> | TEST-WRONG or DEFECT or UNSPECIFIED | <the input, what the code returns, what it should return, and why>
+<test name> | TEST-WRONG
+<test name> | DEFECT | <the input, what the code returns, what it should return, the line of the source that decides>
+<test name> | UNSPECIFIED | <what the source does not say>
 
-DEFECT: the code contradicts its own docstring, comments, name or evident purpose for an input that
-can happen. TEST-WRONG: the expected value is a slip, or the input breaks the contract of the function.
-UNSPECIFIED: nothing in the source tells which one is right. Quote the line of the source that decides.
+DEFECT: the code contradicts its own docstring, comments, labels, names or evident purpose for an input
+that can happen, even when the expected value of the test is not exactly right either. TEST-WRONG: the
+expected value is a slip, or the input breaks the contract of the function. UNSPECIFIED: nothing in the
+source tells which one is right.
 """
 
 
@@ -63,6 +66,27 @@ def collect(rows, only=None, keep=lambda row: True):
     return {k: [(w, item) for (w, _), item in sorted(found[k].items(), key=lambda e: e[0])] for k in order}
 
 
+def question(copy, path, name, items):
+    """One function and its failing tests, as shown to the reader."""
+    source = target_list.read_source(copy, path)
+    shown = "\n\n".join(part for part in target_list.context(source, name) if part)
+    tests = ["--- %s (%s)\n```python\n%s\n```\n%s\n" % (item["test"], what, item["code"], item["error"])
+             for what, item in items]
+    return "\n".join(["=== %s::%s\n```python\n%s\n```" % (path, name, shown), *tests])
+
+
+def questions(copy, found, size=10):
+    """Complete prompts of at most `size` tests, one function never split."""
+    batches, count = [[]], 0
+    for (path, name), items in found.items():
+        if count and count + len(items) > size:
+            batches.append([])
+            count = 0
+        batches[-1].append(question(copy, path, name, items))
+        count += len(items)
+    return ["\n".join([QUESTION, *batch]) for batch in batches if batch]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ledger", required=True, nargs="+")
@@ -85,11 +109,7 @@ def main(argv=None):
         return 0
     print(QUESTION)
     for (path, name), items in list(found.items())[:args.limit]:
-        source = target_list.read_source(args.copy, path)
-        shown = "\n\n".join(part for part in target_list.context(source, name) if part)
-        print("=== %s::%s\n```python\n%s\n```" % (path, name, shown))
-        for what, item in items[:args.per_function]:
-            print("--- %s (%s)\n```python\n%s\n```\n%s\n" % (item["test"], what, item["code"], item["error"]))
+        print(question(args.copy, path, name, items[:args.per_function]))
     return 0
 
 

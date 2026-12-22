@@ -220,10 +220,12 @@ class Block:
     def __init__(self, code, name, known=None, others=()):
         """`known`: helpers of the earlier rounds, still usable. `others`: names the module defines."""
         self.imports, self.helpers, self.tests, self.needs, self.refused = [], {}, {}, {}, []
+        code, broken = without_broken(code)
+        self.refused.extend(broken)
         code = qualify(repair(code), name, set(others) - set(known or {}))
         try:
             tree = ast.parse(code)
-        except SyntaxError as exc:
+        except SyntaxError as exc:  # a repair that broke the block
             self.refused.append("syntax error line %s: %s" % (exc.lineno, exc.msg))
             return
         lines = code.split("\n")
@@ -287,8 +289,48 @@ class Block:
 
 
 def extract_code(text):
+    """The longest block; an answer cut before its closing fence keeps all but its last definition."""
     blocks = re.findall(r"```(?:python|py)?[ \t]*\n(.*?)```", text, flags=re.S)
-    return max(blocks, key=len) if blocks else ""
+    if blocks:
+        return max(blocks, key=len)
+    cut = re.search(r"```(?:python|py)?[ \t]*\n(.*)", text, flags=re.S)
+    return "\n".join(pieces(cut[1])[:-1]) if cut else ""
+
+
+def pieces(code):
+    """The code cut at each top-level statement; a decorator stays with its function."""
+    found, decorated = [[]], False
+    for line in code.split("\n"):
+        starts = re.match(r"(?:@|def |async def |class |import |from |\w+\s*(?::[^=]+)?=[^=])", line)
+        if starts and not decorated:
+            found.append([])
+        if starts:
+            decorated = line.startswith("@")
+        found[-1].append(line)
+    return ["\n".join(lines) for lines in found]
+
+
+def parses(code):
+    try:
+        ast.parse(code)
+    except (SyntaxError, ValueError):
+        return False
+    return True
+
+
+def without_broken(code):
+    """(code, errors): one test with a syntax error must not take the others with it."""
+    if parses(code):
+        return code, []
+    kept, errors = [], []
+    for piece in pieces(code):
+        try:
+            ast.parse(piece)
+            kept.append(piece)
+        except (SyntaxError, ValueError) as exc:
+            title = re.search(r"def (\w+)", piece)
+            errors.append("%s: syntax error: %s" % (title[1] if title else "block", getattr(exc, "msg", exc)))
+    return "\n".join(kept), errors
 
 
 def suspects(code):

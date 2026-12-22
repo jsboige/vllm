@@ -11,11 +11,13 @@ The last line printed is the answer:
 
     {"ok": true, "repo": ..., "sha": ..., "path": ..., "test_file": "scripts/test_gen_tool.py",
      "text": "...", "functions": [{"function", "status", "killed", "mutants", "tests", "survivors"}],
-     "to_review": [{"function", "test", "kind", "error", "code"}], "tokens_out": 0, "seconds": 0}
+     "to_review": [{"function", "test", "kind", "error", "code"}], "review_prompts": ["..."],
+     "tokens_out": 0, "seconds": 0}
 
 `ok` is true when `text` holds tests that pass on the code of this commit, replayed
 as a whole file. `to_review` lists tests that failed on the real code: an error of
-the small model most of the time, a defect of the code sometimes.
+the small model most of the time, a defect of the code sometimes. `review_prompts` are
+the ready questions for a model of a higher tier that tells one from the other.
 Engine options go after `--`, as for driver.py: `-- --base-url ... --model ...`.
 """
 
@@ -37,6 +39,7 @@ import driver  # noqa: E402
 import targets as target_list  # noqa: E402
 import triage  # noqa: E402
 
+PER_FUNCTION = 4
 NOTHING = "no function to test: all named in a test file, or too simple, or with foreign imports"
 
 
@@ -64,6 +67,7 @@ def answer_for(rows, path, sha, copy, out_dir=None, replay=assemble.replay):
             break
         dropped |= {t for _, t in failed}
         text = ""
+    doubts = {key: items[:PER_FUNCTION] for key, items in triage.collect(rows).items()}
     return {
         "ok": bool(text), "sha": sha, "path": path, "test_file": target if text else "", "text": text,
         "replay": note,
@@ -72,7 +76,8 @@ def answer_for(rows, path, sha, copy, out_dir=None, replay=assemble.replay):
                        "survivors": r.get("survivors", [])[:8]} for r in rows],
         "to_review": [{"function": name, "test": item["test"], "kind": what, "error": item["error"],
                        "code": item["code"]}
-                      for (_, name), items in triage.collect(rows).items() for what, item in items[:4]],
+                      for (_, name), items in doubts.items() for what, item in items],
+        "review_prompts": triage.questions(copy, doubts) if doubts else [],
         "tokens_out": sum(r.get("tokens_out", 0) for r in rows),
     }
 

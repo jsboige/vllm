@@ -179,7 +179,23 @@ def test_gate_refuses_an_import_outside_the_list():
 
 
 def test_gate_reports_a_syntax_error():
-    assert gate("def test_a(:\n").refused[0].startswith("syntax error line 1")
+    assert gate("def test_a(:\n").refused[0].startswith("test_a: syntax error: ")
+
+
+def test_one_broken_test_does_not_take_the_others_with_it():
+    good = "def test_%s():\n    assert mod.pick([1]) == [4]\n\n"
+    block = gate("@pytest.fixture\ndef one():\n    return 1\n\n" + good % "a"
+                 + "def test_b():\n    assert mod.pick(['x]) == [4]\n\n" + good % "c", "import pytest\nimport math\n")
+    assert sorted(block.tests) == ["test_a", "test_c"] and "one" in block.helpers
+    assert block.imports == ["import pytest", "import math"]
+    assert len(block.refused) == 1 and block.refused[0].startswith("test_b: syntax error: ")
+
+
+def test_a_cut_answer_keeps_its_complete_tests():
+    whole = "def test_a():\n    assert mod.pick([1]) == [4]\n"
+    text = "Sure:\n```python\nimport re\n\n" + whole + "\ndef test_b():\n    assert mod.pick([2]) == ["
+    assert list(gate(blocks.extract_code(text)).tests) == ["test_a"]
+    assert blocks.extract_code("```python\ndef test_a():\n    assert mod.pick(") == ""
 
 
 HELPERS = """\
@@ -438,7 +454,25 @@ def ask_rows():
                    delivered=2, survivors=[], divergences=[failure("test_c", VALUE % 1)])]
 
 
-def test_ask_drops_a_test_that_fails_in_the_assembled_file():
+@pytest.fixture
+def frozen(tmp_path):
+    """A frozen copy that holds the module of ask_rows()."""
+    module = tmp_path / ask_rows()[0]["path"]
+    module.parent.mkdir(parents=True)
+    module.write_text("def %s(items):\n    return [i + 3 for i in items]\n" % ask_rows()[0]["function"], "utf-8")
+    return tmp_path
+
+
+def test_triage_never_splits_a_function_between_two_questions(frozen):
+    row = ask_rows()[0]
+    item = ("value", failure("test_c", VALUE % 1))
+    found = {(row["path"], row["function"]): [item] * 3}
+    assert len(triage.questions(frozen, found, size=1)) == 1
+    text, = triage.questions(frozen, found)
+    assert text.startswith(triage.QUESTION) and text.count("--- test_c (value)") == 3
+
+
+def test_ask_drops_a_test_that_fails_in_the_assembled_file(frozen):
     seen = []
 
     def replay(copy, files):
@@ -447,13 +481,14 @@ def test_ask_drops_a_test_that_fails_in_the_assembled_file():
         return ({(target, "test_b")} if "test_b" in text else set()), [], "done"
 
     path = ask_rows()[0]["path"]
-    answer = ask.answer_for(ask_rows(), path, "abc", "copy", replay=replay)
+    answer = ask.answer_for(ask_rows(), path, "abc", frozen, replay=replay)
     assert (len(seen), answer["ok"], "test_a" in answer["text"], "test_b" in answer["text"]) == (2, True, True, False)
     assert [r["test"] for r in answer["to_review"]] == ["test_c"]
+    assert len(answer["review_prompts"]) == 1 and "def test_c" in answer["review_prompts"][0]
 
 
-def test_ask_gives_no_text_when_the_file_does_not_load():
-    answer = ask.answer_for(ask_rows(), ask_rows()[0]["path"], "abc", "copy", replay=lambda c, f: (set(), ["x"], "boom"))
+def test_ask_gives_no_text_when_the_file_does_not_load(frozen):
+    answer = ask.answer_for(ask_rows(), ask_rows()[0]["path"], "abc", frozen, replay=lambda c, f: (set(), ["x"], "boom"))
     assert (answer["ok"], answer["text"], answer["replay"]) == (False, "", "boom")
 
 

@@ -3,7 +3,7 @@
     "base-url": "http://127.0.0.1:5003/v1",
     "model": "sensenova-9b",
     "key-container": "myia_vllm-mini-sensenova-9b:VLLM_API_KEY",
-    "modes": "off,off,default,off",
+    "modes": "off,off,off,off",
     "workers": 8,
     "sandboxes": 3
   },

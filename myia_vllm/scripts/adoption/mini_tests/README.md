@@ -8,7 +8,8 @@ judges its own work: every decision is computed.
 2. The model writes 5 to 9 tests from the source alone.
 3. A static gate (`blocks.py`) first repairs the slips a program can fix for sure (a
    function called without `mod.`, a missing fixture parameter, `mkdir()` without the
-   parents), then refuses a test that imports, replaces, calls or writes what it must
+   parents, one test with a syntax error among good ones, an answer cut before its
+   end), then refuses a test that imports, replaces, calls or writes what it must
    not. The helpers and fixtures of the model follow the same rules and are delivered
    with the tests that use them.
 4. The sandbox runs the tests. A test is accepted if it passes on the real code,
@@ -49,9 +50,9 @@ python myia_vllm/scripts/adoption/mini_tests/ask.py --repo D:/dev/some-repo --pa
 ```
 
 It prints one JSON answer: the test file, where to put it, what each function got, and
-the tests that failed on the real code (`to_review`). Nothing is written in the
-repository. Count about a minute per function on the po-2025 seat. sk-agent exposes
-the same call as the MCP tool `unit_tests_workflow`.
+the tests that failed on the real code (`to_review`), with the questions to put to a
+reader of a higher tier (`review_prompts`). Nothing is written in the repository. Count
+about 20 seconds per function on the po-2025 seat, one minute for a hard one.
 
 ## What a failing test tells
 
@@ -88,8 +89,12 @@ python myia_vllm/scripts/adoption/mini_tests/report.py ledger.jsonl --common
 ```
 
 The kill rate decides, then `killed_per_1k_tokens`, on the functions every arm has
-treated. Measured on 22/12 with SenseNova-Loop-9B, 15 functions: `off,off,default,off`
-detects 89 % of the modified versions, `off,off,off,off` 80 %, `default,off` 62 %. Any OpenAI-compatible engine works (`--base-url`, `--model`, `--key-env`).
+treated. Any OpenAI-compatible engine works (`--base-url`, `--model`, `--key-env`).
+
+Measured on 22/12 with SenseNova-Loop-9B, 15 functions, 226 modified versions, one pass
+each: four rounds without reasoning detect 90.7 % for 37,022 tokens in 284 s; the former
+setting (`off,off,default,off`, before cut answers were salvaged) 85.8 % for 102,473
+tokens in 748 s. The round with reasoning hit its 8,192-token limit 6 times out of 9.
 
 ## Limits on the host
 

@@ -199,8 +199,8 @@ class Model:
         body = {
             "model": self.args.model,
             "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-            # Without reasoning a full answer takes 2,000 tokens; beyond 4,096 the model is looping.
-            "max_tokens": min(self.args.max_tokens, 4096) if thinking == "off" else self.args.max_tokens,
+            # Without reasoning the longest useful answer took 1,734 tokens: beyond, the model is looping.
+            "max_tokens": min(self.args.max_tokens, 2560) if thinking == "off" else self.args.max_tokens,
             "temperature": self.args.temperature,
             "top_p": 0.95,
         }
@@ -333,13 +333,26 @@ def work(target, args, model, sandboxes):
                 "written": len(tests), "refused": len(refused), "passed": 0, "failed": 0}
         if refused:
             info["refusals"] = [r[:120] for r in refused[:5]]
+        if answer["finish"] == "length":
+            refused.insert(0, "your answer was cut because it was too long: write at most 5 short tests")
         failures = []
         if tests:
             merged = imports | set(block.imports)
-            wanted = {n: helpers[n] for t in tests for n in needs[t]}
-            text = "\n\n\n".join(["\n".join(sorted(merged))] + blocks.ordered(wanted) + list(tests.values()))
-            result = sandbox({"tests": text, "mutants": [
-                {"id": m["id"], "source": m["source"]} for m in mutants]})
+
+            def execute(names, against):
+                wanted = {n: helpers[n] for t in names for n in needs[t]}
+                text = "\n\n\n".join(["\n".join(sorted(merged))] + blocks.ordered(wanted) + [tests[t] for t in names])
+                return sandbox({"tests": text, "mutants": [{"id": m["id"], "source": m["source"]} for m in against]})
+
+            result = execute(list(tests), mutants)
+            if result.get("base", {}).get("errors") and len(tests) > 1:
+                # One test that cannot be collected hides the others: find it, run without it.
+                single = {t: execute([t], []).get("base", {}).get("errors") for t in tests}
+                refused += ["%s: does not load: %s" % (t, str(e)[-200:]) for t, e in single.items() if e]
+                info["not_loaded"] = sum(1 for e in single.values() if e)
+                tests = {t: c for t, c in tests.items() if not single[t]}
+                if tests:
+                    result = execute(list(tests), mutants)
             base_run = result.get("base", {})
             outcomes = base_run.get("outcomes", {})
             good = [t for t in tests if outcomes.get(t) == "passed" and t not in result.get("unstable", [])]
@@ -372,7 +385,7 @@ def work(target, args, model, sandboxes):
         if len(survivors) <= (1 - args.enough) * len(mutants):
             break
         stale = 0 if gained else stale + 1
-        following = next_round(args.modes, number, stale >= 2 or answer["finish"] == "length")
+        following = next_round(args.modes, number, stale >= 2)
         if following is not None and args.modes[following] != mode:
             stale = 0
         number = following
@@ -464,7 +477,7 @@ def main(argv=None):
     parser.add_argument("--model", default="sensenova-9b")
     parser.add_argument("--key-env", default="MT_API_KEY")
     parser.add_argument("--key-container", help="CONTAINER:VARIABLE that holds the engine key")
-    parser.add_argument("--modes", default="off,off,default,off",
+    parser.add_argument("--modes", default="off,off,off,off",
                         help="thinking of each round: default, on, off or a budget; two rounds without "
                              "progress jump to the next different mode")
     parser.add_argument("--enough", type=float, default=0.95, help="stop when this share is detected")
