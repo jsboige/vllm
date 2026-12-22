@@ -48,19 +48,31 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
     (user, 19/11: operate around 90 %, failures were seen above 95 %). The reading is the
     Task Manager "Committed" figure; it is not taken for a remote engine (another host's
     charge says nothing about the engine's), and off Windows it is not taken at all.
+  + HOST MEMORY (22/12): on the same condition, the seat's own memory verdict caps the
+    verdict: ROUGE -> red, ORANGE -> yellow, reason "host-memory". It is written every five
+    minutes by the Maintenance lane (memory-headroom-gate.json). A verdict that is stale or
+    unreadable also gives yellow: it is never read as room. A seat without that instrument
+    (no state directory) is not concerned.
+  + DISK (22/12): free space of the volume that carries the working copies: under 10 % ->
+    red, under 15 % -> yellow, reason "disk".
+  When several caps apply, "reason" names them all, joined by "+".
 
 State: %LOCALAPPDATA%/vllm-capacity-gate/state.json (last probe, 10-min window).
 Overrides: SWIFT_GATE_URL, SWIFT_GATE_RED_RUNNING, SWIFT_GATE_YELLOW_RUNNING,
            SWIFT_GATE_STATE, SWIFT_GATE_WINDOW_S, SWIFT_GATE_TIMEOUTS,
-           SWIFT_GATE_HOST_COMMIT_MAX_PCT,
+           SWIFT_GATE_HOST_COMMIT_MAX_PCT, SWIFT_GATE_MEMORY_VERDICT (path; empty = off),
+           SWIFT_GATE_DISK (volume; empty = off), SWIFT_GATE_DISK_RED_PCT,
+           SWIFT_GATE_DISK_YELLOW_PCT,
            SWIFT_GATE_ENGINE (default `swift`; `none` = this seat has no local engine).
 
 Self-test: python swift_capacity_gate.py --selftest   (offline, no engine call)
 """
 
+import datetime
 import json
 import os
 import re
+import shutil
 import sys
 import time
 import urllib.parse
@@ -81,6 +93,15 @@ WINDOW_S = float(os.environ.get("SWIFT_GATE_WINDOW_S", "600"))
 # Measured 23:36Z on the same instant: the gate answered green (running 2, exit 0) while the
 # host stood at 95.96 % commit, free to launch.
 HOST_COMMIT_MAX_PCT = float(os.environ.get("SWIFT_GATE_HOST_COMMIT_MAX_PCT", "90"))
+# 22/12: available RAM fell to 5 % of 191.8 GB with the commit charge at 70 %, so the ceiling
+# above let new grains start on a saturated host; D: lost up to 0.6 % an hour to working copies.
+MEMORY_VERDICT = os.environ.get("SWIFT_GATE_MEMORY_VERDICT", (
+    r"C:\ProgramData\maint-scripts\state\memory-headroom-gate.json"
+    if sys.platform == "win32" else ""))
+MEMORY_ORANGE_PCT = 13.0  # same value as check_memory_headroom.ps1 (-OrangePct)
+DISK_VOLUME = os.environ.get("SWIFT_GATE_DISK", "D:/" if sys.platform == "win32" else "")
+DISK_RED_PCT = float(os.environ.get("SWIFT_GATE_DISK_RED_PCT", "10"))
+DISK_YELLOW_PCT = float(os.environ.get("SWIFT_GATE_DISK_YELLOW_PCT", "15"))
 DEFAULT_STATE = os.path.join(
     os.environ.get("LOCALAPPDATA", os.environ.get("TEMP", "/tmp")),
     "vllm-capacity-gate", "state.json")
@@ -228,6 +249,62 @@ def with_host_commit(verdict, commit, max_pct=None):
     return verdict, None
 
 
+def host_memory_level(path=None, now=None):
+    """The seat's memory verdict: VERT, ORANGE, ROUGE, "unmeasured", or None (no instrument).
+
+    None only when the directory of the verdict does not exist: this seat never had the
+    instrument. A missing, unreadable, unknown or stale verdict where the instrument lives is
+    "unmeasured" -- a late writer is itself a sign of saturation (22/12: up to 33 min late).
+    The level needs three low readings to change, so VERT with a last reading already under
+    the ORANGE floor is ORANGE, as in check_memory_headroom.ps1.
+    """
+    path = MEMORY_VERDICT if path is None else path
+    if not path or not os.path.isdir(os.path.dirname(path)):
+        return None
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            g = json.load(f)
+        updated = datetime.datetime.fromisoformat(g["updatedUtc"].replace("Z", "+00:00"))
+        if (now - updated).total_seconds() > 60 * float(g.get("staleAfterMinutes") or 15):
+            return "unmeasured"
+        level = g["level"]
+        if level == "VERT" and float(g["availablePct"]) < MEMORY_ORANGE_PCT:
+            return "ORANGE"
+        return level if level in ("VERT", "ORANGE", "ROUGE") else "unmeasured"
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return "unmeasured"
+
+
+def disk_free_perc(volume=None):
+    """Free space of the working copies' volume in percent, or None when there is no volume."""
+    volume = DISK_VOLUME if volume is None else volume
+    if not volume:
+        return None
+    try:
+        usage = shutil.disk_usage(volume)
+    except OSError:
+        return None
+    return 100.0 * usage.free / usage.total if usage.total else None
+
+
+def with_host_room(verdict, memory, disk_free):
+    """Cap a verdict with the host's memory verdict and the free space of the volume.
+
+    Returns (verdict, reasons). A cap only ever hardens the verdict, and its reason is named
+    whenever it applies, even on a verdict that was already as hard.
+    """
+    order = ("green", "yellow", "red")
+    caps = []
+    if memory is not None and memory != "VERT":
+        caps.append(("red" if memory == "ROUGE" else "yellow", "host-memory"))
+    if disk_free is not None and disk_free < max(DISK_RED_PCT, DISK_YELLOW_PCT):
+        caps.append(("red" if disk_free < DISK_RED_PCT else "yellow", "disk"))
+    for cap, _ in caps:
+        verdict = max(verdict, cap, key=order.index)
+    return verdict, [reason for _, reason in caps]
+
+
 def probe(url=DEFAULT_URL, state_path=None):
     state_path = state_path or os.environ.get("SWIFT_GATE_STATE", DEFAULT_STATE)
     engine = declared_engine()
@@ -269,10 +346,16 @@ def probe(url=DEFAULT_URL, state_path=None):
         return {"verdict": "unknown", "host_commit_perc": None,
                 "error": "host commit charge unreadable (GetPerformanceInfo)"}, 3
     verdict, reason = with_host_commit(verdict, commit)
+    memory = host_memory_level() if local else None
+    disk_free = disk_free_perc() if local else None
+    verdict, room = with_host_room(verdict, memory, disk_free)
+    reason = "+".join(([reason] if reason else []) + room)
     out = {"verdict": verdict, "running": running, "waiting": waiting, "deferred": deferred,
            "preemptions": preempt,
            "preempt_delta": preempt_delta, "kv_gpu_perc": kv, "tries": tries,
            "host_commit_perc": round(commit, 2) if commit is not None else None,
+           "host_memory": memory,
+           "disk_free_perc": round(disk_free, 1) if disk_free is not None else None,
            "age_s": round(age_s, 1) if age_s else None}
     if reason:
         out["reason"] = reason
@@ -388,6 +471,26 @@ def selftest():
         ok = ok and good
         print("host commit %s over %s, ceiling %s -> %s reason=%s (%s)"
               % (commit, verdict, ceiling, got, reason, "ok" if good else "FAIL"))
+    # 22/12: the seat's memory verdict and the free space of the volume.
+    room_cases = [
+        # (verdict, memory level, disk free %, expected verdict, expected reasons)
+        ("green", "VERT", 40.0, "green", []),
+        ("green", "ORANGE", 40.0, "yellow", ["host-memory"]),
+        ("green", "ROUGE", 40.0, "red", ["host-memory"]),
+        ("green", "unmeasured", 40.0, "yellow", ["host-memory"]),  # never read as room
+        ("green", None, None, "green", []),                        # no instrument, no volume
+        ("green", "VERT", 14.9, "yellow", ["disk"]),
+        ("green", "VERT", 15.0, "green", []),
+        ("green", "VERT", 9.9, "red", ["disk"]),
+        ("green", "ORANGE", 9.9, "red", ["host-memory", "disk"]),
+        ("red", "ORANGE", 40.0, "red", ["host-memory"]),           # a cap never softens
+    ]
+    for verdict, memory, free, exp, exp_reasons in room_cases:
+        got, reasons = with_host_room(verdict, memory, free)
+        good = (got, reasons) == (exp, exp_reasons)
+        ok = ok and good
+        print("host room %s / %s %% free over %s -> %s %s (%s)"
+              % (memory, free, verdict, got, reasons, "ok" if good else "FAIL"))
     locality = (engine_is_local("http://localhost:5002/metrics")
                 and engine_is_local("http://127.0.0.1:5002/metrics")
                 and engine_is_local(DEFAULT_URL)
