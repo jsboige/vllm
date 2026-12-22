@@ -1,5 +1,9 @@
 # Docker Compose profile — Qwen4-35B-A3B 4-bit (EVAL ONLY, never promoted)
 # ============================================================================
+# WEIGHTS NOT ON DISK since 2026-12-22: Tech2wild/Qwen4-35B-A3B-W4A16-FP8PLE (rev ee8dacf4, 42.6 GiB)
+# was removed from the Linux disk to free space; download it again before using this profile.
+# File list and hashes: myia_vllm/docs/history/hf-removed-20261222.json
+#
 # Purpose: give the lane a ready-to-run window for the first Qwen4 generation
 # (record: myia_vllm/_iteration_log/qwen4_35b_a3b_prep/NOTES.md). NOTHING here
 # is deployed; the profile is written so that a future GO costs a review, not a
