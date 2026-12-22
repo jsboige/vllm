@@ -55,20 +55,6 @@ def window(name, a, b):
 
 # ---------------------------------------------------------------- oracles
 
-def extract_json_obj(s):
-    """Dernier objet JSON COMPLET de la réponse (raw_decode équilibré, pas un
-    regex greedy — un préambule textuel autour du JSON ne casse plus l'oracle)."""
-    dec = json.JSONDecoder()
-    for i in sorted((m.start() for m in re.finditer(r"\{", s)), reverse=True):
-        try:
-            obj, _ = dec.raw_decode(s, i)
-            if isinstance(obj, dict):
-                return obj
-        except json.JSONDecodeError:
-            continue
-    return None
-
-
 def extract_json_objs(s):
     """Tous les objets JSON complets de la réponse, dans l'ordre."""
     dec = json.JSONDecoder()

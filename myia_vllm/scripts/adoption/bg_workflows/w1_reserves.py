@@ -159,11 +159,13 @@ def head_file(repo: str, path: str, sha: str, cache: dict) -> str | None:
 
 # --------------------------------------------------------------------------- sélection
 def quoted_tokens(body: str, limit: int = 12) -> list[str]:
-    toks = re.findall(r"`([^`\n]{3,80})`", body)
+    # Every pair is consumed first, the length is judged after: with the length in the
+    # pattern, a short `id` shifted the pairing and the words BETWEEN two codes came out.
+    toks = re.findall(r"`([^`\n]*)`", body)
     seen, out = set(), []
     for t in toks:
         t = t.strip()
-        if t and t not in seen:
+        if 3 <= len(t) <= 80 and t not in seen:
             seen.add(t)
             out.append(t)
     return out[:limit]
