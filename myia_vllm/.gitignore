@@ -37,3 +37,6 @@ grid_search_progress.json
 
 # Scripts temporaires
 temp_*.ps1
+
+# Downloaded by tests/vision/test_qwen3-vl_basic.py
+tests/vision/test_image.jpg

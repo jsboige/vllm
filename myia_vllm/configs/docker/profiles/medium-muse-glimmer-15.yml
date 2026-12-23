@@ -50,12 +50,14 @@
 #   - max-model-len 262 144, max-num-seqs 32 (parity with the Qwen4 prod);
 #   - a private /dev/shm (shm_size 40g) instead of ipc:host: the RAM tier of a dead generation
 #     dies with its container, so the orphan purge is not needed;
-#   - --kv-offloading-size 32 = TOTAL over the two TP ranks (16 GiB each; vllm/config/cache.py);
+#   - --kv-offloading-size 16 = TOTAL over the two TP ranks (8 GiB each; vllm/config/cache.py). It was 32
+#     until 23/12/2026: this tier had returned 257 152 of the 427 million prompt tokens found in a cache since
+#     22/12 15:01Z, and the host lacked memory (user decision, 23/12 04:52Z);
 #   - --enable-prompt-tokens-details, --middleware error_source_capture (imports in this image,
 #     checked 21/12), --compilation-config '{}' (= defaults) unless CUDAGRAPH_CONFIG_MUSE15 is set.
 #
 # KNOBS (.env): VLLM_IMAGE_MUSE15, GPU_UTIL_MUSE15 (0.90), MAX_MODEL_LEN_MUSE15 (262144),
-#   MAX_SEQS_MUSE15 (32), KV_OFFLOAD_GB_MUSE15 (32), MYIA_FS_ADMIT_MIN_HITS (2),
+#   MAX_SEQS_MUSE15 (32), KV_OFFLOAD_GB_MUSE15 (16), MYIA_FS_ADMIT_MIN_HITS (2),
 #   KV_FS_TIER_PATH, VLLM_PORT_GLM.
 #   PARALLEL_FLAGS_MUSE15 (default "--tensor-parallel-size 2"; "--pipeline-parallel-size 2" is the
 #   candidate of myia_vllm/scripts/muse_pp2_window.sh: config accepted by this image, NOT measured).
@@ -86,7 +88,7 @@ services:
     image: ${VLLM_IMAGE_MUSE15:-vllm-openai-muse15-test:tiers-v1}
     container_name: myia_vllm-medium-muse-glimmer-15
     # The KV RAM tier (--kv-offloading-size, total over both TP ranks) lives in this cgroup's
-    # private /dev/shm (shm_size below): tmpfs pages are charged here. 32 GiB tier + 2 TP workers.
+    # private /dev/shm (shm_size below): tmpfs pages are charged here. 16 GiB tier + 2 TP workers.
     mem_limit: 64g
     memswap_limit: 64g
     pids_limit: 512
@@ -150,13 +152,13 @@ services:
           --tool-call-parser ${TOOL_PARSER_MUSE15:-muse_glimmer} \
           --reasoning-parser ${REASONING_PARSER_MUSE15:-muse_glimmer} \
           --default-chat-template-kwargs '{"reasoning_effort":"medium"}' \
-          --kv-offloading-size ${KV_OFFLOAD_GB_MUSE15:-32} \
+          --kv-offloading-size ${KV_OFFLOAD_GB_MUSE15:-16} \
           --kv-offloading-backend native \
           --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_load_failure_policy":"recompute","kv_connector_extra_config":{"spec_name":"TieringOffloadingSpec","secondary_tiers":[{"type":"TouchOnHitFsTier","module_path":"lru_fs_tier","root_dir":"/kv-tier-fs","n_read_threads":16,"n_write_threads":16}]}}' \
           --middleware error_source_capture.ErrorSourceCapture $$OPTS
     labels:
       - "autoheal=False"
-    # Private /dev/shm: the 32 GiB KV RAM tier + the transient psm_* blocks. No ipc:host on this
+    # Private /dev/shm: the 16 GiB KV RAM tier + the transient psm_* blocks. No ipc:host on this
     # profile (measured on GPU 2, round 2): a restart starts from an empty shm.
     shm_size: 40g
     deploy:
