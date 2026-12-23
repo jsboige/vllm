@@ -177,3 +177,43 @@ it is not part of this one.
 - **Left on disk**: `.tmp/llamacpp-b13526-cuda/` (extracted) and `.tmp/llamacpp-b13526-cuda-dl/`
   (the two zips, 0.74 GiB, re-downloadable from the pins above); the two bench JSON files under
   `myia_vllm/_logs/` (git-ignored). D: 207.53 GiB free (11.14 %) at 08:40Z.
+
+## Pass 4 — loyal-6gb on the card in a Mellum window (played 2026-12-23, 10:10Z → 10:19Z)
+
+- Registered at 10:09Z in `PREREGISTRATION-4.md` (commit `85f9f44bb3`, PR #947 merged 10:10Z as
+  `d956caa621`), before any call, under the same Q-P2026-5 answer (third model: loyal-6gb).
+- Objects checked before the first call: GGUF `LoyalAI/loyal-6gb` rev `5a1e0aad…`, `loyal-6gb.gguf`
+  6 163 839 520 bytes, sha256 `fd6c4ab8…` (verified twice after the download, 09:36-09:53Z); llama.cpp
+  cloned at base `1f1e6cb26a478c772d8d1c1d456f62ecd1a3be6c` + `runtime/llama-cpp-explicit-post.patch`
+  (16 336 bytes, sha256 `ca5c760c…`), built in WSL Ubuntu 24.04.3 (CUDA toolkit 12.0.140, g++-12,
+  `-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=86`, built 10:08Z) → `llama-server` sha256 `2bd7f7ca…`,
+  `libllama.so` sha256 `e61b5f53…`, version `1.1.0-dev (build 12886, commit 1f1e6cb26)`; bench script
+  26 437 bytes sha256 `258f443b…`; pack 105 112 bytes sha256 `71f21b99…`.
+- **Window**: announced on `global` 10:11Z (cross-post workspace vllm).
+  `docker stop po2026-mellum-awq` 10:11:09Z (after the stop: card 1 035 MiB used / 15 139 free, free
+  RAM 9,3 GiB, commit 79,88 % — both launch conditions met); `llama-server` (WSL, `--ctx-size 8192
+  --gpu-layers 99 --flash-attn on --jinja --reasoning-format deepseek --temp 1.0 --top-p 0.95 --top-k
+  20 --min-p 0 --presence-penalty 1.5`, log `.tmp/s6/llamasrv-loyal-c137.out`), model loaded, card
+  8 017 MiB used; health 200 at 10:13:57Z; server stopped 10:16:50Z, `docker start po2026-mellum-awq`
+  10:16:51Z, `/health` 200 at 10:18:49Z → **7 min 40 s down**. Vigie after the restart: VERT (exit 0),
+  Mellum 148 tokens in 1,27 s (LAN) / 0,92 s (loopback).
+- **Deviation, transport only**: Windows could not reach `127.0.0.1:5031` (WSL loopback forwarding
+  silent, curl 000); the arm A bench called the WSL address `http://172.22.159.213:5031` (health 200
+  from Windows). Same server, same flags.
+- **Arm B — Mellum as served** (pass-1 proxy 5032; smoke 10:10:3xZ, full run 10:10:48Z): **22/40 =
+  0.550**, 0 failed call, 0/40 cut, 17.0 s, dt median 0.365 s, dt max 1.77 s, completion tokens sum
+  2 089; err-classify 7/12, num-fidelity 8/10, fail-extract 4/12, cfg-diff 3/6.
+- **Arm A — loyal-6gb on GPU** (smoke 10:14:03Z, 8 tokens, 1/1 cut at the 8-token cap as expected;
+  full run 10:14:03Z → 10:16:18Z): **33/40 = 0.825**, 0 failed call, 0/40 cut, 134.9 s, dt median
+  2.68 s, dt max 14.12 s, completion tokens sum 2 167; err-classify 12/12, fail-extract 10/12,
+  num-fidelity 8/10, cfg-diff 3/6.
+- **Reading rule applied**: both arms readable (0 failed call, 0 cut); L_A − L_B = +11 ≥ 3 → A
+  « above » on this pack. Against pass 3: same score as Alpie Seed Q4_K_M (33/40), 2.85× slower
+  (134.9 s vs 47.3 s); Mellum 22/40 here vs 20/40 in pass 3.
+- **Not measured**: throughput under concurrency, thinking on (off per the pre-registration), the
+  quality of the tool-call format, SmolSwarm-9B (BF16 17.56 GiB, needs a quantisation). This bench
+  decides no adoption: the served choice is a separate announced step.
+- **Left on disk**: `.tmp/s6/loyal-6gb/loyal-6gb.gguf` (6.16 GB) and `.tmp/s6/loyal-meta/` under the
+  git-ignored `.tmp/` (re-downloadable from the pins above); WSL `/root/loyal-build/llama.cpp` (source
+  and CUDA build) and the apt packages `nvidia-cuda-toolkit` + `g++-12`; the two bench JSON files under
+  `myia_vllm/_logs/` (git-ignored). D: 198.14 GiB free (10.636 %) at 10:19Z.
