@@ -84,13 +84,13 @@ Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`: `HUGGI
 
 Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 % throughput), the sk-agent MCP server: [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
 
-## Current State (22 Dec, 17:50Z UTC)
+## Current State (23 Dec, 00:00Z UTC)
 
-**Host:** the machine ran out of memory on 22 Dec, was rebooted at 13:02Z, then Docker was killed a second time at 14:58Z by a Maintenance guard that read slowness as a stop (guard fixed the same day). **Muse is in service since 15:00:56Z**, unchanged configuration, health 200, 9 gates of 9 at 15:08Z, no preemption since.
+**Muse is in service since 22 Dec 15:00:56Z**, unchanged configuration: health 200, 0 preemption, 97.4 % of the prompt tokens served by the GPU prefix cache. The host was rebooted at 13:02Z on 22 Dec after it ran out of memory.
 
-**Host memory is the limit, not the model.** At 17:49Z the engine had 0 request running and 25 GB of host memory were free of 191.8. The WSL VM holds most of it; the 32 GiB RAM tier of the KV cache returned 96 tokens of 882 229 looked up since 15:01Z. Reducing it to 8 GB is question Q116 (a 5 min cut, on user GO).
+**Host memory is the limit, not the model.** The Maintenance verdict is RED since 22 Dec 23:07Z (12.7 to 15.1 GB free of 191.8), so nb_coder starts no grain; the engine then runs one or two requests. The WSL VM holds 122 GB: Muse 40.8 GiB, of which 33 GiB are the RAM tier of the KV cache, `qdrant_production` 31.3 GiB, CoursIA CI ≈ 10 GiB. That RAM tier returned 102 368 tokens of 6.06 million looked up. Reducing it to 8 GB is question Q116 (a 5 min cut, on user GO).
 
-**nb_coder:** launches follow [`swift_capacity_gate.py`](myia_vllm/scripts/adoption/swift_capacity_gate.py), which also reads the Maintenance memory verdict and the space on D:. ORANGE = two grains at most, one start per 300 s; RED = no start; VERT = 8 seats at most (14 before the crash). `SWIFT_GATE_WAITING_OK=1` on this seat. Harness in service: pinned copy `D:/Production/nbcoder/harness-b5dd0910`, clone `D:/Production/nbcoder/coursia-tapis`; the harness goes back to `main` through `jsboige-mcp-servers#2349`. Rust only.
+**nb_coder:** launches follow [`swift_capacity_gate.py`](myia_vllm/scripts/adoption/swift_capacity_gate.py), which also reads the Maintenance memory verdict and the space on D:. ORANGE = two grains at most, one start per 300 s; RED = no start; VERT = 8 seats at most. `SWIFT_GATE_WAITING_OK=1` on this seat. While a grain runs, `NBCODER_KERNEL_MEMORY_WAIT_S=7200` makes RED hold its kernels only, not its model calls. Harness in service: pinned copy `D:/Production/nbcoder/harness-106a5dc6`, clone `D:/Production/nbcoder/coursia-tapis`; the harness goes to `main` through `jsboige-mcp-servers#2357`. Rust only. New ports: one PR per series, 3 to 5 notebooks (coordinator, 22 Dec).
 
 **Removed from disk (22 Dec):** two unused models, 62.9 GiB; three profiles say so at the top ([list and hashes](myia_vllm/docs/history/hf-removed-20261222.json)).
 
