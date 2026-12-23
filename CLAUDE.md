@@ -84,15 +84,17 @@ Configuration via `myia_vllm/.env` (not tracked) based on `.env.example`: `HUGGI
 
 ## Exploitation — detail on demand
 
+State of the engine, the belt, the host, the access log and the condensation in one read-only command: `python -I myia_vllm/scripts/monitoring/cycle_check.py` (exit 0/1/2). Surveillance cycle: [`.claude/commands/vllm-surveillance.md`](.claude/commands/vllm-surveillance.md), kept short; dated detail in its two archives under `myia_vllm/docs/history/`.
+
 Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 % throughput), the sk-agent MCP server: [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
 
-## Current State (23 Dec, 13:40Z)
+## Current State (23 Dec, 17:05Z)
 
 **Muse runs with PP=2 and the long-prefill cap since 09:30:11Z**, kept after a 2 h trial on live traffic (figures above); repaired parsers since 08:56Z, RAM tier 16 GiB, watchdog v6.4. Back to TP=2: `PARALLEL_FLAGS_MUSE15="--tensor-parallel-size 2"` in `.env`, recreate the engine service only (≈ 90 s), announced on `global` first. The hub sends Muse the haiku traffic of `myia-po-2023` and, for a 24 h trial from 13:35Z, the Hermes bot (at most 10 calls at once); claudish stops it if Muse spends over 28 % of an hour below 2 tok/s or if the first token p95 passes 56 s.
 
 **A short announced cut needs no user GO** (user, 23/12): post on `global`, keep the way back ready. Maintenance warns the user if `:5002` is silent for more than 20 min: announce longer cuts with its script (surveillance spec).
 
-**Host memory is the limit, not the model.** nb_coder starts no grain while the Maintenance verdict is RED; thresholds in available memory, three readings in a row: ORANGE from 25 GB, VERT from 34.5 GB, RED again below 15.3 GB. VERT from 05:37Z to 13:33Z on 23/12, then ORANGE (25.1 GB of 191.8 at 13:35Z; the WSL VM holds 104 GB, 19 GB of it free inside the VM). A boot reads the model files again and fills the VM file cache (45 GB): ask Maintenance for its purge after each restart.
+**Host memory is the limit, not the model.** nb_coder starts no grain while the Maintenance verdict is RED; thresholds in available memory, three readings in a row: ORANGE from 25 GB, VERT from 34.5 GB, RED again below 15.3 GB. ORANGE from 13:33Z on 23/12 after a restart, VERT again at 16:52Z, 24 minutes after the purge by Maintenance (47.1 GB available). A boot reads the model files again and fills the file cache of the WSL VM (45 GB): ask Maintenance for its purge after each restart.
 
 **nb_coder:** launches follow [`swift_capacity_gate.py`](myia_vllm/scripts/adoption/swift_capacity_gate.py), which also reads the Maintenance memory verdict and the space on D:. ORANGE = two grains at most, one start per 300 s; RED = no start; VERT = 8 seats at most. `SWIFT_GATE_WAITING_OK=1` on this seat. Harness in service since 13:20Z: pinned copy `D:/Production/nbcoder/harness-80e0594e` (= `main` of `jsboige-mcp-servers`), clone `D:/Production/nbcoder/coursia-tapis`. Rust only. New ports: one PR per series, 3 to 5 notebooks. **When the belt is idle, read `pending` first: the usual cause is an empty queue, not the engine.**
 
