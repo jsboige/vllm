@@ -144,3 +144,36 @@ it is not part of this one.
   met; free memory 10,66 GiB, commit 78,8 % — **not met**. Nothing was started: the pass is paused, to be
   re-read at the next fire (07:47Z). The figures of the pre-registration were not adjusted.
 - D: at the same reading: 373,60 GiB free (20,053 %) — not a condition of this pass (nothing to download).
+
+## Pass 3 — GPU pass in a Mellum window (played 2026-12-23, 08:30Z → 08:40Z)
+
+- Registered at 08:30Z in `PREREGISTRATION-3.md` (commit `61cf90fd23`, PR #944 merged 08:31Z as
+  `1b67e86a5d`), before any call. The user answered Q-P2026-5 on 23/12 (relevé 07:23Z, RAPPORTÉ par
+  ai-01:CoursIA): stop Mellum to measure loyal-6gb, Alpie Seed and SmolSwarm-9B and keep the best;
+  a short announced interruption with the relay no longer needs his accord.
+- Objects checked before the first call: GGUF sha256 `6395c97d…` (5 629 111 232 bytes); CUDA 12.4
+  zips of release `b13526`, sha256 `4e184bd7…` (408 259 842 bytes) and `8c79a9b2…` (391 443 627
+  bytes), extracted to `.tmp/llamacpp-b13526-cuda/`; bench script 26 437 bytes sha256 `258f443b…`;
+  pack 105 112 bytes sha256 `71f21b99…`; `llama-server.exe --version` → build 13526.
+- **Window**: announced on `global` at 08:32Z (cross-post workspace vllm) for 08:36Z → 08:41Z.
+  `docker stop po2026-mellum-awq` 08:35:41Z (card free 15 135 MiB, free RAM 4,61 GiB);
+  `llama-server.exe -m …\alpie_seed-text-q4_k_m.gguf -ngl 99 -c 8192 --jinja --host 127.0.0.1 --port 5031 -a alpie-seed-q4`
+  (log `.tmp/s6/llamasrv-c136.out`); health 200 at 08:36:00Z (card 6 606 MiB used). llama-server
+  stopped, `docker start po2026-mellum-awq` 08:37:14Z, `/health` 200 at 08:40:21Z → **4 min 40 s
+  down**. Vigie after the restart: VERT (exit 0), Mellum 130 tokens in 1,39 s.
+- **Arm B — Mellum as served** (pass-1 proxy 5032; smoke 08:31:48Z, full run 08:32:28Z): **20/40 =
+  0.500**, 0 failed call, 2/40 cut, 39.9 s, dt median 0.795 s, dt max 3.83 s, completion tokens sum
+  2 639; err-classify 7/12, num-fidelity 7/10, fail-extract 3/12, cfg-diff 3/6.
+- **Arm A — Alpie Seed Q4_K_M on GPU** (smoke 08:36:06Z in 1.5 s; full run 08:36:59Z): **33/40 =
+  0.825**, 0 failed call, 2/40 cut, 47.3 s, dt median 0.910 s, dt max 6.29 s, completion tokens sum
+  2 408; err-classify 12/12, num-fidelity 9/10, fail-extract 9/12, cfg-diff 3/6.
+- **Reading rule applied**: both arms readable (0 failed call; 2 < 5 cut); L_A − L_B = +13 ≥ 3 → A
+  « above » on this pack. Pass 1 stays « not readable » (30/40 raw, 2 timeouts); on the GPU the
+  same 40 tasks give 33/40, readable.
+- **Not measured**: throughput under concurrency, the vision tower, loyal-6gb (needs a patched
+  llama.cpp build: base `1f1e6cb2…` + `runtime/llama-cpp-explicit-post.patch`, CUDA), SmolSwarm-9B
+  (BF16 17.56 GiB, larger than the card: needs a quantisation). This bench decides no adoption:
+  the served choice is a separate announced step.
+- **Left on disk**: `.tmp/llamacpp-b13526-cuda/` (extracted) and `.tmp/llamacpp-b13526-cuda-dl/`
+  (the two zips, 0.74 GiB, re-downloadable from the pins above); the two bench JSON files under
+  `myia_vllm/_logs/` (git-ignored). D: 207.53 GiB free (11.14 %) at 08:40Z.
