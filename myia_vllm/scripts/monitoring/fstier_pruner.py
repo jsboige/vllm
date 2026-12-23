@@ -37,6 +37,12 @@ Safety rules
 - Files modified less than `--min-age-min` ago are left alone: a fresh block
   may be mid-promotion (lookup = file existence; a delete between lookup and
   load is the documented `kv_load_failure_policy='fail'` risk).
+- Shard directories (`<3 hex>` and `<2 hex>_g<n>`) that are empty and older than
+  `--min-age-min` are removed with `rmdir`, which refuses a directory that holds
+  anything. The engine creates them again on each store (`_ensure_dirs`); if one
+  goes between that call and the open, that store fails and no request does.
+  Without this step they pile up: 1.16 million of them were found on 2026-12-23,
+  each pass read 4.4 GiB of directory blocks for 924 files and took 5 minutes.
 - No symlink following, no deletion outside the resolved root.
 - Errors are collected per file and reported, never fatal for the whole run.
 
@@ -112,17 +118,30 @@ def compute_cap(root: str, guard_mounts: list[str], max_gib: float,
     }
 
 
-def collect(root: str, min_age_min: int) -> tuple[list[dict], list[str], int, int]:
-    """Return (candidates sorted oldest-first, errors, files_total, bytes_total)."""
+def collect(root: str, min_age_min: int) -> tuple[list[dict], list[str], int, int, list[str]]:
+    """Return (candidates sorted oldest-first, errors, files_total, bytes_total, empty_dirs)."""
     now = time.time()
     min_age_s = min_age_min * 60
     candidates: list[dict] = []
     errors: list[str] = []
     files_total = 0
     bytes_total = 0
+    empty_dirs: list[str] = []
 
     if not os.path.isdir(root):
-        return [], [f"root not found: {root}"], 0, 0
+        return [], [f"root not found: {root}"], 0, 0, []
+
+    def children(directory: os.DirEntry) -> list[os.DirEntry]:
+        """Entries of a shard directory; one that is empty and old enough is noted."""
+        try:
+            with os.scandir(directory.path) as it:
+                entries = list(it)
+            if not entries and now - directory.stat(follow_symlinks=False).st_mtime > min_age_s:
+                empty_dirs.append(directory.path)
+            return entries
+        except OSError as exc:
+            errors.append(f"{directory.path}: {exc}")
+            return []
 
     for ns in os.scandir(root):
         if not ns.is_dir(follow_symlinks=False) or not BLOCK_RE.search(ns.name):
@@ -130,14 +149,14 @@ def collect(root: str, min_age_min: int) -> tuple[list[dict], list[str], int, in
         for shard in os.scandir(ns.path):
             if not shard.is_dir(follow_symlinks=False) or not HEX_RE.match(shard.name):
                 continue
-            for mid in os.scandir(shard.path):
+            for mid in children(shard):
                 # Layouts seen on v0.32.0: <ns>/<3hex>/<2hex>_g<gen>/<hash>.bin
                 # (mid = dir); keep support for a block file directly under
                 # <3hex> in case the mid level disappears on a future release.
                 if mid.is_dir(follow_symlinks=False):
                     if not MID_RE.match(mid.name):
                         continue
-                    entries = os.scandir(mid.path)
+                    entries = children(mid)
                 elif mid.is_file(follow_symlinks=False):
                     entries = [mid]
                 else:
@@ -157,7 +176,7 @@ def collect(root: str, min_age_min: int) -> tuple[list[dict], list[str], int, in
                     candidates.append({"path": entry.path, "size": st.st_size, "mtime": st.st_mtime})
 
     candidates.sort(key=lambda c: c["mtime"])
-    return candidates, errors, files_total, bytes_total
+    return candidates, errors, files_total, bytes_total, empty_dirs
 
 
 def main() -> int:
@@ -177,7 +196,7 @@ def main() -> int:
 
     started = time.time()
     guard = [m.strip() for m in args.guard_mounts.split(",") if m.strip()]
-    candidates, errors, files_total, bytes_total = collect(args.root, args.min_age_min)
+    candidates, errors, files_total, bytes_total, empty_dirs = collect(args.root, args.min_age_min)
     cap = compute_cap(args.root, guard, args.max_gib, args.reserve_pct, args.guest_floor_gib,
                       tier_bytes=bytes_total)
 
@@ -201,6 +220,16 @@ def main() -> int:
             deleted_bytes += c["size"]
             freed += c["size"]
 
+    # A directory emptied by this pass has a fresh mtime: it goes at a later pass.
+    removed_dirs = 0
+    for path in empty_dirs:
+        try:
+            if args.apply:
+                os.rmdir(path)
+            removed_dirs += 1
+        except OSError as exc:  # the engine stored a block there meanwhile
+            errors.append(f"rmdir {path}: {exc}")
+
     state = {
         "ts_utc": utcnow(),
         "root": args.root,
@@ -213,6 +242,7 @@ def main() -> int:
         "candidates": len(candidates),
         "deleted_files": deleted_n,
         "deleted_bytes": deleted_bytes,
+        "deleted_empty_dirs": removed_dirs,
         "bytes_after_expected": bytes_total - freed,
         "errors": errors[:50],
         "errors_count": len(errors),
