@@ -53,6 +53,7 @@ jobs:
           myia_vllm/tests/test_muse_parser_check.py
           myia_vllm/tests/test_profile_api_key.py
           myia_vllm/tests/monitoring/test_fstier_pruner.py
+          myia_vllm/tests/monitoring/test_fstier_cap.py
           myia_vllm/tests/quantization/test_restore_projections.py
           myia_vllm/scripts/testing/test_muse_watchdog_restart.py
           myia_vllm/scripts/adoption/mini_tests

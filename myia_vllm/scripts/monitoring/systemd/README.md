@@ -37,6 +37,20 @@ From Windows, wrap each step in `wsl.exe -d Ubuntu -u root --exec sh -c '…'`, 
 (`schtasks /change /tn fstier-prune /disable`). Two schedulers would run two pruners. The
 `flock` makes that safe, but it is pointless.
 
+## What limits the tier
+
+The smallest of three values (`fstier_state.json` shows them all):
+
+- 100 GiB (`--max-gib`);
+- the free space of the guest disk minus 40 GiB;
+- for C:, the tier itself + the room already inside `ext4.vhdx` + what C: has above its 12 % reserve.
+
+The image never gives space back to C:, so writing inside it takes nothing from C:. Until
+2026-12-23 the rule ignored that room (211 GiB) and the cap was 0 whenever C: was below its
+reserve. The path of the image is in the service file (`--image`): if the distro is
+registered again under another folder, change it there. An image that cannot be read puts the
+old strict rule back, and the state file says so in `errors`.
+
 ## Verify
 
 ```bash

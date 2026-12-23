@@ -13,9 +13,10 @@ Layout (content-addressed, one file per KV block):
     blocks are 26_247_168 B (~25 MB) on the Swift-1.5 nvfp4 config.
 
 Cap policy (arbitrated with Maintenance 2026-10-20, corrected 2026-10-21,
-2026-10-24):
+2026-10-24, 2026-12-23):
     cap = min(MAX_GIB, tier + guest_free - guest_floor,
-              for each guard mount: tier + free - 12% of its total)
+              for each guard mount:
+                  tier + room already inside its disk image + free above 12%)
 
 The tier's own bytes are part of the room it may occupy: the cap answers "how
 big may the tier be", i.e. how far it may grow before free space reaches the
@@ -23,8 +24,17 @@ reserve. Until 2026-10-24 the formula compared the tier's total with free space
 alone, so the tier could never exceed half of its allowed room (and the bytes it
 already held were counted twice).
 
+"Room already inside its disk image" (2026-12-23) is the part of the ext4.vhdx
+that C: has already given and that the guest does not use. Writing there takes
+nothing more from C:. Without that term the cap was 0 whenever C: was below its
+reserve, while the image held 211 GiB of unused room: every block was deleted
+after 30 minutes for no gain on C:. The image size is read at each pass, so a
+compaction of the disk lowers the cap by itself. An unreadable image falls back
+to the strict rule. Upper bound of what the guest can still take from C::
+`max_growth_bytes` in the state file (22 GiB on 2026-12-23), whatever the cap.
+
 The tier physically lives in the Ubuntu WSL ext4.vhdx
-(`C:\\Users\\MYIA\\AppData\\Local\\wsl\\{...}\\ext4.vhdx`, 850 GB, on C:),
+(`C:\\Users\\MYIA\\AppData\\Local\\wsl\\{...}\\ext4.vhdx`, 1002 GiB, on C:),
 NOT on D: — measured 2026-10-21 via the Lxss registry key. So the volume to
 guard is C: (where the vhdx grows) plus the guest filesystem itself. D: at
 90% is a separate host concern and must not cap this tier.
@@ -71,11 +81,34 @@ def utcnow() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def guest_block_usage(root: str) -> tuple[int, int]:
+    """(size of the block device that holds `root`, bytes of it that ext4 uses).
+
+    Everything ext4 does not count as free is used: data, metadata, journal. The
+    blocks it reserves for root are free, and they are part of the image."""
+    dev = os.stat(root).st_dev
+    with open(f"/sys/dev/block/{os.major(dev)}:{os.minor(dev)}/size", encoding="ascii") as fh:
+        device_bytes = int(fh.read()) * 512
+    vfs = os.statvfs(root)
+    return device_bytes, device_bytes - vfs.f_bfree * vfs.f_frsize
+
+
+def image_room(image: str, root: str) -> dict:
+    """Room inside a disk image that its host volume has already given."""
+    image_bytes = os.path.getsize(image)
+    device_bytes, used_bytes = guest_block_usage(root)
+    return {
+        "image": image, "image_bytes": image_bytes, "guest_used_bytes": used_bytes,
+        "reusable_bytes": max(0, image_bytes - used_bytes),
+        "max_growth_bytes": max(0, device_bytes - image_bytes),
+    }
+
+
 def compute_cap(root: str, guard_mounts: list[str], max_gib: float,
                 reserve_pct: float, guest_floor_gib: float,
-                tier_bytes: int = 0) -> dict:
+                tier_bytes: int = 0, images: dict[str, str] | None = None) -> dict:
     """cap = min(max_gib, tier + guest_free - guest_floor,
-                 for each mount: tier + free - reserve%)."""
+                 for each mount: tier + room inside its image + free above reserve%)."""
     checks = {}
     availables = []
     # Guest root filesystem: absolute floor (it hosts the HF cache + WSL system,
@@ -100,12 +133,20 @@ def compute_cap(root: str, guard_mounts: list[str], max_gib: float,
             continue
         reserve = int(usage.total * reserve_pct / 100.0)
         # The vhdx never shrinks, so deleting tier files does not give C: its
-        # space back; but the tier reuses the ext4 blocks it frees, so its size
-        # can grow only until C: free reaches the reserve.
-        available = max(0, tier_bytes + usage.free - reserve)
+        # space back, and writing into the room it already has takes none from C:.
+        room: dict = {}
+        if images and m in images:
+            try:
+                room = image_room(images[m], root)
+            except (OSError, ValueError) as exc:  # unreadable: the strict rule
+                room = {"image": images[m], "image_error": str(exc)}
+        if "reusable_bytes" in room:
+            available = tier_bytes + room["reusable_bytes"] + max(0, usage.free - reserve)
+        else:
+            available = max(0, tier_bytes + usage.free - reserve)
         checks[m] = {
             "path": m, "total_bytes": usage.total, "free_bytes": usage.free,
-            "reserve_bytes": reserve, "available_bytes": available,
+            "reserve_bytes": reserve, "available_bytes": available, **room,
         }
         availables.append(available)
     cap = min([int(max_gib * GIB)] + availables) if availables else 0
@@ -185,6 +226,9 @@ def main() -> int:
     ap.add_argument("--guard-mounts", default="/mnt/c",
                     help="comma-separated volumes whose free space must be preserved "
                          "(default /mnt/c: host of the Ubuntu ext4.vhdx that backs the tier)")
+    ap.add_argument("--image", action="append", default=[], metavar="MOUNT=FILE",
+                    help="disk image that holds the tier and lives on a guard mount; the room "
+                         "it already has does not count against the mount's reserve")
     ap.add_argument("--max-gib", type=float, default=48.0, help="hard cap regardless of free space")
     ap.add_argument("--reserve-pct", type=float, default=12.0, help="percent of a guard mount's total kept free")
     ap.add_argument("--guest-floor-gib", type=float, default=40.0,
@@ -196,9 +240,12 @@ def main() -> int:
 
     started = time.time()
     guard = [m.strip() for m in args.guard_mounts.split(",") if m.strip()]
+    images = dict(item.split("=", 1) for item in args.image)
     candidates, errors, files_total, bytes_total, empty_dirs = collect(args.root, args.min_age_min)
     cap = compute_cap(args.root, guard, args.max_gib, args.reserve_pct, args.guest_floor_gib,
-                      tier_bytes=bytes_total)
+                      tier_bytes=bytes_total, images=images)
+    errors.extend(f"{c['image']}: {c['image_error']}" for c in cap["space_checks"].values()
+                  if "image_error" in c)
 
     over = bytes_total - cap["cap_bytes"]
     deleted_n = 0
