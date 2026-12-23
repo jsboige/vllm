@@ -270,3 +270,80 @@ it is not part of this one.
 - **Left on disk**: `.tmp/s6/smolswarm/SmolSwarm-9B-Q4_K_M.gguf` (5.68 GB) and `.tmp/s6/smol-meta/` under
   the git-ignored `.tmp/` (re-downloadable from the pins above); the two bench JSON files under
   `myia_vllm/_logs/` (git-ignored). D: 185.37 GiB free (9.95 %) at 12:10Z.
+
+## Pass 6 — service qualification of the bench winner (played 2026-12-23, 13:47Z → 13:57Z)
+
+- Registered at 13:47Z in `PREREGISTRATION-6.md` (commit `4d458eb5f4`, PR #952 merged 13:52Z as
+  `02b34b645b`), before any model call of this pass. Why it exists: passes 3-5 measure 40 short text
+  tasks, while **Mellum as served is built for tools** — read on the container at 13:43Z
+  (whitelisted arguments only, no key printed): image `vllm/vllm-openai:v0.23.0`,
+  `--enable-auto-tool-choice --tool-call-parser hermes --reasoning-parser qwen3`, a custom
+  `/chat_template.jinja` and the plugin `mellum_tool_turn.ToolTurnThinkingOff`, `--max-num-seqs 4`,
+  `--max-model-len 131072`, `--max-num-batched-tokens 8192`, `--gpu-memory-utilization 0.8`,
+  `--kv-cache-dtype auto`, restart policy `unless-stopped`. With Mellum up the card shows ≈ 14.1 GiB
+  used / 2.0 GiB free, so **Alpie Seed does not fit beside it**: the comparison is a replacement.
+- **Objects**: same GGUF (size and sha256 re-read at 13:45Z), same `b13526` build (version re-read),
+  same bench and pack pins; the runner `scripts/service_qual.py` is committed with the
+  pre-registration, 17 871 bytes, sha256 `30c087e909d28000ff928c1d4ea6fca1cf95e5406183ae524bde757670c9459b`.
+  Its `--selftest` and `--mem` ran without any model call (pack 40 tasks, 8 tool tasks, no malformed
+  task); ruff and markdownlint clean.
+- **Arm B — Mellum as served** (proxy 5032, played 13:51:51Z → 13:52:14Z, 41 s before the stop):
+  S1 **20/40 = 0.500**, 0 failed call, 1 cut, 19.4 s (err-classify 6/12, fail-extract 4/12,
+  num-fidelity 7/10, cfg-diff 3/6); S3 **163.9 tokens/s** (200 tokens in 1.22 s, prompt 32 tokens);
+  S4 **8/8 exact** tool calls, 0 HTTP failure; S2 **20/40** with 4 calls in flight, **9.5 s**
+  (0 failed, 2 cut, median 0.495 s, max 4.79 s, 2 550 completion tokens = 269.7 tokens/s aggregate).
+  Sampled memory during B: available ≥ 10.77 GiB, commit ≤ 91.12 %.
+- **Window**: announced on `global` 13:50Z (cross-post workspace vllm) for ≈ 13:57Z, opened earlier —
+  `docker stop po2026-mellum-awq` **13:52:55Z** (after the stop: card 1 028 MiB used / 15 146 free,
+  commit 81.70 %, available 10.58 GiB — both launch conditions met);
+  `llama-server.exe -m …\alpie_seed-text-q4_k_m.gguf -ngl 99 -c 32768 -np 4 --jinja --host 127.0.0.1
+  --port 5031 --alias alpie-seed-q4` (log `.tmp/s6/llamasrv-pass6-c139.out`; server log confirms
+  `n_slots = 4, n_ctx_slot = 8192`); health 200 at 13:53:21Z (card 7 373 MiB used); server stopped
+  13:55:23Z, `docker start po2026-mellum-awq` 13:55:26Z, `/health` 200 at **13:57:12Z** →
+  **4 min 17 s down**. Vigie after the restart (13:57:13Z): VERT (exit 0), Mellum 157 tokens in
+  1.40 s (LAN) / 0.92 s (loopback); one vector search at 7.47 s (below the 20 s threshold).
+- **Arm A — Alpie Seed Q4_K_M on GPU, 4 slots** (smoke 13:53:33Z, 8 tokens, cut at the cap as
+  expected; S1 13:53:33Z → 13:54:15Z; runner 13:54:17Z → 13:54:56Z): S1 **33/40 = 0.825**, 0 failed
+  call, 2 cut, **42.3 s** (err-classify 12/12, fail-extract 9/12, num-fidelity 9/10, cfg-diff 3/6);
+  S3 **68.1 tokens/s** (200 tokens in 2.94 s); S4 **8/8 exact** tool calls, 0 HTTP failure, through
+  the server flag `--jinja` alone; S2 **32/40** with 4 calls in flight, **19.1 s** (0 failed, 2 cut,
+  median 1.225 s, max 6.98 s, 2 385 completion tokens = 124.7 tokens/s aggregate). Card while loaded:
+  7 373-7 407 MiB.
+
+  | measure | B — Mellum as served | A — Alpie Seed Q4_K_M (4 slots) |
+  | --- | --- | --- |
+  | S1 sequential score | 20/40 in 19.4 s, 1 cut | **33/40** in 42.3 s, 2 cut |
+  | S2 same pack, 4 in flight | 20/40 in **9.5 s**, 0 failed, 2 cut | 32/40 in 19.1 s, 0 failed, 2 cut |
+  | S2 aggregate output | 269.7 tokens/s | 124.7 tokens/s |
+  | S3 one-call rate | **163.9 tokens/s** | 68.1 tokens/s |
+  | S4 tool calls exact | **8/8** | **8/8** |
+  | Card memory | 14 212 MiB before the stop (container) | 7 373-7 407 MiB |
+  | Context served | 131 072, `--max-num-seqs 4` | 4 × 8 192 = 32 768 |
+
+- **Reading rule applied**: S1 readable on both arms, +13 ≥ 3 → A « above » on the pack (same score
+  as pass 3, 42.3 s against 47.3 s there; pass 3 used one slot of 8192 tokens). S4: **both arms are
+  « tool-capable »** on these 8 tasks (exact ≥ 6, no HTTP failure). S2: score loss 33 − 32 = 1 ≤ 3,
+  0 failed call → passes; aggregate 124.7 tokens/s against Mellum's 269.7. S3: 68.1 ≥ 10 tokens/s →
+  passes, but **2.4× slower per call** than Mellum as served. **Arm A is therefore « qualified as a
+  service candidate on this seat » by this pass's rule** — better score, equal tool score, stable
+  under 4 calls, slower per call and in aggregate, 16× less context.
+- **Memory: what pass 5 called a dip is the server's own memory.** Pass 6 reads three counters.
+  Available memory (`GlobalMemoryStatusEx`) and free memory (`FreePhysicalMemory`) move together here:
+  10.35 GiB free before the stop, 10.52 after it, 6.92 once the model was loaded, 4.05 after S1,
+  **minimum 1.99 GiB available sampled during S2** (0.5 s sampler, 57 samples, commit ≤ 90.33 %),
+  2.13 GiB free at the end of the runner, **13.30 GiB once the server was stopped**, 12.97 GiB with
+  Mellum back. Pass 5's 1.23 GiB was therefore this effect, not another process; the pass-6 stop
+  conditions (commit ≥ 96 %, available < 1.5 GiB) were **not** met. Commit charge 91.49 % before the
+  stop, 86.16 % after the load, 88.45 % after S1, 90.07 % after S2, 80.20 % after the stop, 90.23 %
+  with Mellum back.
+- **Not measured**: behaviour over hours; a context longer than 8192 tokens per slot; the vision
+  tower; a permanent launcher (start at boot, restart after a crash — the llama-server was started
+  by hand here and has no restart policy); exposure beyond the loopback (arm A ran without
+  `--api-key`, loopback only, unlike the served container which requires a key on `0.0.0.0:5027`);
+  tool calls of the fleet's real shapes (long schemas, multi-turn, parallel calls); token efficiency
+  on real workloads; loyal-6gb and SmolSwarm-9B on the same four measures. The 8 tool tasks are
+  simple single-call cases: 8/8 does not establish equivalence with the fleet's tools.
+- **Not decided here**: adoption. The definitive stop of Mellum is the user's decision; the question
+  goes to the `global` registry with this table.
+- **Left on disk**: the two bench JSON files under `myia_vllm/_logs/` and the two runner results
+  under `.tmp/s6/` (all git-ignored). D: 185.27 GiB free (9.945 %) at 13:57Z.
