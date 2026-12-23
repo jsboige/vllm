@@ -1,13 +1,14 @@
-# KV fs-tier pruner for the Swift vLLM engine — owner ai-01:vllm.
+# KV fs-tier pruner for the vLLM engine — owner ai-01:vllm.
 # Installed into the Ubuntu WSL distro (/etc/systemd/system), see README.md next to this file.
-# Same script and parameters as the former Windows task `fstier-prune` (fstier_prune.ps1 defaults).
+# --max-gib 100: the guest disk is shared with the HF cache and the CI runners (182 GiB free on 2026-12-23).
+# --image: the room already inside this disk image does not count against the 12 % reserve of C:.
 [Unit]
-Description=KV fs-tier pruner (Swift vLLM, cap 250 GiB, apply-if-over-cap, min-age 30 min)
+Description=KV fs-tier pruner (vLLM, cap 100 GiB, apply-if-over-cap, min-age 30 min)
 
 [Service]
 Type=oneshot
 # flock: never two pruners at once (a run can take ~5 min on a full tier); a conflict exits 0.
-ExecStart=/usr/bin/flock -n -E 0 /run/fstier-prune.lock /usr/bin/python3 /mnt/d/vllm/myia_vllm/scripts/monitoring/fstier_pruner.py --state-file /mnt/d/vllm/myia_vllm/logs/fstier_state.json --max-gib 250 --reserve-pct 12 --min-age-min 30 --guard-mounts /mnt/c --apply
+ExecStart=/usr/bin/flock -n -E 0 /run/fstier-prune.lock /usr/bin/python3 /mnt/d/vllm/myia_vllm/scripts/monitoring/fstier_pruner.py --state-file /mnt/d/vllm/myia_vllm/logs/fstier_state.json --max-gib 100 --reserve-pct 12 --min-age-min 30 --guard-mounts /mnt/c --image /mnt/c=/mnt/c/Users/MYIA/AppData/Local/wsl/{35b80e90-ad98-4dec-bf31-9c4621b3f17e}/ext4.vhdx --apply
 TimeoutStartSec=25min
 Nice=10
 IOSchedulingClass=best-effort
