@@ -39,6 +39,21 @@ document is that pre-registration.
 
 A size or sha256 mismatch stops the arm before any call.
 
+Note added on 2026-12-23, after the review of PR #910 (no call made under this pass; the registered
+text above and below is unchanged):
+
+1. The pins of the bench script and of the pack are the sizes and sha256 of a **CRLF checkout** (Windows,
+   `core.autocrlf=true`). The same files as stored in git (LF): bench script 26 394 bytes, sha256
+   `7cfc744ccaa0ebe804538a8ae705087fa1e2fdf67c4ea741f1d31ae8b79979fb`; pack 104 255 bytes, sha256
+   `f1dc3424f93e7da4104d3d2f0a8e656c2ad6e2982c40c0369ec4648d0cbc0d4f`.
+2. `main` changed the bench script on 22 December (`9391ccd8ab`: the first of two definitions of
+   `extract_json_obj` removed, 14 lines). As stored in git that file is 25 898 bytes, sha256
+   `fdaad9b05cf68a4ed57ce64f0296d784119ceb535c5a7f49d2e42c444396501d` (CRLF checkout: 26 437 bytes,
+   sha256 `258f443b01f206a083814c0a8d728c6b402a0cc5880da30e8d7e46c2524083a2`): it is not the pinned
+   script, so a checkout of `main` stops pass 2 at its first check. Pass 2 therefore runs from commit
+   `fe4b61e568`, the commit of the pins above. If it is ever run from another commit, a dated line with
+   the new pin is written here before the run.
+
 ## Arms
 
 - **A — Alpie Seed Q4_K_M, CPU only**: `llama-server` with `-ngl 0 -t 8 -c 8192 --jinja`, loopback `127.0.0.1:5031`

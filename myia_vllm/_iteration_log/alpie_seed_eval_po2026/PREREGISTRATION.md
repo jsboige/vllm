@@ -28,6 +28,12 @@ download and before any model call of this bench.
 
 A size or sha256 mismatch stops the arm before any call.
 
+Note added on 2026-12-23, after the review of PR #910 (no call made since pass 1; the registered text
+above and below is unchanged): the pins of the bench script and of the pack are the sizes and sha256 of
+a **CRLF checkout** (Windows, `core.autocrlf=true`). The same files as stored in git (LF): bench script
+26 394 bytes, sha256 `7cfc744ccaa0ebe804538a8ae705087fa1e2fdf67c4ea741f1d31ae8b79979fb`; pack 104 255
+bytes, sha256 `f1dc3424f93e7da4104d3d2f0a8e656c2ad6e2982c40c0369ec4648d0cbc0d4f`.
+
 ## Arms
 
 - **A — Alpie Seed Q4_K_M, CPU only**: `llama-server` from the zip above, `-ngl 0 -t 8 -c 8192 --jinja`,

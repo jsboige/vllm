@@ -1,7 +1,7 @@
 # Alpie Seed 9B Q4_K_M on the seat real-task bench — outcome (c105, 2026-12-20)
 
 Played on 2026-12-20 from 03:47Z to 04:31Z by lane `myia-po-2026:Embeddings` (po-2026), under
-`PREREGISTRATION.md` of this folder (commit `d3e9a498485c324e3559050c7aa1ad7b46a0101`, PR #910).
+`PREREGISTRATION.md` of this folder (commit `d3e9a498485ca324e3559050c7aa1ad7b46a0101`, PR #910).
 Nothing in the pre-registration was changed after the first call.
 
 ## Door and pins
