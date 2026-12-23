@@ -53,7 +53,13 @@ grep -q '^PARALLEL_FLAGS_MUSE15=' "$ENV_FILE" && die 3 "PARALLEL_FLAGS_MUSE15 is
 LIVE="$(docker inspect "$C" --format '{{index .Config.Labels "com.docker.compose.config-hash"}}' 2>/dev/null)"
 [ -n "$LIVE" ] || die 4 "engine container absent: $C"
 TPH="$(hash_of "")"; PPH="$(hash_of "$PP")"
-[ "$LIVE" = "$TPH" ] || die 5 "the running engine is not this profile in TP=2 (running ${LIVE:0:12}, profile ${TPH:0:12})"
+if [ "$LIVE" != "$TPH" ]; then
+  # The profile may have changed since the boot (the engine keeps its old command until it is recreated).
+  # Count only: the command of an engine booted before 2026-12-23 holds the API key.
+  TP2="$(docker inspect "$C" --format '{{json .Config.Cmd}}' 2>/dev/null | grep -c -- '--tensor-parallel-size 2')"
+  [ "$TP2" = 1 ] || die 5 "the running engine is not in TP=2 (running ${LIVE:0:12}, profile ${TPH:0:12})"
+  say "NOTE the profile changed since this boot (running ${LIVE:0:12}, profile ${TPH:0:12}): recreating the engine also applies those changes; read git log of the profile first"
+fi
 [ -n "$PPH" ] && [ "$PPH" != "$TPH" ] || die 5 "the PP=2 configuration does not differ from TP=2"
 [ "$(health)" = 200 ] || die 4 "engine not healthy before the window"
 COMMIT="$(powershell -NoProfile -Command '$m=Get-CimInstance Win32_PerfRawData_PerfOS_Memory; [int](100*$m.CommittedBytes/$m.CommitLimit)' | tr -d '\r')"
