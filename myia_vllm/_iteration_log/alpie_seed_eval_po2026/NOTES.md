@@ -217,3 +217,56 @@ it is not part of this one.
   git-ignored `.tmp/` (re-downloadable from the pins above); WSL `/root/loyal-build/llama.cpp` (source
   and CUDA build) and the apt packages `nvidia-cuda-toolkit` + `g++-12`; the two bench JSON files under
   `myia_vllm/_logs/` (git-ignored). D: 198.14 GiB free (10.636 %) at 10:19Z.
+
+## Pass 5 — SmolSwarm-9B Q4_K_M on the card in a Mellum window (played 2026-12-23, 11:42Z → 12:10Z)
+
+- Registered at 11:38Z in `PREREGISTRATION-5.md` (commit `2e8e138384`, PR #949 merged 11:41Z as
+  `f7c344bf4b`), before any call, under the same Q-P2026-5 answer (third and last named model).
+- **No local quantisation**: the authors publish official GGUFs (`HuggingFaceSwarms/SmolSwarm-9B-GGUF`).
+  Objects checked before the first call: `SmolSwarm-9B-Q4_K_M.gguf`, rev `610fb7db…`, 5 680 522 464 bytes,
+  sha256 `325e0100…` (published in the repo README) — downloaded 11:42:38Z → 12:05:44Z in 23 min 11 s
+  (the Hub CDN answered 504 on six 256 MiB chunks, each resumed by range), size and sha256 equal to the
+  pins; server = pass 3's release `b13526` (`llama-server.exe --version` → build 13526, commit `d2413cefa`);
+  bench script 26 437 bytes sha256 `258f443b…`; pack 105 112 bytes sha256 `71f21b99…`.
+- **Window**: announced on `global` 11:44Z for 11:45-11:55Z, corrected at 12:06Z to 12:07Z (the download
+  ran longer than expected; Mellum stayed up meanwhile). `docker stop po2026-mellum-awq` 12:06:37Z
+  (after the stop: card 997 MiB used / 15 177 free, free RAM 8.15 GiB, commit 80.58 % — both launch
+  conditions met); `llama-server.exe -ngl 99 -c 8192 --jinja --reasoning off --temp 1.0 --top-p 1.0
+  --top-k 40 --min-p 0.0 --host 127.0.0.1 --port 5031` (log `.tmp/s6/llamasrv-smol-c138.out`), health 200
+  at 12:07:00Z (card 6 612 MiB used); server stopped 12:08:23Z, `docker start po2026-mellum-awq` 12:08:24Z,
+  `/health` 200 at 12:10:07Z → **3 min 30 s down**. Vigie after the restart (12:10:07Z): VERT (exit 0),
+  Mellum 146 tokens in 1.24 s (LAN) / 0.85 s (loopback).
+- **Stop condition met at the end of arm A**: the reading taken 2 s after the full run (12:08:05Z) shows
+  free RAM at **1.23 GiB**, below the 2 GiB threshold. The run had just completed (exit 0); the server was
+  stopped at the next action (18 s later) and free RAM read 10.84 GiB once it was gone — the dip was the
+  server's own memory, not another process. Whether the threshold was crossed *during* the run is **not
+  measured** (no reading was taken mid-run).
+- **Arm B — Mellum as served** (pass-1 proxy 5032; smoke 11:43:09Z, full run 11:43:26Z, 23 min before
+  the cut): **19/40 = 0.475**, 0 failed call, 1/40 cut, 17.7 s, dt median 0.33 s, dt max 2.89 s, completion
+  tokens sum 2 209; err-classify 6/12, num-fidelity 6/10, fail-extract 4/12, cfg-diff 3/6.
+- **Arm A — SmolSwarm-9B Q4_K_M on GPU** (smoke 12:07:19Z, 8 tokens, 1/1 cut at the 8-token cap as
+  expected; full run 12:07:19Z → 12:08:03Z): **29/40 = 0.725**, 0 failed call, 1/40 cut, 39.4 s, dt median
+  0.655 s, dt max 5.79 s, completion tokens sum 2 233; err-classify 11/12, fail-extract 9/12, num-fidelity
+  6/10, cfg-diff 3/6. Card while loaded: 6 612-6 649 MiB.
+- **Reading rule applied**: both arms readable (0 failed call, 1 < 5 cut); L_A − L_B = +10 ≥ 3 → A
+  « above » on this pack, with the RAM caveat above.
+- **The three candidates on this pack (40 tasks, thinking off, same pins)**:
+
+  | pass  | candidate on the card  | score           | time     | Mellum the same day  | card       |
+  | ----- | ---------------------- | --------------- | -------- | -------------------- | ---------- |
+  | 3     | Alpie Seed Q4_K_M      | 33/40 = 0.825   | 47.3 s   | 20/40                | 6 606 MiB  |
+  | 4     | loyal-6gb (TQ1_0)      | 33/40 = 0.825   | 134.9 s  | 22/40                | 8 017 MiB  |
+  | 5     | SmolSwarm-9B Q4_K_M    | 29/40 = 0.725   | 39.4 s   | 19/40                | 6 612 MiB  |
+
+  Mellum reads 19, 20 and 22 on three runs of the same pack; each candidate was compared with the run
+  of its own pass. All three are « above » Mellum by the rule. Alpie Seed and loyal-6gb tie on score;
+  Alpie Seed is 2.85× faster on less card memory.
+- **Not measured**: throughput under concurrency, the tool-call format, the vision tower (no `mmproj`),
+  swarm / multi-agent behaviour (SmolSwarm's stated purpose), the other quants, thinking on. The free-RAM
+  threshold of 2 GiB is tight for a server that holds a host copy of its weights: a later pre-registration
+  should take a reading mid-run or set the threshold against the reading taken after the stop.
+- **Not decided here**: adoption. The bench measures; serving a candidate on the card (replacing Mellum or
+  beside it), its hub entry and its callers are a separate announced step.
+- **Left on disk**: `.tmp/s6/smolswarm/SmolSwarm-9B-Q4_K_M.gguf` (5.68 GB) and `.tmp/s6/smol-meta/` under
+  the git-ignored `.tmp/` (re-downloadable from the pins above); the two bench JSON files under
+  `myia_vllm/_logs/` (git-ignored). D: 185.37 GiB free (9.95 %) at 12:10Z.
