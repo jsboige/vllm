@@ -55,6 +55,8 @@ Classifier (thresholds from measured prod behaviour, 2026-11):
     (no state directory) is not concerned. SWIFT_GATE_ORANGE_STARTS=1 lifts the ORANGE cap
     for a caller that limits its own light work at that level (the nb_coder scheduler,
     --orange-max-active); ROUGE and an unreadable verdict still cap.
+    "host_available_gb" (23/12) is the memory available at the time of the probe. It does not
+    classify: the nb_coder scheduler reads it to choose its ORANGE step (--orange-roomy-active).
   + DISK (22/12): free space of the volume that carries the working copies: under 10 % ->
     red, under 15 % -> yellow, reason "disk".
   When several caps apply, "reason" names them all, joined by "+".
@@ -235,13 +237,12 @@ def engine_is_local(url):
     return host in ("", "localhost", "127.0.0.1", "::1")
 
 
-def host_commit_perc():
-    """Host commit charge in percent (Task Manager's "Committed"), or None when not measurable.
+def _performance_info():
+    """The host's PERFORMANCE_INFORMATION (figures in pages), or None off Windows and on failure.
 
-    GetPerformanceInfo reads the system-wide figure. GlobalMemoryStatusEx agrees on this host
+    GetPerformanceInfo reads the system-wide figures. GlobalMemoryStatusEx agrees on this host
     (368.1 / 383.5 GB = 96.0 % by both at 23:35Z) but reports page-file figures capped at the
-    CALLER's job limit when it runs inside one — not a host reading. None off Windows and on
-    API failure.
+    CALLER's job limit when it runs inside one — not a host reading.
     """
     if sys.platform != "win32":
         return None
@@ -259,9 +260,22 @@ def host_commit_perc():
         pi.cb = ctypes.sizeof(_PerformanceInformation)
         if not ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(pi), pi.cb) or not pi.CommitLimit:
             return None
-        return 100.0 * pi.CommitTotal / pi.CommitLimit
+        return pi
     except Exception:
         return None
+
+
+def host_commit_perc():
+    """Host commit charge in percent (Task Manager's "Committed"), or None when not measurable."""
+    pi = _performance_info()
+    return 100.0 * pi.CommitTotal / pi.CommitLimit if pi else None
+
+
+def host_available_gb():
+    """Physical memory available on this host now, in the unit of the seat's verdict (2**30
+    bytes), or None when not measurable. The verdict file is up to five minutes old."""
+    pi = _performance_info()
+    return pi.PhysicalAvailable * pi.PageSize / 2.0 ** 30 if pi else None
 
 
 def with_host_commit(verdict, commit, max_pct=None):
@@ -381,6 +395,7 @@ def probe(url=DEFAULT_URL, state_path=None):
                 "error": "host commit charge unreadable (GetPerformanceInfo)"}, 3
     verdict, reason = with_host_commit(verdict, commit)
     memory = host_memory_level() if local else None
+    available = host_available_gb() if local else None
     disk_free = disk_free_perc() if local else None
     verdict, room = with_host_room(verdict, memory, disk_free)
     reason = "+".join(([reason] if reason else []) + room)
@@ -389,6 +404,7 @@ def probe(url=DEFAULT_URL, state_path=None):
            "preempt_delta": preempt_delta, "kv_gpu_perc": kv, "tries": tries,
            "host_commit_perc": round(commit, 2) if commit is not None else None,
            "host_memory": memory,
+           "host_available_gb": round(available, 1) if available is not None else None,
            "disk_free_perc": round(disk_free, 1) if disk_free is not None else None,
            "age_s": round(age_s, 1) if age_s else None}
     if reason:
@@ -554,6 +570,11 @@ def selftest():
         live_ok = live is not None and 0.0 <= live <= 100.0
         print("host commit: live read on this host = %s (%s)"
               % ("%.2f %%" % live if live is not None else "None", "ok" if live_ok else "FAIL"))
+        ok = ok and live_ok
+        live = host_available_gb()
+        live_ok = live is not None and live > 0.0
+        print("host available memory: live read on this host = %s (%s)"
+              % ("%.1f GB" % live if live is not None else "None", "ok" if live_ok else "FAIL"))
         ok = ok and live_ok
     print("SELFTEST", "PASS" if ok else "FAIL")
     return 0 if ok else 1

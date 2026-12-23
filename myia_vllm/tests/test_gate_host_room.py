@@ -112,3 +112,23 @@ def test_an_idle_engine_does_not_hide_a_full_host(
     monkeypatch.setattr(gate, "disk_free_perc", lambda: free)
     out, got = gate.probe(url=url, state_path=str(tmp_path / "state.json"))
     assert (out["verdict"], got, out.get("reason")) == (verdict, code, reason)
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("http://127.0.0.1:5002/metrics", 24.9),
+    ("http://10.0.0.9:5002/metrics", None),       # engine elsewhere: not its host's memory
+])
+def test_the_available_memory_is_reported_and_does_not_classify(gate, tmp_path, monkeypatch, url, expected):
+    pages = type("PI", (), {"CommitTotal": 70, "CommitLimit": 100, "PageSize": 4096,
+                            "PhysicalAvailable": int(24.9 * 2 ** 30 / 4096)})
+    monkeypatch.setattr(gate, "read_metrics", lambda *a, **k: METRICS)
+    monkeypatch.setattr(gate, "_performance_info", lambda: pages)
+    monkeypatch.setattr(gate, "host_memory_level", lambda: "VERT")
+    monkeypatch.setattr(gate, "disk_free_perc", lambda: 40.0)
+    out, code = gate.probe(url=url, state_path=str(tmp_path / "state.json"))
+    assert (out["verdict"], code, out["host_available_gb"]) == ("green", 0, expected)
+
+
+def test_an_unreadable_available_memory_is_none(gate, monkeypatch):
+    monkeypatch.setattr(gate, "_performance_info", lambda: None)
+    assert gate.host_available_gb() is None and gate.host_commit_perc() is None
