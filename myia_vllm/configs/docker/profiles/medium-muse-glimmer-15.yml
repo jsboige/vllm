@@ -65,6 +65,10 @@
 #     TOOL_PARSER_MUSE15=muse
 #     REASONING_PARSER_MUSE15="muse_answer --reasoning-parser-plugin /middleware/muse_answer_constraint.py"
 #   Checks before and after: myia_vllm/scripts/testing/muse_parser_check.py (replay, constraint, live).
+#   KEY CHANGE without a common deadline: put the new key in VLLM_API_KEY_MEDIUM and the previous one
+#   in VLLM_API_KEY_MEDIUM_OLD, then recreate the engine in an announced window. It accepts both, and
+#   each caller moves when it can. Empty VLLM_API_KEY_MEDIUM_OLD at a later announced restart to refuse
+#   the previous key. The Qwen4 and Swift rollbacks accept VLLM_API_KEY_MEDIUM only.
 #   UNSET by default = the flags are not passed at all (the measured boots pass neither):
 #   VLLM_SPEC_CONFIG_MUSE15 (one compact JSON value = the drafter), CUDAGRAPH_CONFIG_MUSE15
 #   (one compact JSON value, e.g. {"cudagraph_mode":"PIECEWISE"}).
@@ -109,12 +113,25 @@ services:
         OPTS=""
         if [ -n "$${VLLM_SPEC_CONFIG_MUSE15:-}" ]; then OPTS="$$OPTS --speculative-config $$VLLM_SPEC_CONFIG_MUSE15"; fi
         if [ -n "$${CUDAGRAPH_CONFIG_MUSE15:-}" ]; then OPTS="$$OPTS --compilation-config $$CUDAGRAPH_CONFIG_MUSE15"; fi
+        MODEL=${VLLM_MODEL_MUSE15:-/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3}
+        # The API key is never on the command line, which `docker inspect` and `ps` print: vLLM reads
+        # VLLM_API_KEY itself. With that variable empty it would serve WITHOUT a key, so refuse.
+        if [ -z "$${VLLM_API_KEY:-}" ]; then
+          echo "NO-API-KEY: VLLM_API_KEY_MEDIUM is empty in the .env. Refusing to start an open engine."
+          exit 1
+        fi
+        # Two valid keys fit only in --config, a file that must name the model as well.
+        if [ -n "$${VLLM_API_KEY_OLD:-}" ]; then
+          KEYS="$${TMPDIR:-/tmp}/vllm_keys.yaml"
+          ( umask 077; printf 'model: "%s"\napi-key:\n  - "%s"\n  - "%s"\n' "$$MODEL" "$$VLLM_API_KEY" "$$VLLM_API_KEY_OLD" > "$$KEYS" )
+          OPTS="$$OPTS --config $$KEYS"
+          echo "[api-key] two keys accepted: the current one and the previous one"
+        fi
         exec vllm serve \
           --host 0.0.0.0 \
           --port ${VLLM_PORT_GLM:-5002} \
-          --model ${VLLM_MODEL_MUSE15:-/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3} \
+          --model $$MODEL \
           --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b muse-glimmer-15-30b \
-          --api-key ${VLLM_API_KEY_MEDIUM} \
           ${PARALLEL_FLAGS_MUSE15:---tensor-parallel-size 2} \
           --disable-custom-all-reduce \
           --distributed-executor-backend mp \
@@ -150,6 +167,8 @@ services:
               capabilities: [gpu]
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+      - VLLM_API_KEY=${VLLM_API_KEY_MEDIUM} # read by vLLM itself, so it stays off the command line
+      - VLLM_API_KEY_OLD=${VLLM_API_KEY_MEDIUM_OLD:-} # unset/empty = one key (see KEY CHANGE above)
       - NVIDIA_VISIBLE_DEVICES=0,1
       - CUDA_VISIBLE_DEVICES=0,1
       - CUDA_DEVICE_ORDER=PCI_BUS_ID
