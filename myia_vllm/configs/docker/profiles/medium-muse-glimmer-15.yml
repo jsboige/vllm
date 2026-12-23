@@ -41,12 +41,12 @@
 #     are refused (400);
 #   - behaviour over hours under the real fleet load; the WEDGE signature of the Qwen4 prod
 #     (TP worker mute, shm_broadcast 60 s) has no Muse measurement;
-#   - the fs tier is pruned to cap 0 by fstier-prune.timer while C: is under its 12 % reserve
-#     (measured 21/12: 351.7 GB free of 3 997 GB, reserve 479.6 GB).
+#   - the fs tier is capped at 107 GB by fstier-prune.timer (it was wrongly pruned to 0 until 23/12: the
+#     pruner ignored the space already allocated and empty inside the guest disk image).
 #
 # WHAT DIFFERS FROM THE MEASURED GPU-2 BOOTS (each one is a choice, not a measure):
-#   - tensor-parallel-size 2, --disable-custom-all-reduce, NCCL_P2P_DISABLE=1 (the settings of
-#     the Qwen4 prod on these two cards);
+#   - two cards (PP=2 since 23/12, TP=2 before), --disable-custom-all-reduce, NCCL_P2P_DISABLE=1
+#     (the last two are settings of the Qwen4 prod on these cards);
 #   - max-model-len 262 144, max-num-seqs 32 (parity with the Qwen4 prod);
 #   - a private /dev/shm (shm_size 40g) instead of ipc:host: the RAM tier of a dead generation
 #     dies with its container, so the orphan purge is not needed;
@@ -59,14 +59,13 @@
 # KNOBS (.env): VLLM_IMAGE_MUSE15, GPU_UTIL_MUSE15 (0.90), MAX_MODEL_LEN_MUSE15 (262144),
 #   MAX_SEQS_MUSE15 (32), KV_OFFLOAD_GB_MUSE15 (16), MYIA_FS_ADMIT_MIN_HITS (2),
 #   KV_FS_TIER_PATH, VLLM_PORT_GLM.
-#   PARALLEL_FLAGS_MUSE15 (default "--tensor-parallel-size 2"; "--pipeline-parallel-size 2" is the
-#   candidate of myia_vllm/scripts/muse_pp2_window.sh: config accepted by this image, NOT measured).
-#   TOOL_PARSER_MUSE15, REASONING_PARSER_MUSE15 (both default to muse_glimmer). That default damages 11 of
-#   19 recorded answers and ignores response_format (22/12/2026). The values for the next announced
-#   window, checked in this image without a GPU:
-#     TOOL_PARSER_MUSE15=muse
-#     REASONING_PARSER_MUSE15="muse_answer --reasoning-parser-plugin /middleware/muse_answer_constraint.py"
-#   Checks before and after: myia_vllm/scripts/testing/muse_parser_check.py (replay, constraint, live).
+#   PARALLEL_FLAGS_MUSE15: default since 23/12/2026 = PP=2 plus the long-prefill cap (512, adaptive), in
+#   service since 09:30:11Z after 2 h on live traffic (first token p95 56 -> 13 s; ROUND2_20261221.md).
+#   Pool at boot: 2,492,280 tokens (9.51 x 262,144) against 3,114,999 with TP=2.
+#   Back to TP=2: PARALLEL_FLAGS_MUSE15="--tensor-parallel-size 2" in the .env, announced window.
+#   TOOL_PARSER_MUSE15, REASONING_PARSER_MUSE15: default since 23/12/2026 = muse + the muse_answer plugin,
+#   in service since 08:56Z. The upstream muse_glimmer pair damaged 11 of 19 recorded answers and ignored
+#   response_format. Check after any change: myia_vllm/scripts/testing/muse_parser_check.py.
 #   KEY CHANGE without a common deadline: put the new key in VLLM_API_KEY_MEDIUM and the previous one
 #   in VLLM_API_KEY_MEDIUM_OLD, then recreate the engine in an announced window. It accepts both, and
 #   each caller moves when it can. Empty VLLM_API_KEY_MEDIUM_OLD at a later announced restart to refuse
@@ -135,7 +134,7 @@ services:
           --port ${VLLM_PORT_GLM:-5002} \
           --model $$MODEL \
           --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b muse-glimmer-15-30b \
-          ${PARALLEL_FLAGS_MUSE15:---tensor-parallel-size 2} \
+          ${PARALLEL_FLAGS_MUSE15:---pipeline-parallel-size 2 --long-prefill-token-threshold 512 --long-prefill-token-threshold-adaptive} \
           --disable-custom-all-reduce \
           --distributed-executor-backend mp \
           --dtype bfloat16 \
@@ -149,8 +148,8 @@ services:
           --enable-prefix-caching \
           --enable-prompt-tokens-details \
           --enable-auto-tool-choice \
-          --tool-call-parser ${TOOL_PARSER_MUSE15:-muse_glimmer} \
-          --reasoning-parser ${REASONING_PARSER_MUSE15:-muse_glimmer} \
+          --tool-call-parser ${TOOL_PARSER_MUSE15:-muse} \
+          --reasoning-parser ${REASONING_PARSER_MUSE15:-muse_answer --reasoning-parser-plugin /middleware/muse_answer_constraint.py} \
           --default-chat-template-kwargs '{"reasoning_effort":"medium"}' \
           --kv-offloading-size ${KV_OFFLOAD_GB_MUSE15:-16} \
           --kv-offloading-backend native \

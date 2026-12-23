@@ -100,8 +100,8 @@ def test_the_plugin_ends_reasoning_at_the_answer_only(monkeypatch):
     assert ends(ids, ids) and ends(ids, ids[-2:]) and not ends(ids, ids[-1:]) and not ends(ids, [])
 
 
-def test_the_profile_keeps_its_flags_until_the_window():
+def test_the_profile_serves_the_repaired_parsers():
     text = PROFILE.read_text(encoding="utf-8")
-    assert "--tool-call-parser ${TOOL_PARSER_MUSE15:-muse_glimmer} \\" in text
-    assert "--reasoning-parser ${REASONING_PARSER_MUSE15:-muse_glimmer} \\" in text
+    assert "--tool-call-parser ${TOOL_PARSER_MUSE15:-muse} \\" in text
+    assert "--reasoning-parser ${REASONING_PARSER_MUSE15:-muse_answer --reasoning-parser-plugin" in text
     assert f"/middleware/{PLUGIN.name}" in text and "/middleware:/middleware:ro" in text
