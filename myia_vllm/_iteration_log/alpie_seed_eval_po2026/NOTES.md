@@ -53,7 +53,7 @@ Nothing in the pre-registration was changed after the first call.
 
 ## Reading rule applied (fixed before the first call)
 
-```
+```text
 A alpie po2026-c105-alpie-off | model=alpie-seed-q4 | ok=30/40=0.7500 | truncated=0 | err=2 | elapsed_s=1274.4 | thinking=off max_tokens=400 strip=True
 B mellum po2026-c105-mellum-off | model=mellum-12b | ok=21/40=0.5250 | truncated=0 | err=0 | elapsed_s=19.2 | thinking=off max_tokens=400 strip=True
 family delta (A ok - B ok):
@@ -82,7 +82,7 @@ not a model answer. No call was retried: the pre-registration allows one pass pe
 ## Per-task table
 
 | i | family | A ok | B ok |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 0 | err-classify | OK | fail |
 | 1 | err-classify | OK | fail |
 | 2 | err-classify | OK | OK |
@@ -347,3 +347,11 @@ it is not part of this one.
   goes to the `global` registry with this table.
 - **Left on disk**: the two bench JSON files under `myia_vllm/_logs/` and the two runner results
   under `.tmp/s6/` (all git-ignored). D: 185.27 GiB free (9.945 %) at 13:57Z.
+
+## Scratch objects after pass 6 (2026-12-23, c139)
+
+The GGUFs of passes 4 and 5 (11.03 GiB) were removed from `.tmp/` after this pass, D: being at
+9.945 % free; the Alpie Seed GGUF and the `b13526` CUDA build stay until the adoption question
+asked at c139 is answered. The full pins of each object (repository, revision, size, sha256) and
+the reason are in `SCRATCH-OBJECTS.md` in this folder — the pins printed in passes 3 to 5 are
+truncated and do not replace it.
