@@ -30,7 +30,9 @@
 #     code, not measured here), the tiering race fixes #71363/#71362 and nine
 #     days of Qwen4 fixes. Fallback (measured): VLLM_IMAGE_QWEN4=<eval digest>
 #     together with COMPILE_CACHE_VOLUME_QWEN4=vllm-compile-cache-qwen4-35b-a3b.
-#   - gpu-util 0.88 instead of 0.90: GPU 0 carries the Windows desktop and read
+#   - gpu-util 0.86 since 2026-12-14 (user GO, never above: at 0.88 GPU 0 was left
+#     with 523-540 MiB before two WEDGEs). The first choice was 0.88 instead of
+#     0.90: GPU 0 carries the Windows desktop and read
 #     23,812 MiB under the window-5 bench at 0.90 (24,564 total). 0.88 gives
 #     ~490 MiB back for ~0.5 GiB of KV (estimate: ~1.27M tokens, still >4x the
 #     262K window).
@@ -94,20 +96,35 @@ services:
           echo "HF-CACHE-PHANTOM-MOUNT: no >4G blob after 3 min (largest=$$big). Refusing to start. Fix: 'wsl -l -v' (Ubuntu must be Running), then: docker compose -f <this-profile> down && up -d"
           exit 1
         fi
+        MODEL=${VLLM_MODEL_QWEN4:-cyankiwi/Qwen4-35B-A3B-QAT-HAWQ}
+        # The API key is never on the command line, which `docker inspect` and `ps` print: vLLM reads
+        # VLLM_API_KEY itself. With that variable empty it would serve WITHOUT a key, so refuse.
+        if [ -z "$${VLLM_API_KEY:-}" ]; then
+          echo "NO-API-KEY: VLLM_API_KEY_MEDIUM is empty in the .env. Refusing to start an open engine."
+          exit 1
+        fi
+        # Two valid keys (a key change, see medium-muse-glimmer-15.yml) fit only in --config, a file
+        # that must name the model as well.
+        OPTS=""
+        if [ -n "$${VLLM_API_KEY_OLD:-}" ]; then
+          KEYS="$${TMPDIR:-/tmp}/vllm_keys.yaml"
+          ( umask 077; printf 'model: "%s"\napi-key:\n  - "%s"\n  - "%s"\n' "$$MODEL" "$$VLLM_API_KEY" "$$VLLM_API_KEY_OLD" > "$$KEYS" )
+          OPTS="--config $$KEYS"
+          echo "[api-key] two keys accepted: the current one and the previous one"
+        fi
         exec vllm serve \
           --host 0.0.0.0 \
           --port ${VLLM_PORT_GLM:-5002} \
-          --model ${VLLM_MODEL_QWEN4:-cyankiwi/Qwen4-35B-A3B-QAT-HAWQ} \
+          --model $$MODEL \
           --revision ${VLLM_REVISION_QWEN4:-dce1f6dfdeb8b257c01a8837997ad5f3343e9537} \
           --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b \
-          --api-key ${VLLM_API_KEY_MEDIUM} \
           --tensor-parallel-size 2 \
           --disable-custom-all-reduce \
           --engram-config.disk_offload false \
           --trust-remote-code \
           --limit-mm-per-prompt '{"image":4,"video":0}' \
           --dtype auto \
-          --gpu-memory-utilization ${GPU_UTIL_QWEN4:-0.88} \
+          --gpu-memory-utilization ${GPU_UTIL_QWEN4:-0.86} \
           --max-model-len 262144 \
           --kv-cache-dtype ${KV_DTYPE_QWEN4:-fp8} \
           --attention-config.indexer_kv_dtype fp8 \
@@ -125,7 +142,8 @@ services:
           --reasoning-parser qwen4 \
           --speculative-config '${VLLM_SPEC_CONFIG_QWEN4:-null}' \
           --distributed-executor-backend mp \
-          --middleware error_source_capture.ErrorSourceCapture
+          --middleware error_source_capture.ErrorSourceCapture \
+          $$OPTS
     labels:
       - "autoheal=False"
     ipc: host
@@ -138,6 +156,8 @@ services:
               capabilities: [gpu]
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+      - VLLM_API_KEY=${VLLM_API_KEY_MEDIUM} # read by vLLM itself, so it stays off the command line
+      - VLLM_API_KEY_OLD=${VLLM_API_KEY_MEDIUM_OLD:-} # unset/empty = one key
       - NVIDIA_VISIBLE_DEVICES=0,1
       - CUDA_VISIBLE_DEVICES=0,1
       - CUDA_DEVICE_ORDER=PCI_BUS_ID

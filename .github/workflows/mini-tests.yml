@@ -10,12 +10,16 @@ on:
     paths:
       - "myia_vllm/**.py"
       - "myia_vllm/configs/docker/profiles/medium-muse-glimmer-15.yml"
+      - "myia_vllm/configs/docker/profiles/medium-qwen4-35b-a3b.yml"
+      - "myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml"
       - "CLAUDE.md"
       - ".github/workflows/mini-tests.yml"
   pull_request:
     paths:
       - "myia_vllm/**.py"
       - "myia_vllm/configs/docker/profiles/medium-muse-glimmer-15.yml"
+      - "myia_vllm/configs/docker/profiles/medium-qwen4-35b-a3b.yml"
+      - "myia_vllm/configs/docker/profiles/medium-swift15-27b-fstier.yml"
       - "CLAUDE.md"
       - ".github/workflows/mini-tests.yml"
   workflow_dispatch:
@@ -47,7 +51,7 @@ jobs:
           myia_vllm/tests/test_frognano_gate.py
           myia_vllm/tests/test_harness_budget.py
           myia_vllm/tests/test_muse_parser_check.py
-          myia_vllm/tests/test_muse_profile_api_key.py
+          myia_vllm/tests/test_profile_api_key.py
           myia_vllm/tests/monitoring/test_fstier_pruner.py
           myia_vllm/tests/quantization/test_restore_projections.py
           myia_vllm/scripts/testing/test_muse_watchdog_restart.py
