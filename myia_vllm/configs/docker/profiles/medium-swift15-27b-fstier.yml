@@ -180,13 +180,28 @@ services:
           echo "HF-CACHE-PHANTOM-MOUNT: no >4G blob after 3 min (largest=$$big). Refusing to start. Fix: 'wsl - l -v' (Ubuntu must be Running), then: docker compose -f <this-profile> down && up -d"
           exit 1
         fi
+        MODEL=${VLLM_MODEL_SWIFT15:-ukisai/Swift-1.5-Qwen3.8-27b-W4A16-AWQ}
+        # The API key is never on the command line, which `docker inspect` and `ps` print: vLLM reads
+        # VLLM_API_KEY itself. With that variable empty it would serve WITHOUT a key, so refuse.
+        if [ -z "$${VLLM_API_KEY:-}" ]; then
+          echo "NO-API-KEY: VLLM_API_KEY_MEDIUM is empty in the .env. Refusing to start an open engine."
+          exit 1
+        fi
+        # Two valid keys (a key change, see medium-muse-glimmer-15.yml) fit only in --config, a file
+        # that must name the model as well.
+        OPTS=""
+        if [ -n "$${VLLM_API_KEY_OLD:-}" ]; then
+          KEYS="$${TMPDIR:-/tmp}/vllm_keys.yaml"
+          ( umask 077; printf 'model: "%s"\napi-key:\n  - "%s"\n  - "%s"\n' "$$MODEL" "$$VLLM_API_KEY" "$$VLLM_API_KEY_OLD" > "$$KEYS" )
+          OPTS="--config $$KEYS"
+          echo "[api-key] two keys accepted: the current one and the previous one"
+        fi
         exec vllm serve \
           --host 0.0.0.0 \
           --port ${VLLM_PORT_GLM:-5002} \
-          --model ${VLLM_MODEL_SWIFT15:-ukisai/Swift-1.5-Qwen3.8-27b-W4A16-AWQ} \
+          --model $$MODEL \
           --revision ${VLLM_REVISION_SWIFT15:-9dba8a05877150d587215a519ce6befec3c9978a} \
           --served-model-name qwen3.6-35b-a3b swift-1.5-27b \
-          --api-key ${VLLM_API_KEY_MEDIUM} \
           --tensor-parallel-size 2 \
           --gdn-prefill-backend triton \
           --no-enable-flashinfer-autotune \
@@ -218,7 +233,8 @@ services:
           --async-scheduling \
           --default-chat-template-kwargs '{"preserve_thinking":true,"reasoning_effort":"medium"}' \
           --override-generation-config '{"temperature":0.6,"top_p":0.95,"top_k":20,"min_p":0.0,"repetition_penalty":1.0}' \
-          --middleware error_source_capture.ErrorSourceCapture
+          --middleware error_source_capture.ErrorSourceCapture \
+          $$OPTS
     labels:
       - "autoheal=False"
     ipc: host
@@ -231,6 +247,8 @@ services:
               capabilities: [gpu]
     environment:
       - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
+      - VLLM_API_KEY=${VLLM_API_KEY_MEDIUM} # read by vLLM itself, so it stays off the command line
+      - VLLM_API_KEY_OLD=${VLLM_API_KEY_MEDIUM_OLD:-} # unset/empty = one key
       - NVIDIA_VISIBLE_DEVICES=0,1
       - CUDA_VISIBLE_DEVICES=0,1
       - VLLM_WORKER_MULTIPROC_METHOD=spawn

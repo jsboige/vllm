@@ -68,7 +68,8 @@
 #   KEY CHANGE without a common deadline: put the new key in VLLM_API_KEY_MEDIUM and the previous one
 #   in VLLM_API_KEY_MEDIUM_OLD, then recreate the engine in an announced window. It accepts both, and
 #   each caller moves when it can. Empty VLLM_API_KEY_MEDIUM_OLD at a later announced restart to refuse
-#   the previous key. The Qwen4 and Swift rollbacks accept VLLM_API_KEY_MEDIUM only.
+#   the previous key. The rollbacks medium-qwen4-35b-a3b and medium-swift15-27b-fstier read the
+#   same two variables, so a rollback during the change refuses nobody.
 #   UNSET by default = the flags are not passed at all (the measured boots pass neither):
 #   VLLM_SPEC_CONFIG_MUSE15 (one compact JSON value = the drafter), CUDAGRAPH_CONFIG_MUSE15
 #   (one compact JSON value, e.g. {"cudagraph_mode":"PIECEWISE"}).
