@@ -93,6 +93,7 @@ import re
 import subprocess
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import uuid
@@ -994,6 +995,36 @@ def clean_answer(out):
     return out.split("</think>")[-1].strip() if "</think>" in out else out.strip()
 
 
+def _pli_label(s):
+    """Forme de comparaison d'un libellé : sans accents, sans casse, sans bords."""
+    return "".join(c for c in unicodedata.normalize("NFKD", s.strip())
+                   if not unicodedata.combining(c)).casefold()
+
+
+def canon_classe(cls, classes):
+    """Le libellé de l'appelant que `cls` désigne aux accents et à la casse près.
+    Rendu inchangé si aucun libellé ou plusieurs correspondent : le gate reste
+    strict et refuse. Mesuré 24/12 : « réclamation » refusé pour `reclamation`."""
+    if not isinstance(cls, str) or cls in classes:
+        return cls
+    cle = _pli_label(cls)
+    trouves = {c for c in classes if isinstance(c, str) and _pli_label(c) == cle}
+    return trouves.pop() if len(trouves) == 1 else cls
+
+
+def canon_reponse(out, classes):
+    """La même règle sur la réponse de b, c ou du repli : réécrite (le JSON seul)
+    quand la classe change, sinon rendue telle quelle."""
+    objs = rb.extract_json_objs(out)
+    if not objs:
+        return out
+    cls = objs[0].get("classe")
+    canon = canon_classe(cls, classes)
+    if canon == cls:
+        return out
+    return json.dumps(dict(objs[0], classe=canon), ensure_ascii=False)
+
+
 def duo_ready():
     return bool(DUO_MODEL and HUB_URL and HUB_KEY)
 
@@ -1061,6 +1092,8 @@ def _hub_fallback(contract, prompt, gate, t0, turns, cause):
         return None, ""
     try:
         out = ask_fallback(prompt)
+        if isinstance(contract, dict) and "classes" in contract:
+            out = canon_reponse(out, contract["classes"])
         ok, detail = gate(out)
     except Exception as exc:
         return None, f"; repli hub {FALLBACK_MODEL} échoué: {exc!r}"
@@ -1183,7 +1216,7 @@ def run_classify(t, allow_hub_fallback=False):
                      max_tokens=60, prefill=pre_classe)
         objs = rb.extract_json_objs(pre_classe + out_a)
         if objs:
-            classe = str(objs[0].get("classe", ""))
+            classe = canon_classe(str(objs[0].get("classe", "")), classes)
     except Exception as exc:
         err = _engine_error("étape classe", exc, t0, turns)
         if _is_engine_blip(exc):
@@ -1261,7 +1294,7 @@ def run_classify(t, allow_hub_fallback=False):
                            max_tokens=60, prefill=pre_classe)
                 objs = rb.extract_json_objs(pre_classe + out)
                 if objs:
-                    classe = str(objs[0].get("classe", ""))
+                    classe = canon_classe(str(objs[0].get("classe", "")), classes)
             else:
                 # delta signé propre au pointeur : le feedback générique parle de
                 # « JSON corrigé » et de « recopie » — ici le modèle doit rendre
@@ -1300,7 +1333,7 @@ def run_classify(t, allow_hub_fallback=False):
         if defs_ctx:
             p_duo = prompt.replace(f"{classes}. Renvoie", f"{classes}.\n{defs_ctx}Renvoie", 1)
         try:
-            out = ask_duo(p_duo)
+            out = canon_reponse(ask_duo(p_duo), classes)
             ok, detail = gate(out)
         except Exception as exc:
             ok, detail = False, f"appel hub échoué: {exc!r}"
@@ -1325,6 +1358,7 @@ def run_classify(t, allow_hub_fallback=False):
                                     [{"role": "user", "content": prompt + COORD_NOTE}],
                                     max_tokens=3000, timeout=300, api_key=HUB_KEY,
                                     user_agent=UA_STAGE_C))
+            out = canon_reponse(out, classes)
             ok, detail = gate(out)
             return {"ok": ok, "stage": stage, "answer": clean_answer(out),
                     "detail": detail + duo_trace, "turns": turns,
