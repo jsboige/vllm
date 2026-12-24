@@ -373,8 +373,8 @@ is lost: `diff` is not servable at stage a.
   class refusals counted on classify and mix, **250 are a service name returned as
   the class** (`facturation`) and **163 are the right class written with an accent**
   (`réclamation` for `reclamation`). The second is a defect of the harness's
-  comparison, not of the classification: fix proposed in jsboige/vllm#960. All the
-  figures here were measured before it.
+  comparison, not of the classification: fixed by jsboige/vllm#960 (merged 24/12
+  04:38Z). The figures of this first pass were measured before it.
 * `numbers` failures follow the generator's index, not the load (the 08/12 control
   at a shifted index found 13 % at N=1): larger N means more tasks, so higher
   indices. No load effect is claimed.
@@ -426,9 +426,76 @@ not explained. The driver names a knee at 16; this table does not support one.
 
 ## Limits of this campaign
 
-* synthetic payloads; 45 s soaks; **one pass** with the current `classify` code, so
-  the issue's "two passes at different hours" is **not yet met for `classify` and
-  the mixes** (`numbers`, façade and `diff` have 08/12 and 24/12, at N=1/8/16/48);
+* synthetic payloads; 45 s soaks; `classify` and the mixes got their second pass
+  six hours later (next section), `numbers`, façade and `diff` have 08/12 and 24/12
+  at N=1/8/16/48;
 * stage a only: stages b and c are not measured here;
 * files: `D:\vllm-data\bench\seat-po2028\work\campagne_624_20261224_{main,diff,mixce,qualite}.json`,
   `campagne_624_gpu_20261224.csv`, driver `campagne_624_v4.py` / `v5.py` (outside git).
+
+## Second pass for `classify` and the two mixes (24/12, 06:04Z → 06:22Z)
+
+Same engine, same generator, same façade recipe (`:5031`, `hub_key:false`), served
+code at main `7da3831293` (includes jsboige/vllm#960), server sha256
+`9fb5817d448b`. Every run restarts its payload index at 0, in both passes.
+Adoption counter unchanged. GPU 7 633 MiB max, 71.2 °C, 125 W, 73 % mean
+utilisation. The 5-min guard on prod `:5029` stayed green; its one-shot took
+7.7 s at 06:09Z, 2.7 s at 06:14Z, 1.3 s at 06:19Z, 0.7 s after the load.
+
+### Soak ok/s, pass 1 (00:06Z) → pass 2 (06:04Z)
+
+| contract | N=1 | N=8 | N=16 | N=32 | N=48 | N=64 | N=96 |
+|---|---|---|---|---|---|---|---|
+| classify | 3.78 → 3.84 | 15.03 → 16.25 | 18.44 → 21.57 | 25.22 → 26.87 | 27.52 → 29.05 | 29.58 → 31.86 | 28.14 → 29.83 |
+| mix classify + numbers | 1.97 → 2.04 | 6.92 → 7.14 | 8.92 → 10.16 | 10.80 → 13.83 | 14.25 → 18.18 | 12.96 → 21.70 | 12.39 → 20.69 |
+| mix classify + extract | — | — | 9.27 → 15.09 | 9.80 → 20.96 | 15.74 → 27.33 | 20.99 → 29.35 | 13.73 → 28.69 |
+
+Driver knees, pass 1 → pass 2: classify 32 → 32, c+numbers 48 → 64, c+extract
+16 → 48. A knee read from one pass is not a property of the seat.
+
+### Pass 2 latency and tasks per minute
+
+| contract | N=1 p50 / p95 (s), tasks/min | N=8 | N=16 | N=48 | N=96 |
+|---|---|---|---|---|---|
+| classify | 0.25 / 0.38, 230 | 0.44 / 0.69, 975 | 0.67 / 0.98, 1 294 | 1.46 / 1.98, 1 743 | 2.81 / 3.75, 1 790 |
+| mix c + numbers | 0.62 / 1.01, 122 | 0.95 / 2.55, 428 | 1.44 / 2.99, 610 | 2.00 / 6.68, 1 091 | 3.97 / 9.42, 1 241 |
+| mix c + extract | — | — | 0.96 / 2.02, 905 | 1.49 / 3.21, 1 640 | 3.18 / 4.92, 1 721 |
+
+### Gate failures over all runs of each pass, and what #960 changed
+
+| contract | pass 1 | pass 2 | `réclamation` refused (top 4 causes per run) |
+|---|---:|---:|---:|
+| classify | 325 / 8 124 = 4.00 % | 200 / 8 445 = 2.37 % | 131 → **0** |
+| mix c + extract | 77 / 4 182 = 1.84 % | 74 / 6 437 = 1.15 % | 27 → **0** |
+| mix c + numbers | 125 / 4 330 = 2.89 % | 210 / 5 584 = 3.76 % | 32 → **0** |
+
+The class refusals that remain are all `facturation` (a service name returned as
+the class). c + numbers went **up** although the accent refusals are gone: what
+grew are `numbers` refusals, which follow the payload index (see above), and the
+faster pass reaches higher indices (**supposed**: per-task identity is not
+recorded).
+
+### The two passes do not agree, and the cause is not established
+
+classify: +2 to +17 %. Mixes: up to +67 % (c + numbers) and +114 % (c + extract).
+
+* Measured: during the c + numbers soaks at N≥16 the GPU was 58 % busy in pass 1
+  and 74 % in pass 2, so in pass 1 the card was waiting on something else.
+* Ruled out: #960 only rewrites class labels; this session ran nothing heavy
+  during the pass-1 mixes (one 13 s test at 00:10:43Z, inside the classify phase).
+* Not ruled out: other load on this laptop (host CPU was recorded in neither
+  pass), and the pass-1 façade having served `numbers` and chat façade before the
+  mixes.
+
+**For planning, take the lower figure of each pair.**
+
+### Where the issue's exit criterion stands
+
+* **Two passes at different hours: done** — `classify` and both mixes (24/12
+  00:06Z and 06:04Z), `numbers` / façade / `diff` (08/12 and 24/12, N=1/8/16/48),
+  `extract` (06/12 and 07/12).
+* **Not met:** "real payloads" (only `extract` was measured on real material),
+  N=6 (N=8 was run), stages b and c under load for these contracts.
+
+Files: `work\campagne_624_20261224b_{main,mixce}.json`,
+`work\campagne_624_gpu_20261224b.csv`, `work\campagne_624_run_20261224b.log`.
