@@ -517,8 +517,10 @@ def top_diff(a, b):
     """Diff de PREMIER niveau {clé: [valeur_a, valeur_b]} — le contrat mesuré
     v2.1 (check_report : valeurs sérialisées >60 chars exemptées de citation
     verbatim, la mention de clé + qualificatif suffit). Les sous-objets restent
-    des valeurs entières."""
-    return {k: [a.get(k), b.get(k)] for k in set(a) | set(b) if a.get(k) != b.get(k)}
+    des valeurs entières. Ordre des clés : celui de A, puis les nouvelles de
+    B — un `set` changeait le prompt à chaque redémarrage du processus."""
+    return {k: [a.get(k), b.get(k)] for k in dict.fromkeys([*a, *b])
+            if a.get(k) != b.get(k)}
 
 
 _SPEC_TYPES = {"string", "number", "integer", "boolean"}
