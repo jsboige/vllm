@@ -1,10 +1,10 @@
 ---
-description: Cycle surveillance vllm (2 h à :17) — la spec versionnée du cron, prod ai-01 UNIQUEMENT (tout autre siège → wrapper du siège)
+description: Cycle surveillance vllm (5 h à :17) — la spec versionnée du cron, prod ai-01 UNIQUEMENT (tout autre siège → wrapper du siège)
 ---
 
-# Cycle surveillance vLLM (2 h à :17)
+# Cycle surveillance vLLM (5 h à :17)
 
-Le cron ne porte qu'une ligne : `/vllm-surveillance`. Si le skill ne charge pas, lire ce fichier (`d:/vllm/.claude/commands/vllm-surveillance.md`) et l'exécuter. Cadence `17 */2 * * *`, heure locale (mandat user 06/12). Tout changement passe par une PR sur ce fichier.
+Le cron ne porte qu'une ligne : `/vllm-surveillance`. Si le skill ne charge pas, lire ce fichier (`d:/vllm/.claude/commands/vllm-surveillance.md`) et l'exécuter. Cadence `17 */5 * * *`, heure locale (mandat user 06/12 ; **passée de 2 h à 5 h le 24/12** — décision user : la production de carnets se cale sur le surplus d'utilisation de Muse, la place restant à des sous-agents plus massifs). Tout changement passe par une PR sur ce fichier.
 
 **Ce fichier est une liste de contrôle : gestes, seuils, règles courtes.** Le détail daté est dans deux archives, à ouvrir **seulement quand le signal se présente** (`Read` + `offset`) :
 
@@ -31,7 +31,7 @@ Muse Glimmer 1.5 30B sur `:5002`, GPUs 0/1, PP=2 avec plafond de pré-remplissag
    ```
 
    Sections au choix : `engine belt host producers access condense`. `LOOK` = un seuil est franchi, lire la règle ci-dessous. `FAIL` = l'instrument est muet : **jamais** « rien de neuf ». Les fichiers bruts (journal moteur, `/metrics`) sont dans le dossier annoncé en première ligne.
-3. **Canaux** : boîte (`myia-ai-01:vllm` seulement), dashboards `vllm`, `global`, `machine`, `CoursIA`. Un tableau entier se lit par un sous-agent `model: "haiku"` qui rend des citations verbatim ; le jugement reste ici.
+3. **Canaux** : boîte (`myia-ai-01:vllm` seulement), dashboards `vllm`, `global`, `machine`, `CoursIA`. Un tableau entier se lit par un sous-agent `model: "haiku"` qui rend des citations verbatim ; le jugement reste ici. **Sous-agents de lecture/tri sur le modèle local** : agent `muse` (`~/.claude/agents/muse.md`, `model: vllm-myia@swift-1.5-27b`, gratuit, texte seul, appelé **sans** `model`), **au plus 2 simultanés** chez ai-01:vllm (4 chez ai-01:CoursIA) — le reste de la place Muse va aux sous-agents des autres rôles. Repli `general-purpose` + `model: "haiku"` après deux échecs.
 4. **Tapis nb_coder** : le garder au maximum de ce que la machine permet (section « Tapis »). C'est le cœur du cycle.
 5. **PR de la lane** : contrôles, revues, fusions possibles.
 6. **Veille amont** (une passe).
@@ -89,12 +89,13 @@ Muse Glimmer 1.5 30B sur `:5002`, GPUs 0/1, PP=2 avec plafond de pré-remplissag
 
 Rust seulement ; C# en pause jusqu'au 9 janvier. Objectif user : une dizaine de PR par jour, au plus vite.
 
-1. **`pending` d'abord.** Un tapis arrêté l'est presque toujours par une file vide, pas par le moteur. Sous 5 grains en attente, ouvrir un lot de cinq carnets (mécanique : fiche `project-nbcoder-self-supply-lot1`, modèle `lot9`).
-2. **Raison du dernier `held`** : `host-memory-*` → section Hôte ; `launch-gap` et `capacity-target` → normal ; `gate-unknown` → le moteur n'a pas répondu à la porte (normal pendant une coupure) ; `gate-red` / `gate-yellow` → charge de la flotte, ne pas relever les plafonds sans mesure (A23 l.196-204).
-3. **Grains `failed`** : lire le verdict dans `live/runs/issue-<n>-*/verify-<n>.json`. Corriger la **cause** (spec, cellule, harnais) puis remettre en file ; jamais de renvoi à l'aveugle. Une cause qui domine se corrige dans le cycle qui la mesure.
-4. **Grains approuvés** : une PR par série de 3 à 5 carnets. Marqueurs et contrôles CoursIA : fiche `gotchas-coursia-ci-markers`.
-5. **Vie du scheduler** : le gardien `vllm-nbcoder-keepalive` relance en 10 min. `LastTaskResult 2147946720` sur une tâche `Running` = instance tenue, pas un échec. Avant tout lancement à la main, compter les processus ; **jamais** `TaskStop` du scheduler. Harnais épinglé : ne jamais l'éditer, corriger dans `jsboige-mcp-servers` par une PR. (A23 l.199-205)
-6. Ne jamais re-nourrir #28017 ni #28018.
+1. **La porte Muse d'abord (décision user 24/12) : les carnets passent après les sous-agents.** Avant chaque nouvelle génération, lire `vllm:num_requests_running` et `vllm:num_requests_waiting` sur `/metrics`. Lancer seulement si le total en cours reste **≤ 7** **et** que l'attente est **0** ; sinon attendre au grain suivant. Les générations parties se terminent. Si l'attente monte ou que les réponses ralentissent pour la flotte, le dire à claudish (po-2025) avec le chiffre. Un tapis tenu par cette porte n'est pas un tapis en panne.
+2. **`pending` ensuite.** Un tapis arrêté l'est presque toujours par une file vide, pas par le moteur. Sous 5 grains en attente, ouvrir un lot de cinq carnets (mécanique : fiche `project-nbcoder-self-supply-lot1`, modèle `lot9`).
+3. **Raison du dernier `held`** : `host-memory-*` → section Hôte ; `launch-gap` et `capacity-target` → normal ; `gate-unknown` → le moteur n'a pas répondu à la porte (normal pendant une coupure) ; `gate-red` / `gate-yellow` → charge de la flotte, ne pas relever les plafonds sans mesure (A23 l.196-204).
+4. **Grains `failed`** : lire le verdict dans `live/runs/issue-<n>-*/verify-<n>.json`. Corriger la **cause** (spec, cellule, harnais) puis remettre en file ; jamais de renvoi à l'aveugle. Une cause qui domine se corrige dans le cycle qui la mesure.
+5. **Grains approuvés** : une PR par série de 3 à 5 carnets. **Quand une relecture a déjà corrigé un portage, repartir de la branche corrigée, jamais de la branche `nbcoder/auto-…`** (24/12 : #34423 avait perdu les corrections de #34216). Marqueurs et contrôles CoursIA : fiche `gotchas-coursia-ci-markers`.
+6. **Vie du scheduler** : le gardien `vllm-nbcoder-keepalive` relance en 10 min. `LastTaskResult 2147946720` sur une tâche `Running` = instance tenue, pas un échec. Avant tout lancement à la main, compter les processus ; **jamais** `TaskStop` du scheduler. Harnais épinglé : ne jamais l'éditer, corriger dans `jsboige-mcp-servers` par une PR. (A23 l.199-205)
+7. Ne jamais re-nourrir #28017 ni #28018.
 
 ## Organes et veille
 
