@@ -15,7 +15,8 @@ cd /d D:\vllm-data\bench\seat-po2028\veille
 rem Journal borne (revue po-2026) : au-dela de 1 Mio, run.log devient run.prev.log
 rem (ecrase) — deux fichiers au plus, la passe en cours ne perd rien.
 if exist run.log (for %%A in ("run.log") do if %%~zA GTR 1048576 move /y "run.log" "run.prev.log" >nul)
-"C:\Users\jsboi\AppData\Local\Programs\Python\Python313\python.exe" -I voltron_upstream_watch.py --max-items 20 >> run.log 2>&1
+rem 2026-12-24 : 20 par passe (160/jour) ne suivait pas l'amont, retard >= 100 ; 80 = 640/jour.
+"C:\Users\jsboi\AppData\Local\Programs\Python\Python313\python.exe" -I voltron_upstream_watch.py --max-items 80 >> run.log 2>&1
 set RC=%ERRORLEVEL%
 echo exit=%RC% >> run.log
 endlocal & exit /b %RC%
