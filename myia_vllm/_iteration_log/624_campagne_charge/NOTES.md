@@ -499,3 +499,88 @@ classify: +2 to +17 %. Mixes: up to +67 % (c + numbers) and +114 % (c + extract)
 
 Files: `work\campagne_624_20261224b_{main,mixce}.json`,
 `work\campagne_624_gpu_20261224b.csv`, `work\campagne_624_run_20261224b.log`.
+
+## Real payloads, stage a only (24/12, 06:56Z and 07:23Z)
+
+Driver `work\campagne_624_reel.py` (outside git). Façade on :5031 without a hub
+key (stage a only, own jobs and usage directories), same engine as the service.
+186 distinct payloads built per contract (`diff`: 131 changes from git history,
+20 sibling pairs), none reused inside a run. **One pass only.**
+
+* `classify`: GitHub tickets as the deployed upstream watch fetches and formats
+  them (median 1 586 characters).
+* `numbers`: 16-line windows of the seat's own logs (service guard, upstream
+  watch), asking for the first and last values (median 1 458 characters).
+* `diff`: real changes of our compose profiles taken from git history, flattened
+  to one level, secrets redacted (median 14 291 characters).
+* `diff_large`: pairs of sibling profiles (median 12 718 characters).
+
+"Refused" = the mechanical gate still rejected after the stage-a retries. It is
+not an accuracy figure: a gate can accept a wrong answer.
+
+| contract | N | tasks | ok tasks/min | p50 / p95 (s) | refused |
+|---|---:|---:|---:|---|---|
+| classify | 1 | 30 | 151 | 0.28 / 0.57 | 16.7 % (5) |
+| classify | 6 | 60 | 373 | 0.81 / 1.72 | 5.0 % (3) |
+| classify | 16 | 96 | 415 | 1.93 / 2.88 | 5.2 % (5) |
+| numbers | 1 | 30 | 61 | 0.77 / 2.25 | 6.7 % (2) |
+| numbers | 6 | 60 | 270 | 0.78 / 2.63 | 5.0 % (3) |
+| numbers | 16 | 96 | 423 | 1.49 / 5.07 | 3.1 % (3) |
+| diff | 1 | 20 | 6.0 | 10.4 / 20.7 | 0 % |
+| diff | 6 | 40 | 22.8 | 12.7 / 26.5 | 2.5 % (1) |
+| diff | 16 | 64 | 34.2 | 15.8 / 30.5 | 17.2 % (11) |
+| diff_large | 1 | 20 | 3.0 | 11.4 / 32.1 | 15.0 % (3) |
+
+(`ok tasks/min` for `classify` and `numbers` N=1 waves rests on 30 tasks, a few
+seconds of run: an order of magnitude, not a sustained rate.)
+
+### What the refusals are
+
+* `classify`, 13/186: evidence line not found word for word, or a class outside
+  the taxonomy (`perf`, `perf[kernel]`, `security`). Model errors.
+* `numbers`, 8/186: 6 model errors (wrong last ticket number ×5, one missed
+  latency) and **2 false refusals by the gate** (`0.84` copied from `0.84s`,
+  `0.58` from `0.58s`).
+* `diff`, 12/124 on history changes. By number of changed keys: 1 key 2/61,
+  2–3 keys 5/38, 4 or more 5/25.
+
+### `diff` refusals: the cases, not the load
+
+The N=16 window refused 11/64 against 0/20 at N=1, and the number of changed
+keys does not explain it. Control (07:39Z–07:51Z): the same 64 cases replayed
+one at a time through the same façade process refused **11/64 too**. So the
+difference between windows comes from the cases.
+
+The outcome of one case is not stable: 5 were refused in both runs, 6 only at
+N=16, 6 only one at a time (temperature 0). One run of 64 cases; why the output
+varies was not established. A refused `diff` task is worth one more try.
+
+### Gate defect found on `numbers`
+
+On `main`, the gate refused a correct value glued to a unit (`0.84` in `0.84s`,
+`126` in `126car`) and **accepted an invented number carrying a unit**
+(`9999ms`). Fixed in jsboige/vllm#969 (not merged, not deployed at the time of
+writing). The `numbers` refusal figures above were measured before the fix.
+
+The same PR fixes a second defect seen on the way: the `diff` prompt listed the
+keys in `set` order, which changes from one process to the next, so the same
+request got a different prompt after each restart.
+
+### This corrects the earlier `diff` conclusion
+
+The synthetic passes above found `diff` refused in 50–59 % of tasks and called
+it not servable at stage a. On real changes of our own profiles the refusal rate
+is about 10 % (12/124). The synthetic figure does not carry over to this use
+(why was not examined). What stays true: `diff` is slow at stage a, p50 above
+10 s.
+
+A first `diff` run of this campaign was discarded: the driver's flattener turned
+whole shell commands into key names. Its figures appear nowhere here.
+
+### Not measured
+
+Stages b and c on these payloads, a second pass at another hour, accuracy of the
+accepted answers.
+
+Files: `work\campagne_624_reel_20261224.json` (`classify`, `numbers`),
+`work\campagne_624_reel_diff_20261224.json` (`diff`).
