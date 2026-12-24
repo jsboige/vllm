@@ -624,6 +624,18 @@ def _normalize_extract_value(spec, value):
 _SEP_MILLIERS = "    "  # espace, insécable, fine insécable, fine
 
 
+# Les nombres d'un rapport `numbers`, lus de la même façon des deux côtés. Un
+# chiffre précédé d'une lettre appartient à un identifiant (« le 51 de
+# fable51 ») et ne compte pas. Une lettre APRÈS est une unité (`0.84s`,
+# `126car`, `9999ms`) : le nombre compte. Mesuré le 24/12 sur des journaux
+# réels : avec une borne qui refusait la lettre suivante, `0.84` recopié de
+# `0.84s` était dit « inventé », et un `9999ms` inventé passait sans examen.
+# Les ordinaux (`1er`, `2e`, `3rd`) restent hors contrôle.
+_NOMBRE_AVEC_UNITE = re.compile(
+    r"(?<![A-Za-z0-9_])\d+(?![0-9_])"
+    r"(?!(?:er|re|ère|e|ème|eme|nd|rd|st|th)(?![A-Za-zÀ-ÿ]))")
+
+
 def _bornes_nombre(motif):
     """Bornes d'un nombre dans du texte libre : ni chiffre/lettre/underscore
     accolé, et surtout pas un morceau d'un AUTRE nombre. `(?<![.,])` refuse la
@@ -939,10 +951,8 @@ def build_contract(t):
                     if not re.search(rf"(?<!\d){re.escape(n)}(?!\d)", out)]
             if miss:
                 return False, f"nombres manquants dans le rapport : {miss}"
-            for m in rb.NUM_RE.findall(out):
-                # garde alphanum (celle du banc) : le chiffre d'un identifiant
-                # (« le 51 de fable51 ») n'est pas un nombre récitable
-                if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(m)}(?![A-Za-z0-9_])", data):
+            for m in _NOMBRE_AVEC_UNITE.findall(out):
+                if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(m)}(?![0-9_])", data):
                     return False, f"nombre absent des Données (inventé ?): {m}"
             return True, ""
 
