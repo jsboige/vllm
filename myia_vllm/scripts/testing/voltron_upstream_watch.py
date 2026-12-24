@@ -71,16 +71,46 @@ BODY_CHARS = 1500          # par ticket : au-delà, le prompt perd le titre util
 MAX_ITEMS_DEFAULT = 20
 
 # Taxonomie FERMÉE — l'ordre est celui du prompt, les libellés sont comparés à
-# l'identique par le gate (`classe ∈ classes`).
-CLASSES = ["quantization", "wsl2", "qwen", "spec-dec", "kv-cache", "unrelated"]
+# l'identique par le gate (`classe ∈ classes`). « unrelated » en tête et
+# définitions restrictives : mesuré le 24/12 sur deux lots de 80 tickets
+# étiquetés à la main, la précision passe de 54-55 % à 60-70 % sans manqué.
+CLASSES = ["unrelated", "quantization", "wsl2", "qwen", "spec-dec", "kv-cache"]
 CLASS_DEFINITIONS = {
-    "quantization": "AWQ, GPTQ, FP8, NVFP4, compressed-tensors, quantized weights or MoE kernels",
-    "wsl2": "WSL2, Windows, paravirtualization, UVA, pinned memory",
-    "qwen": "Qwen model family, GDN / hybrid attention, checkpoint loading for Qwen",
-    "spec-dec": "speculative decoding, MTP, EAGLE, DFlash, DSpark, draft models",
-    "kv-cache": "KV cache size, offloading, prefix caching, tiering, KV connectors",
-    "unrelated": "none of the above",
+    "quantization": "ONLY if the ticket is about quantized weights or quantized KV "
+                    "(AWQ, GPTQ, FP8, NVFP4, MXFP, W4A16, W8A16, compressed-tensors, "
+                    "Marlin, TurboQuant)",
+    "wsl2": "ONLY if the ticket mentions WSL2, a Windows host, GPU paravirtualization, "
+            "UVA or pinned memory",
+    "qwen": "ONLY if the ticket names a Qwen model or GDN",
+    "spec-dec": "ONLY if the ticket is about speculative decoding: draft model, MTP, EAGLE, "
+                "DFlash, DSpark, n-gram",
+    "kv-cache": "ONLY if the ticket is about the KV cache: its size, offload, tiering, "
+                "prefix caching, KV connectors",
+    "unrelated": "DEFAULT, the most frequent answer. Choose it for other models (MiniMax, "
+                 "Kimi, GLM, DeepSeek, Mistral), ROCm, XPU, tool or reasoning parsers, "
+                 "Rust frontend, CI, multimodal, recipes, unless one of the rules above "
+                 "clearly applies",
 }
+
+# Mots du TITRE qui suffisent à désigner un ticket, sans modèle. Mesuré sur les
+# mêmes 160 tickets : 56 désignations justes sur 57. L'ordre départage un titre
+# qui répond à plusieurs règles.
+TITLE_RULES = [
+    ("spec-dec", r"spec(ulative)?[ -]dec|\bmtp\b|\beagle|dflash|dspark|\bdraft|n-gram"),
+    ("kv-cache", r"\bkv\b|offload|prefix[ -]cach|\btiering\b|connector"),
+    ("quantization", r"\bawq\b|gptq|\bfp8\b|nvfp4|mxfp|quant|compressed[ -]tensors|"
+                     r"marlin|w4a16|w8a16|\bint8\b"),
+    ("qwen", r"qwen|\bgdn\b"),
+    ("wsl2", r"wsl|\bwindows\b|\buva\b|pinned[ -]memory|pin[ -]memory|paravirt"),
+]
+
+
+def title_class(title):
+    """Classe désignée par les mots du titre, ou chaîne vide."""
+    for cls, pattern in TITLE_RULES:
+        if re.search(pattern, title or "", re.I):
+            return cls
+    return ""
 
 
 def read_key(env_path):
@@ -310,37 +340,57 @@ def proof_quality(ligne, item):
     return "hors_corps"
 
 
+MARKS = {"titre": " ⟨preuve = titre, à confirmer⟩",
+         "vide": " ⟨corps vide : le titre est la seule preuve possible⟩",
+         "hors_corps": " ⟨preuve hors du corps, à confirmer⟩"}
+
+
+def _grouped(rows, key):
+    """Lignes d'une liste de candidats, groupées par classe dans l'ordre fermé."""
+    out = []
+    for cls in CLASSES:
+        group = [r for r in rows if key(r) == cls]
+        if not group:
+            continue
+        out += ["", "**%s** (%d)" % (cls, len(group))]
+        for r in group:
+            proof = " — preuve : « %s »" % r["ligne"][:110] if r.get("ligne") else ""
+            out.append("- %s#%d %s%s%s"
+                       % ("PR" if r["is_pr"] else "issue", r["number"], r["title"][:110],
+                          proof, MARKS.get(r.get("preuve"), "")))
+    return out
+
+
 def render_markdown(records, meta):
-    """Résumé publiable : les candidats d'abord, le bruit compté ensuite."""
-    relevant = [r for r in records if r["classe"] not in ("", "unrelated")]
-    unrelated = [r for r in records if r["classe"] == "unrelated"]
+    """Résumé publiable : les candidats d'abord, le bruit compté ensuite.
+
+    Deux listes, parce qu'elles n'ont pas la même valeur : les tickets désignés
+    par leur titre (presque tous justes), puis ceux que seul le modèle retient
+    (presque tous du bruit, gardés comme filet).
+    """
+    hinted = [r for r in records if title_class(r.get("title"))]
+    model_only = [r for r in records if not title_class(r.get("title"))
+                  and r["classe"] not in ("", "unrelated")]
+    relevant = hinted + model_only
+    unrelated = [r for r in records
+                 if r["classe"] == "unrelated" and not title_class(r.get("title"))]
     failed = [r for r in records if not r["classe"]]
     weak = [r for r in relevant if r.get("preuve") == "titre"]
     empty = [r for r in relevant if r.get("preuve") == "vide"]
     foreign = [r for r in relevant if r.get("preuve") == "hors_corps"]
-    MARKS = {"titre": " ⟨preuve = titre, à confirmer⟩",
-             "vide": " ⟨corps vide : le titre est la seule preuve possible⟩",
-             "hors_corps": " ⟨preuve hors du corps, à confirmer⟩"}
     lines = ["### Veille amont vLLM — %d ticket(s) classé(s), %d retenu(s) pour notre pile"
              % (len(records), len(relevant))]
-    if relevant:
-        by = {}
-        for r in relevant:
-            by.setdefault(r["classe"], []).append(r)
-        for cls in CLASSES:
-            if cls not in by:
-                continue
-            lines.append("")
-            lines.append("**%s** (%d)" % (cls, len(by[cls])))
-            for r in by[cls]:
-                mark = MARKS.get(r.get("preuve"), "")
-                lines.append("- %s#%d %s — preuve : « %s »%s"
-                             % ("PR" if r["is_pr"] else "issue", r["number"],
-                                r["title"][:110], r["ligne"][:110], mark))
+    if hinted:
+        lines += ["", "#### Désignés par le titre (%d)" % len(hinted)]
+        lines += _grouped(hinted, lambda r: title_class(r.get("title")))
+    if model_only:
+        lines += ["", "#### Retenus par le modèle seul, à vérifier (%d)" % len(model_only)]
+        lines += _grouped(model_only, lambda r: r["classe"])
     lines.append("")
-    lines.append("Écartés : %d `unrelated`, %d non classés. Gate : classe ∈ taxonomie "
-                 "**et** preuve recopiée mot pour mot depuis le texte ; justesse non mesurée "
-                 "(liste de candidats, pas un verdict)." % (len(unrelated), len(failed)))
+    lines.append("Écartés : %d `unrelated`, %d non classés. Fiabilité mesurée le 24/12 sur "
+                 "160 tickets étiquetés à la main (un seul juge) : première liste 56 justes "
+                 "sur 57, seconde 1 utile sur 35. Des candidats, pas un verdict."
+                 % (len(unrelated), len(failed)))
     if weak:
         lines.append("Preuves faibles : **%d sur %d** ne recopient que la ligne de titre même "
                      "après reprise — le gate les accepte, elles ne prouvent rien du corps."
