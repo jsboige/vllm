@@ -75,7 +75,7 @@ Muse Glimmer 1.5 30B sur `:5002`, GPUs 0/1, PP=2 avec plafond de pré-remplissag
 
 **La mémoire de la machine est la limite, pas le modèle.** Verdict de Maintenance (`C:\ProgramData\maint-scripts\state\memory-headroom-gate.json`), trois lectures de suite : ORANGE dès 25 Go disponibles, VERT dès 34,5 Go, ROUGE sous 15,3 Go.
 
-- VERT = 8 grains au plus ; ORANGE = 2, un départ par 300 s ; ROUGE = aucun départ.
+- VERT = 8 grains au plus ; ROUGE = aucun départ. ORANGE = 4 grains si 25 Go sont encore disponibles au départ (un départ par 300 s), 2 sinon ; après un départ, aucun nouveau grain tant que moins de 22 Go restent ; une ligne `heavy_build` (crates externes) tient le siège à 2. Réponse de Maintenance, 23/12 22:25Z ; le pas à 4 grains n'est pas encore exercé (hôte VERT).
 - ORANGE ou ROUGE qui dure : demander à Maintenance une purge (dashboard `machine`), avec la mesure. Un boot relit les fichiers du modèle et remplit le cache de la VM : la demander après chaque redémarrage. Garde répétée de `drop_caches` : seulement dans les quatre bornes convenues (A23 l.253).
 - Engagement mémoire > 85 % : aucun travail lourd. Citer Go engagés **et** plafond, jamais un pourcentage seul. `wsl --shutdown` et `.wslconfig` ne sont pas à nous.
 - **C:** porte la prod (disques virtuels d'Ubuntu et de Docker) ; **D:** porte le tapis. Ne rien écrire sur H:. Jamais de `du` sur une racine de disque.
