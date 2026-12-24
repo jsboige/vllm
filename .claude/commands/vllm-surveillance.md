@@ -110,6 +110,7 @@ Rust seulement ; C# en pause jusqu'au 9 janvier. Objectif user : une dizaine de 
 
   `SAME` = une ligne. `WAKE` = qualifier (`--qualify`), écrire la décision, puis `--write-baseline` dans la même PR ; relire chaque ligne `FROZEN`. Un `WAKE` vu deux cycles de suite sans décision est du travail en souffrance. `ERR` = instrument en panne. Détail et pièges du Hub (`filter=`, jamais `other=`) : A23 l.364-417.
 - **GitHub** : REST, en bulk ; seaux partagés entre toutes les lanes. Une lecture vide pendant un quota épuisé est une panne d'instrument. Contrôles d'une PR : `--paginate`. `PR gate` : `INCONCLUSIVE`, `STARVED` et `DWELL` se rejouent, `FAILURE` se lit. `gh auth switch -u jsboige` avant chaque écrit ; fusion en `PUT` avec le sha de tête ; pas d'`APPROVE` sur sa propre PR (A23 l.444, l.407, l.470).
+- **Une seule fusion CoursIA à la fois, jamais deux dans la même minute** (24/12) : chaque fusion lance 5 à 20 workflows `push`, et une partie de la CI de CoursIA tourne sur le runner auto-hébergé de la VM de la prod. Une vague de fusions (≥ 24 en 27 min, ≥ 600 runs en 46 min) a coïncidé avec la porte mémoire ORANGE — sous 22 Go restants, **aucun grain nb_coder ne part, pour toutes les lanes**. Corrélation d'une seule soirée ; détail : A15 § Ajouts, 2026-12-24 20:10Z.
 - **Prouveur Lean (#1453)** : aucune passe armée ; ne pas relancer sur `unknotting_11n102_upper` (A23 l.255-257).
 
 ## Fenêtres d'évaluation (GPU 2 ou prod)
