@@ -15,6 +15,9 @@
 #      training jobs (78 MiB = idle driver baseline, CLAUDE.md)
 #   5. a throwaway read-only container sees the INT4-vLLM snapshot complete on the Ubuntu ext4
 #      disk (/dev/sd* ext4 at /root/.cache/huggingface): config.json + every file of the index
+#      `docker run` pulls a missing image by default: on 25/12 10:42Z the DRY run of this script,
+#      pointed at an upstream image that was not local yet, started its 8.8 GiB download. The
+#      throwaway container now runs with `--pull never` (Docker 20.10+): an absent image refuses.
 #
 # Configuration = the author's measured TEXT configuration on one card, overlay v1 (patches 0001
 # + 0002): --tensor-parallel-size 1 (the offset groups must not be split), FP8 KV cache on the
@@ -101,8 +104,8 @@ else
 fi
 
 # 5. snapshot, seen from a read-only throwaway container (no GPU)
-echo "[$(ts)] snapshot check (read-only container, no GPU):"
-MSYS_NO_PATHCONV=1 docker run --rm -i --name "${NAME}-pre" \
+echo "[$(ts)] snapshot check (read-only container, no GPU, --pull never):"
+MSYS_NO_PATHCONV=1 docker run --rm -i --pull never --name "${NAME}-pre" \
   -e HF_HOME="$DST" -e HF_HUB_OFFLINE=1 -e MUSE_MODEL="$MODEL" -e MUSE_DRAFTER="$DRAFTER" -e MUSE_WANT_DRAFTER="${MUSE_DRAFTER:-0}" \
   -v "$SRC:$DST:ro" --entrypoint sh "$IMG" -s <<'EOF'
 set -u
