@@ -113,8 +113,9 @@ if ($WhatIf) {
     Write-Output "What the task would do every $IntervalMinutes min:"
     Write-Output "  - POST /v1/embeddings on :8004 (fleet path) with the key, require dims 2560"
     Write-Output "  - POST /v1/embeddings on :8005 (engine) only to localise a fault"
-    Write-Output "  - HTTP-level check of whisper-webui (:8190), no transcription (GPU 1 is another lane)"
+    Write-Output "  - HTTP-level check of whisper-api (:8190), no transcription (GPU 1 is another lane)"
     Write-Output "  - on failure, restart only the implicated container (cap 2/h), then alert"
+    Write-Output "    (none if it was stopped on purpose: exited with code 0)"
     exit 0
 }
 

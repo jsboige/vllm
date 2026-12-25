@@ -97,11 +97,12 @@ seul conteneur impliqué. Ni lui ni le vigie 5 h ne dépendent d'une session ouv
 | Journal | `D:\Production\Embeddings\logs\liveness-guard.jsonl` (une ligne par passe) |
 
 **Preuve exigée** : POST réel `:8004` avec la clé → HTTP 200 + `model == qwen3-4b-awq-embedding`
-**+ 2560 dims**. `:8005` en localisation seule. Whisper (`whisper-webui`) **au niveau HTTP
+**+ 2560 dims**. `:8005` en localisation seule. STT (`whisper-api`, `:8190`) **au niveau HTTP
 seulement** — il est épinglé GPU 1, qui est le GPU d'une autre lane : jamais de transcription.
 
 **Rails** : jamais de restart d'un conteneur de moins de 5 min (leçon watchdog v5) ; skip si
-Docker Desktop est arrêté délibérément ; cap 2 restarts/conteneur/h ; **401/403 = alerte, pas
+Docker Desktop est arrêté délibérément ; contrôle STT `skipped` si `whisper-api` est arrêté
+volontairement (`exited`, code 0) ; cap 2 restarts/conteneur/h ; **401/403 = alerte, pas
 de restart** (un restart ne répare pas une clé fausse).
 
 ### Schéma du journal (une ligne JSON par passe)
