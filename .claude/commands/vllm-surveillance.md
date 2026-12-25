@@ -6,6 +6,8 @@ description: Cycle surveillance vllm (5 h à :17) — la spec versionnée du cro
 
 Le cron ne porte qu'une ligne : `/vllm-surveillance`. Si le skill ne charge pas, lire ce fichier (`d:/vllm/.claude/commands/vllm-surveillance.md`) et l'exécuter. Cadence `17 */5 * * *`, heure locale (mandat user 06/12 ; **passée de 2 h à 5 h le 24/12** — décision user : la production de carnets se cale sur le surplus d'utilisation de Muse, la place restant à des sous-agents plus massifs). Tout changement passe par une PR sur ce fichier.
 
+**Exception temporaire (25/12 → 28/12 00:00Z)** : cadence **10 h**, expression `53 4,14 * * *` (job `a5fdfc10`, prompt inchangé `/vllm-surveillance`), sur demande du hub `myia-po-2025:claudish` relayant le user (semaine MiniMax à 78 %, remise à zéro le 28/12 00:00Z). Le retour à `17 */5 * * *` est porté par le one-shot `23ee184b` (28/12 02:23Z) ; cette ligne est retirée par la PR de ce retour. Sous-agents de lecture/tri sur `muse` (local, texte seul), pas de `haiku` sur ce siège.
+
 **Ce fichier est une liste de contrôle : gestes, seuils, règles courtes.** Le détail daté est dans deux archives, à ouvrir **seulement quand le signal se présente** (`Read` + `offset`) :
 
 - **A23** = `myia_vllm/docs/history/vllm-surveillance-spec-20261223.md` (la spec d'avant l'allègement du 23/12). `A23 l.N` donne la ligne.
