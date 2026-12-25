@@ -132,6 +132,76 @@
         "pushed": "2026-12-20T16:07:41Z"
       },
       "measured": "2026-12-21T04:00Z"
+    },
+    {
+      "id": "vllm-76676",
+      "why": "Defaut amont (ouvert) : avec un parseur de raisonnement, un marqueur de fin de raisonnement ecrit litteralement dans les ARGUMENTS d'un appel d'outil est supprime sans erreur en non-streaming (la transition qui absorbe un doublon, vllm/parser/qwen3.py:234-239 ; meme transition dans glm47_moe, kimi_k2, minimax_m2, deepseek_v4). Notre pile sert le parseur d'outils muse, de la meme famille moteur (vllm/parser/engine/) ; son parseur de raisonnement est par canaux (to=self<|message|>..<|eom|>) et n'a pas cette transition, donc le declencheur exact est absent du chemin servi. Le risque analogue, non mesure : un marqueur de cadrage Muse ecrit litteralement dans un argument d'outil. merged -> lire ce que le correctif change dans le moteur partage.",
+      "url": "repos/vllm-project/vllm/issues/76676",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-25T05:43Z"
+    },
+    {
+      "id": "vllm-76757",
+      "why": "Correctif amont de 76676, ouvert : Preserve literal THINK_END inside skipped tool spans. Touche vllm/parser/engine/streaming_parser_engine.py (+13), le moteur de flux PARTAGE avec notre parseur d'outils muse, et un test qwen3. merged -> relire le diff sur le chemin muse avant toute montee d'image ; sans changement tant que l'image servee n'est pas reconstruite.",
+      "url": "repos/vllm-project/vllm/issues/76757",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-25T05:43Z"
+    },
+    {
+      "id": "vllm-72549",
+      "why": "Defaut amont (ouvert) : sur modele hybride Mamba/GDN, un decoupage aligne qui rend 0 fait break dans la boucle d'attente, les lectures courtes passent derriere un bloc alors que le KV est a ~5 %. Candidate a la famine de prefill long de notre prod, LIEN NON ETABLI : Muse est dense avec attention hybride (13 couches pleine attention, 39 fenetre glissante), pas Mamba/GDN. state change -> lire la portee exacte du terme hybride.",
+      "url": "repos/vllm-project/vllm/issues/72549",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-25T05:43Z"
+    },
+    {
+      "id": "vllm-72877",
+      "why": "Correctif amont de 72549, ouvert : Skip waiting requests whose Mamba-aligned split is 0. merged -> verifier s'il touche le chemin sans Mamba (le notre) avant de l'esperer.",
+      "url": "repos/vllm-project/vllm/issues/72877",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-25T05:43Z"
+    },
+    {
+      "id": "vllm-74659",
+      "why": "Defaut amont (ouvert) : memoire GPU hors pool KV qui monte par paliers de plusieurs Go sur un serveur hybride Qwen3.5 en mode embedding (v0.33.0), seul un redemarrage la recupere. A surveiller ici (GPU 0 marge ~2,7 GiB, Muse a des couches a fenetre glissante) : rien de mesure chez nous ; un palier hors pool sur nos courbes VRAM -> lire ce ticket.",
+      "url": "repos/vllm-project/vllm/issues/74659",
+      "keys": {
+        "state": ".state",
+        "merged": ".pull_request.merged_at"
+      },
+      "baseline": {
+        "state": "open",
+        "merged": "-"
+      },
+      "measured": "2026-12-25T05:43Z"
     }
   ]
 }
