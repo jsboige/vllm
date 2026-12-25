@@ -177,39 +177,73 @@ def select_new(items, last_number, max_items):
     return fresh[:max_items], max(0, len(fresh) - max_items)
 
 
-STRICT_INSTR = ("Consigne : ligne_cle doit être une phrase recopiée du CORPS du ticket, "
-                "jamais la ligne de titre ni le titre lui-même.")
 MIN_BODY_FOR_PROOF = 40
+EVIDENCE_PREFIX = "> "     # marque les lignes du corps recevables comme preuve
+MIN_EVIDENCE_CHARS = 20    # en deçà, une ligne ne prouve rien
+LINE_CHARS = 200           # une ligne plus longue se recopie mal : on la coupe
+_HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+_CHECKBOX = re.compile(r"^[-*] \[[ xX]\]")
+
+
+def collapse(text):
+    return re.sub(r"\s+", " ", (text or "").strip())
 
 
 def body_text(item):
-    return re.sub(r"\s+", " ", (item.get("body") or "").strip())
+    return collapse(item.get("body"))
+
+
+def evidence_body_lines(item):
+    """Lignes du corps recevables comme preuve, bornées à BODY_CHARS au total.
+
+    Écartés : commentaires HTML, titres markdown et cases à cocher (texte du
+    gabarit de PR, pas du ticket), lignes trop courtes, lignes qui répètent le
+    titre. Une ligne longue est coupée à un mot : son début reste verbatim.
+    """
+    title = collapse(item.get("title"))
+    out, used = [], 0
+    for raw in _HTML_COMMENT.sub("", item.get("body") or "").splitlines():
+        ln = collapse(raw)
+        if (len(ln) < MIN_EVIDENCE_CHARS or ln.startswith("#") or ln.startswith("```")
+                or _CHECKBOX.match(ln) or (title and title in ln)):
+            continue
+        if len(ln) > LINE_CHARS:
+            head = ln[:LINE_CHARS]
+            ln = head.rsplit(" ", 1)[0] if " " in head[MIN_EVIDENCE_CHARS:] else head
+        if used + len(ln) > BODY_CHARS:
+            break
+        out.append(ln)
+        used += len(ln)
+    return out
 
 
 def task_data(item, strict=False):
     """Titre en tête (c'est lui qui classe), corps borné ensuite.
 
-    `strict` place une consigne AVANT le texte. Mesuré le 04/12 sur 18 tickets
-    réels (A/B appairé, 3 bras, `X-Voltron-Probe: 1`) : preuve prise dans le corps
-    11/18 sans consigne, **17/18** consigne en tête, 15/18 consigne en pied. La
-    consigne en tête déplace la classe sur 3 des 18 tickets — d'où son usage en
-    reprise ciblée (uniquement quand la preuve initiale n'est que le titre), et
-    jamais comme forme par défaut.
+    `strict` envoie le corps en lignes préfixées, pour restreindre la preuve à
+    ces lignes (`evidence_prefixes`, gate d'égalité). Aucune consigne n'entre
+    dans `data` : tout ce qui s'y trouve est recopiable comme preuve, et la
+    consigne placée en tête l'était dans 1 120 des 1 534 reprises retenues
+    entre le 04/12 et le 24/12.
     """
     title = (item.get("title") or "").strip()
-    body = body_text(item)[:BODY_CHARS]
     kind = "PR" if item.get("is_pr") else "issue"
-    data = "%s #%s : %s\n%s" % (kind, item.get("number"), title, body)
-    return STRICT_INSTR + "\n" + data if strict else data
+    head = "%s #%s : %s" % (kind, item.get("number"), title)
+    if strict:
+        return "\n".join([head] + [EVIDENCE_PREFIX + ln for ln in evidence_body_lines(item)])
+    return head + "\n" + body_text(item)[:BODY_CHARS]
 
 
 def payload_for(item, strict=False):
-    return {
+    payload = {
         "type": "classify",
         "data": task_data(item, strict=strict),
         "classes": CLASSES,
         "class_definitions": CLASS_DEFINITIONS,
     }
+    if strict:
+        payload["evidence_prefixes"] = [EVIDENCE_PREFIX]
+    return payload
 
 
 TRANSPORT_STAGES = ("engine-down", "engine-error", "failed")
@@ -254,12 +288,14 @@ def header_line(item):
 
 
 def proof_quality(ligne, item):
-    """La preuve vient-elle du CORPS, ou seulement du titre recopié ?
+    """La preuve vient-elle du CORPS ? Sinon : titre recopié, ou autre chose.
 
     Mesuré au premier passage réel (04/12) : sur 12 tickets, 3 preuves acceptées par
     le gate n'étaient que l'écho de la ligne de titre (« PR #71826 : [Core] … »).
     Le gate du contrat ne peut pas le distinguer — la sous-chaîne est valide. On le
     marque donc ici, mécaniquement, plutôt que de le présenter comme une preuve.
+    `corps` exige que la ligne soit dans le corps du ticket : « tout ce qui n'est
+    pas le titre » comptait aussi une consigne ou un libellé recopié.
     """
     lg = re.sub(r"\s+", " ", (ligne or "").strip())
     if not lg:
@@ -269,7 +305,9 @@ def proof_quality(ligne, item):
     if lg in re.sub(r"\s+", " ", header_line(item)) or (title and title in lg):
         # sans corps il n'y a rien d'autre à recopier : ce n'est pas une faiblesse du modèle
         return "titre" if len(body_text(item)) >= MIN_BODY_FOR_PROOF else "vide"
-    return "corps"
+    if lg in body_text(item) or lg in collapse(_HTML_COMMENT.sub("", item.get("body") or "")):
+        return "corps"
+    return "hors_corps"
 
 
 def render_markdown(records, meta):
@@ -279,8 +317,10 @@ def render_markdown(records, meta):
     failed = [r for r in records if not r["classe"]]
     weak = [r for r in relevant if r.get("preuve") == "titre"]
     empty = [r for r in relevant if r.get("preuve") == "vide"]
+    foreign = [r for r in relevant if r.get("preuve") == "hors_corps"]
     MARKS = {"titre": " ⟨preuve = titre, à confirmer⟩",
-             "vide": " ⟨corps vide : le titre est la seule preuve possible⟩"}
+             "vide": " ⟨corps vide : le titre est la seule preuve possible⟩",
+             "hors_corps": " ⟨preuve hors du corps, à confirmer⟩"}
     lines = ["### Veille amont vLLM — %d ticket(s) classé(s), %d retenu(s) pour notre pile"
              % (len(records), len(relevant))]
     if relevant:
@@ -305,12 +345,15 @@ def render_markdown(records, meta):
         lines.append("Preuves faibles : **%d sur %d** ne recopient que la ligne de titre même "
                      "après reprise — le gate les accepte, elles ne prouvent rien du corps."
                      % (len(weak), len(relevant)))
+    if foreign:
+        lines.append("Preuves hors du corps : **%d sur %d** — ni le titre ni une phrase du "
+                     "ticket." % (len(foreign), len(relevant)))
     if empty:
         lines.append("Corps vide : **%d sur %d** — rien d'autre à recopier que le titre."
                      % (len(empty), len(relevant)))
     redone = sum(1 for r in records if r.get("reprise"))
     if redone:
-        lines.append("Reprises (consigne en tête, sur preuve faible uniquement) : **%d** — "
+        lines.append("Reprises (preuve restreinte aux lignes du corps, sur preuve faible uniquement) : **%d** — "
                      "la classe peut avoir changé à la reprise." % redone)
     if failed:
         for r in failed[:5]:
@@ -459,11 +502,14 @@ def main(argv=None):
                "created_at": it.get("created_at", ""), "classe": classe,
                "ligne": ligne, "preuve": proof_quality(ligne, it),
                "stage": stage, "detail": detail, "dt_s": dt_s}
-        # reprise ciblée : la première réponse n'a recopié que la ligne de titre, alors
-        # qu'un corps existe. Un seul essai, consigne en tête (mesuré +6/7 le 04/12).
-        if (classe and rec["preuve"] == "titre"
-                and len(body_text(it)) >= MIN_BODY_FOR_PROOF):
+        # reprise ciblée : la première preuve ne vient pas du corps, alors qu'un corps
+        # existe. Un seul essai, preuve restreinte aux lignes du corps par la gate.
+        if (classe and rec["preuve"] in ("titre", "hors_corps")
+                and len(body_text(it)) >= MIN_BODY_FOR_PROOF
+                and evidence_body_lines(it)):
             c2, l2, s2, d2, dt2 = attempt(it, strict=True)
+            if l2.startswith(EVIDENCE_PREFIX):
+                l2 = l2[len(EVIDENCE_PREFIX):]
             if is_transport_failure(s2):
                 # la première classification est gardée ; on s'arrête après l'avoir écrite
                 rec["detail"] = "reprise impossible : %s" % s2
