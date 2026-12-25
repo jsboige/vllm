@@ -49,6 +49,31 @@ def test_ordinals_are_not_checked():
     assert gate(["200"])("Le 1er essai et la 2e sonde rendent 200.") == (True, "")
 
 
+def test_decimal_fragments_are_not_independent_numbers():
+    for value in ("84", "0", "0.8"):
+        ok, _ = gate(["200"])(f"Code 200, latence {value}.")
+        assert not ok, value
+    for value in ("84", "0"):
+        ok, _ = gate([value])("Latence 0.84s.")
+        assert not ok, value
+    assert gate(["0.84"])("Latence 0.84s.") == (True, "")
+    assert gate(["1,25"], "Valeur 1,25s")("Valeur 1,25s.") == (True, "")
+
+
+def test_decimal_comma_and_point_are_the_same_number():
+    # a French report writes 0,84 for a log that says 0.84s
+    assert gate(["0.84"])("Latence 0,84 s.") == (True, "")
+    assert gate(["0,84"])("Latence 0.84s.") == (True, "")
+
+
+def test_unspaced_list_is_read_item_by_item():
+    data = "ids 1,2,3 code 200"
+    assert gate(["2"], data)("Code 200, ids 1, 2 et 3.") == (True, "")
+    assert gate(["200"], data)("Code 200, ids 1,2,3.") == (True, "")
+    ok, why = gate(["200"], data)("Code 200, id 4.")
+    assert ok is False and "4" in why, why
+
+
 def test_missing_wanted_number_is_still_refused():
     ok, why = gate(["126"])("Code 200.")
     assert ok is False and "126" in why, why
