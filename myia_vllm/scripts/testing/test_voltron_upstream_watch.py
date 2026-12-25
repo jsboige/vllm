@@ -140,8 +140,39 @@ def test_render_groups_relevant_classes_and_counts_the_noise():
     assert "4 ticket(s) classé(s), 2 retenu(s)" in md
     assert "**wsl2** (1)" in md and "**kv-cache** (1)" in md
     assert "Écartés : 1 `unrelated`, 1 non classés" in md
-    assert "justesse non mesurée" in md       # la réserve honnête est publiée
+    assert "Des candidats, pas un verdict" in md   # la réserve honnête est publiée
     assert "non classé : issue#4" in md
+
+
+def test_title_class_reads_the_title_only_and_stays_silent_otherwise():
+    assert M.title_class("[KV Offload] Skip CPU pins") == "kv-cache"
+    assert M.title_class("[Spec Decode] TP8 KV sharding for DSpark") == "spec-dec"
+    assert M.title_class("Fix nvfp4 cutedsl moe gc leak") == "quantization"
+    assert M.title_class("[Bug]: minimax_m3 tool parser drops every argument") == ""
+    assert M.title_class(None) == ""
+    assert M.title_class("connector API change") == ""
+    assert M.title_class("KV connector API change") == "kv-cache"
+
+
+def test_render_puts_title_hits_first_even_when_the_model_says_unrelated():
+    hit = _rec(5, "unrelated", ligne="")
+    hit["title"] = "[KV Offload] Finish pending drains"
+    other = _rec(6, "qwen")
+    md = M.render_markdown([other, hit, _rec(7, "unrelated")], {"run_at": "X"})
+    assert "2 retenu(s)" in md and "Écartés : 1 `unrelated`" in md
+    assert md.index("Désignés par le titre (1)") < md.index("modèle seul, à vérifier (1)")
+    assert md.index("issue#5") < md.index("issue#6")
+    assert "preuve : «  »" not in md          # pas de preuve vide affichée
+
+
+def test_title_hint_with_failed_model_is_not_counted_as_discarded():
+    hit = _rec(5, "", ligne="")
+    hit["title"] = "KV connector issue"
+    md = M.render_markdown([hit, _rec(6, "")], {"run_at": "X"})
+    assert "1 retenu(s)" in md
+    assert "0 `unrelated`, 1 non classés" in md
+    assert "non classé : issue#5" not in md
+    assert "non classé : issue#6" in md
 
 
 def test_render_with_nothing_relevant_still_says_so():
