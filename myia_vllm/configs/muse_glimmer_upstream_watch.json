@@ -139,7 +139,7 @@
       "url": "repos/vllm-project/vllm/issues/76676",
       "keys": {
         "state": ".state",
-        "merged": ".pull_request.merged_at"
+        "merged": "? .pull_request.merged_at"
       },
       "baseline": {
         "state": "open",
@@ -153,7 +153,7 @@
       "url": "repos/vllm-project/vllm/issues/76757",
       "keys": {
         "state": ".state",
-        "merged": ".pull_request.merged_at"
+        "merged": "? .pull_request.merged_at"
       },
       "baseline": {
         "state": "open",
@@ -167,7 +167,7 @@
       "url": "repos/vllm-project/vllm/issues/72549",
       "keys": {
         "state": ".state",
-        "merged": ".pull_request.merged_at"
+        "merged": "? .pull_request.merged_at"
       },
       "baseline": {
         "state": "open",
@@ -181,7 +181,7 @@
       "url": "repos/vllm-project/vllm/issues/72877",
       "keys": {
         "state": ".state",
-        "merged": ".pull_request.merged_at"
+        "merged": "? .pull_request.merged_at"
       },
       "baseline": {
         "state": "open",
@@ -195,7 +195,7 @@
       "url": "repos/vllm-project/vllm/issues/74659",
       "keys": {
         "state": ".state",
-        "merged": ".pull_request.merged_at"
+        "merged": "? .pull_request.merged_at"
       },
       "baseline": {
         "state": "open",
