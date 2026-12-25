@@ -319,3 +319,268 @@ stage a and 2 at stage b.
   façade — still the real lever.
 * what bounds stage a past N=48 (flat throughput, half-idle GPU) needs a profile, not
   more load.
+
+# Campaign of 2026-12-24 — the other contracts (00:06Z → 00:41Z, stage a only)
+
+Fills the contracts left unmeasured by the two `extract` campaigns. **21 635 tasks,
+all at stage a, 0 call to the hub.**
+
+| item | value |
+|---|---|
+| façade | second instance of the served code on `127.0.0.1:5031` (`hub_key:false`, own usage and jobs directories), sha256 of the served server `2c236180a1f0…` |
+| engine | `voltron-1.1-mini` on `127.0.0.1:5028`, `--max-num-seqs 64`, fp8 KV, 32 K context, no KV offload tier |
+| payloads | `bench_voltron_contracts.py` with 0–3 neutral filler lines (**synthetic**, not real material) |
+| plan | per contract and N: one wave of `max(24, 3N)` tasks, then one 45 s soak; the soak is what is tabulated |
+| adoption counter | unchanged (`X-Voltron-Probe: 1` honoured in every window) |
+| host | GPU 7 551 MiB max of 8 192 (+~290 MiB over idle), 71.6 °C max, 124.8 W max, 64 % mean utilisation |
+| prod `:5029` during the load | guard green every 5 min; its one-shot latency rose from ~0.8 s to 6.5 s at the worst point |
+
+## Sustained throughput (ok/s, soak windows)
+
+| contract | N=1 | N=8 | N=16 | N=32 | N=48 | N=64 | N=96 | tasks/min at 1 / 8 / 16 |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| classify | 3.78 | 15.03 | 18.44 | 25.22 | 27.52 | 29.58 | 28.14 | 227 / 902 / 1 106 |
+| numbers | 1.31 | 4.93 | 7.20 | 8.63 | 10.12 | 11.63 | 10.54 | 79 / 296 / 432 |
+| chat façade | 1.93 | 7.70 | 10.67 | 13.10 | 19.67 | 18.81 | 21.06 | 116 / 462 / 640 |
+| mix 50/50 (classify + numbers) | 1.97 | 6.92 | 8.92 | 10.80 | 14.25 | 12.96 | 12.39 | 118 / 415 / 535 |
+
+## p50 / p95 (s) of the same soaks, and gate failures
+
+| contract | N=1 | N=16 | N=48 | N=96 | gate failures over the soaks |
+|---|---|---|---|---|---|
+| classify | 0.21 / 0.43 | 0.65 / 1.36 | 1.30 / 2.67 | 2.63 / 5.06 | 3.8–4.5 %, **same at N=1 as at N=96** |
+| numbers | 0.70 / 1.12 | 1.77 / 4.70 | 3.39 / 9.84 | 6.62 / 17.34 | 0 % at N≤8, 4.7–9.4 % at N≥16 |
+| chat façade | 0.53 / 0.66 | 1.51 / 2.01 | 2.42 / 3.31 | 4.60 / 5.58 | 0.0 % |
+| mix 50/50 | 0.60 / 1.04 | 1.55 / 4.04 | 3.24 / 8.24 | 6.54 / 13.34 | 1.1–4.6 % |
+
+`diff` (soak, N=8 / 16 / 48): **0.15 / 0.29 / 0.60 ok/s**, p50 20.4 / 19.7 / 27.4 s,
+p95 31.7 / 33.6 / 48.9 s, **gate failures 54.5 / 59.2 / 50.9 %**. One task in two
+is lost: `diff` is not servable at stage a.
+
+## Readings
+
+* **The engine's running cap is the ceiling past N=64.** At N=96 the peaks are
+  64 running and 32–39 waiting on classify, numbers, façade and mix: the extra
+  concurrency only queues. That is one bound of stage a; it does not explain the
+  plateau already visible between N=48 and N=64.
+* Knee reported by the driver (first N after which the soak gains less than 10 %):
+  classify 32, numbers 64, façade 48, mix 48. It is **a single pass**, and the
+  classify "32" rests on a 9 % step from N=32 to N=48 against a 10 % threshold: read
+  all four as "flat past ~32–64", not as precise figures. The issue asks for N=6;
+  these runs used N=8.
+* KV peak stays at 30–32 % (numbers N=96, diff N=48): memory never bound.
+* **classify failures are content, not load**, and have two causes. Of the 413
+  class refusals counted on classify and mix, **250 are a service name returned as
+  the class** (`facturation`) and **163 are the right class written with an accent**
+  (`réclamation` for `reclamation`). The second is a defect of the harness's
+  comparison, not of the classification: fixed by jsboige/vllm#960 (merged 24/12
+  04:38Z). The figures of this first pass were measured before it.
+* `numbers` failures follow the generator's index, not the load (the 08/12 control
+  at a shifted index found 13 % at N=1): larger N means more tasks, so higher
+  indices. No load effect is claimed.
+
+## Against 08/12 (other day, other hour)
+
+Soak ok/s at N=1 / 8 / 16 / 48, stage a only, same generator:
+
+| contract | 08/12 15:07Z | 24/12 00:06Z | change | comparable? |
+|---|---|---|---|---|
+| classify | 1.75 / 5.96 / 8.51 / 17.89 | 3.78 / 15.03 / 18.44 / 27.52 | +54 to +152 % | **no** — the proof step changed (`5b19d5d446`, line pointer instead of copy) |
+| numbers | 1.32 / 6.03 / 7.62 / 11.81 | 1.31 / 4.93 / 7.20 / 10.12 | −1 to −18 % | yes |
+| chat façade | 2.00 / 9.09 / 11.55 / 19.97 | 1.93 / 7.70 / 10.67 / 19.67 | −1 to −15 % | yes |
+| diff (8 / 16 / 48) | 0.13 / 0.64 / 0.97 | 0.15 / 0.29 / 0.60 | +15 to −55 % | yes, on small samples (22–110 tasks) |
+| mix 50/50 | 1.59 / 5.76 / 7.52 / 13.19 | 1.97 / 6.92 / 8.92 / 14.25 | +8 to +24 % | **no** — contains classify |
+
+The spreads of `numbers`, façade and `diff` between the two dates are not explained
+by these runs (same engine, same generator; the host's other load was not recorded).
+
+## The issue's envelope: 50 % classify + 50 % extract (00:43Z → 00:46Z)
+
+| N | 16 | 32 | 48 | 64 | 96 |
+|---|---:|---:|---:|---:|---:|
+| soak ok/s | 9.27 | 9.80 | 15.74 | **20.99** | 13.73 |
+| wave ok/s | 9.02 | 12.77 | 12.91 | 23.37 | 20.60 |
+| soak p50 / p95 (s) | 1.38 / 3.63 | 2.37 / 7.76 | 2.58 / 5.54 | 2.81 / 5.59 | 5.77 / 11.16 |
+| soak gate failures | 2.5 % | 1.5 % | 1.6 % | 1.9 % | 1.6 % |
+
+The best window is N=64, and N=96 loses a third of it while doubling p50. The curve
+is not monotonic below 64 (N=16 and 32 nearly equal, then +60 %): single 45 s soaks,
+not explained. The driver names a knee at 16; this table does not support one.
+
+## Chat façade against `/v1/task` on the same 20 prompts (N=1, `extract`)
+
+| path | gate ok | items exact | fields exact | p50 | p95 |
+|---|---:|---:|---:|---:|---:|
+| `/v1/task` | 20/20 | **10/20** | 78/90 | 0.75 s | 1.16 s |
+| `/v1/chat/completions` | 20/20 | **10/20** | 78/90 | 0.54 s | 0.69 s |
+
+`exact` is checked against the generator's ground truth, not the gate.
+
+* The two paths returned the **same wrong values on the same items**: the façade
+  is faster, not less accurate.
+* **The gate passed 10 wrong items out of 20.** All ten are the time window: for
+  `Fenetre 7h -> 9h` the model returns `7h`. One of them (i=2) also shifts `lignes`
+  and `erreurs`. The ten ticket items are fully right.
+* For a caller: `ok=true` on `extract` does not mean a range was kept whole. Ask for
+  the two bounds as two fields, or verify.
+
+## Limits of this campaign
+
+* synthetic payloads; 45 s soaks; `classify` and the mixes got their second pass
+  six hours later (next section), `numbers`, façade and `diff` have 08/12 and 24/12
+  at N=1/8/16/48;
+* stage a only: stages b and c are not measured here;
+* files: `D:\vllm-data\bench\seat-po2028\work\campagne_624_20261224_{main,diff,mixce,qualite}.json`,
+  `campagne_624_gpu_20261224.csv`, driver `campagne_624_v4.py` / `v5.py` (outside git).
+
+## Second pass for `classify` and the two mixes (24/12, 06:04Z → 06:22Z)
+
+Same engine, same generator, same façade recipe (`:5031`, `hub_key:false`), served
+code at main `7da3831293` (includes jsboige/vllm#960), server sha256
+`9fb5817d448b`. Every run restarts its payload index at 0, in both passes.
+Adoption counter unchanged. GPU 7 633 MiB max, 71.2 °C, 125 W, 73 % mean
+utilisation. The 5-min guard on prod `:5029` stayed green; its one-shot took
+7.7 s at 06:09Z, 2.7 s at 06:14Z, 1.3 s at 06:19Z, 0.7 s after the load.
+
+### Soak ok/s, pass 1 (00:06Z) → pass 2 (06:04Z)
+
+| contract | N=1 | N=8 | N=16 | N=32 | N=48 | N=64 | N=96 |
+|---|---|---|---|---|---|---|---|
+| classify | 3.78 → 3.84 | 15.03 → 16.25 | 18.44 → 21.57 | 25.22 → 26.87 | 27.52 → 29.05 | 29.58 → 31.86 | 28.14 → 29.83 |
+| mix classify + numbers | 1.97 → 2.04 | 6.92 → 7.14 | 8.92 → 10.16 | 10.80 → 13.83 | 14.25 → 18.18 | 12.96 → 21.70 | 12.39 → 20.69 |
+| mix classify + extract | — | — | 9.27 → 15.09 | 9.80 → 20.96 | 15.74 → 27.33 | 20.99 → 29.35 | 13.73 → 28.69 |
+
+Driver knees, pass 1 → pass 2: classify 32 → 32, c+numbers 48 → 64, c+extract
+16 → 48. A knee read from one pass is not a property of the seat.
+
+### Pass 2 latency and tasks per minute
+
+| contract | N=1 p50 / p95 (s), tasks/min | N=8 | N=16 | N=48 | N=96 |
+|---|---|---|---|---|---|
+| classify | 0.25 / 0.38, 230 | 0.44 / 0.69, 975 | 0.67 / 0.98, 1 294 | 1.46 / 1.98, 1 743 | 2.81 / 3.75, 1 790 |
+| mix c + numbers | 0.62 / 1.01, 122 | 0.95 / 2.55, 428 | 1.44 / 2.99, 610 | 2.00 / 6.68, 1 091 | 3.97 / 9.42, 1 241 |
+| mix c + extract | — | — | 0.96 / 2.02, 905 | 1.49 / 3.21, 1 640 | 3.18 / 4.92, 1 721 |
+
+### Gate failures over all runs of each pass, and what #960 changed
+
+| contract | pass 1 | pass 2 | `réclamation` refused (top 4 causes per run) |
+|---|---:|---:|---:|
+| classify | 325 / 8 124 = 4.00 % | 200 / 8 445 = 2.37 % | 131 → **0** |
+| mix c + extract | 77 / 4 182 = 1.84 % | 74 / 6 437 = 1.15 % | 27 → **0** |
+| mix c + numbers | 125 / 4 330 = 2.89 % | 210 / 5 584 = 3.76 % | 32 → **0** |
+
+The class refusals that remain are all `facturation` (a service name returned as
+the class). c + numbers went **up** although the accent refusals are gone: what
+grew are `numbers` refusals, which follow the payload index (see above), and the
+faster pass reaches higher indices (**supposed**: per-task identity is not
+recorded).
+
+### The two passes do not agree, and the cause is not established
+
+classify: +2 to +17 %. Mixes: up to +67 % (c + numbers) and +114 % (c + extract).
+
+* Measured: during the c + numbers soaks at N≥16 the GPU was 58 % busy in pass 1
+  and 74 % in pass 2, so in pass 1 the card was waiting on something else.
+* Ruled out: #960 only rewrites class labels; this session ran nothing heavy
+  during the pass-1 mixes (one 13 s test at 00:10:43Z, inside the classify phase).
+* Not ruled out: other load on this laptop (host CPU was recorded in neither
+  pass), and the pass-1 façade having served `numbers` and chat façade before the
+  mixes.
+
+**For planning, take the lower figure of each pair.**
+
+### Where the issue's exit criterion stands
+
+* **Two passes at different hours: done** — `classify` and both mixes (24/12
+  00:06Z and 06:04Z), `numbers` / façade / `diff` (08/12 and 24/12, N=1/8/16/48),
+  `extract` (06/12 and 07/12).
+* **Not met:** "real payloads" (only `extract` was measured on real material),
+  N=6 (N=8 was run), stages b and c under load for these contracts.
+
+Files: `work\campagne_624_20261224b_{main,mixce}.json`,
+`work\campagne_624_gpu_20261224b.csv`, `work\campagne_624_run_20261224b.log`.
+
+## Real payloads, stage a only (24/12, 06:56Z and 07:23Z)
+
+Driver `work\campagne_624_reel.py` (outside git). Façade on :5031 without a hub
+key (stage a only, own jobs and usage directories), same engine as the service.
+186 distinct payloads built per contract (`diff`: 131 changes from git history,
+20 sibling pairs), none reused inside a run. **One pass only.**
+
+* `classify`: GitHub tickets as the deployed upstream watch fetches and formats
+  them (median 1 586 characters).
+* `numbers`: 16-line windows of the seat's own logs (service guard, upstream
+  watch), asking for the first and last values (median 1 458 characters).
+* `diff`: real changes of our compose profiles taken from git history, flattened
+  to one level, secrets redacted (median 14 291 characters).
+* `diff_large`: pairs of sibling profiles (median 12 718 characters).
+
+"Refused" = the mechanical gate still rejected after the stage-a retries. It is
+not an accuracy figure: a gate can accept a wrong answer.
+
+| contract | N | tasks | ok tasks/min | p50 / p95 (s) | refused |
+|---|---:|---:|---:|---|---|
+| classify | 1 | 30 | 151 | 0.28 / 0.57 | 16.7 % (5) |
+| classify | 6 | 60 | 373 | 0.81 / 1.72 | 5.0 % (3) |
+| classify | 16 | 96 | 415 | 1.93 / 2.88 | 5.2 % (5) |
+| numbers | 1 | 30 | 61 | 0.77 / 2.25 | 6.7 % (2) |
+| numbers | 6 | 60 | 270 | 0.78 / 2.63 | 5.0 % (3) |
+| numbers | 16 | 96 | 423 | 1.49 / 5.07 | 3.1 % (3) |
+| diff | 1 | 20 | 6.0 | 10.4 / 20.7 | 0 % |
+| diff | 6 | 40 | 22.8 | 12.7 / 26.5 | 2.5 % (1) |
+| diff | 16 | 64 | 34.2 | 15.8 / 30.5 | 17.2 % (11) |
+| diff_large | 1 | 20 | 3.0 | 11.4 / 32.1 | 15.0 % (3) |
+
+(`ok tasks/min` for `classify` and `numbers` N=1 waves rests on 30 tasks, a few
+seconds of run: an order of magnitude, not a sustained rate.)
+
+### What the refusals are
+
+* `classify`, 13/186: evidence line not found word for word, or a class outside
+  the taxonomy (`perf`, `perf[kernel]`, `security`). Model errors.
+* `numbers`, 8/186: 6 model errors (wrong last ticket number ×5, one missed
+  latency) and **2 false refusals by the gate** (`0.84` copied from `0.84s`,
+  `0.58` from `0.58s`).
+* `diff`, 12/124 on history changes. By number of changed keys: 1 key 2/61,
+  2–3 keys 5/38, 4 or more 5/25.
+
+### `diff` refusals: the cases, not the load
+
+The N=16 window refused 11/64 against 0/20 at N=1, and the number of changed
+keys does not explain it. Control (07:39Z–07:51Z): the same 64 cases replayed
+one at a time through the same façade process refused **11/64 too**. So the
+difference between windows comes from the cases.
+
+The outcome of one case is not stable: 5 were refused in both runs, 6 only at
+N=16, 6 only one at a time (temperature 0). One run of 64 cases; why the output
+varies was not established. A refused `diff` task is worth one more try.
+
+### Gate defect found on `numbers`
+
+On `main`, the gate refused a correct value glued to a unit (`0.84` in `0.84s`,
+`126` in `126car`) and **accepted an invented number carrying a unit**
+(`9999ms`). Fixed in jsboige/vllm#969 (not merged, not deployed at the time of
+writing). The `numbers` refusal figures above were measured before the fix.
+
+The same PR fixes a second defect seen on the way: the `diff` prompt listed the
+keys in `set` order, which changes from one process to the next, so the same
+request got a different prompt after each restart.
+
+### This corrects the earlier `diff` conclusion
+
+The synthetic passes above found `diff` refused in 50–59 % of tasks and called
+it not servable at stage a. On real changes of our own profiles the refusal rate
+is about 10 % (12/124). The synthetic figure does not carry over to this use
+(why was not examined). What stays true: `diff` is slow at stage a, p50 above
+10 s.
+
+A first `diff` run of this campaign was discarded: the driver's flattener turned
+whole shell commands into key names. Its figures appear nowhere here.
+
+### Not measured
+
+Stages b and c on these payloads, a second pass at another hour, accuracy of the
+accepted answers.
+
+Files: `work\campagne_624_reel_20261224.json` (`classify`, `numbers`),
+`work\campagne_624_reel_diff_20261224.json` (`diff`).
