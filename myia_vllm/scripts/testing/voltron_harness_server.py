@@ -2159,7 +2159,9 @@ CAPABILITIES = {
                               "verbatim mais hors-sujet)",
                     "gate": "JSON exact à ces clés ; verbatim=true exige en plus des "
                             "valeurs chaînes recopiées de la source ET des nombres présents "
-                            "dans la source (aucun nombre inventé, même permis par un enum)"},
+                            "dans la source (aucun nombre inventé, même permis par un enum). "
+                            "La complétude n'est PAS vérifiée : « 7h » passe sur « 7h -> 9h » "
+                            "— pour une plage, demander deux champs (début, fin)"},
         "classify": {"champs": "data, classes [str] ; class_definitions {classe: definition} "
                                "OPTIONNEL (désambiguïsation fine — axe consommateur 20/11) ; "
                                "evidence_prefixes [str] OPTIONNEL (classify seul : refusé sur un "

@@ -509,6 +509,36 @@ def test_705_voisin_emprunte_sur_champ_atomique():
         "l'enum refuse un voisin hors vocabulaire, pas un voisin du vocabulaire"
 
 
+def test_985_plage_coupee_a_sa_premiere_borne():
+    """#985 : « 7h » est bien dans « Fenetre 7h -> 9h », le verbatim l'accepte.
+
+    Limite épinglée, et les deux déclarations qui la couvrent : un `pattern`
+    refuse la borne seule ; deux champs demandent chaque borne.
+
+    Le premier `assert` décrit le défaut lui-même : le jour où le gate refusera
+    une valeur tronquée, c'est lui qu'il faudra inverser.
+    """
+    data = "Fenetre 7h -> 9h : 120 lignes, 0 erreurs, service vllm."
+    scratch = tempfile.mkdtemp(prefix="vhs_")
+    mod = load_module(scratch)
+
+    _c, g0, _p = gate_of(mod, data=data, fields=["fenetre"], verbatim=True)
+    ok, why = g0('{"fenetre": "7h"}')
+    assert ok is True, why
+
+    spec = {"fenetre": {"pattern": r"\d{1,2}h -> \d{1,2}h"}}
+    _c, g, _p = gate_of(mod, data=data, fields=["fenetre"], verbatim=True, spec=spec)
+    ok, why = g('{"fenetre": "7h"}')
+    assert ok is False and "spec" in why, why
+    assert g('{"fenetre": "7h -> 9h"}')[0] is True
+
+    bornes = ["fenetre_debut", "fenetre_fin"]
+    _c, g2, _p = gate_of(mod, data=data, fields=bornes, verbatim=True)
+    assert g2('{"fenetre_debut": "7h", "fenetre_fin": "9h"}')[0] is True
+    ok, why = g2('{"fenetre_debut": "7h"}')
+    assert ok is False and "fenetre_fin" in why, why
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in sorted(globals().items()):
