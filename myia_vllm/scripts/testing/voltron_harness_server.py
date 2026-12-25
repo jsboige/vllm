@@ -517,8 +517,10 @@ def top_diff(a, b):
     """Diff de PREMIER niveau {clé: [valeur_a, valeur_b]} — le contrat mesuré
     v2.1 (check_report : valeurs sérialisées >60 chars exemptées de citation
     verbatim, la mention de clé + qualificatif suffit). Les sous-objets restent
-    des valeurs entières."""
-    return {k: [a.get(k), b.get(k)] for k in set(a) | set(b) if a.get(k) != b.get(k)}
+    des valeurs entières. Ordre des clés : celui de A, puis les nouvelles de
+    B — un `set` changeait le prompt à chaque redémarrage du processus."""
+    return {k: [a.get(k), b.get(k)] for k in dict.fromkeys([*a, *b])
+            if a.get(k) != b.get(k)}
 
 
 _SPEC_TYPES = {"string", "number", "integer", "boolean"}
@@ -622,6 +624,32 @@ def _normalize_extract_value(spec, value):
 
 
 _SEP_MILLIERS = "    "  # espace, insécable, fine insécable, fine
+
+
+# Les nombres d'un rapport `numbers`, lus de la même façon des deux côtés. Un
+# chiffre précédé d'une lettre appartient à un identifiant (« le 51 de
+# fable51 ») et ne compte pas. Une lettre APRÈS est une unité (`0.84s`,
+# `126car`, `9999ms`) : le nombre compte. Mesuré le 24/12 sur des journaux
+# réels : avec une borne qui refusait la lettre suivante, `0.84` recopié de
+# `0.84s` était dit « inventé », et un `9999ms` inventé passait sans examen.
+# Un décimal se lit entier, point ou virgule indifféremment : `84` ne vaut pas
+# `0.84`. Une suite à deux séparateurs ou plus (liste, version, adresse) se lit
+# morceau par morceau.
+_CHAINE_NOMBRES = (r"(?<![A-Za-z0-9_])(?<!\d[.,])\d+(?:[.,]\d+)*"
+                   r"(?![0-9_])(?![.,]\d)")
+_NOMBRE = re.compile(_CHAINE_NOMBRES)
+# Dans le rapport, les ordinaux (`1er`, `2e`, `3rd`) restent hors contrôle.
+_NOMBRE_HORS_ORDINAL = re.compile(
+    _CHAINE_NOMBRES + r"(?!(?:er|re|ère|e|ème|eme|nd|rd|st|th)(?![A-Za-zÀ-ÿ]))")
+
+
+def _nombres(texte, motif=_NOMBRE):
+    """Les nombres d'un texte, sous une écriture comparable."""
+    out = []
+    for chaine in motif.findall(texte):
+        morceaux = re.split(r"[.,]", chaine)
+        out += [".".join(morceaux)] if len(morceaux) == 2 else morceaux
+    return out
 
 
 def _bornes_nombre(motif):
@@ -935,14 +963,16 @@ def build_contract(t):
         contract = {"data": data, "numbers": wanted_s}
 
         def gate(out):
+            recites = set(_nombres(out))
             miss = [n for n in wanted_s
-                    if not re.search(rf"(?<!\d){re.escape(n)}(?!\d)", out)]
+                    if not (n.replace(",", ".") in recites
+                            if re.fullmatch(r"\d+(?:[.,]\d+)?", n)
+                            else re.search(rf"(?<!\d){re.escape(n)}(?!\d)", out))]
             if miss:
                 return False, f"nombres manquants dans le rapport : {miss}"
-            for m in rb.NUM_RE.findall(out):
-                # garde alphanum (celle du banc) : le chiffre d'un identifiant
-                # (« le 51 de fable51 ») n'est pas un nombre récitable
-                if not re.search(rf"(?<![A-Za-z0-9_]){re.escape(m)}(?![A-Za-z0-9_])", data):
+            connus = set(_nombres(data))
+            for m in _nombres(out, _NOMBRE_HORS_ORDINAL):
+                if m not in connus:
                     return False, f"nombre absent des Données (inventé ?): {m}"
             return True, ""
 
