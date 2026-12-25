@@ -255,6 +255,12 @@ ENGINE_WAIT_SYNC_S = 120  # borne d'ATTENTE du rejeu synchrone ; s'ajoute aux
 # en raisonnement). Prérempli, il complète mécaniquement. La réponse du moteur
 # ne contient PAS le préfixe : gate et assemblage le recollent.
 PREFILLS = {"extract": "{", "numbers": "Rapport : "}
+# `diff` livre de la prose libre, sans préremplissage. Raisonnement allumé, 83
+# des 151 paires réelles rejouées le 25/12 atteignaient le plafond en pleine
+# réflexion, et le gate certifiait 58 de ces réflexions coupées (elles citent
+# toutes les clés) : raisonnement coupé, et une réponse coupée est refusée.
+LOCAL_OPTS = {"diff": {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}},
+                       "require_stop": True}}
 HUB_KEY = os.environ.get("ZAI_API_KEY")  # figé au démarrage du serveur
 
 # --- phase B : second lecteur, le mini tier de la flotte (frognano-4b, po-2025)
@@ -320,8 +326,16 @@ _jobs = {}  # id -> dict(status, name, total, done, results)
 
 # ---------------------------------------------------------------- transport
 
+class TruncatedAnswer(ValueError):
+    """Génération arrêtée par `max_tokens` alors que l'appelant l'exige entière."""
+
+    def __init__(self, partial, max_tokens):
+        super().__init__(f"réponse coupée à la limite de {max_tokens} jetons")
+        self.partial = partial
+
+
 def chat(url, model, messages, max_tokens=400, timeout=120, api_key=None, prefill=None,
-         extra_body=None, user_agent=None):
+         extra_body=None, user_agent=None, require_stop=False):
     msgs = list(messages)
     if prefill:
         msgs.append({"role": "assistant", "content": prefill})
@@ -345,7 +359,10 @@ def chat(url, model, messages, max_tokens=400, timeout=120, api_key=None, prefil
                                  data=json.dumps(payload).encode(), headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         d = json.loads(r.read())
-    return d["choices"][0]["message"]["content"] or ""
+    out = d["choices"][0]["message"]["content"] or ""
+    if require_stop and d["choices"][0].get("finish_reason") == "length":
+        raise TruncatedAnswer(out, max_tokens)
+    return out
 
 
 _ALIVE_TTL_S = 10.0  # un verdict VRAI est réutilisé 10 s : les sondes de
@@ -1452,9 +1469,18 @@ def run_task(t, allow_hub_fallback=False):
     # du livrable final → svc OK / vérité FAIL).
     msgs = [{"role": "user", "content": prompt}]
     pre = PREFILLS.get(t.get("type"))
+    opts = LOCAL_OPTS.get(t.get("type"), {})
+
+    def worker():
+        """Un tour du worker local : (livrable, motif de coupure ou "")."""
+        try:
+            return clean_answer(chat(ENGINE_URL, ENGINE_MODEL, msgs,
+                                     max_tokens=max_tokens, prefill=pre, **opts)), ""
+        except TruncatedAnswer as exc:
+            return clean_answer(exc.partial), str(exc)
+
     try:
-        out = clean_answer(chat(ENGINE_URL, ENGINE_MODEL, msgs,
-                                max_tokens=max_tokens, prefill=pre))
+        out, cut = worker()
     except Exception as exc:
         err = _engine_error("phase A", exc, t0, 0)
         if _is_engine_blip(exc):
@@ -1464,15 +1490,14 @@ def run_task(t, allow_hub_fallback=False):
                 return fb
             err["detail"] += note
         return err
-    ok, detail = gate((pre or "") + out)
+    ok, detail = (False, cut) if cut else gate((pre or "") + out)
     turns = 1
     stage = "a"
     while not ok and turns <= MAX_REPAIR_ROUNDS:
         msgs.append({"role": "assistant", "content": (pre or "") + out})
         msgs.append({"role": "user", "content": feedback(detail)})
         try:
-            out = clean_answer(chat(ENGINE_URL, ENGINE_MODEL, msgs,
-                                    max_tokens=max_tokens, prefill=pre))
+            out, cut = worker()
         except Exception as exc:
             # sans cette garde, l'exception traversait one() : « stage: error »
             # en job, connexion fermée sans réponse en appel synchrone
@@ -1485,7 +1510,7 @@ def run_task(t, allow_hub_fallback=False):
                     return fb
                 err["detail"] += note
             return err
-        ok, detail = gate((pre or "") + out)
+        ok, detail = (False, cut) if cut else gate((pre or "") + out)
         turns += 1
 
     # --- phase B : second lecteur mini par le hub, même prompt SEC que le
@@ -1515,10 +1540,11 @@ def run_task(t, allow_hub_fallback=False):
         stage = "c"
         turns += 1
         try:
+            entier = {"require_stop": True} if opts.get("require_stop") else {}
             out = clean_answer(chat(HUB_URL, HUB_MODEL,
                                     [{"role": "user", "content": prompt + COORD_NOTE}],
                                     max_tokens=3000, timeout=300, api_key=HUB_KEY,
-                                    user_agent=UA_STAGE_C))
+                                    user_agent=UA_STAGE_C, **entier))
             ok, detail = gate(out)
         except Exception as exc:
             # duo_trace est recollé par le retour commun : pas deux fois
