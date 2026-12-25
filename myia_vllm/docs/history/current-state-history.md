@@ -610,3 +610,48 @@ This section was rewritten for the 21:45Z cycle; the previous snapshot (cycle 19
 **Upstream watch (09:53Z):** Muse 15 SAME, exit 0; Qwen4 exit 1 with three WAKE — `fork-open-prs` +1 (#986), `hf-quants-base` +2 / −4, `hf-finetunes-base` +1 / −3 — qualified (the three new repositories answer 404 on `config.json`; a fourth, `Drednauts/rapidtt-qwen4-35b-a3b`, appeared at 09:58Z and was frozen with the baseline — a Tenstorrent format, no `config.json`) and frozen (six keys on three artefacts); the control pass then read 30 SAME, exit 0. Escalations organ: exit 2, 55 overdue fleet-wide, none in this lane.
 
 **K2-Horizon (parked on 23/09 by a user decision, everything kept):** measured at 09:53Z in the VM: `models--IFM--K2-Horizon-MoVA-36B-A4B` 69.8 GiB, `models--cyankiwi--…-AWQ-INT4` 22.6 GiB, `models--urakozz--…-AutoRound-GPTQ` 20.7 GiB (113.1 GiB) and `k2-ckpt-test{1,2,3}` 3 × 6.5 GiB, all dated 22-23/09; the first two repositories answer 200 to an anonymous request, the third 401. Asked to the user (`Q-K2-GARAGE`) at 09:57Z; nothing deleted.
+
+
+## État archivé — passages retirés de Current State (25 Dec, 11:00Z UTC)
+
+Passages remplacés dans `CLAUDE.md` au cycle de 11:00Z, conservés ici mot pour mot (le reste de l'état de 10:00Z est dans la section précédente).
+
+### heading
+
+## Current State (25 Dec, 10:00Z)
+
+### prod readings
+
+at 09:47Z `StartedAt` 2026-12-23T13:46:34Z unchanged, health 200 in 0.041 s, 3/3 containers, RestartCount 0, KV 25.9 %, 4 running / 0 waiting, 0 preemption, prefix hit 96.8 % of 2.23e+09 tokens, first token since boot p50 2.7 s / p95 8.4 s / p99 27.3 s (25 730 requests), 2 % of the active intervals below 2 tok/s (the Hermes trial stops at 28 %), GPU0 21 798 MiB, GPU 1 20 592 MiB, GPU 2 241 MiB (CoursIA idle), `/dev/shm` 16.3/40 GiB, fs-tier pruner 27 min old, tier 15.7 GB of a 65.7 cap, guest disk 93 GB free, watchdog v6.4 (4 000 probes OK). The `cycle_check.py` reading at 09:47Z was `{'OK': 16, 'INFO': 21, 'LOOK': 2}`, exit 1: the supply is empty (0 pending, 0 running — no new lot until lots 23-25 are delivered) and the memory verdict is ORANGE by hysteresis. Access over 13 min: 92 requests, 87 × 200, 5 × 401 — the known dead key `fp=1f7f6080cb65` (3) and `fp=23311d1f2927` (2: absent from `.env`, 0 × 200, the door holds); known loaders only.
+
+### host memory
+
+**Host memory: ORANGE since 08:52:06Z, by hysteresis** (VERT 04:37:05Z → 08:52:06Z). Cause, measured by Maintenance: the Mathlib cache of the Lean build #33866 (7.4 GB unpacked into the VM at 08:41-08:52Z) on top of CoursIA's test lot 20 — trough 18.6 GB at 08:51:33Z, commit 84.5 %; the automatic purge of 09:01:36Z gave 20.5 GB back; at 09:57:05Z **35.1 GB available**, commit 80.2 %, `heavyJobsAllowed` false (VERT needs three readings in a row ≥ 34.5 GB, and each purge is eaten again while the CI runs); D: 306 GiB free, VM disk `/` 85-95 GB free of 1 007.
+
+### Rust first, C# freeze lifted
+
+Rust only. New ports: one PR per series, 3 to 5 notebooks.
+
+### ICT-34 trimmed
+
+**ICT-34 (#34163, grain #34186) left this lane**: the belt `[RELEASED]` the claim on the 04:41Z verify-reject; a second operator pass (04:58Z: cell 3 made size-independent, cell 16 bounds and ticks derived from the scores — 0 of 60 runs out of the `viewBox` against 13 of 60) was rejected again at 05:03Z; **`myia-po-2023:CoursIA-2` claimed #34186 at 06:27:19Z**, our third pass was refused at 06:42:55Z (`refused-claim-held-by-another-lane`), a `[HANDOVER]` carrying the corrected cell 16 was posted at 07:07:53Z, and that lane delivered PR #34670 at 07:22:53Z (open, not ours). **Lesson: a `[RELEASED]` frees the claim for every lane — re-read the claim on the issue before an operator pass.**
+
+### lot 22 gates trimmed
+
+**Two CoursIA gates learned on #34625, both blocking in the `PR gate`:** (a) the perimeter guard (#11268) compares every file-count claim of the body with the effective file list — a leaf added must be counted in the body; (b) the organ of the cited paths (`scripts/ci/check_cited_paths.py`) reads each path token of a **new** file as new, even when the Python twin carries the same known-broken token in the baseline, and it excuses a third-party path only when its first segment is not an entry of the repo root — so a link label must name the true path (`docs/cadrage/…`), and a third-party path quoted under a colliding first segment (`scripts/…` of the upstream repository) is written **by two segments** in the source, the assembled string and the printed lines being byte-identical (5 084 bytes, two toolchains).
+
+### belt counts
+
+At 09:47Z: done 179, failed 78, withdrawn 4, running 0, pending 0:
+
+### GPU 2 slot granted (hosting)
+
+the GPU 2 slot: parameters sent to CoursIA-2 at 09:25Z (test = the upstream Muse image on GPU 2 alone, 60 min, first window after three VERT readings, host commit < 90 %, reservation released); ThinkingCap asked later (120 min).
+
+### GPU-2 slot granted (open items)
+
+**GPU-2 window asked from CoursIA**: parameters sent to CoursIA-2 at 09:25Z (upstream image on GPU 2 alone, 60 min, first window after three VERT readings); compare before any prod change.
+
+### Lean #33866 done
+
+**Lean #33866 (ThreeBodyLean, step 3)**: claimed; the archive `bf6363e` is verified (SHA-256, `SHA256SUMS` 335/335), the toolchain `leanprover/lean4:v4.36.0` and the Mathlib cache (9 117 files, 7.4 GB) are in `/home/jesse/threebody-33866/`; **`lake build` is not launched**: it waits for a VERT verdict and a VM free of CoursIA test lots; bounded unit `threebody-build` (MemoryMax=12G, CPUQuota=600 %), then `lake env lean verification/Check.lean` (expected fingerprint `068ae381…2591`, « Checked 81826 declarations with no errors »).

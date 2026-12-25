@@ -87,7 +87,7 @@ Muse Glimmer 1.5 30B sur `:5002`, GPUs 0/1, PP=2 avec plafond de pré-remplissag
 
 ## Tapis nb_coder
 
-Rust seulement ; C# en pause jusqu'au 9 janvier. Objectif user : une dizaine de PR par jour, au plus vite.
+Rust d'abord ; le gel des carnets C# neufs est levé depuis le 25/12 (≈ 09:57Z, décision du mainteneur relayée par le coordinateur) : les grains « parité C# » redeviennent admissibles sans passer devant les lots Rust déjà lancés, puis la lane alterne un pour un sans basculer d'elle-même (l'équilibre est tracé par le coordinateur). Objectif user : une dizaine de PR par jour, au plus vite.
 
 1. **La porte Muse d'abord (décision user 24/12) : les carnets passent après les sous-agents.** Avant chaque nouvelle génération, lire `vllm:num_requests_running` et `vllm:num_requests_waiting` sur `/metrics`. Lancer seulement si le total en cours reste **≤ 7** **et** que l'attente est **0** ; sinon attendre au grain suivant. Les générations parties se terminent. Si l'attente monte ou que les réponses ralentissent pour la flotte, le dire à claudish (po-2025) avec le chiffre. Un tapis tenu par cette porte n'est pas un tapis en panne.
 2. **`pending` ensuite.** Un tapis arrêté l'est presque toujours par une file vide, pas par le moteur. Sous 5 grains en attente, ouvrir un lot de cinq carnets (mécanique : fiche `project-nbcoder-self-supply-lot1`, modèle `lot9`).
@@ -115,7 +115,7 @@ Rust seulement ; C# en pause jusqu'au 9 janvier. Objectif user : une dizaine de 
 
 ## Fenêtres d'évaluation (GPU 2 ou prod)
 
-Avant toute fenêtre : `bash -n` seul ; essai avec le drapeau `DRY` ; filet de restauration planifié **armé et vérifié** (un `TaskStop` tue le `trap`) ; marge mémoire mesurée **avant** d'abaisser la prod ; annonce avec un départ ≥ 15 min plus tard. Un gros téléchargement s'annonce (coût réseau pour le site) et passe par le garde du téléchargeur. GPU 2 : annonce à CoursIA, puis vérifier que la réservation est bien libérée. (A23 l.411, l.419-426, l.460-464)
+Avant toute fenêtre : `bash -n` seul ; essai avec le drapeau `DRY` ; filet de restauration planifié **armé et vérifié** (un `TaskStop` tue le `trap`) ; marge mémoire mesurée **avant** d'abaisser la prod ; annonce avec un départ ≥ 15 min plus tard. Un gros téléchargement s'annonce (coût réseau pour le site) et passe par le garde du téléchargeur. GPU 2 : annonce à CoursIA, puis vérifier que la réservation est bien libérée. Un conteneur jetable de pré-vol tourne avec `--pull never` : `docker run` tire une image absente, même depuis un essai à sec (25/12, 10:42Z). (A23 l.411, l.419-426, l.460-464)
 
 ## Heures
 
