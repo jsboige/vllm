@@ -93,11 +93,12 @@ CLASS_DEFINITIONS = {
 }
 
 # Mots du TITRE qui suffisent à désigner un ticket, sans modèle. Mesuré sur les
-# mêmes 160 tickets : 56 désignations justes sur 57. L'ordre départage un titre
-# qui répond à plusieurs règles.
+# mêmes 160 tickets : 56 désignations justes sur 57. « connector » seul a été retiré
+# ensuite : aucun des 201 titres du corpus d'évaluation n'en changeait de classe.
+# L'ordre départage un titre qui répond à plusieurs règles.
 TITLE_RULES = [
     ("spec-dec", r"spec(ulative)?[ -]dec|\bmtp\b|\beagle|dflash|dspark|\bdraft|n-gram"),
-    ("kv-cache", r"\bkv\b|offload|prefix[ -]cach|\btiering\b|connector"),
+    ("kv-cache", r"\bkv\b|offload|prefix[ -]cach|\btiering\b"),
     ("quantization", r"\bawq\b|gptq|\bfp8\b|nvfp4|mxfp|quant|compressed[ -]tensors|"
                      r"marlin|w4a16|w8a16|\bint8\b"),
     ("qwen", r"qwen|\bgdn\b"),
@@ -374,7 +375,7 @@ def render_markdown(records, meta):
     relevant = hinted + model_only
     unrelated = [r for r in records
                  if r["classe"] == "unrelated" and not title_class(r.get("title"))]
-    failed = [r for r in records if not r["classe"]]
+    failed = [r for r in records if not r["classe"] and not title_class(r.get("title"))]
     weak = [r for r in relevant if r.get("preuve") == "titre"]
     empty = [r for r in relevant if r.get("preuve") == "vide"]
     foreign = [r for r in relevant if r.get("preuve") == "hors_corps"]
