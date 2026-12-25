@@ -136,6 +136,22 @@ n'a été ouvert pour cela — l'empan se déclare avec le vocabulaire existant
 `test_705_tete_coupee_et_empan_declare`,
 `test_705_voisin_emprunte_sur_champ_atomique`.
 
+**Une plage se demande en deux champs** (#985, 25/12). Pour
+`Fenetre 7h -> 9h`, un champ `fenetre` revient `7h` : présent dans les Données,
+donc accepté. Mesure sur 10 prompts synthétiques d'un même gabarit, un passage,
+étage `a` seul :
+
+| Déclaration | `ok` | plage juste | `ok` mais fausse |
+|---|---:|---:|---:|
+| `"fields": ["fenetre", …]` | 10/10 | 0/10 | 10/10 |
+| `spec.fenetre.pattern` = `\d{1,2}h -> \d{1,2}h` | 4/10 | 4/10 | 0 |
+| `"fields": ["fenetre_debut", "fenetre_fin", …]` | 10/10 | 10/10 | 0 |
+
+Deux champs d'abord. Le `pattern` sert quand l'appelant veut la plage en une
+chaîne et préfère un refus à une borne seule. Le gate ne devine pas qu'un champ
+est une plage : un appelant qui ne demande que le début a raison de recevoir
+`7h`. Épingle : `test_985_plage_coupee_a_sa_premiere_borne`.
+
 #### Mesure du 04/12 — ce que `spec` change, et ce qu'il ne change pas
 
 A/B sur le pack réel, **7 des 12** tâches `fail-extract` où une spec est
