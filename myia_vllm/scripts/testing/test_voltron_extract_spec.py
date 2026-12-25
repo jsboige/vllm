@@ -514,6 +514,9 @@ def test_985_plage_coupee_a_sa_premiere_borne():
 
     Limite épinglée, et les deux déclarations qui la couvrent : un `pattern`
     refuse la borne seule ; deux champs demandent chaque borne.
+
+    Le premier `assert` décrit le défaut lui-même : le jour où le gate refusera
+    une valeur tronquée, c'est lui qu'il faudra inverser.
     """
     data = "Fenetre 7h -> 9h : 120 lignes, 0 erreurs, service vllm."
     scratch = tempfile.mkdtemp(prefix="vhs_")
@@ -529,10 +532,11 @@ def test_985_plage_coupee_a_sa_premiere_borne():
     assert ok is False and "spec" in why, why
     assert g('{"fenetre": "7h -> 9h"}')[0] is True
 
-    _c, g2, _p = gate_of(mod, data=data, fields=["debut", "fin"], verbatim=True)
-    assert g2('{"debut": "7h", "fin": "9h"}')[0] is True
-    ok, why = g2('{"debut": "7h"}')
-    assert ok is False and "fin" in why, why
+    bornes = ["fenetre_debut", "fenetre_fin"]
+    _c, g2, _p = gate_of(mod, data=data, fields=bornes, verbatim=True)
+    assert g2('{"fenetre_debut": "7h", "fenetre_fin": "9h"}')[0] is True
+    ok, why = g2('{"fenetre_debut": "7h"}')
+    assert ok is False and "fenetre_fin" in why, why
 
 
 if __name__ == "__main__":
