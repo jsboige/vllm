@@ -62,3 +62,13 @@ are no longer on disk:
 The Alpie Seed GGUF and the `b13526` CUDA build stay until the user answers the adoption question
 asked at c139. If the answer keeps Mellum, both are removed under the same rule: this file already
 carries their pins.
+
+## Moved out of scratch — 2026-12-26 (adoption, Q-P2026-10 (a))
+
+The user chose option (a) on 26/12. Both objects left `.tmp/` by `Move-Item` to the seat runtime
+folder `C:\Production\vllm-po2026\alpie-seed\`: the GGUF as
+`alpie_seed-text-q4_k_m.gguf` (same size 5 629 111 232 B, sha256 re-read after the move
+`6395c97dd47c072f1d593e5ebed41002677d7acffff9962ebf4ffc27f5083cd7`) and the build as
+`llama-b13526-cuda\` (56 files). Nothing of either remains under `.tmp/`. D: was freed of them
+(reading after the move: see the c172 cycle post); the adoption and its rollback are in
+`docs/seats/po2026-local-model.md`.
