@@ -8,7 +8,10 @@ they would measure nothing. This script is the deterministic instrument the 6 h 
 runs instead.
 
 Standard library only. Read-only. API keys are read from the seat's env files and
-never printed.
+never printed. Every request carries the User-Agent `vigie-po2026/1.0`: the services'
+access logs then tell this probe from any other `Python-urllib` client (its no-key
+controls answer 401, its vector searches are counted by the owner of Qdrant).
+Attribution only — it authorises nothing.
 
 What it measures
   1. embeddings, public route — 3 real POSTs with a UNIQUE input each (a fixed literal
@@ -66,6 +69,7 @@ QDRANT_PUB = 'https://qdrant.myia.io'
 
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 SYSTEM = urllib.request.build_opener()
+UA = 'vigie-po2026/1.0'
 
 
 def load_env(path):
@@ -86,7 +90,9 @@ def req(method, url, headers=None, data=None, timeout=90, direct=True):
     opener = NOPROXY if direct else SYSTEM
     t0 = time.perf_counter()
     try:
-        r = urllib.request.Request(url, data=data, headers=headers or {}, method=method)
+        hdrs = {'User-Agent': UA}
+        hdrs.update(headers or {})
+        r = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         with opener.open(r, timeout=timeout) as resp:
             return resp.status, resp.read(), time.perf_counter() - t0
     except urllib.error.HTTPError as exc:
