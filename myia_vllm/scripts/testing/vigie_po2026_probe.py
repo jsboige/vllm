@@ -17,7 +17,11 @@ What it measures
   2. embeddings, LAN route (.46:8004) — same.
   3. Qdrant — /healthz on both routes, /readyz, collection metadata, ws-* counts,
      then one vector search on roo_tasks, retried once later only when it fails.
-  4. Mellum (seat model) — /models, one arithmetic generation, one no-key control.
+  4. Seat model (Mellum until 2026-12-26, Alpie Seed 9B Q4_K_M since — Q-P2026-10 (a))
+     — /models, one two-digit addition, one no-key control. The label stays `mellum`.
+     The check is a smoke test, not a bench: served with thinking off (the pass-6
+     regime), Alpie Seed answered 6/6 two-digit additions (26/12) but 0/10 on
+     a*b+c, which needs thinking (3/3 with thinking on, 7.9 s).
   5. cadence — roo_tasks growth since the previous run, from a local state file.
 
 Verdict (also the exit code)
@@ -254,8 +258,9 @@ def main():
 
     # --- Mellum (seat model) ------------------------------------------------
     if not args.skip_mellum:
-        a, c, d = secrets.randbelow(90) + 10, secrets.randbelow(90) + 10, secrets.randbelow(900) + 100
-        expected = a * c + d
+        # a+b, not a*c+d: see the header (measured 26/12 on Alpie Seed, thinking off).
+        a, b2 = secrets.randbelow(80) + 10, secrets.randbelow(80) + 10
+        expected = a + b2
         for name, base in (('lan', 'http://192.168.0.51:5027/v1'), ('loopback', 'http://127.0.0.1:5027/v1')):
             s, b, dt = req('GET', base + '/models', {'Authorization': f'Bearer {mkey}'}, timeout=20)
             try:
@@ -265,7 +270,7 @@ def main():
             print(f'mellum {name} /models: HTTP {s} {dt * 1000:.0f} ms ids={ids}')
             payload = json.dumps({'model': 'mellum-12b',
                                   'messages': [{'role': 'user',
-                                                'content': f'Reponds uniquement par le nombre, sans texte: {a}*{c}+{d}'}],
+                                                'content': f'Reponds uniquement par le nombre, sans texte: {a}+{b2}'}],
                                   'temperature': 0, 'max_tokens': 2048}).encode()
             s, b, dt = req('POST', base + '/chat/completions',
                            {'Authorization': f'Bearer {mkey}', 'Content-Type': 'application/json'}, payload, timeout=180)

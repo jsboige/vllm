@@ -1,5 +1,10 @@
 # po-2026 — local model service (Mellum 2.1 12B A2.5B Thinking AWQ)
 
+> **Served since 2026-12-26 09:33:44Z: Alpie Seed 9B Q4_K_M (llama.cpp), 7-day trial.**
+> See "Alpie Seed — adopted for a 7-day trial" at the end of this page. Everything below
+> until that section describes **Mellum 2.1 12B** — stopped, preserved as the rollback
+> (`docker start po2026-mellum-awq`).
+
 **Serving since 2026-12-03 11:59:50Z**; **published to the LAN the same day ~18:08Z**:
 `http://192.168.0.51:5027/v1`, all interfaces, **bearer auth required** (measured 401
 without a key, 200 with, on loopback and on the seat's own LAN address).
@@ -333,6 +338,56 @@ one only with `-EnvFile` carrying `VLLM_API_KEY`.
   seat's local config; **verified end to end**: a fresh sk-agent process, agent
   `mellum-reader`, 200, `served_model po2026-mellum-awq`, 114 prompt / 1 060 completion
   tokens. A running MCP keeps the config it read at startup.
+
+## Alpie Seed — adopted for a 7-day trial (2026-12-26)
+
+**Decision.** User answer to Q-P2026-10 relayed by ai-01:CoursIA on 26/12 (relevé 08:35Z):
+re-read the models-to-test table first; if nothing better, quality wins ("notre principal
+souci est l'utilisabilité"). The table is the candidate queue of issue `jsboige/vllm#583`;
+two additions, neither better qualified: NVIDIA Nemotron Dory2.0 4B GGUF (24/12 23:30Z,
+BF16 7.68 GiB, vLLM support PR #69214 open and unmerged) and Fermion Neutrino-2 (24/12
+23:40Z, Fermion format, separate runtime, Fermion Community License 1.1). ⇒ option (a):
+Alpie Seed 9B Q4_K_M (GGUF file name `alpie_seed-text-q4_k_m.gguf`, 5 629 111 232 B,
+sha256 `6395c97d…083cd7`) for **seven days, 26/12 → 02/01**, Mellum kept ready as the rollback.
+
+**What is served since 2026-12-26 09:33:44Z.** llama.cpp CUDA build `b13526`, launcher
+[`../../scripts/deploy/start-alpie-po2026.ps1`](../../scripts/deploy/start-alpie-po2026.ps1):
+`llama-server.exe -m … -ngl 99 -c 32768 -np 4 --jinja --host 0.0.0.0 --port 5027
+-a alpie-seed-q4,po2026-mellum-awq,mellum-12b --api-key-file …` and, through
+`LLAMA_ARG_CHAT_TEMPLATE_KWARGS`, `{"enable_thinking":false}` (the pass-6 regime).
+
+| | Alpie Seed (trial) | Mellum (rollback) |
+|---|---|---|
+| Endpoint | `http://192.168.0.51:5027/v1` (bearer, same key value) | same |
+| `/v1/models` lists | `alpie-seed-q4` | `po2026-mellum-awq`, `mellum-12b` |
+| Accepted as `model` | the three names (aliases); responses say `alpie-seed-q4` | the two names |
+| Context | 32 768 total, 4 slots of 8 192 | 131 072 |
+| Card | 7 174 MiB | 13 922 MiB |
+| Files | `C:\Production\vllm-po2026\alpie-seed\` (gguf, `llama-b13526-cuda\`, `api-keys.txt`, `logs\`, `llama-server.pid`) | container `po2026-mellum-awq` (stopped, `unless-stopped`) |
+
+**How the switch was done.** Announced on `workspace-vllm` 09:33Z, then `docker stop
+po2026-mellum-awq` 09:33:32Z → launcher ready 09:33:44Z. A first start without the kwargs
+was restarted: thinking on gave 759 reasoning tokens and an empty content on a 200-token cap;
+passing the JSON on the command line failed (`Start-Process` strips the quotes) — the
+environment variable works. Hub contextLimit question left to po-2025:claudish by DM
+(26/12 09:37Z). Launcher guards tested: refuses a listener on 5027 (named
+`com.docker.backend` while Mellum was up) and refuses `-BindAddress 0.0.0.0` without a key.
+
+**Verified after the switch (26/12 09:34–09:36Z).** No-key control 401 (LAN and loopback);
+with the key: `GET /v1/models` 200 (loopback 10 ms, LAN 20 ms); `17*3+4` → `55` on model
+`mellum-12b` (0.40 s) and `alpie-seed-q4` (0.09 s), `reasoning_content` empty; one tool
+call (`get_weather`, `{"city":"Paris"}`) 200 in 0.53 s; vigie VERTE (exit 0, 09:36:24Z).
+
+**Measured on the live service the same morning, and what it changed in the probe.**
+Thinking off (the served default): two-digit addition 6/6, `a*b+c` **0/10** (e.g. 37*54+123
+answered 2025, expected 2121); thinking on, asked per request: `a*b+c` 3/3 correct in 7.9 s
+(612 completion tokens), "capitale de la France" 1.39 s. The vigie's seat-model check was
+an `a*c+d` arithmetic equality, so it read JAUNE on the adopted model; it is now a two-digit
+addition (smoke test, not a bench — the bench is pass 6: 33/40 vs 20/40, tools 8/8 both,
+68.1 vs 163.9 tok/s, context 4×8 192 vs 131 072; `_iteration_log/alpie_seed_eval_po2026/`).
+**Not measured**: behaviour over hours, thinking-on quality on the task pack, tool calls of
+the fleet's shapes, a boot start (the launcher is manual; Mellum's container has
+`unless-stopped`, llama-server has no such policy).
 
 ## Evaluated, not served: MiniCPM5-15B (content reading, 2026-12-14)
 

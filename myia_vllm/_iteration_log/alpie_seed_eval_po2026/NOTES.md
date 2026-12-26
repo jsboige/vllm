@@ -355,3 +355,19 @@ The GGUFs of passes 4 and 5 (11.03 GiB) were removed from `.tmp/` after this pas
 asked at c139 is answered. The full pins of each object (repository, revision, size, sha256) and
 the reason are in `SCRATCH-OBJECTS.md` in this folder — the pins printed in passes 3 to 5 are
 truncated and do not replace it.
+
+## Adopted for a 7-day trial (2026-12-26, c172)
+
+User answer to Q-P2026-10 (relevé 08:35Z, relayed by ai-01:CoursIA 09:40Z): the models-to-test
+table (candidate queue of `jsboige/vllm#583`) was re-read — Dory2.0 4B GGUF (BF16, vLLM
+support unmerged) and Fermion Neutrino-2 (Fermion format, own licence) are not better
+qualified; quality wins ⇒ option (a), 26/12 → 02/01. Served since **2026-12-26 09:33:44Z** by
+`myia_vllm/scripts/deploy/start-alpie-po2026.ps1` (llama.cpp `b13526` CUDA, port 5027,
+4 slots × 8 192, aliases `alpie-seed-q4,po2026-mellum-awq,mellum-12b`, thinking off through
+`LLAMA_ARG_CHAT_TEMPLATE_KWARGS`). The GGUF and the build were **moved out of scratch** to
+`C:\Production\vllm-po2026\alpie-seed\` (GGUF sha256 re-read after the move:
+`6395c97dd47c072f1d593e5ebed41002677d7acffff9962ebf4ffc27f5083cd7`). Mellum is stopped, its
+container kept: rollback is `docker start po2026-mellum-awq` after stopping the server. Live
+measures 26/12 09:34–09:36Z: thinking off → two-digit addition 6/6, `a*b+c` 0/10; thinking
+on (per request) `a*b+c` 3/3 in 7.9 s; one tool call 200; vigie VERTE once its seat check
+became a two-digit addition. Service doc: `docs/seats/po2026-local-model.md`, § "Alpie Seed".
