@@ -10,6 +10,8 @@ file. Run from the repository root:
 import importlib.util
 import json
 import sys
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -106,3 +108,34 @@ def test_an_embedding_failure_never_reaches_qdrant(tmp_path, monkeypatch, capsys
                                          scripted(search_embedding=FAILED))
     assert code == 1 and sleeps == [] and calls.count(QUERY) == 0
     assert JAUNE + "['vector-search-embedding-failed']" in out
+
+
+def test_every_request_names_the_probe_and_a_callers_agent_wins():
+    """The real `req` (loopback only): the access logs must tell this probe from
+    another `Python-urllib` client; a User-Agent given by the caller is kept."""
+    spec = importlib.util.spec_from_file_location('vigie_po2026_probe', PROBE)
+    probe = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(probe)
+    seen = []
+
+    class Echo(BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append(self.headers.get('User-Agent'))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'ok')
+
+        def log_message(self, *args):
+            pass
+
+    server = HTTPServer(('127.0.0.1', 0), Echo)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = 'http://127.0.0.1:%d/echo' % server.server_address[1]
+    try:
+        assert probe.req('GET', url)[0] == 200
+        assert probe.req('GET', url, {'User-Agent': 'caller/1.0'})[0] == 200
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert seen == [probe.UA, 'caller/1.0']
+    assert probe.UA == 'vigie-po2026/1.0'
