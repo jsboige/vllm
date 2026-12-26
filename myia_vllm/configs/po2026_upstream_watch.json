@@ -60,20 +60,18 @@
     },
     {
       "id": "dory2-llamacpp-32766",
-      "why": "The only llama.cpp path to that candidate: pull request \"Add Dory 2.0 support\", draft and open since 2026-11-21. The seat runs the released build b13526, which cannot load the architecture. Wake = draft lifted, closed or merged: once a release carries it, the candidate can be run on the pass-6 lot of the seat (`service_qual_c139.py` regime).",
+      "why": "The only llama.cpp path to that candidate: pull request \"Add Dory 2.0 support\", draft and open since 2026-11-21. The seat runs the released build b13526, which cannot load the architecture. Wake = draft lifted, closed or merged: once a release carries it, the candidate can be run on the pass-6 lot of the seat (`service_qual_c139.py` regime). Since 2026-12-26 `updated_at` is no longer a key: the draft takes a push every few days, and each one woke the seat for a qualification with nothing to run (c178: open, draft, unmerged).",
       "url": "repos/ggml-org/llama.cpp/pulls/32766",
       "keys": {
         "state": "state",
         "merged": "merged_at",
         "draft": "draft",
-        "updated": "updated_at",
         "title": "title"
       },
       "baseline": {
         "state": "open",
         "merged": "-",
         "draft": true,
-        "updated": "2026-12-26T08:23:03Z",
         "title": "Add Dory 2.0 support"
       },
       "measured": "2026-12-26T12:09Z"
