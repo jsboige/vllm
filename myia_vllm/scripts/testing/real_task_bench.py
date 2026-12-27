@@ -151,7 +151,9 @@ def check_report(out, payload):
             # + le qualificatif de divergence suffisent (un rapport en prose ne
             # recopie pas 50 lignes d'objet — mesuré 18/11, le 1.7B disait
             # correctement "appears only in coder, not in merge")
-        return any(re.search(rf"(?<![\w.]){re.escape(f)}(?![\w.])", out)
+        # A period right after the value still binds it to a dotted token when a
+        # word character follows (42.5, 42.beta); a sentence period does not.
+        return any(re.search(rf"(?<![\w.]){re.escape(f)}(?!\w)(?!\.\w)", out)
                    for f in forms if f)
 
     for k, (va, vb) in diff.items():
