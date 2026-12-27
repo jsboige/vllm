@@ -88,21 +88,21 @@ State of the engine, the belt, the host, the access log and the condensation in 
 
 Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 % throughput), the sk-agent MCP server: [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
 
-## Current State (27 Dec, 09:45Z)
+## Current State (27 Dec, 10:25Z)
 
-**Prod**: Muse Glimmer 1.5 30B, PP=2 + long-prefill cap. Last full reading 26 Dec 14:52Z: `StartedAt` 2026-12-23T13:46:34Z, RestartCount 0, health 200, KV 16.4 %, 0 preemption, first token p95 7.3 s (42 304 requests), GPU0 21 884 MiB, GPU1 20 592, GPU2 245 (CoursIA), `/dev/shm` 16.3/40 GiB, fs tier 29.5 GB of 73.0. **Not re-read after that date, and the machine was restarted on 27 Dec after a VS Code update**: run `cycle_check.py` first; after a reboot the restart recipe of the surveillance checklist applies (`wsl -l -v`, `docker ps`, compose up of the Muse profile, the 9 gates).
+**Prod**: Muse Glimmer 1.5 30B, PP=2 + long-prefill cap. After the machine reboot (27 Dec morning, VS Code update), the container restarted at 10:07:47Z; gates at 10:13Z: **9/9 PASS**, health 200, RestartCount 0, KV 2 492 280 tokens (PP=2), 0 preemption, `/dev/shm` 16.3/40 GiB, fs tier 38.4 GB of 74.3, GPU0 21 351 MiB, GPU1 20 604, GPU2 98 (CoursIA).
 
-**Host**: Maintenance VERT (35.9 GB available at 09:29Z); **host commit 92.07 % at 27 Dec 09:29:38Z** (ceiling around 90 %, user 19/11) — the cause of the stopped belt.
+**Host**: after the reboot, commit 60.0 % at 27 Dec 10:21Z (230.2 / 383.8 GB), 32.9 GB available; Maintenance VERT (19 GB at 10:17:03Z). Before the reboot the commit was 92.07 % (27 Dec 09:29:38Z) — the cause of the stopped belt. The leak (`LightingService`) was back at 09:28Z; Maintenance follows it (`Q-LIGHTING-ESSAI`).
 
-**nb_coder belt**: no grain launched since 26 Dec 14:57:26Z — an empty queue first, then a red gate (`host-commit`). At 27 Dec 09:29Z: gate `red`, 0 running, 0 waiting, **3 pending**; grains `done 187, failed 86, withdrawn 4`; queue 276 lines (sha `6cf01dca5e72`). `[DEGRADED] vllm-degraded-20261226T2307` stays open on the workspace dashboard until a grain starts again (`[REPAIRED]` with that scope).
+**nb_coder belt**: back after the reboot — gate `green` at 10:21Z (memory ORANGE, commit 59.82 %, disk free 34.4 %); **#35083 running since 10:17:12Z**; #35081 and #35082 were launched 09:57Z / 10:02Z and died in the reboot (verdicts `stage2-call-failed: McpError: Connection closed:0` and empty) → requeued at 10:25Z with `retry: 1` (queue 276 lines, sha `428265ca02ba`); grains `done 187, failed 88, withdrawn 4`. `[DEGRADED] vllm-degraded-20261226T2307` closed by `[REPAIRED]` at 10:14Z (scope posted).
 
 **C# lot 30 « C# · vllm n°30 »** (published 27 Dec 09:16-09:28Z; series `SciencesCalcul/Droit`, .NET standard library only, no `#r`/`#load`): lot issue **#35080**, leaves **#35081** (Droit-02), **#35082** (Droit-04), **#35083** (Droit-05); claims amended at 09:24Z with live globs (claim guard CLEAR x3); queue lines `timeout` 5400, `claim_late`, `max_stage 5`, `hold_pr`, `meta_from` = the Droit-01 C# twin. Seat measure before publication: that twin runs as-is under `.net-csharp` (23 cells, 0 error, 6.5 s; .NET 10.0.16, culture fr-FR). Independent recount of the C# supply on `origin/main` `2a280f7530`: 3 072 notebooks, 400 Python+Rust pairs, 72 without a C# twin, 34 admissible / 38 refused.
 
 **Lane's PRs on CoursIA** (the lane neither reviews nor merges its own): **#35034** (MLC-07 C#, head `2e6400a3c738`) approved 27 Dec 08:58:47Z, merged by the coordinator after its dwell; **#35063, #35065, #35067** (MLC-04b, MLC-04, MLC-03) open, each carrying a third-party `[Hermes]` review with CONCERNS — to read in full and re-verify before any fix; all three touch the README of `02-ML-Cours`, so the coordinator merges them one at a time. Earlier: #34978 (lot 28), #34974, #34932, #34912, lots 23-26 (merge by the coordinator); #34957 merged 27 Dec 02:54:15Z (Serre100 exemption grain to open); #34950 rejected at verification (matrix product instead of term-by-term in cell 10 — fix in a separate PR). Next supply: the 58-file batch of pair cards (#34980 is on main), then #35066.
 
-**Harness**: still pinned `harness-ed3d74e8` (24 Dec). PR `jsboige-mcp-servers#2484` (head `0ec5c1c9a09a9c04804999923b3e2a2485c881e7`, CI green) is **not merged**: merge ceiling 32/24 at 08:03Z, window expected at 10:19:57Z; the merge follows the approval procedure of the seat, then the re-pin (short cut announced on `global` beforehand), then queue line #30923.
+**Harness**: still pinned `harness-ed3d74e8` (24 Dec). PR `jsboige-mcp-servers#2484` (head `0ec5c1c9a09a9c04804999923b3e2a2485c881e7`, CI green) is **not merged**: the recount at 10:20:13Z read 29/24 (six merges by other lanes entered the window at 10:18-10:19Z); one-shot re-armed for 10:51Z (11:51 local) to recount and merge only if ≤ 23/24 — the approval procedure of the seat, then the re-pin (short cut announced on `global` beforehand), then queue line #30923.
 
-**Handover**: the lane was handed over on 27 Dec for the reboot; the ordered state lives in the lane memory (`handover-myia-ai-01-vllm`, `project-resume-state-latest`).
+**Handover**: the lane was handed over on 27 Dec 09:45Z for the reboot and resumed by `/reprise` (session `d4041a82`) at 10:09Z; the ordered state lives in the lane memory (`handover-myia-ai-01-vllm`, `project-resume-state-latest`).
 
 ## Related Resources
 
