@@ -129,6 +129,8 @@ not a model answer. No call was retried: the pre-registration allows one pass pe
 `D:/Dev/vllm/.tmp/models/alpie-seed/alpie_seed-text-q4_k_m.gguf` (5,24 GiB) and
 `D:/Dev/vllm/.tmp/llamacpp-b13526/` (unpacked CPU binaries) — under the git-ignored `.tmp/`, removable and
 re-downloadable from the pins above. The bench JSONs are under `myia_vllm/_logs/` (git-ignored).
+Both have left `.tmp/` since: the GGUF on 26/12 (adoption) and the CPU build on 27/12 (c180); their pins and
+the way back are in `SCRATCH-OBJECTS.md`.
 
 ## Next step, if any
 
