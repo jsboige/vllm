@@ -4,6 +4,7 @@ Compares against baseline (Qwen3.6-35B-A3B without spec_decode).
 Reads spec_decode metrics from /metrics before/after each request.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -11,7 +12,14 @@ import urllib.request
 
 API_URL = "http://localhost:5002/v1/chat/completions"
 METRICS_URL = "http://localhost:5002/metrics"
-API_KEY = "7711C3D0426C998B10FBC84811BF2E4D"
+# La cle vient de l'environnement : ce depot est public, une cle ecrite ici
+# est une cle publiee. On lit `VLLM_API_KEY` (celle du service sur :5002) ou
+# `VLLM_API_KEY_BENCH` pour un banc dedie ; sans cle, le banc le dit.
+API_KEY = os.environ.get("VLLM_API_KEY_BENCH") or os.environ.get("VLLM_API_KEY", "")
+if not API_KEY:
+    raise SystemExit(
+        "cle d'API absente : export VLLM_API_KEY_BENCH (ou VLLM_API_KEY) "
+        "avant de lancer le banc")
 HEADERS = {
     "Content-Type": "application/json",
     "Authorization": f"Bearer {API_KEY}",
