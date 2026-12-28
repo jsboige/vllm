@@ -472,3 +472,30 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
   `d:\dev\vllm\.tmp\chain3\` (GGUF Q4_K_M 5 818 631 168 B, source llama.cpp
   patchée PR #32588, `build_llamacpp.sh`, `gguf_header.py`, journal
   `llamacpp-build.log`). Préliminaire : section « GGUF ↔ llama.cpp » ci-dessus.
+- Analyse « ce qui tient sur nos GPU + trio à 3 rôles » (28/12) :
+  `_iteration_log/model_trio_2026-12-28/NOTES.md` ; publié sur jsboige/vllm#583
+  (commentaires 8164725121, 8164725602, 8164726254) et #663 (8164726699).
+
+## 28/12/2026 — une seule carte de 16 Go ici, et le trio à trois rôles est possible
+
+- **Matériel, VÉRIFIÉ 28/12** : `nvidia-smi` ne montre **qu'un** GPU sur ce siège —
+  `RTX 3080 Ti **Laptop**`, 16 384 MiB (SM 8.6), dont 15 154 MiB occupés par le moteur
+  SenseNova ; `Win32_VideoController` ne montre qu'elle, plus un Intel Iris Xe (partagé) et un
+  adaptateur d'affichage distant. **Il n'y a pas deux cartes de 16 Go ici** : la flotte en a une
+  sur po-2025 (16 Go), une sur po-2026 (16 Go) et une sur po-2028 (8 Go) — trois machines, donc
+  un modèle **ne peut pas être shardé** entre elles ⇒ un trio = **trois services, un modèle par
+  siège**, ce qui est la distribution des rôles demandée.
+- **Ce qui a été recalculé sans GPU (28/12)** : `bench_headroom.py --mode pair` sur les passes
+  enregistrées de ce siège (SenseNova 4 graines, MiMo 3, Bielik) ⇒ **plafond d'union 91/91** :
+  la couverture des familles déjà testées est **saturée**. Avec l'étude de po-2026 du 07/12, le
+  goulot d'un harnais est le **sélecteur** (80–82/83 déployés contre 88–90 de plafond), et
+  **relire le même modèle deux fois n'est pas un second modèle** (79/83, sous la barre).
+- **Trio proposé** : R1 MiniCPM5-15B-A2.5B (po-2026, 85–86/91, outils 13–14/15) · R2
+  SenseNova-Loop-9B (po-2025, le tier mini, inchangé) · R3 Voltron-1-mini **en routeur**
+  (po-2028, classifieur 90,1 %, 3 appels au lieu de 83). Candidats du 28/12 : MiniCPM5-JuskoDynamic
+  `Q3_K_M` (5,867 GiB) pour porter MiniCPM5 sur les 8 Go ; Neutrino-2 packé (4,871 GiB + draft
+  0,228) pour un 26,4 Md sur 8/16 Go ; **Loyal-Puli écarté du service intégré** (licence NAL).
+- **Question au registre** : `Q-LICENSE-PULI` — la licence NAL v1.0 de Loyal-Puli interdit
+  (§11(b)(i)) d'intégrer le modèle à un produit Anthropic dans un flux automatisé ; l'arbitrage
+  du propriétaire est requis **avant** toute fenêtre sur ce modèle.
+
