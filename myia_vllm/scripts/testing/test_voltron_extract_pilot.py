@@ -103,6 +103,9 @@ def test_an_unreachable_endpoint_is_a_transport_failure():
 def test_a_non_object_json_body_is_a_transport_failure():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
+            # drain the request body: left unread, the close sends an RST
+            # (10053) that now and then aborts the client's read (3/60 measured)
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
             body = b"[]"
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -129,6 +132,9 @@ def test_a_non_object_json_body_is_a_transport_failure():
 def test_a_normal_answer_is_not_flagged_as_transport():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
+            # drain the request body: left unread, the close sends an RST
+            # (10053) that now and then aborts the client's read (3/60 measured)
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
             body = json.dumps({"ok": True, "stage": "a", "answer": "{}"}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
