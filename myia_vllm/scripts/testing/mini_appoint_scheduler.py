@@ -10,8 +10,8 @@ only the kinds a pre-registered bench promoted (myia_vllm/configs/mini_appoint_a
 Same admission contract as nb_coder_scheduler.py :
   * a JSONL queue, one job per line, a closed set of fields (an unknown key is refused loud) ;
   * at most N jobs in flight, counted against the mini's own slots ;
-  * launch only while the gate is green (the mini answers /health, the host memory is above its floor) ; red/unknown hold NEW
-    launches and NEVER touch a job in flight ;
+  * launch only while the gate is green (the mini answers /health, the host memory is measured and above its floor) ;
+    red/unknown hold NEW launches and NEVER touch a job in flight ;
   * a job that fails is re-offered after a backoff, at most --max-attempts times ; never two launches of one job at once ;
   * a STOP file freezes new launches without touching the jobs already running ;
   * everything persisted : state.json (queue status) and scheduler.jsonl (one JSON event per decision).
@@ -43,6 +43,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -58,6 +59,8 @@ ALLOWANCE = HERE.parent.parent / "configs" / "mini_appoint_allowance.json"
 # ("ned") silently falling back to a default. Refuse loud instead.
 ITEM_FIELDS = {"id": str, "kind": str, "lane": str, "need": str, "root": str, "collection": str, "top": int}
 REQUIRED = ("id", "kind", "need")
+# The id names the result file : a bounded flat alphabet, so that two distinct ids can never land on the same file.
+ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,120}$")
 OPEN = ("pending", "running", "deferred")
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -86,6 +89,8 @@ def validate_item(item, where: str) -> None:
     for field, ty in ITEM_FIELDS.items():
         if field in item and (isinstance(item[field], bool) or not isinstance(item[field], ty)):
             raise QueueError("%s: field %s must be %s" % (where, field, ty.__name__))
+    if not ID_RE.match(item["id"]):
+        raise QueueError("%s: id %r outside [A-Za-z0-9._-]{1,120}" % (where, item["id"][:40]))
 
 
 def load_queue(path: Path) -> tuple[list[dict], str]:
@@ -141,8 +146,27 @@ def atomic_write_json(path: Path, payload) -> None:
 
 
 def safe_name(jid: str) -> str:
-    """A job id names its result file : keep it to a flat, portable name."""
-    return "".join(c if (c.isalnum() or c in "._-") else "_" for c in jid)[:120] or "job"
+    """A job id names its result file. An id outside the bounded format is refused at the queue (validate_item) ; should one
+    still come here from an older state, it gets a sha256 suffix so that two distinct ids never share a file."""
+    jid = jid or ""
+    if ID_RE.match(jid):
+        return jid
+    flat = "".join(c if (c.isascii() and (c.isalnum() or c in "._-")) else "_" for c in jid)[:100].strip(".") or "job"
+    return "%s-%s" % (flat, hashlib.sha256(jid.encode("utf-8")).hexdigest()[:12])
+
+
+def capability_drift(allowance: "Allowance", cap) -> list:
+    """The limits the allowance announces for its promoted kinds must be the ones the capability plays. Returns the
+    mismatches : [] when the table and the code agree."""
+    out = []
+    for kind, entry in allowance.kinds.items():
+        if entry.get("verdict") != "PROMOTE":
+            continue
+        lim = allowance.limits_of(kind)
+        for key, attr in (("max_candidates", "DEEP_FILES"), ("top", "PICK_N"), ("max_tokens", "PICK_MAX_TOKENS")):
+            if key in lim and hasattr(cap, attr) and int(lim[key]) != int(getattr(cap, attr)):
+                out.append("%s.%s=%s but %s=%s" % (kind, key, lim[key], attr, getattr(cap, attr)))
+    return out
 
 
 # ---------------------------------------------------------------- the real gate and the real job (read only on every server)
@@ -182,7 +206,9 @@ def real_gate(base: str, mem_floor_gib: float) -> dict:
     detail = []
     if mini != 200:
         detail.append("mini /health HTTP %s" % mini)
-    if mem is not None and mem < mem_floor_gib:
+    if mem is None:
+        detail.append("available memory not measurable")          # unmeasured is not above the floor : the gate closes
+    elif mem < mem_floor_gib:
         detail.append("available memory %.2f GiB < %.1f" % (mem, mem_floor_gib))
     return {"verdict": "green" if not detail else "red", "mini_http": mini, "mem_avail_gib": mem, "detail": "; ".join(detail)}
 
@@ -522,6 +548,14 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print("refused: %s" % exc)
             return 2
+        try:                                                      # the queue as it stands : an invalid line or a known id
+            items, _ = load_queue(Path(args.queue)) if Path(args.queue).exists() else ([], "")
+        except QueueError as exc:
+            print("queue refused: %s" % exc)
+            return 2
+        if any(it["id"] == item["id"] for it in items):
+            print("already queued: %s" % item["id"])              # idempotent : one id, one line
+            return 0
         with open(args.queue, "a", encoding="utf-8", newline="\n") as fh:
             fh.write(json.dumps(item, ensure_ascii=False) + "\n")
         print("queued: %s" % item["id"])
@@ -533,6 +567,10 @@ def main(argv=None) -> int:
         return 2
     cap = load_capability()
     allowance = Allowance(Path(args.allowance))
+    drift = capability_drift(allowance, cap)
+    if drift:
+        print("allowance refused: %s" % "; ".join(drift))
+        return 2
     keys = {"base": args.base or allowance.table["model"]["base"], "model": allowance.table["model"]["name"]}
     keys["mini"] = cap.read_key(args.key_file or cap.DEFAULT_KEY_FILE)
     env = cap.read_env(args.env_emb or cap.DEFAULT_ENV_EMB)

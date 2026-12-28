@@ -2,7 +2,9 @@
 """Tests of mini_appoint_scheduler.py (the scheduler of mini appoint jobs, complementary to nb_coder_scheduler.py).
 No network, no key, no model : the capability and the gate are replaced by fakes. Standard library only.
     python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py"""
+import contextlib
 import importlib.util
+import io
 import json
 import re
 import tempfile
@@ -117,6 +119,19 @@ class Queue(unittest.TestCase):
             s.load_queue(self.path)
         with self.assertRaisesRegex(s.QueueError, "cannot read"):
             s.load_queue(self.path.with_name("absent.jsonl"))
+
+    def test_an_id_outside_the_bounded_format_is_refused(self):
+        self.path.write_text(json.dumps(job("c200_a1")) + "\n", encoding="utf-8")
+        self.assertEqual(s.load_queue(self.path)[0][0]["id"], "c200_a1")
+        for bad in ("c200/a1", "c200 a1", "a" * 121, "\u00e91"):
+            self.path.write_text(json.dumps(job(bad)) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(s.QueueError, r"outside \[A-Za-z0-9._-\]\{1,120\}"):
+                s.load_queue(self.path)
+
+    def test_two_ids_never_share_a_result_name(self):
+        self.assertEqual(s.safe_name("c200-a1"), "c200-a1")           # a valid id names its own file
+        names = {s.safe_name(j) for j in ("c200/a1", "c200_a1", "c200 a1", "c200/a1" * 40)}
+        self.assertEqual(len(names), 4)
 
 
 class Admission(Base):
@@ -360,8 +375,41 @@ class Persistence(Base):
         self.assertEqual([e["event"] for e in self.events()][-1], "drained")
 
     def test_once_waits_for_what_it_launched(self):
-        sch = self.scheduler([job(j) for j in "abc"], "--once")
+        # a runner that answers before the tick is over would free its slot mid-tick : the tick could then launch the
+        # third job too. Hold the first two until the tick is done, as a real one-second call would.
+        release = threading.Event()
+        threading.Timer(0.3, release.set).start()
+
+        def slow(item):
+            release.wait(10)
+            return ok(item)
+
+        sch = self.scheduler([job(j) for j in "abc"], "--once", runner=slow)
         self.assertEqual(sch.run(), {"done": 2, "pending": 1})
+
+
+class Gate(unittest.TestCase):
+    def setUp(self):
+        self.saved = (s.http_status, s.mem_avail_gib)
+        s.http_status = lambda url, timeout=10.0: 200
+
+    def tearDown(self):
+        s.http_status, s.mem_avail_gib = self.saved
+
+    def test_memory_above_the_floor_is_green_and_below_is_red(self):
+        s.mem_avail_gib = lambda: 2.0
+        g = s.real_gate("http://mini", 1.5)
+        self.assertEqual((g["verdict"], g["detail"]), ("green", ""))
+        s.mem_avail_gib = lambda: 1.0
+        g = s.real_gate("http://mini", 1.5)
+        self.assertEqual(g["verdict"], "red")
+        self.assertIn("1.00 GiB < 1.5", g["detail"])
+
+    def test_memory_that_cannot_be_measured_closes_the_gate(self):
+        s.mem_avail_gib = lambda: None
+        g = s.real_gate("http://mini", 1.5)
+        self.assertEqual((g["verdict"], g["mem_avail_gib"]), ("red", None))
+        self.assertIn("not measurable", g["detail"])
 
 
 class CommandLine(Base):
@@ -371,6 +419,34 @@ class CommandLine(Base):
         bad = args[:-1] + [json.dumps(job("b", ned="x"))]
         self.assertEqual(s.main(bad), 2)
         self.assertEqual(self.queue.read_text(encoding="utf-8"), json.dumps(job("a")) + "\n")
+
+    def test_enqueue_refuses_a_job_it_cannot_place_in_a_valid_queue(self):
+        self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue", json.dumps(job("a"))]), 0)
+        before = self.queue.read_text(encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue", json.dumps(job("a", need="other"))]), 0)
+        self.assertEqual(buf.getvalue().strip(), "already queued: a")   # one id, one line
+        self.assertEqual(self.queue.read_text(encoding="utf-8"), before)
+        self.queue.write_text(before + "{broken line\n", encoding="utf-8")
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue", json.dumps(job("b"))]), 2)
+        self.assertIn("queue refused", buf.getvalue())
+        self.assertEqual(self.queue.read_text(encoding="utf-8"), before + "{broken line\n")
+        self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue",
+                                 json.dumps(job("c200/d"))]), 2)                  # bad id : refused like any bad job
+
+    def test_the_allowance_and_the_capability_must_agree(self):
+        from types import SimpleNamespace
+        allowance = s.Allowance(self.allowance)
+        good = SimpleNamespace(DEEP_FILES=60, PICK_N=5, PICK_MAX_TOKENS=24)
+        self.assertEqual(s.capability_drift(allowance, good), [])
+        drift = s.capability_drift(allowance, SimpleNamespace(DEEP_FILES=50, PICK_N=5, PICK_MAX_TOKENS=24))
+        self.assertEqual(len(drift), 1)
+        self.assertIn("max_candidates=60 but DEEP_FILES=50", drift[0])
+        # an INCONCLUSIVE kind is never played : its bench limits (15 candidates) are not compared, a promoted one's are
+        drift = s.capability_drift(allowance, SimpleNamespace(DEEP_FILES=60, PICK_N=5, PICK_MAX_TOKENS=99))
+        self.assertEqual(len(drift), 1)
+        self.assertIn("max_tokens=24 but PICK_MAX_TOKENS=99", drift[0])
 
     def test_a_queue_that_cannot_be_read_stops_before_any_key_is_opened(self):
         self.queue.write_text("{not json}\n", encoding="utf-8")

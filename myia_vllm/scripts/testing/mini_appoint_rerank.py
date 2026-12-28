@@ -188,7 +188,13 @@ def embed(text: str, emb_base: str = DEFAULT_EMB_BASE, emb_key: str = "", emb_mo
                      {"input": text, "model": emb_model}, timeout)
     if s != 200:
         raise ServiceError("embeddings HTTP %s" % s)
-    return r["data"][0]["embedding"]
+    try:
+        vec = r["data"][0]["embedding"]
+    except (KeyError, IndexError, TypeError):
+        raise ServiceError("embeddings HTTP 200 with no vector in the answer") from None
+    if not isinstance(vec, list) or not vec:
+        raise ServiceError("embeddings HTTP 200 with no vector in the answer")
+    return vec
 
 
 def query_segments(vec: list, qdrant_base: str = DEFAULT_QDRANT_BASE, qdrant_key: str = "", collection: str = "",
@@ -197,7 +203,13 @@ def query_segments(vec: list, qdrant_base: str = DEFAULT_QDRANT_BASE, qdrant_key
                      {"query": vec, "limit": limit, "with_payload": True, "score_threshold": min_score}, timeout)
     if s != 200:
         raise ServiceError("qdrant HTTP %s" % s)
-    return r["result"]["points"]
+    try:
+        pts = r["result"]["points"]
+    except (KeyError, IndexError, TypeError):
+        raise ServiceError("qdrant HTTP 200 with no points in the answer") from None
+    if not isinstance(pts, list):
+        raise ServiceError("qdrant HTTP 200 with no points in the answer")
+    return pts
 
 
 def deep_files(points: list, root: str, top: int = DEEP_FILES) -> list:
@@ -206,7 +218,7 @@ def deep_files(points: list, root: str, top: int = DEEP_FILES) -> list:
     by = {}
     for p in points:
         path = str(((p or {}).get("payload") or {}).get("filePath") or "").replace("\\", "/")
-        if not path:
+        if not path or os.path.isabs(path) or ".." in path.split("/"):   # never read outside the root
             continue
         d = by.setdefault(path, {"path": path, "score": p.get("score") or 0.0})
         d["score"] = max(d["score"], p.get("score") or 0.0)

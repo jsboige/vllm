@@ -1,6 +1,6 @@
 {
  "_doc": "What the mini tier is ALLOWED to do as an appoint (adjunct) of a big model on this seat. One entry per kind. The scheduler launches a kind only with verdict PROMOTE and inside its limits. Every number is a reading of a pre-registered bench whose lots, tables and limits are kept in myia_vllm/_iteration_log/mini_appoint_rerank/. A kind that is not here is UNMEASURED : no call without a pre-registration.",
- "model": {"name": "alpie-seed-q4", "base": "http://127.0.0.1:5027", "seats": ["myia-po-2026:vllm"], "trial_until": "2026-01-02"},
+ "model": {"name": "alpie-seed-q4", "base": "http://127.0.0.1:5027", "seats": ["myia-po-2026:vllm"], "trial_until": "2027-01-02"},
  "measured_on": "2026-12-28",
  "kinds": {
   "rerank_listwise": {

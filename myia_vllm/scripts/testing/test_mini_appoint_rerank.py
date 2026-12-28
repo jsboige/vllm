@@ -194,19 +194,23 @@ class ListwisePick(unittest.TestCase):
 class DeepList(unittest.TestCase):
     def test_distinct_live_files_best_score_first(self):
         with tempfile.TemporaryDirectory() as d:
-            os.makedirs(os.path.join(d, "v1", "core"))
+            root = os.path.join(d, "root")
+            os.makedirs(os.path.join(root, "v1", "core"))
             for f in ("v1/core/a.py", "v1/core/b.py", "v1/c.py"):
-                open(os.path.join(d, f), "w", encoding="utf-8").close()
+                open(os.path.join(root, f), "w", encoding="utf-8").close()
+            open(os.path.join(d, "outside.py"), "w", encoding="utf-8").close()   # exists, above the root
             pts = [{"payload": {"filePath": "v1\\core\\a.py", "startLine": 1}, "score": 0.70},
                    {"payload": {"filePath": "v1/core/b.py", "startLine": 1}, "score": 0.80},   # forward slashes too
                    {"payload": {"filePath": "v1/core/a.py", "startLine": 40}, "score": 0.75},  # same file : best score kept
                    {"payload": {"filePath": "v1/gone.py", "startLine": 1}, "score": 0.95},     # dead path : dropped
                    {"payload": {"filePath": "v1/c.py", "startLine": 1}, "score": 0.80},        # tie : search order
+                   {"payload": {"filePath": "../outside.py"}, "score": 0.99},                  # escapes the root : dropped
+                   {"payload": {"filePath": os.path.join(d, "outside.py")}, "score": 0.99},    # absolute : dropped
                    {"payload": {}, "score": 0.9}]
-            self.assertEqual(m.deep_files(pts, d), [{"path": "v1/core/b.py", "score": 0.8}, {"path": "v1/c.py", "score": 0.8},
-                                                    {"path": "v1/core/a.py", "score": 0.75}])
-            self.assertEqual(m.deep_files(pts, d, top=2), [{"path": "v1/core/b.py", "score": 0.8}, {"path": "v1/c.py", "score": 0.8}])
-            self.assertEqual(m.deep_files([], d), [])
+            self.assertEqual(m.deep_files(pts, root), [{"path": "v1/core/b.py", "score": 0.8}, {"path": "v1/c.py", "score": 0.8},
+                                                       {"path": "v1/core/a.py", "score": 0.75}])
+            self.assertEqual(m.deep_files(pts, root, top=2), [{"path": "v1/core/b.py", "score": 0.8}, {"path": "v1/c.py", "score": 0.8}])
+            self.assertEqual(m.deep_files([], root), [])
 
 
 class SearchWithFakeServices(unittest.TestCase):
@@ -261,6 +265,28 @@ class SearchWithFakeServices(unittest.TestCase):
         m._post_url = lambda url, headers, body, timeout=90: (503, {})
         with self.assertRaises(m.ServiceError):
             m.search("the need", self.tmp.name, "ws-test", emb_key="e", qdrant_key="q", key="k")
+
+    def test_a_malformed_200_is_a_service_error_not_a_traceback(self):
+        import contextlib
+        import io
+        bad_emb = lambda url, headers, body, timeout=90: (200, {"data": []})
+        m._post_url = bad_emb
+        with self.assertRaisesRegex(m.ServiceError, "embeddings HTTP 200 with no vector"):
+            m.search("the need", self.tmp.name, "ws-test", emb_key="e", qdrant_key="q", key="k")
+        bad_qdrant = lambda url, headers, body, timeout=90: (200, {"data": [{"embedding": [0.1]}]}) if url.endswith("/v1/embeddings") \
+            else (200, {"result": {}})
+        m._post_url = bad_qdrant
+        with self.assertRaisesRegex(m.ServiceError, "qdrant HTTP 200 with no points"):
+            m.search("the need", self.tmp.name, "ws-test", emb_key="e", qdrant_key="q", key="k")
+        env = os.path.join(self.tmp.name, "emb2.env")
+        with open(env, "w", encoding="utf-8") as fh:
+            fh.write("VLLM_API_KEY=e\nQDRANT_API_KEY=q\n")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = m.main(["search", "--need", "the need", "--root", self.tmp.name, "--collection", "ws-test", "--env-emb", env,
+                         "--key-file", self.key_file])
+        self.assertEqual(rc, 2)
+        self.assertIn("search service unavailable", buf.getvalue())
 
     def test_no_live_file_no_mini_call(self):
         self.points = [{"payload": {"filePath": "v1/nowhere.py"}, "score": 0.9}]

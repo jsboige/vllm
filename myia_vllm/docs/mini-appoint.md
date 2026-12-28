@@ -32,6 +32,13 @@ Limits of the promoted kind: at most 60 candidates, 5 numbers asked, 24 tokens o
 On the seat `myia-po-2026` (the mini `alpie-seed-q4` runs at `127.0.0.1:5027`; it listens on `0.0.0.0:5027`, so the other
 seats reach it on the LAN with the bearer key). Keys are read in process from the seat's files, never printed.
 
+The defaults are this seat's, declared at the top of the script and each overridable by a flag of the same name:
+`--base http://127.0.0.1:5027` (`--model alpie-seed-q4`), `--emb-base http://192.168.0.46:8004`
+(`qwen3-4b-awq-embedding`), `--qdrant-base http://192.168.0.47:6333`, `--root D:/Dev/vllm`,
+`--collection ws-fc1a37694049b210`, `--key-file C:\Production\vllm-po2026\alpie-seed\api-keys.txt`,
+`--env-emb C:\Production\Embeddings\.env`. Another seat sets its own values. The allowance's `model` entry carries `seats`
+and `trial_until` (`2027-01-02`: the 7-day trial of Alpie Seed).
+
 ```bash
 # the search of the seat's code collection + ONE pick by the mini : the 5 files to read first
 python -I myia_vllm/scripts/testing/mini_appoint_rerank.py search --need "Where are KV cache blocks handed to a request?" --json
@@ -69,10 +76,11 @@ python -I myia_vllm/scripts/testing/mini_appoint_scheduler.py --queue appoint.js
 
 | contract | rule |
 |---|---|
-| queue | a JSONL file, one job per line; a closed set of fields (`id`, `kind`, `lane`, `need`, `root`, `collection`, `top`); an unknown key is refused loud |
+| queue | a JSONL file, one job per line; a closed set of fields (`id`, `kind`, `lane`, `need`, `root`, `collection`, `top`); an unknown key is refused loud; an `id` is `[A-Za-z0-9._-]{1,120}` (it names the result file), anything else is refused |
+| enqueue | the job is checked first, then the queue as it stands: an unreadable queue or an invalid line is refused (exit 2), an id already present prints `already queued` (exit 0) and appends nothing |
 | admission | only a kind with the verdict `PROMOTE` costs a call; any other kind is `refused` with the reason and the caller keeps the plain search order |
 | capacity | at most 4 jobs in flight (the smallest `in_flight` limit of the allowance; `--max-active` can only lower it) |
-| gate | a job is launched only while the mini answers `/health` and the host has more than 1.5 GiB of memory available; red holds the NEW launches and never touches a job in flight |
+| gate | a job is launched only while the mini answers `/health` and the host memory is measured and above 1.5 GiB; memory that cannot be read closes the gate; red holds the NEW launches and never touches a job in flight |
 | failure | a job that fails is offered again after a backoff (30 s × attempts), at most 3 times, then `failed` |
 | stop | a file named `STOP` in the work directory freezes the new launches; the jobs in flight end |
 | persisting | `state.json` (the status of every job) and `scheduler.jsonl` (one JSON event per decision) in the work directory |
@@ -99,8 +107,8 @@ without the appoint.
 ## Tests
 
 ```bash
-python -I myia_vllm/scripts/testing/test_mini_appoint_rerank.py      # 22 tests, no network, no key
-python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py   # 21 tests, no network, no key
+python -I myia_vllm/scripts/testing/test_mini_appoint_rerank.py      # 23 tests, no network, no key
+python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py   # 27 tests, no network, no key
 ```
 
 Both organs were also run once on the real services on 28 Dec (3 calls to the mini): the same answer as the bench on two of
