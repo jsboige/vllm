@@ -280,6 +280,21 @@ Gate : chaque clé citée avec ses deux valeurs (valeurs sérialisées >60 chars
 exemptées de citation — mention de clé + qualificatif de divergence) ; zéro
 clé inventée.
 
+**Faux « identique » refusé (28/12, #624)** : un rapport qui déclare les
+configurations identiques — ou l'absence de clé divergente, de différence
+entre les deux, le diff identique « dans tous les points » — alors que le diff
+outil contient au moins une clé divergente est refusé (`la réponse déclare les
+configurations identiques ou l'absence de divergence (« … ») alors que le diff
+contient N clé(s) divergente(s): […]`). Il passait dès que le nom de la clé
+figurait : les valeurs >60 chars sont exemptées de citation. Mesuré sur les 604
+réponses `diff` du 25/12 rejouées sur le gate du 28/12 (main `117b9abb73`) :
+258 acceptées, **4 (1,5 %) contredisent le diff** — 2 `nothink` (« Le diff …
+est identique dans tous les points … aucune clé divergente ») et 2 traces
+`served` ; aucun autre verdict ne change — une remarque sur une seule clé
+(« cette clé est identique ») ou sur les « autres » clés reste acceptée. Un
+diff vide (configs réellement identiques) n'est pas concerné (le service refuse
+déjà `aucun écart entre a et b`). Contrat : `test_voltron_diff_identity_claim.py`.
+
 ## 2bis. Lots en un appel — `POST /v1/tasks` (03/12)
 
 **L'aléa mesuré** (03/12 06:01Z, jsboige/vllm#624) : `POST /v1/task` rend **un
