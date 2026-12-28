@@ -842,6 +842,20 @@ Limites vendues d'avance : un appelant qui ne pose ni sonde ni nom reste
 `anonymous` dans le compteur — seule sa ligne de journal le distingue, par
 son User-Agent. L'attribution n'est pas une authentification.
 
+**Refus de gate (28/12, #624)** : chaque tour refusé — par le gate, ou parce que
+la réponse était coupée — laisse dans le même journal une ligne
+`gate-refusal type=<type> stage=<a|b|c> turn=<n> motif=<raison, au format repr>` (200
+caractères au plus), sur les deux chemins (tâche et classify). Un étage qui ne
+répond pas (`appel hub échoué: …`,
+`coordinateur hub échoué: …`) est journalisé de la même façon. Avant, seule la
+réponse portait le **dernier** `detail` : sur 32 sondes `diff` à une clé, 8
+réponses avaient pris un second tour ou un second lecteur sans qu'aucune trace
+ne dise pourquoi (c.8134050779). Le brouillon refusé dérive des données de
+l'appelant : son extrait (`extrait='…'`, 160 caractères, une ligne) n'est écrit
+que si le service tourne avec `VOLTRON_LOG_REFUSED_EXCERPT=1`. La réponse,
+`/v1/usage` et la ligne d'accès ne changent pas. Contrat :
+`test_voltron_refusal_log.py`.
+
 **Repli hub (03/12)** : un appel routé par claudish ne porte pas
 `X-Voltron-Caller` — le hub ne transmet pas les en-têtes du client ; il envoie
 sa clé, les en-têtes statiques déclarés sur l'endpoint, et rien d'autre par

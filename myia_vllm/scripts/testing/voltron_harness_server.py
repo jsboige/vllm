@@ -1173,6 +1173,30 @@ def _fallback_or_none(allowed, contract, prompt, gate, t0, turns, cause):
     return _hub_fallback(contract, prompt, gate, t0, turns, cause)
 
 
+def _log_gate_refusal(ttype, stage, turn, detail, draft=""):
+    """Une ligne par tour refusé (gate ou réponse coupée), dans le journal du
+    service.
+
+    Mesuré le 28/12 (#624, c.8134050779) : sur 32 sondes `diff` à une clé, 8
+    réponses ont pris un second tour ou un second lecteur et la cause du
+    premier refus n'était écrite nulle part — la réponse ne garde que le
+    dernier `detail`. La ligne porte le type, l'étage, le tour et le motif du
+    gate. Le brouillon refusé dérive des données de l'appelant : il n'est
+    écrit que si VOLTRON_LOG_REFUSED_EXCERPT=1 (160 caractères, une ligne).
+    Un seul `write` par ligne : les tâches d'un lot tournent en threads, et
+    une ligne qui ne s'écrit pas ne fait jamais échouer la tâche."""
+    if not detail:
+        return
+    line = f"gate-refusal type={ttype} stage={stage} turn={turn} motif={str(detail)[:200]!r}"
+    if draft and os.environ.get("VOLTRON_LOG_REFUSED_EXCERPT") == "1":
+        line += f" extrait={' '.join(str(draft).split())[:160]!r}"
+    try:
+        sys.stdout.write(f"[{datetime.now(timezone.utc).strftime('%H:%M:%SZ')}] {line}\n")
+        sys.stdout.flush()
+    except Exception:
+        pass
+
+
 def run_classify(t, allow_hub_fallback=False):
     """Classify en DEUX appels préremplis, un champ chacun. Sur un prompt
     combiné, le 1.7B délibère en prose et n'émet jamais le JSON (mesuré 20/11 :
@@ -1336,6 +1360,8 @@ def run_classify(t, allow_hub_fallback=False):
     combined = json.dumps({"classe": classe, "ligne_cle": ligne}, ensure_ascii=False)
     ok, detail = gate(combined)
     stage = "a"
+    if not ok:
+        _log_gate_refusal("classify", "a", turns, detail, combined)
     # réparation dirigée : on relance l'ÉTAPE fautive avec le delta signé
     while not ok and turns - 2 < MAX_REPAIR_ROUNDS:
         turns += 1
@@ -1368,6 +1394,8 @@ def run_classify(t, allow_hub_fallback=False):
         combined = json.dumps({"classe": classe, "ligne_cle": ligne},
                               ensure_ascii=False)
         ok, detail = gate(combined)
+        if not ok:
+            _log_gate_refusal("classify", "a", turns, detail, combined)
 
     if ok:
         return {"ok": True, "stage": "a", "answer": combined, "detail": "",
@@ -1384,14 +1412,17 @@ def run_classify(t, allow_hub_fallback=False):
         p_duo = prompt
         if defs_ctx:
             p_duo = prompt.replace(f"{classes}. Renvoie", f"{classes}.\n{defs_ctx}Renvoie", 1)
+        draft_b = ""
         try:
             out = canon_reponse(ask_duo(p_duo), classes)
+            draft_b = out
             ok, detail = gate(out)
         except Exception as exc:
             ok, detail = False, f"appel hub échoué: {exc!r}"
         if ok:
             return {"ok": True, "stage": stage, "answer": clean_answer(out), "detail": "",
                     "turns": turns, "dt_s": round(time.time() - t0, 2)}
+        _log_gate_refusal("classify", "b", turns, detail, draft_b)
         duo_trace = f"; second lecteur {DUO_MODEL} échoué: {detail}"
         detail = detail_a
 
@@ -1412,12 +1443,15 @@ def run_classify(t, allow_hub_fallback=False):
                                     user_agent=UA_STAGE_C))
             out = canon_reponse(out, classes)
             ok, detail = gate(out)
+            if not ok:
+                _log_gate_refusal("classify", "c", turns, detail, out)
             return {"ok": ok, "stage": stage, "answer": clean_answer(out),
                     "detail": detail + duo_trace, "turns": turns,
                     "dt_s": round(time.time() - t0, 2)}
         except Exception as exc:
             # duo_trace est recollé par le retour commun : pas deux fois
             detail = f"worker 2-étapes échoué ({detail}); coordinateur hub échoué: {exc!r}"
+            _log_gate_refusal("classify", "c", turns, f"coordinateur hub échoué: {exc!r}")
     elif cap is not None:
         coord_note = _cap_note(cap)
     else:
@@ -1493,6 +1527,8 @@ def run_task(t, allow_hub_fallback=False):
     ok, detail = (False, cut) if cut else gate((pre or "") + out)
     turns = 1
     stage = "a"
+    if not ok:
+        _log_gate_refusal(t.get("type") or "?", "a", turns, detail, (pre or "") + out)
     while not ok and turns <= MAX_REPAIR_ROUNDS:
         msgs.append({"role": "assistant", "content": (pre or "") + out})
         msgs.append({"role": "user", "content": feedback(detail)})
@@ -1512,6 +1548,8 @@ def run_task(t, allow_hub_fallback=False):
             return err
         ok, detail = (False, cut) if cut else gate((pre or "") + out)
         turns += 1
+        if not ok:
+            _log_gate_refusal(t.get("type") or "?", "a", turns, detail, (pre or "") + out)
 
     # --- phase B : second lecteur mini par le hub, même prompt SEC que le
     # coordinateur, réponse re-gatée comme les autres (jamais préremplie).
@@ -1521,12 +1559,15 @@ def run_task(t, allow_hub_fallback=False):
         turns += 1
         detail_a = detail
         out_a = out          # complétion de a (sans le préremplissage)
+        draft_b = ""
         try:
             out = ask_duo(prompt)
+            draft_b = out
             ok, detail = gate(out)
         except Exception as exc:
             ok, detail = False, f"appel hub échoué: {exc!r}"
         if not ok:
+            _log_gate_refusal(t.get("type") or "?", "b", turns, detail, draft_b)
             duo_trace = f"; second lecteur {DUO_MODEL} échoué: {detail}"
             detail = detail_a
             # le brouillon livré est celui que `detail` décrit (celui de a) ;
@@ -1546,9 +1587,13 @@ def run_task(t, allow_hub_fallback=False):
                                     max_tokens=3000, timeout=300, api_key=HUB_KEY,
                                     user_agent=UA_STAGE_C, **entier))
             ok, detail = gate(out)
+            if not ok:
+                _log_gate_refusal(t.get("type") or "?", "c", turns, detail, out)
         except Exception as exc:
             # duo_trace est recollé par le retour commun : pas deux fois
             detail = f"résiduel après worker (phase A échouée: {detail}); coordinateur hub échoué: {exc!r}"
+            _log_gate_refusal(t.get("type") or "?", "c", turns,
+                              f"coordinateur hub échoué: {exc!r}")
     elif not ok and cap is not None:
         coord_note = _cap_note(cap)
     elif not ok:
