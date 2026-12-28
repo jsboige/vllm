@@ -9,6 +9,13 @@ Le plan de mesure est identique d'une variante a l'autre : meme prompt, meme
 temperature (0), meme nombre de jetons, meme ordre. Les valeurs p50/p95 sont
 calculees sur les echantillons de premier jeton.
 
+Deux pieges mesures le 28/12 (ils donnaient des chiffres absurdes) :
+  - le flux de Muse Glimmer porte le raisonnement dans ``delta.reasoning``, pas
+    dans ``delta.content`` : ne compter que ``content`` donne 0 caractere et un
+    TTFT negatif (le premier jeton n'est jamais vu) ;
+  - le debit se lit dans ``usage.completion_tokens`` (``stream_options``), pas
+    dans une estimation caracteres/jetons.
+
 usage: python bench_muse_decode.py [--port 5012] [--model muse-glimmer-15-test]
                                    [--out resultat.json] [--n 16] [--tokens 256]
 """
@@ -38,9 +45,9 @@ def post(url: str, payload: dict, timeout: int = 600) -> dict:
         return json.loads(resp.read().decode())
 
 
-def metrics() -> dict:
+def metrics(port: int = 5012) -> dict:
     out = {}
-    with urllib.request.urlopen(METRICS, timeout=30) as resp:
+    with urllib.request.urlopen(METRICS.format(port=port), timeout=30) as resp:
         for line in resp.read().decode().splitlines():
             if line.startswith("#"):
                 continue
@@ -69,8 +76,8 @@ def wait_health(port: int, timeout_s: int = 1800) -> float:
     raise SystemExit(f"moteur non pret apres {timeout_s}s")
 
 
-def timed_request(url: str, payload: dict) -> tuple[float, float, int]:
-    """Retourne (ttft_s, duree_totale_s, jetons_emis)."""
+def timed_request(url: str, payload: dict) -> tuple[float, float]:
+    """Retourne (ttft_s, duree_totale_s)."""
     t0 = time.time()
     first = None
     req = urllib.request.Request(
@@ -88,14 +95,27 @@ def timed_request(url: str, payload: dict) -> tuple[float, float, int]:
                 break
             if first is None:
                 first = time.time()
-    return (first or time.time()) - t0, time.time() - t0, 0
+    dt = time.time() - t0
+    return (first - t0 if first is not None else dt), dt
 
 
-def timed_request_counted(url: str, payload: dict) -> tuple[float, float, int]:
-    """Comme timed_request, mais compte les jetons via le flux (delta de contenu)."""
+def timed_request_counted(url: str, payload: dict) -> tuple[float, float, int, int]:
+    """Comme timed_request, mais compte les jetons via le flux.
+
+    Le flux de Muse Glimmer porte le raisonnement dans ``delta.reasoning`` (et
+    non ``delta.content``) : compter seulement ``content`` donnait 0 caractere
+    et un TTFT negatif (le premier jeton n'etait jamais vu). On compte donc
+    ``content`` + ``reasoning`` + ``reasoning_content``, et le premier jeton est
+    date au premier de ces deltas non vides.
+
+    Retourne (ttft_s, duree_s, caracteres, jetons_completion). Le nombre exact
+    de jetons vient de ``usage.completion_tokens`` (``stream_options``), donc
+    les debit en tok/s ne dependent pas d'une estimation caracteres/jetons.
+    """
     t0 = time.time()
     first = None
     chars = 0
+    tokens = 0
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
@@ -113,14 +133,22 @@ def timed_request_counted(url: str, payload: dict) -> tuple[float, float, int]:
                 obj = json.loads(chunk)
             except json.JSONDecodeError:
                 continue
+            usage = obj.get("usage") or {}
+            if usage.get("completion_tokens"):
+                tokens = int(usage["completion_tokens"])
             delta = obj.get("choices") or [{}]
-            content = (delta[0].get("delta") or {}).get("content") or ""
+            d = delta[0].get("delta") or {}
+            content = (
+                (d.get("content") or "")
+                + (d.get("reasoning") or "")
+                + (d.get("reasoning_content") or "")
+            )
             if content:
                 chars += len(content)
                 if first is None:
                     first = time.time()
     dt = time.time() - t0
-    return (first or dt) - t0, dt, chars
+    return (first - t0 if first is not None else dt), dt, chars, tokens
 
 
 def main() -> None:
@@ -136,8 +164,8 @@ def main() -> None:
     url = API.format(port=args.port)
     result: dict = {"port": args.port, "model": args.model}
 
-    m = metrics()
-    result["kv_pool_tokens"] = m.get("vllm:gpu_cache_usage_perc")
+    m = metrics(args.port)
+    result["kv_cache_usage_perc"] = m.get("vllm:gpu_cache_usage_perc")
     result["preemption_cumulative"] = m.get("vllm:num_preemptions_total")
     result["prefix_hit_ratio"] = m.get("vllm:prefix_cache_hit_rate")
 
@@ -148,13 +176,15 @@ def main() -> None:
         "max_tokens": args.tokens,
         "temperature": 0,
         "stream": True,
+        "stream_options": {"include_usage": True},
     }
-    ttft, dt, chars = timed_request_counted(url, payload)
+    ttft, dt, chars, tokens = timed_request_counted(url, payload)
     result["single"] = {
         "ttft_s": round(ttft, 3),
         "duree_s": round(dt, 3),
         "chars": chars,
-        "tok_s_estime": round(chars / dt, 2) if dt else None,
+        "tokens": tokens,
+        "tok_s": round(tokens / dt, 2) if dt and tokens else None,
     }
 
     # 2. rafale N
@@ -173,13 +203,15 @@ def main() -> None:
     wall = time.time() - t0
     ttfts = sorted(r[0] for r in res)
     chars_total = sum(r[2] for r in res)
+    tokens_total = sum(r[3] for r in res)
     result["rafale"] = {
         "n": args.n,
         "mure_s": round(wall, 3),
         "chars_total": chars_total,
-        "tok_s_agrege_estime": round(chars_total / wall, 2),
+        "tokens_total": tokens_total,
+        "tok_s_agrege": round(tokens_total / wall, 2) if wall and tokens_total else None,
         "ttft_p50_s": round(statistics.median(ttfts), 3),
-        "ttft_p95_s": round(ttistics.quantiles(ttfts, n=20)[-1], 3)
+        "ttft_p95_s": round(statistics.quantiles(ttfts, n=20)[-1], 3)
         if len(ttfts) >= 20
         else round(max(ttfts), 3),
         "ttft_max_s": round(max(ttfts), 3),
@@ -194,11 +226,16 @@ def main() -> None:
         "max_tokens": 64,
         "temperature": 0,
         "stream": True,
+        "stream_options": {"include_usage": True},
     }
-    ttft, dt, _ = timed_request_counted(url, p)
-    result["long"] = {"ttft_s": round(ttft, 3), "duree_s": round(dt, 3)}
+    ttft, dt, _chars, tokens = timed_request_counted(url, p)
+    result["long"] = {
+        "ttft_s": round(ttft, 3),
+        "duree_s": round(dt, 3),
+        "tokens": tokens,
+    }
 
-    m2 = metrics()
+    m2 = metrics(args.port)
     result["preemption_apres"] = m2.get("vllm:num_preemptions_total")
     result["prefix_hit_apres"] = m2.get("vllm:prefix_cache_hit_rate")
 
