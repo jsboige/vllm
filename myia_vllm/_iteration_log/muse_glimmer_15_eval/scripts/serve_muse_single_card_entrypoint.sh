@@ -17,6 +17,17 @@ MAX_LEN=${MAX_LEN:-262144}
 MAX_SEQS=${MAX_SEQS:-32}
 KV_GB=${KV_GB:-8}
 
+# Le tier de KV n'est configure que si KV_GB > 0 : avec --kv-offloading-size 0
+# le connecteur exige quand meme cpu_bytes_to_use et le moteur refuse de
+# demarrer ("cpu_bytes_to_use must be specified in kv_connector_extra_config",
+# mesure le 28/12 22:18Z).
+TIER=""
+if [ "$KV_GB" -gt 0 ]; then
+  TIER="--kv-offloading-size $KV_GB --kv-offloading-backend native --kv-transfer-config {\"kv_connector\":\"OffloadingConnector\",\"kv_role\":\"kv_both\",\"kv_load_failure_policy\":\"recompute\",\"kv_connector_extra_config\":{\"spec_name\":\"TieringOffloadingSpec\",\"secondary_tiers\":[{\"type\":\"TouchOnHitFsTier\",\"module_path\":\"lru_fs_tier\",\"root_dir\":\"/kv-tier-fs\",\"n_read_threads\":16,\"n_write_threads\":16}]}}"
+else
+  echo "SECOURS: pas de tier de KV (KV_GB=0) -- tout le KV reste sur la carte"
+fi
+
 exec vllm serve \
   --host 0.0.0.0 \
   --port "$PORT" \
@@ -38,6 +49,4 @@ exec vllm serve \
   --reasoning-parser muse_answer \
   --reasoning-parser-plugin /middleware/muse_answer_constraint.py \
   --default-chat-template-kwargs '{"reasoning_effort":"medium"}' \
-  --kv-offloading-size "$KV_GB" \
-  --kv-offloading-backend native \
-  --kv-transfer-config '{"kv_connector":"OffloadingConnector","kv_role":"kv_both","kv_load_failure_policy":"recompute","kv_connector_extra_config":{"spec_name":"TieringOffloadingSpec","secondary_tiers":[{"type":"TouchOnHitFsTier","module_path":"lru_fs_tier","root_dir":"/kv-tier-fs","n_read_threads":16,"n_write_threads":16}]}}'
+  $TIER

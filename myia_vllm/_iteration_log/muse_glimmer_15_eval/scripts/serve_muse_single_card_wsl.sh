@@ -116,7 +116,7 @@ docker run -d --name "$CNAME" \
   -e GPU_UTIL=0.90 \
   -e MAX_LEN=262144 \
   -e MAX_SEQS=32 \
-  -e KV_GB=8 \
+  -e KV_GB=${KV_GB:-8} \
   --entrypoint /bin/sh \
   "$IMAGE" \
   /opt/entrypoint.sh
