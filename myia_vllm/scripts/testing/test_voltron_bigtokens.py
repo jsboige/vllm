@@ -260,3 +260,33 @@ def test_big_arm_needs_its_endpoint():
         assert B.main(["l1", "--arm", "big", "--out", out]) == 2
     finally:
         os.rmdir(out)
+
+
+# --- elapsed time vs latency sum ------------------------------------------------------
+def test_elapsed_is_the_wall_clock_and_sits_beside_the_latency_sum():
+    """The sum of per-request latencies is NOT elapsed (requests overlap): a run
+    writes its wall clock to elapsed_<arm>.json and report shows it."""
+    out = tempfile.mkdtemp(prefix="bigtokens_")
+    try:
+        B._write_elapsed(out, "l1_harness", 16.25, 4)
+        with open(os.path.join(out, "elapsed_l1_harness.json"), encoding="utf-8") as fh:
+            payload = json.load(fh)
+        assert payload["elapsed_s"] == 16.25 and payload["workers"] == 4 and payload["utc"].endswith("Z")
+        args = B.build_parser().parse_args(["report", "--out", out])
+        assert B._elapsed(args, "l1_harness") == 16.25
+        assert B._elapsed(args, "l1_muse") is None       # runs before the file existed: no crash
+        answer = json.dumps({"classe": "wsl2", "ligne_cle": "W4A16 on a Windows host"})
+        _write_lines(out, "res_l1_harness.jsonl", [
+            {"unit": "1", "ok": True, "stage": "a", "answer": answer, "latency_s": 1.0},
+            {"unit": "2", "ok": True, "stage": "a", "answer": answer, "latency_s": 2.0}])
+        with open(os.path.join(out, "l1_lot.json"), "w", encoding="utf-8") as fh:
+            fh.write("[]\n")                             # report only reads l1 when the lot is prepared
+        assert B.main(["report", "--out", out]) == 0
+        with open(os.path.join(out, "report.json"), encoding="utf-8") as fh:
+            arm = json.load(fh)["l1"]["l1_harness"]
+        assert arm["latency_s"]["sum"] == 3.0 and arm["elapsed_s"] == 16.25
+    finally:
+        for name in ("elapsed_l1_harness.json", "res_l1_harness.jsonl", "l1_lot.json", "report.json"):
+            if os.path.exists(os.path.join(out, name)):
+                os.remove(os.path.join(out, name))
+        os.rmdir(out)

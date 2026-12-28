@@ -31,7 +31,11 @@ lessons of that run are built in:
     although the field was absent from the chunk (``false_non_null``), before
     and after the reader's source check;
   - a mini left to read chunks fills absent fields: cap it (``--max-stage b``
-    never asks the coordinator) and re-check (``voltron_reader.py``).
+    never asks the coordinator) and re-check (``voltron_reader.py``);
+  - the SUM of per-request latencies is not the arm's ELAPSED time: requests
+    overlap (4 in flight by default, ``--workers`` / ``--workers-big``). Each
+    run persists its wall clock in ``elapsed_<arm>.json`` and the report shows
+    ``elapsed_s`` beside ``latency_s.sum``.
 
 Accuracy on l1 needs hand labels (``report --reference-l1``: {number: {"ref",
 "alt", "borderline"}}). Without them the report gives validity, tokens, latency
@@ -422,6 +426,22 @@ def _latency(records):
             "sum": round(sum(values), 1)}
 
 
+def _write_elapsed(out, name, elapsed, workers):
+    """Wall-clock time of the arm's run, kept next to its records: the sum of
+    per-request latencies is NOT elapsed (requests overlap when workers > 1)."""
+    payload = {"elapsed_s": round(float(elapsed), 3), "workers": int(workers),
+               "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    _write(out, f"elapsed_{name}.json", json.dumps(payload) + "\n")
+
+
+def _elapsed(args, name):
+    path = os.path.join(args.out, f"elapsed_{name}.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh).get("elapsed_s")
+
+
 def _tokens(records):
     prompt = sum((r.get("usage") or {}).get("prompt_tokens") or 0 for r in records)
     completion = sum((r.get("usage") or {}).get("completion_tokens") or 0 for r in records)
@@ -466,7 +486,8 @@ def report_l1(args, labels):
         classes_by_arm[name] = classes
         verdicts = {u: _l1_verdict(c, labels.get(u)) for u, c in classes.items()}
         entry = {"n": len(records), "invalid": sum(v == "invalid" for v in verdicts.values()),
-                 "latency_s": _latency(records), "served_models": _served(records)}
+                 "latency_s": _latency(records), "elapsed_s": _elapsed(args, name),
+                 "served_models": _served(records)}
         if labels:
             counts = {k: sum(v == k for v in verdicts.values()) for k in ("strict", "alt", "wrong")}
             clear = [u for u in verdicts if labels.get(u) and not labels[u].get("borderline")]
@@ -569,7 +590,8 @@ def report_l2(args):
     for path in _arm_files(args, "l2"):
         name = os.path.basename(path)[4:-6]
         records = Store(path).records()
-        entry = {"n": len(records), "latency_s": _latency(records), "served_models": _served(records)}
+        entry = {"n": len(records), "latency_s": _latency(records), "elapsed_s": _elapsed(args, name),
+                 "served_models": _served(records)}
         single = len(records) == 1 and records[0]["unit"] == "narrow"
         unit_chunks = [("narrow", "\n".join(h["text"] for h in vr.prefilter(l2_text(args), vr.BOOT_SOURCES)))] \
             if single else [(u["unit"], u["chunk"]) for u in chunks]
@@ -643,21 +665,29 @@ def run_phase(args):
     say(f"{time.strftime('%H:%M:%SZ', time.gmtime())} {name}: {len(units)} units")
     if args.arm == "harness":
         if args.phase == "l1":
-            run_harness(args, name, units, lambda u: dict(u["payload"], type="classify"), parse_facade_l1, 1)
+            _, elapsed = run_harness(args, name, units, lambda u: dict(u["payload"], type="classify"),
+                                     parse_facade_l1, 1)
+            workers = 1
         elif args.mode == "narrow":
-            run_harness(args, name, units,
-                        lambda u: vr.boot_task("\n".join(h["text"] for h in
-                                                         vr.prefilter(u["chunk"], vr.BOOT_SOURCES)),
-                                               args.max_stage),
-                        parse_facade_l2, 1)
+            _, elapsed = run_harness(args, name, units,
+                                     lambda u: vr.boot_task("\n".join(h["text"] for h in
+                                                                      vr.prefilter(u["chunk"], vr.BOOT_SOURCES)),
+                                                            args.max_stage),
+                                     parse_facade_l2, 1)
+            workers = 1
         else:
-            run_harness(args, name, units, lambda u: chunk_task(u["chunk"], args.max_stage),
-                        parse_facade_l2, args.workers)
-    elif args.phase == "l1":
-        run_big(args, name, units, lambda u: l1_prompt(u["payload"]), parse_big_l1, args.max_tokens)
+            _, elapsed = run_harness(args, name, units, lambda u: chunk_task(u["chunk"], args.max_stage),
+                                     parse_facade_l2, args.workers)
+            workers = args.workers
     else:
-        run_big(args, name, units, lambda u: extract_prompt(u["chunk"], l2_instruction()),
-                parse_big_l2, args.max_tokens)
+        workers = args.workers_big
+        if args.phase == "l1":
+            _, elapsed = run_big(args, name, units, lambda u: l1_prompt(u["payload"]), parse_big_l1,
+                                 args.max_tokens)
+        else:
+            _, elapsed = run_big(args, name, units, lambda u: extract_prompt(u["chunk"], l2_instruction()),
+                                 parse_big_l2, args.max_tokens)
+    _write_elapsed(args.out, name, elapsed, workers)
     say(f"{time.strftime('%H:%M:%SZ', time.gmtime())} done")
     return 0
 
@@ -671,8 +701,10 @@ def build_parser():
                         help="l2 harness arm: 27 extract tasks, or script + 1 task (narrow)")
     parser.add_argument("--tag", default="", help="arm file suffix, e.g. the big model's name")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--workers", type=int, default=4, help="harness l2 chunked arm")
-    parser.add_argument("--workers-big", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=4,
+                        help="requests in flight, harness l2 chunked arm (default 4)")
+    parser.add_argument("--workers-big", type=int, default=4,
+                        help="requests in flight, big arms (default 4)")
     parser.add_argument("--base", default=vr.DEFAULT_BASE)
     parser.add_argument("--metrics", default=vr.DEFAULT_METRICS, help="engine /metrics URL, or 'none'")
     parser.add_argument("--caller", default=BENCH_CALLER)
