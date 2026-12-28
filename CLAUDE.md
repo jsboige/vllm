@@ -88,6 +88,8 @@ State of the engine, the belt, the host, the access log and the condensation in 
 
 Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 % throughput), the sk-agent MCP server: [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
 
+**Mini appoint** (seat po-2026, measured 28 Dec): the mini tier does not answer, it points — one call names the 5 files a big model should read first after a code search (right file among the first 3 for 31/55 needs, search order 7/55; 1 311.5 prompt tokens on the mini, 0 on the big model; saving on real agents not measured): [mini-appoint.md](myia_vllm/docs/mini-appoint.md), allowance `myia_vllm/configs/mini_appoint_allowance.json`, scheduler complementary to nb_coder `myia_vllm/scripts/testing/mini_appoint_scheduler.py`, tables `myia_vllm/_iteration_log/mini_appoint_rerank/RESULTS_20261228.md`.
+
 ## Current State (28 Dec, 16:50Z)
 
 **Prod**: Muse Glimmer 1.5 30B, PP=2 + long-prefill cap — unchanged since the 27 Dec reboot. Container StartedAt 2026-12-27T10:07:47Z, RestartCount 0. At 16:49:45Z (`cycle_check.py`): health 200 (0.041 s), KV 19.1 % used, 6 running / 0 waiting, 0 preemption, prefix hit 96.2 % (1.91e9 tokens), first token p50 1.7 s / p95 4.9 s / p99 29.2 s (20 862 requests), 3 % of intervals below 2 tok/s (863 active intervals), `/dev/shm` 16.3/40 GiB, fs tier 49.2 GB of 107.4 cap (pruner 30 min old, 159 GiB guest free), GPU0 21 846 MiB, GPU1 20 610, GPU2 46 (CoursIA). `cycle_check.py` exit 1: 17 OK / 26 INFO / 1 LOOK (supply).

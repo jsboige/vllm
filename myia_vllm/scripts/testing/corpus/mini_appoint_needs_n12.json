@@ -1,0 +1,335 @@
+{
+ "_doc": "frozen lot of pre-registration n° 12 (replication, fresh lot, upstream part of the repository). Synthetic: needs written by the lane on 28/12/2026, one oracle file each.",
+ "items": [
+  {
+   "id": 1,
+   "key": "sched_admission",
+   "need": "Requests wait a long time for their first token while a long prompt is being read. Where does the engine choose which waiting requests enter a step, and which running ones are preempted?",
+   "oracle": "vllm/v1/core/sched/scheduler.py"
+  },
+  {
+   "id": 2,
+   "key": "block_handover",
+   "need": "Where are KV cache blocks handed to a request and taken back when it finishes?",
+   "oracle": "vllm/v1/core/kv_cache_manager.py"
+  },
+  {
+   "id": 3,
+   "key": "free_list",
+   "need": "A leak of KV blocks is suspected after aborted requests. Where are the pool of blocks and its free list kept?",
+   "oracle": "vllm/v1/core/block_pool.py"
+  },
+  {
+   "id": 4,
+   "key": "sliding_manager",
+   "need": "Prefix reuse looks wrong for the layers that have a sliding window. Which manager handles the KV cache of one attention type?",
+   "oracle": "vllm/v1/core/single_type_kv_cache_manager.py"
+  },
+  {
+   "id": 5,
+   "key": "block_hash",
+   "need": "Two prompts with the same beginning do not share their cached blocks. Where are the hashes that identify a cached block computed?",
+   "oracle": "vllm/v1/core/kv_cache_utils.py"
+  },
+  {
+   "id": 6,
+   "key": "gpu_peak",
+   "need": "The memory profile printed at start says the activation peak is far above what is seen later. Where does the GPU worker measure its peak before the KV cache is sized?",
+   "oracle": "vllm/v1/worker/gpu_worker.py"
+  },
+  {
+   "id": 7,
+   "key": "async_loop",
+   "need": "Where is the loop that takes requests from the HTTP side and pushes them into the engine until they finish?",
+   "oracle": "vllm/v1/engine/async_llm.py"
+  },
+  {
+   "id": 8,
+   "key": "logprob_assembly",
+   "need": "In the V1 engine, where are the log probabilities of a finished request assembled into the objects the API returns?",
+   "oracle": "vllm/v1/engine/logprobs.py"
+  },
+  {
+   "id": 9,
+   "key": "output_text",
+   "need": "Where do the engine's finished outputs become per-request text, with the stop reason decided?",
+   "oracle": "vllm/v1/engine/output_processor.py"
+  },
+  {
+   "id": 10,
+   "key": "request_object",
+   "need": "I need the internal request object: its list of output token ids, its status and its sampling parameters.",
+   "oracle": "vllm/v1/request.py"
+  },
+  {
+   "id": 11,
+   "key": "iteration_stats",
+   "need": "Where are the iteration and request statistics kept between two logs, such as the time spent prefilling versus decoding?",
+   "oracle": "vllm/v1/metrics/stats.py"
+  },
+  {
+   "id": 12,
+   "key": "periodic_logs",
+   "need": "Every ten seconds a line gives the running and waiting counts. Where are those periodic log lines written?",
+   "oracle": "vllm/v1/metrics/loggers.py"
+  },
+  {
+   "id": 13,
+   "key": "flash_backend",
+   "need": "Attention runs slower than expected with long prompts on this card. Where is the FlashAttention backend of the V1 engine?",
+   "oracle": "vllm/v1/attention/backends/flash_attn.py"
+  },
+  {
+   "id": 14,
+   "key": "worker_launch",
+   "need": "Four model processes must be started, one per card, and told their rank. Where are the worker processes launched?",
+   "oracle": "vllm/v1/executor/multiproc_executor.py"
+  },
+  {
+   "id": 15,
+   "key": "cli_flags",
+   "need": "A new server flag has to be added and end up in the engine configuration. Where are the command-line arguments turned into the config objects?",
+   "oracle": "vllm/engine/arg_utils.py"
+  },
+  {
+   "id": 16,
+   "key": "context_length",
+   "need": "The model card says a context of 262 144 tokens, but the server refuses anything above the default. Where is the maximum model length set, and defaulted from the model's configuration?",
+   "oracle": "vllm/config/model.py"
+  },
+  {
+   "id": 17,
+   "key": "batch_limits",
+   "need": "Only 32 sequences may run at once on this host. In which configuration object do the sequences per batch and the token budget of a step live?",
+   "oracle": "vllm/config/scheduler.py"
+  },
+  {
+   "id": 18,
+   "key": "cache_settings",
+   "need": "The KV cache is stored in fp8 on this model. Where are the cache settings declared, such as its data type and how much of the card it may take?",
+   "oracle": "vllm/config/cache.py"
+  },
+  {
+   "id": 19,
+   "key": "parallel_cfg",
+   "need": "Two cards serve one model, split over tensor and pipeline parallel. Where are those parallel choices read into the configuration?",
+   "oracle": "vllm/config/parallel.py"
+  },
+  {
+   "id": 20,
+   "key": "draft_cfg",
+   "need": "A draft model is proposed to speed decoding. Where are the speculative decoding settings defined: the method, the draft model, how many tokens are proposed?",
+   "oracle": "vllm/config/speculative.py"
+  },
+  {
+   "id": 21,
+   "key": "compile_cfg",
+   "need": "Piecewise CUDA graphs need the model compiled piece by piece. Where are the compilation settings: the backend, the splitting rules, the size of the pieces?",
+   "oracle": "vllm/config/compilation.py"
+  },
+  {
+   "id": 22,
+   "key": "http_routes",
+   "need": "I want to add one route to the OpenAI-compatible server. Where are the HTTP endpoints registered?",
+   "oracle": "vllm/entrypoints/openai/api_server.py"
+  },
+  {
+   "id": 23,
+   "key": "deltanet_model",
+   "need": "DeltaNet layers with gated deltas alternate with attention in this model, and the KV of its linear layers must stay small. Where is that architecture implemented?",
+   "oracle": "vllm/model_executor/models/qwen3_next.py"
+  },
+  {
+   "id": 24,
+   "key": "moe_kernel",
+   "need": "The mixture-of-experts layer spends most of its time in one kernel call. Where is that fused kernel invoked from the Python layer?",
+   "oracle": "vllm/model_executor/layers/fused_moe/fused_moe.py"
+  },
+  {
+   "id": 25,
+   "key": "last_logits",
+   "need": "Only the last token's hidden state should go through the language-model head. Where are the logits computed from the hidden states?",
+   "oracle": "vllm/model_executor/layers/logits_processor.py"
+  },
+  {
+   "id": 26,
+   "key": "process_groups",
+   "need": "Tensor and pipeline parallel workers must find each other at start. Where are the process groups created?",
+   "oracle": "vllm/distributed/parallel_state.py"
+  },
+  {
+   "id": 27,
+   "key": "nccl_hang",
+   "need": "An all-reduce between two cards hangs on this host. Where is the CUDA communicator that wraps the collective calls?",
+   "oracle": "vllm/distributed/device_communicators/cuda_communicator.py"
+  },
+  {
+   "id": 28,
+   "key": "connector_base",
+   "need": "I have to write a connector that moves KV blocks to another machine. Which base class must it derive from, and which methods does that class declare?",
+   "oracle": "vllm/distributed/kv_transfer/kv_connector/v1/base.py"
+  },
+  {
+   "id": 29,
+   "key": "env_defaults",
+   "need": "A behaviour changes only when an environment variable is set. Where are the environment variables read by vLLM declared, with their defaults?",
+   "oracle": "vllm/envs.py"
+  },
+  {
+   "id": 30,
+   "key": "version_string",
+   "need": "The image reports a version that does not match the code. Where is the package's version string written?",
+   "oracle": "vllm/version.py"
+  },
+  {
+   "id": 31,
+   "key": "profiler_trace",
+   "need": "I need a torch profiler trace of ten decoding steps written to a file. Where is the profiler started and stopped?",
+   "oracle": "vllm/profiler/wrapper.py"
+  },
+  {
+   "id": 32,
+   "key": "hf_config",
+   "need": "The model folder has no config.json in the expected format and the server fails at start. Where is the model's Hugging Face configuration read and patched?",
+   "oracle": "vllm/transformers_utils/config.py"
+  },
+  {
+   "id": 33,
+   "key": "host_ram",
+   "need": "The machine runs out of RAM while the model weights are loaded, although the cards have room. Where is the available host memory measured?",
+   "oracle": "vllm/utils/host_memory.py"
+  },
+  {
+   "id": 34,
+   "key": "watchdog_thread",
+   "need": "The engine dies with a watchdog timeout after a hang in a step. Where is the watchdog thread that raises it?",
+   "oracle": "vllm/utils/watch_dog.py"
+  },
+  {
+   "id": 35,
+   "key": "adapter_request",
+   "need": "A fine-tuned adapter is named in the request and must reach the worker that holds the adapters. Where is the adapter request object defined?",
+   "oracle": "vllm/lora/request.py"
+  },
+  {
+   "id": 36,
+   "key": "adapter_workers",
+   "need": "Twenty adapters are loaded on four cards; a request can land on a worker without its adapter. Where are the adapters chosen and loaded on each worker?",
+   "oracle": "vllm/lora/worker_manager.py"
+  },
+  {
+   "id": 37,
+   "key": "pooling_params",
+   "need": "An embedding request carries a dimension and flags I do not recognise. Where are the pooling request parameters defined?",
+   "oracle": "vllm/pooling_params.py"
+  },
+  {
+   "id": 38,
+   "key": "rope_common",
+   "need": "Rotary embeddings must be computed once and shared by all layers. Where is that common implementation?",
+   "oracle": "vllm/model_executor/layers/rotary_embedding/common.py"
+  },
+  {
+   "id": 39,
+   "key": "mrope",
+   "need": "This vision-language model encodes the position with several rotary sections. Where is that multi-modal rotary embedding?",
+   "oracle": "vllm/model_executor/layers/rotary_embedding/mrope.py"
+  },
+  {
+   "id": 40,
+   "key": "yarn_rope",
+   "need": "The context must stretch beyond what the model was trained on, with a scaling of the rotary frequencies. Where is that yarn-style scaling written for the DeepSeek models?",
+   "oracle": "vllm/model_executor/layers/rotary_embedding/deepseek_scaling_rope.py"
+  },
+  {
+   "id": 41,
+   "key": "detokenizer",
+   "need": "Generated token ids come back incrementally and must be turned into text without cutting a multi-byte character. Where does the engine detokenize?",
+   "oracle": "vllm/v1/engine/detokenizer.py"
+  },
+  {
+   "id": 42,
+   "key": "admission",
+   "need": "Under heavy load the server should refuse new requests instead of queueing them forever. Where is that admission control implemented?",
+   "oracle": "vllm/v1/engine/admission_control.py"
+  },
+  {
+   "id": 43,
+   "key": "graph_cuts",
+   "need": "The graph is split into pieces at the attention layers. Where are the rules that decide where the compiled graph is cut?",
+   "oracle": "vllm/compilation/partition_rules.py"
+  },
+  {
+   "id": 44,
+   "key": "model_task",
+   "need": "How does the package decide, from the model's configuration, whether it is here to generate, to embed or to rank?",
+   "oracle": "vllm/tasks.py"
+  },
+  {
+   "id": 45,
+   "key": "micro_batches",
+   "need": "Long prefill and decode run together by splitting a batch into smaller batches; where is that driven on the worker side?",
+   "oracle": "vllm/v1/worker/ubatching.py"
+  },
+  {
+   "id": 46,
+   "key": "notebook_class",
+   "need": "In a notebook I need the synchronous class that generates from a list of prompts, without a server. Where is it?",
+   "oracle": "vllm/entrypoints/llm.py"
+  },
+  {
+   "id": 47,
+   "key": "fp8_scheme",
+   "need": "Weights in fp8 carry a scale per block, and the card needs them rearranged before the kernel. Where is the fp8 quantization scheme implemented?",
+   "oracle": "vllm/model_executor/layers/quantization/fp8.py"
+  },
+  {
+   "id": 48,
+   "key": "grammar_mask",
+   "need": "Structured output must follow a JSON schema during decoding. Where is the grammar compiler that turns the schema into a token mask?",
+   "oracle": "vllm/v1/structured_output/backend_xgrammar.py"
+  },
+  {
+   "id": 49,
+   "key": "forward_ctx",
+   "need": "Attention modules need the batch metadata (sequence lengths, block tables, slot mappings) at forward time, without passing it through every layer. Where is that context held?",
+   "oracle": "vllm/forward_context.py"
+  },
+  {
+   "id": 50,
+   "key": "short_conv",
+   "need": "Before the state-space scan, a short causal convolution is applied over the channel dimension. Where is it computed?",
+   "oracle": "vllm/model_executor/layers/mamba/short_conv.py"
+  },
+  {
+   "id": 51,
+   "key": "reasoning_base",
+   "need": "The model writes its reasoning inside think tags and the chat API must return it in its own field. Which class must a reasoning parser derive from?",
+   "oracle": "vllm/reasoning/abs_reasoning_parsers.py"
+  },
+  {
+   "id": 52,
+   "key": "numa",
+   "need": "The model processes must bind to the memory node next to their card. Where are the NUMA nodes of a device read?",
+   "oracle": "vllm/utils/numa_utils.py"
+  },
+  {
+   "id": 53,
+   "key": "offload_connector",
+   "need": "KV blocks must go to a second tier, CPU memory or a file, when the card is full. Where is the connector that offloads them?",
+   "oracle": "vllm/distributed/kv_transfer/kv_connector/v1/offloading_connector.py"
+  },
+  {
+   "id": 54,
+   "key": "sampling_validation",
+   "need": "Temperature, top-p and the repetition penalty arrive as strings in the query. Where are the sampling parameters validated before they reach the engine?",
+   "oracle": "vllm/sampling_params.py"
+  },
+  {
+   "id": 55,
+   "key": "sched_tests",
+   "need": "I changed the scheduler's loop that admits waiting requests. Which test module covers the Scheduler class itself?",
+   "oracle": "tests/v1/core/test_scheduler.py"
+  }
+ ]
+}

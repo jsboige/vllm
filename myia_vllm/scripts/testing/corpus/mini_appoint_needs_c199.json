@@ -1,0 +1,245 @@
+{
+ "_doc": "Pre-registration n° 10, seat myia-po-2026:vllm, 28/12/2026 — 40 needs, one oracle file each; written by the lane from the docstrings, synthetic, no identifier of the oracle quoted.",
+ "items": [
+  {
+   "id": 1,
+   "key": "cycle_check",
+   "need": "Production looks odd since the reboot. I want the script that prints every read-only measurement of one surveillance cycle in a single run.",
+   "oracle": "myia_vllm/scripts/monitoring/cycle_check.py"
+  },
+  {
+   "id": 2,
+   "key": "muse_parser_check",
+   "need": "A client reports that the tool calls of the production model arrive damaged. Where do I verify that tool calls and final answers reach the client intact?",
+   "oracle": "myia_vllm/scripts/testing/muse_parser_check.py"
+  },
+  {
+   "id": 3,
+   "key": "upstream_watch",
+   "need": "Every cycle I must tell whether the model artefacts we depend on changed upstream. Which tool compares a closed list of them with a frozen baseline?",
+   "oracle": "myia_vllm/scripts/testing/qwen4_upstream_watch.py"
+  },
+  {
+   "id": 4,
+   "key": "restore_projections",
+   "need": "The 4-bit quant of the finetune stores attention projections with too much rounding error. I need the script that puts the finetune's own unquantized projections back into the weights.",
+   "oracle": "myia_vllm/scripts/quantization/restore_projections.py"
+  },
+  {
+   "id": 5,
+   "key": "fstier_pruner",
+   "need": "The disk tier where old KV cache pages are offloaded keeps growing. Where is the external pruner that bounds it?",
+   "oracle": "myia_vllm/scripts/monitoring/fstier_pruner.py"
+  },
+  {
+   "id": 6,
+   "key": "liveness_guard",
+   "need": "The embeddings service died overnight and nobody restarted it. Where is the guard that brings the chain back, and what are its rails?",
+   "oracle": "myia_vllm/scripts/monitoring/embedding_liveness_guard.py"
+  },
+  {
+   "id": 7,
+   "key": "leaked_key_monitor",
+   "need": "A production API key was disclosed. Where is the monitor that tracks the requests still made with it?",
+   "oracle": "myia_vllm/scripts/monitoring/leaked_key_monitor.py"
+  },
+  {
+   "id": 8,
+   "key": "wedge_telemetry",
+   "need": "The production engine sometimes stalls. Where do we passively sample its metrics to detect a stuck scheduler without touching it?",
+   "oracle": "myia_vllm/scripts/monitoring/wedge_telemetry.py"
+  },
+  {
+   "id": 9,
+   "key": "traffic_identity",
+   "need": "We must know who really sends traffic. Which tool builds a small reviewable identity map from the privileged access logs?",
+   "oracle": "myia_vllm/scripts/monitoring/traffic_identity.py"
+  },
+  {
+   "id": 10,
+   "key": "gateway_probe",
+   "need": "Dashboard posts of the seat are slow. Where is the probe that measures that transport?",
+   "oracle": "myia_vllm/scripts/monitoring/gateway_probe.py"
+  },
+  {
+   "id": 11,
+   "key": "keepalive",
+   "need": "A model service crashed while idle last night. Where is the watchdog that detects an idle crash and restarts it?",
+   "oracle": "myia_vllm/scripts/keepalive_vllm.py"
+  },
+  {
+   "id": 12,
+   "key": "proxy_logger",
+   "need": "I need the sidecar proxy in front of the embedding engine that forwards the allowed paths and logs the requests.",
+   "oracle": "myia_vllm/scripts/embedding-proxy-logger.py"
+  },
+  {
+   "id": 13,
+   "key": "batching_proxy",
+   "need": "The embedding engine gets many single requests. Where is the middleware that groups them into batches before forwarding?",
+   "oracle": "myia_vllm/scripts/embeddings/embedding-batching-proxy.py"
+  },
+  {
+   "id": 14,
+   "key": "fs_snapshot_diff",
+   "need": "Where is the instrument that diffs two read-backs of the file-system KV tier groups?",
+   "oracle": "myia_vllm/scripts/fs_tier/fs_snapshot_diff.py"
+  },
+  {
+   "id": 15,
+   "key": "error_source_capture",
+   "need": "Which middleware records where each chat API request came from, good and bad traffic alike?",
+   "oracle": "myia_vllm/middleware/error_source_capture.py"
+  },
+  {
+   "id": 16,
+   "key": "tool_turn",
+   "need": "A client sends a thinking flag and loses the tool turn's answer. Where is the piece that returns that answer as message content whatever the flag?",
+   "oracle": "myia_vllm/middleware/mellum_tool_turn.py"
+  },
+  {
+   "id": 17,
+   "key": "answer_constraint",
+   "need": "Structured output is ignored on the production model. Where is the reasoning parser plugin that also enforces the answer constraints?",
+   "oracle": "myia_vllm/middleware/muse_answer_constraint.py"
+  },
+  {
+   "id": 18,
+   "key": "prefix_capture",
+   "need": "I want to analyse cache prefixes. Where is the diagnostic middleware that dumps the raw request bodies?",
+   "oracle": "myia_vllm/middleware/prefix_capture.py"
+  },
+  {
+   "id": 19,
+   "key": "logging_middleware",
+   "need": "Where is the middleware that logs the chat completion requests and responses of the engine?",
+   "oracle": "myia_vllm/middleware/logging_middleware.py"
+  },
+  {
+   "id": 20,
+   "key": "capacity_gate",
+   "need": "Before delegating a call to the production engine I must know if it has room. Where is the real-time capacity verdict?",
+   "oracle": "myia_vllm/scripts/adoption/swift_capacity_gate.py"
+  },
+  {
+   "id": 21,
+   "key": "mini_tests_driver",
+   "need": "I need the conveyor in which a small model writes unit tests and execution decides what is kept.",
+   "oracle": "myia_vllm/scripts/adoption/mini_tests/driver.py"
+  },
+  {
+   "id": 22,
+   "key": "mutate",
+   "need": "Which module builds mutants of one top-level function from its syntax tree?",
+   "oracle": "myia_vllm/scripts/adoption/mini_tests/mutate.py"
+  },
+  {
+   "id": 23,
+   "key": "sandbox_runner",
+   "need": "Where are generated tests executed inside a container without network and with a read-only filesystem?",
+   "oracle": "myia_vllm/scripts/adoption/mini_tests/sandbox_runner.py"
+  },
+  {
+   "id": 24,
+   "key": "triage",
+   "need": "Generated tests failed and a stronger model must read them. Which step prepares them for that reader?",
+   "oracle": "myia_vllm/scripts/adoption/mini_tests/triage.py"
+  },
+  {
+   "id": 25,
+   "key": "nb_coder_scheduler",
+   "need": "Where is the capacity-aware batch scheduler that runs the notebook grains above the driver?",
+   "oracle": "myia_vllm/scripts/adoption/nb_coder/nb_coder_scheduler.py"
+  },
+  {
+   "id": 26,
+   "key": "drift",
+   "need": "A port was made from a notebook that may have changed since. Which measure tells whether the source notebook moved on the main branch?",
+   "oracle": "myia_vllm/scripts/adoption/nb_coder/nb_coder_drift.py"
+  },
+  {
+   "id": 27,
+   "key": "detach",
+   "need": "Stopping the scheduler must not kill its grains. Where is the helper that starts a command outside the caller's process tree?",
+   "oracle": "myia_vllm/scripts/adoption/nb_coder/nb_coder_detach.py"
+  },
+  {
+   "id": 28,
+   "key": "issue_from_finding",
+   "need": "Where is the deterministic generator that turns audit findings into issue bodies for the notebook grains?",
+   "oracle": "myia_vllm/scripts/adoption/nb_coder/issue_from_finding.py"
+  },
+  {
+   "id": 29,
+   "key": "subject_diff_bench",
+   "need": "I need the bench that asks whether a pull request subject describes its diff.",
+   "oracle": "myia_vllm/scripts/testing/subject_diff_bench.py"
+  },
+  {
+   "id": 30,
+   "key": "title_area_bench",
+   "need": "Where is the bench that files a merged pull request of the fork under one of eight areas from its title?",
+   "oracle": "myia_vllm/scripts/testing/title_area_bench.py"
+  },
+  {
+   "id": 31,
+   "key": "trio_pilot",
+   "need": "Which module runs the pilot of a three-model critical harness on a frozen corpus with a deterministic scorer?",
+   "oracle": "myia_vllm/scripts/testing/trio_pilot.py"
+  },
+  {
+   "id": 32,
+   "key": "copy_bench",
+   "need": "Where is the bench that asks a model to copy text, together with its baselines without a model?",
+   "oracle": "myia_vllm/scripts/testing/s1_copy_bench.py"
+  },
+  {
+   "id": 33,
+   "key": "prefill_fairness",
+   "need": "Short requests wait too long when a big prompt arrives. Which probe measures that wait while a big uncached prompt is prefilled?",
+   "oracle": "myia_vllm/scripts/testing/probe_prefill_fairness.py"
+  },
+  {
+   "id": 34,
+   "key": "c1_prefill",
+   "need": "I need the read-only script that measures the prefill rate of a service at the API level.",
+   "oracle": "myia_vllm/scripts/testing/vllm_c1_prefill.py"
+  },
+  {
+   "id": 35,
+   "key": "c1_stream",
+   "need": "Which script measures the single-stream decode rate of a service at the API?",
+   "oracle": "myia_vllm/scripts/testing/vllm_c1_stream.py"
+  },
+  {
+   "id": 36,
+   "key": "logit_kl_gate",
+   "need": "For a maintenance-window A/B I must tell whether a candidate engine changed the model's behaviour. Where is the gate that compares logit distributions?",
+   "oracle": "myia_vllm/scripts/testing/logit_kl_gate.py"
+  },
+  {
+   "id": 37,
+   "key": "cap_compare",
+   "need": "Which script pairs two bench runs and computes the confidence interval and the exact paired test?",
+   "oracle": "myia_vllm/scripts/testing/capability_bench/compare.py"
+  },
+  {
+   "id": 38,
+   "key": "cap_run_tools",
+   "need": "I need the tool-calling bench that exercises both the chat-completions and the messages endpoints.",
+   "oracle": "myia_vllm/scripts/testing/capability_bench/run_tools.py"
+  },
+  {
+   "id": 39,
+   "key": "path_reset_probe",
+   "need": "Requests die at a 30 second wall in front of the embeddings relay. Which probe counts them per path?",
+   "oracle": "myia_vllm/scripts/testing/embedding_path_reset_probe.py"
+  },
+  {
+   "id": 40,
+   "key": "quantize_k2",
+   "need": "Where is the script that quantizes the K2-Horizon MoVA model to 4-bit weights?",
+   "oracle": "myia_vllm/scripts/quantization/quantize_k2_horizon.py"
+  }
+ ]
+}
