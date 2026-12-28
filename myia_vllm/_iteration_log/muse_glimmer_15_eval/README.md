@@ -37,6 +37,8 @@ Scratch (not committed, `.tmp/muse_eval_20261220/`): experiment 0 outputs (`exp0
   drafter + base `…-30B-W4`): 15.54 + 1.67 + 17.02 GiB, byte totals exact, 0 dangling, 0 incomplete
   (verified 18:38:58Z). huggingface_hub 2.x stores content in the cache-wide sharded store
   `<cache>/blobs/<xx>/<sha256>` — a repo's `blobs/` entries are 79-byte symlinks; `du` of the repo dir measures nothing.
+  **28/12**: the base `…-30B-W4` copy was removed in the lane's VM disk cleanup (129 exclusive blobs, 18.24 GB freed;
+  guest root 64 → 84 GB free) — `dl_muse.sh` re-fetches it (`dl_verify.sh` expects its 130 files).
 - **Guest disk: 46.6 GiB free** (pruner floor 40 GiB) → Swift-Qwen4 NVFP4 (43.6 GiB) cannot be downloaded until space is freed.
 - **KV tiers**: upstream covers RAM + fs tiers (`--kv-offloading-size`, `--kv-offloading-backend native`,
   `TieringOffloadingSpec`, out-of-tree tiers by `module_path`); tierpin is superseded; **upstream has no admission
