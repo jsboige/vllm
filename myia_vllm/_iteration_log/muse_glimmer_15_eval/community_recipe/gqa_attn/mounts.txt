@@ -1,0 +1,9 @@
+# gqa_attn: GQA-packed paged attention for spec-decode verify + DFlash-2 drafter queries on FlashAttention layers
+# (notes/attention.md). New files only (no stock file replaced): muse_gqa.pth (site-packages, runs at interpreter
+# start) imports muse_gqa_hook, which wraps FlashAttentionImpl.forward with muse_gqa_attn.install() when vLLM imports
+# the FA backend (only if MUSE_GQA_ATTN=1). Batches with max_query_len <= MUSE_GQA_QMAX use the Triton kernel; prefill
+# and mixed batches keep the stock FA2 call. Use with ATTN=fa (all 52 target layers + drafter on FA) or
+# ATTN=fi_global (SWA + drafter only; the 13 global layers stay on FlashInfer). Test: patches/gqa_attn/test_gqa_attn.py
+muse_gqa_attn.py /usr/local/lib/python3.14/dist-packages/muse_gqa_attn.py
+muse_gqa_hook.py /usr/local/lib/python3.14/dist-packages/muse_gqa_hook.py
+muse_gqa.pth /usr/local/lib/python3.14/dist-packages/muse_gqa.pth
