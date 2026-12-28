@@ -1,0 +1,3 @@
+# Frozen lots : their sha256 is cited in the bench notes (myia_vllm/_iteration_log/mini_appoint_rerank/).
+# Keep the bytes exactly as frozen on every platform : no line-ending conversion.
+mini_appoint_needs_*.json -text

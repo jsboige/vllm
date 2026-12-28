@@ -1,0 +1,47 @@
+{
+ "_doc": "What the mini tier is ALLOWED to do as an appoint (adjunct) of a big model on this seat. One entry per kind. The scheduler launches a kind only with verdict PROMOTE and inside its limits. Every number is a reading of a pre-registered bench whose lots, tables and limits are kept in myia_vllm/_iteration_log/mini_appoint_rerank/. A kind that is not here is UNMEASURED : no call without a pre-registration.",
+ "model": {"name": "alpie-seed-q4", "base": "http://127.0.0.1:5027", "seats": ["myia-po-2026:vllm"], "trial_until": "2027-01-02"},
+ "measured_on": "2026-12-28",
+ "kinds": {
+  "rerank_listwise": {
+   "verdict": "PROMOTE",
+   "promoted_by": "pre-registration n° 12 (fresh lot of 55 needs, frozen before the calls, sha256 6b7c9adf...)",
+   "does": "One call : the numbered paths of the 60 best files of a code search -> the 5 numbers to read first, then the rest in the search order",
+   "limits": {"max_candidates": 60, "top": 5, "max_tokens": 24, "in_flight": 4},
+   "cost_per_call": {"mini_prompt_tokens": 1311.5, "mini_completion_tokens": 15.3, "seconds_p50": 0.771, "big_model_tokens": 0},
+   "measures": {
+    "n12_fresh_lot": {"needs": 55, "file_in_the_list": 37,
+     "search_order": {"first": 5, "in_first_3": 7, "in_first_15": 26, "mrr": 0.154, "in_first_3_when_in_list": 7},
+     "word_matching_without_model": {"first": 9, "in_first_3": 20, "in_first_15": 33, "mrr": 0.281, "in_first_3_when_in_list": 20},
+     "mini_one_call": {"first": 19, "in_first_3": 31, "in_first_15": 36, "mrr": 0.452, "in_first_3_when_in_list": 31},
+     "paired_ranks": {"mini_against_search": {"won": 28, "lost": 6, "sign_p": 0.0002}, "mini_against_word_matching": {"won": 25, "lost": 7, "sign_p": 0.0021}},
+     "reading": {"unreadable_answers": 0, "lazy_answers": 1, "prompt_tokens_mean": 1311.5, "completion_tokens_mean": 15.3, "seconds_p50": 0.771},
+     "tokens_per_success_read_3_policy": {"search_order": 208320, "word_matching": 57682, "mini_one_call": 46992}},
+    "n11_lot_1": {"needs": 40, "file_in_the_list": 17,
+     "over_the_40_needs": {"search_order": {"in_first_15": 8, "mrr": 0.115},
+                           "word_matching_without_model": {"in_first_15": 14, "mrr": 0.206},
+                           "mini_one_call": {"in_first_15": 17, "mrr": 0.362}},
+     "in_the_first_3_among_the_17_whose_file_is_in_the_list": {"search_order": 6, "word_matching_without_model": 11, "mini_one_call": 16},
+     "paired_ranks": {"mini_against_search": {"won": 14, "lost": 1, "sign_p": 0.001}},
+     "pre_registered_verdict": "INCONCLUSIVE at the letter : the recall bar (20/40) was above the reachable 17 ; kept as the discovery run"}
+   },
+   "known_limits": [
+    "The file must be among the 60 best of the search : 18 needs out of 55 (n° 12) had it deeper or absent, and the appoint cannot help there.",
+    "Only the 5 cited files are re-ranked ; what follows keeps the search order.",
+    "Measured on one mini model, one repository, one code index, needs written by the lane (synthetic).",
+    "The tokens saved on a big model are computed from a reading policy (read the first 3 files, then give up) : not measured on real agents.",
+    "The 60 files come from the seat's own read of its code collection (600 segments), not from the 15 results of the codebase_search tool."
+   ]
+  },
+  "rerank_pointwise": {
+   "verdict": "INCONCLUSIVE",
+   "why_not": "One yes/no token per file. On 15 results (n° 10) : 5 ranks won, 1 lost, sign test p = 0.219. On 60 files (n° 11) : the same quality as the list for 12 times the mini's prompt tokens (730725 against 59040) and 10 times the wall time.",
+   "limits": {"max_candidates": 15, "in_flight": 4}
+  },
+  "rerank_pointwise_excerpt": {
+   "verdict": "INCONCLUSIVE",
+   "why_not": "Same as rerank_pointwise with a 600-character excerpt of the file : no gain (MRR 0.123 against 0.175 with the path alone, n° 10) for 1.6 times the mini's prompt tokens.",
+   "limits": {"max_candidates": 15, "in_flight": 4}
+  }
+ }
+}
