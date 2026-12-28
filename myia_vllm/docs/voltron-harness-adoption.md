@@ -852,8 +852,12 @@ réponse portait le **dernier** `detail` : sur 32 sondes `diff` à une clé, 8
 réponses avaient pris un second tour ou un second lecteur sans qu'aucune trace
 ne dise pourquoi (c.8134050779). Le brouillon refusé dérive des données de
 l'appelant : son extrait (`extrait='…'`, 160 caractères, une ligne) n'est écrit
-que si le service tourne avec `VOLTRON_LOG_REFUSED_EXCERPT=1`. La réponse,
-`/v1/usage` et la ligne d'accès ne changent pas. Contrat :
+que si le service tourne avec `VOLTRON_LOG_REFUSED_EXCERPT=1`. Le `motif=`, lui,
+peut déjà citer un fragment borné de la réponse sans cet opt-in : le passage qui
+a déclenché un refus (80 caractères dans le refus d'identité de #1019), ou des
+noms de clés et des valeurs du diff fourni par l'appelant. La garantie « rien du
+brouillon sans opt-in » porte donc sur l'`extrait=`, pas sur le `motif=`. La
+réponse, `/v1/usage` et la ligne d'accès ne changent pas. Contrat :
 `test_voltron_refusal_log.py`.
 
 **Repli hub (03/12)** : un appel routé par claudish ne porte pas
