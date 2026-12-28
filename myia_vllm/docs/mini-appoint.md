@@ -103,5 +103,5 @@ python -I myia_vllm/scripts/testing/test_mini_appoint_rerank.py      # 22 tests,
 python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py   # 21 tests, no network, no key
 ```
 
-Both organs were also run once on the real services on 28 Dec (4 calls to the mini): same answers as the bench, see the end
-of the results file.
+Both organs were also run once on the real services on 28 Dec (3 calls to the mini): the same answer as the bench on two of
+the three needs, four of five numbers on the third (the file cited first both times), see the end of the results file.
