@@ -17,7 +17,7 @@ Lots:
       the lot is the last boot's own lines followed by the stderr of every
       boot since the container's creation, and it grows with the traffic. The
       2026-12-28 lot (536,620 chars) has its 6 source lines at 1, 22, 23, 35,
-      42, 44 and 5,163 lines of decoys around them. ``--log <file>`` replays a
+      42, 44 among 5,207 lines. ``--log <file>`` replays a
       lot exactly: keep ``l2_log.txt``.
 
 Measured on seat po-2028, 2026-12-28 (48 tickets, 536,620-char log). Four
