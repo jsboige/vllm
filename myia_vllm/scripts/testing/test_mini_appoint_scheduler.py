@@ -129,9 +129,13 @@ class Queue(unittest.TestCase):
                 s.load_queue(self.path)
 
     def test_two_ids_never_share_a_result_name(self):
-        self.assertEqual(s.safe_name("c200-a1"), "c200-a1")           # a valid id names its own file
+        self.assertEqual(s.safe_name("c200-a1"), "c200-a1")           # a lower-case valid id names its own file
         names = {s.safe_name(j) for j in ("c200/a1", "c200_a1", "c200 a1", "c200/a1" * 40)}
         self.assertEqual(len(names), 4)
+        # NTFS is case-insensitive : "A" and "a" must not land on one file
+        self.assertEqual(s.safe_name("a"), "a")
+        self.assertTrue(s.safe_name("A").startswith("a-"))
+        self.assertEqual(len({s.safe_name(j).casefold() for j in ("A", "a", "C200-A1", "c200-a1")}), 4)
 
 
 class Admission(Base):
@@ -434,6 +438,18 @@ class CommandLine(Base):
         self.assertEqual(self.queue.read_text(encoding="utf-8"), before + "{broken line\n")
         self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue",
                                  json.dumps(job("c200/d"))]), 2)                  # bad id : refused like any bad job
+
+    def test_enqueue_keeps_a_file_without_its_final_newline_readable(self):
+        self.queue.write_text(json.dumps(job("a")), encoding="utf-8")     # hand-written file, no trailing newline
+        self.assertEqual(s.main(["--queue", str(self.queue), "--workdir", str(self.work), "--enqueue", json.dumps(job("b"))]), 0)
+        items, _ = s.load_queue(self.queue)
+        self.assertEqual([it["id"] for it in items], ["a", "b"])
+
+    def test_enqueue_into_a_missing_directory_exits_2_without_traceback(self):
+        missing = self.work / "absent" / "appoint.jsonl"
+        with contextlib.redirect_stdout(io.StringIO()) as buf:
+            self.assertEqual(s.main(["--queue", str(missing), "--workdir", str(self.work), "--enqueue", json.dumps(job("a"))]), 2)
+        self.assertIn("queue refused", buf.getvalue())
 
     def test_the_allowance_and_the_capability_must_agree(self):
         from types import SimpleNamespace

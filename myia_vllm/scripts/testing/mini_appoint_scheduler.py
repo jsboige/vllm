@@ -26,7 +26,9 @@ Input, one job per line (id, kind and need are required ; the rest defaults to t
     {"id":"c200-a1","kind":"rerank_listwise","lane":"myia-po-2026:vllm","need":"Where are KV cache blocks handed to a request?"}
     {"id":"c200-a2","kind":"rerank_listwise","lane":"myia-po-2026:vllm","need":"...","root":"D:/Dev/vllm","collection":"ws-...","top":5}
 
-Output : <workdir>/results/<id>.json -- the answer of the capability with id, kind and status (done | refused | failed).
+Output : <workdir>/results/<safe_name(id)>.json -- the answer of the capability with id, kind and status (done | refused |
+failed) ; a lower-case id names its file as is, an id with an upper-case letter is written lower-case plus a sha256 suffix
+(NTFS is case-insensitive : "A" and "a" must stay two files).
 
 Run (the default key paths are the seat's ; keys are read in process and never printed) :
     python -I mini_appoint_scheduler.py --queue appoint.jsonl --workdir .tmp/appoint --enqueue '{"id":"a1","kind":"rerank_listwise","need":"..."}'
@@ -146,11 +148,15 @@ def atomic_write_json(path: Path, payload) -> None:
 
 
 def safe_name(jid: str) -> str:
-    """A job id names its result file. An id outside the bounded format is refused at the queue (validate_item) ; should one
-    still come here from an older state, it gets a sha256 suffix so that two distinct ids never share a file."""
+    """A job id names its result file, and two distinct ids never share one. NTFS is case-insensitive : an id with an
+    upper-case letter is written lower-case plus a sha256 suffix, so that "A" and "a" stay two files. An id outside the
+    bounded format is refused at the queue (validate_item) ; should one still come here from an older state, it gets the
+    same sha256 suffix."""
     jid = jid or ""
     if ID_RE.match(jid):
-        return jid
+        if jid == jid.lower():
+            return jid
+        return "%s-%s" % (jid.lower(), hashlib.sha256(jid.encode("utf-8")).hexdigest()[:12])
     flat = "".join(c if (c.isascii() and (c.isalnum() or c in "._-")) else "_" for c in jid)[:100].strip(".") or "job"
     return "%s-%s" % (flat, hashlib.sha256(jid.encode("utf-8")).hexdigest()[:12])
 
@@ -171,23 +177,34 @@ def capability_drift(allowance: "Allowance", cap) -> list:
 
 # ---------------------------------------------------------------- the real gate and the real job (read only on every server)
 def mem_avail_gib():
-    """Available physical memory of the host in GiB, or None where it cannot be read."""
-    try:
-        import ctypes
+    """Available physical memory of the host in GiB, or None where it cannot be read (Windows: GlobalMemoryStatusEx ;
+    POSIX: MemAvailable of /proc/meminfo)."""
+    if os.name == "nt":
+        try:
+            import ctypes
 
-        class MEMORYSTATUSEX(ctypes.Structure):
-            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong), ("ullTotalPhys", ctypes.c_ulonglong),
-                        ("ullAvailPhys", ctypes.c_ulonglong), ("ullTotalPageFile", ctypes.c_ulonglong),
-                        ("ullAvailPageFile", ctypes.c_ulonglong), ("ullTotalVirtual", ctypes.c_ulonglong),
-                        ("ullAvailVirtual", ctypes.c_ulonglong), ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
 
-        m = MEMORYSTATUSEX()
-        m.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
-        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            m = MEMORYSTATUSEX()
+            m.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+                return None
+            return round(m.ullAvailPhys / 2 ** 30, 2)
+        except Exception:  # noqa: BLE001 - the measure failed : the gate closes, it is not guessed
             return None
-        return round(m.ullAvailPhys / 2 ** 30, 2)
-    except Exception:  # noqa: BLE001 - not Windows : no floor
+    try:
+        with open("/proc/meminfo", encoding="ascii", errors="replace") as fh:
+            for line in fh:
+                if line.startswith("MemAvailable:"):
+                    return round(int(line.split()[1]) / 2 ** 20, 2)      # kB -> GiB
+    except Exception:  # noqa: BLE001 - no /proc/meminfo : unmeasured
         return None
+    return None
 
 
 def http_status(url: str, timeout: float = 10.0) -> int:
@@ -556,8 +573,18 @@ def main(argv=None) -> int:
         if any(it["id"] == item["id"] for it in items):
             print("already queued: %s" % item["id"])              # idempotent : one id, one line
             return 0
-        with open(args.queue, "a", encoding="utf-8", newline="\n") as fh:
-            fh.write(json.dumps(item, ensure_ascii=False) + "\n")
+        try:                                                      # a hand-written file may lack its last newline
+            qpath = Path(args.queue)
+            sep = ""
+            if qpath.exists():
+                raw = qpath.read_bytes()
+                if raw and not raw.endswith(b"\n"):
+                    sep = "\n"
+            with open(qpath, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(sep + json.dumps(item, ensure_ascii=False) + "\n")
+        except OSError as exc:
+            print("queue refused: %s" % exc)
+            return 2
         print("queued: %s" % item["id"])
         return 0
     try:

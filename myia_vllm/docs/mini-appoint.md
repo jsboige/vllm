@@ -77,14 +77,14 @@ python -I myia_vllm/scripts/testing/mini_appoint_scheduler.py --queue appoint.js
 | contract | rule |
 |---|---|
 | queue | a JSONL file, one job per line; a closed set of fields (`id`, `kind`, `lane`, `need`, `root`, `collection`, `top`); an unknown key is refused loud; an `id` is `[A-Za-z0-9._-]{1,120}` (it names the result file), anything else is refused |
-| enqueue | the job is checked first, then the queue as it stands: an unreadable queue or an invalid line is refused (exit 2), an id already present prints `already queued` (exit 0) and appends nothing |
+| enqueue | the job is checked first, then the queue as it stands: an unreadable queue or an invalid line is refused (exit 2), an id already present prints `already queued` (exit 0) and appends nothing; a hand-written file without its final newline gets one before the new line; a path that cannot be opened or written is refused (exit 2). Known limit: two concurrent `--enqueue` are not serialised — their ids could both land and make the queue read as `duplicate id` |
 | admission | only a kind with the verdict `PROMOTE` costs a call; any other kind is `refused` with the reason and the caller keeps the plain search order |
 | capacity | at most 4 jobs in flight (the smallest `in_flight` limit of the allowance; `--max-active` can only lower it) |
-| gate | a job is launched only while the mini answers `/health` and the host memory is measured and above 1.5 GiB; memory that cannot be read closes the gate; red holds the NEW launches and never touches a job in flight |
+| gate | a job is launched only while the mini answers `/health` and the host memory is measured and above 1.5 GiB (Windows: `GlobalMemoryStatusEx`; POSIX: `MemAvailable` of `/proc/meminfo`); memory that cannot be read closes the gate; red holds the NEW launches and never touches a job in flight |
 | failure | a job that fails is offered again after a backoff (30 s × attempts), at most 3 times, then `failed` |
 | stop | a file named `STOP` in the work directory freezes the new launches; the jobs in flight end |
 | persisting | `state.json` (the status of every job) and `scheduler.jsonl` (one JSON event per decision) in the work directory |
-| result | `results/<id>.json` : the answer of the capability with `id`, `kind`, `lane` and `status` (`done`, `refused`, `failed`) |
+| result | `results/<safe_name(id)>.json` : the answer of the capability with `id`, `kind`, `lane` and `status` (`done`, `refused`, `failed`); a lower-case id names its file as is, an id with an upper-case letter is written lower-case plus a sha256 suffix (NTFS is case-insensitive: `A` and `a` stay two files) |
 
 Three differences with `nb_coder_scheduler.py`, declared: a job whose kind is not promoted is refused before anything else;
 after a crash a job found `running` is played again (an appoint job is read-only on every server, so a replay is harmless);
@@ -108,7 +108,7 @@ without the appoint.
 
 ```bash
 python -I myia_vllm/scripts/testing/test_mini_appoint_rerank.py      # 23 tests, no network, no key
-python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py   # 27 tests, no network, no key
+python -I myia_vllm/scripts/testing/test_mini_appoint_scheduler.py   # 29 tests, no network, no key
 ```
 
 Both organs were also run once on the real services on 28 Dec (3 calls to the mini): the same answer as the bench on two of
