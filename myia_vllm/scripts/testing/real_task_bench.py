@@ -133,11 +133,55 @@ def check_classify(out, expected):
     return False, f"ligne_cle sans marqueur {expected['markers']} et non citée verbatim depuis la fenêtre"
 
 
+# Un rapport qui déclare les configurations identiques — ou l'absence de clé
+# divergente / de différence entre les deux, le diff identique « dans tous les
+# points » — contredit le diff outil, qui a au moins une clé divergente. Le gate
+# l'acceptait dès que le nom de la clé figurait : les valeurs sérialisées >60
+# caractères sont exemptées de citation, donc « Le diff … est identique dans
+# tous les points, y compris `command.args` » passait. Mesuré le 28/12 sur les
+# 604 réponses `diff` du 25/12 (gate d'alors) : 258 acceptées, 4 (1,5 %)
+# déclarent les configurations identiques ; les patrons ci-dessous n'en
+# basculent aucune autre — une mention sur une seule clé (« cette clé est
+# identique ») ou sur les « autres » clés reste acceptée. Un diff vide (configs
+# réellement identiques) n'est pas concerné.
+_IDENTITE_DIFF = (
+    re.compile(r"\baucunes? (?:cl[ée]s? )?(?:divergentes?|distinctes?|diff[ée]rentes?)\b", re.I),
+    re.compile(r"\b(?:le |the )?diff\b[^.\n]{0,60}\b(?:est|is)\b[^.\n]{0,25}\b(?:identique|identical)\b"
+               r"[^.\n]{0,25}\b(?:dans tous les points|en tous points|in every respect|"
+               r"in all respects|enti[èe]rement|completely|totalement|entirely)\b", re.I),
+    re.compile(r"\baucunes? (?:diff[ée]rences?|[ée]carts?|divergences?)\b(?: \w+){0,3}?"
+               r"\b(?:entre (?:les deux|ces deux|les 2)|between (?:the two|them|both))\b", re.I),
+    re.compile(r"\b(?:les deux|ces deux|the two|both) (?:configurations?|configs?)"
+               r"(?: A et B| A and B)?\s+(?:sont|est|restent|are|remain)\s+"
+               r"(?:exactement |essentiellement |globalement |totalement |enti[èe]rement |"
+               r"strictement |exactly |essentially |completely |entirely |totally )?"
+               r"(?:identiques?|identical|les m[êe]mes|the same)\b"
+               r"(?!\s*(?:pour|sur|dans|sauf|hormis|except|for |on |in |en ce qui))", re.I),
+    re.compile(r"\b(?:les |the )?(?:configurations?|configs?)(?: A et B| A and B| A/B)\s+"
+               r"(?:sont|est|restent|are|remain)\s+"
+               r"(?:exactement |essentiellement |globalement |totalement |enti[èe]rement |"
+               r"strictement |exactly |essentially |completely |entirely |totally )?"
+               r"(?:identiques?|identical|les m[êe]mes|the same)\b"
+               r"(?!\s*(?:pour|sur|dans|sauf|hormis|except|for |on |in |en ce qui))", re.I),
+    re.compile(r"\b(?:aucunes? diff[ée]rences?|pas de diff[ée]rences?|no differences?)\b[^.\n]{0,25}"
+               r"\b(?:entre (?:A et B|les deux|ces deux)|between (?:A and B|the two|them))\b", re.I),
+)
+
+
 def check_report(out, payload):
     """Rapport fidèle d'un diff fourni par outil : chaque clé divergente citée
     avec ses deux valeurs (None/true/false en forme json OU vernaculaire),
-    zéro clé de config inventée."""
+    zéro clé de config inventée, et pas de « tout est identique » quand le diff
+    a une clé divergente."""
     diff = payload["diff"]
+    if diff:
+        for rx in _IDENTITE_DIFF:
+            m = rx.search(out)
+            if m:
+                extract = " ".join(m.group(0).split())[:80]
+                return False, (f"la réponse déclare les configurations identiques ou l'absence "
+                               f"de divergence (« {extract} ») alors que le diff contient "
+                               f"{len(diff)} clé(s) divergente(s): {list(diff)[:6]}")
     missing = []
 
     def cited(v):
