@@ -54,4 +54,10 @@ run_variant v2 "" "MUSE_GQA_ATTN=1 MUSE_GQA_QMAX=128" "$GQA_MOUNTS"
 # --- overlay GQA + bloc 32 ---------------------------------------------------
 run_variant v3 "--block-size 32" "MUSE_GQA_ATTN=1 MUSE_GQA_QMAX=128" "$GQA_MOUNTS"
 
+# --- moteur 0.36.0 (image candidate, meme plan de mesure que v0) -------------
+OLD_IMG="$IMG"
+IMG="${MUSE_IMG_0360:-vllm-openai-muse15-test:v0360-tiers}"
+run_variant v0360 "" "" ""
+IMG="$OLD_IMG"
+
 echo "[$(ts)] sequence terminee"
