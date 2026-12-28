@@ -1,0 +1,130 @@
+Per-group offset for 4- and 8-bit compressed-tensors weights (required).
+
+A weight group may carry a constant `corr` (``weight_offset_corr``, float32, one value per output row and offset group):
+W = u * scale + corr. The kernel computes u * scale; this patch adds group_sum(x) @ corr.T after it, and the per-group
+constant after the embedding lookup. Opt-in per checkpoint through ``observer_kwargs: {"offset_group": N}``;
+checkpoints without it are unaffected. Tensor parallelism splits ``corr`` like the scales, so in_features per
+partition must be a multiple of the offset group (256 for the converted INT4: tensor parallel 1 or 2, not 4).
+Original work of this repository. Against vLLM commit ebf0f0c00 (Apache-2.0).
+
+--- a/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py
++++ b/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors.py
+@@ -1033,6 +1033,8 @@
+                 symmetric=weight_quant.symmetric,
+                 group_size=weight_quant.group_size,
+                 layer_name=layer_name,
++                # fractional per-group offset (W = u * scale + corr), see `offset_group`
++                offset_group=int((weight_quant.observer_kwargs or {}).get("offset_group", 0)),
+             )
+ 
+         act_quant_format = is_activation_quantization_format(format)
+--- a/vllm/model_executor/layers/quantization/compressed_tensors/schemes/compressed_tensors_wNa16.py
++++ b/vllm/model_executor/layers/quantization/compressed_tensors/schemes/compressed_tensors_wNa16.py
+@@ -71,7 +71,12 @@
+         group_size: int | None = None,
+         symmetric: bool | None = True,
+         layer_name: str | None = None,
++        offset_group: int = 0,
+     ):
++        # offset_group > 0: every group of `offset_group` input columns carries a constant
++        # added to the weights (a fractional zero point). The kernel computes the symmetric
++        # part; apply_weights adds group_sum(x) @ weight_offset_corr.T.
++        self.offset_group = offset_group
+         self.num_bits = num_bits
+         self.pack_factor = Fraction(32, num_bits)
+         self.strategy = strategy
+@@ -251,6 +256,26 @@
+         layer.register_parameter("weight_packed", weight)
+         layer.register_parameter("weight_scale", weight_scale)
+         layer.register_parameter("weight_shape", weight_shape)
++        if self.offset_group:
++            if input_size_per_partition % self.offset_group:
++                raise ValueError(
++                    f"{self.layer_name}: in_features per partition "
++                    f"{input_size_per_partition} not divisible by offset group "
++                    f"{self.offset_group}"
++                )
++            layer.register_parameter(
++                "weight_offset_corr",
++                GroupQuantScaleParameter(
++                    output_dim=0,
++                    input_dim=1,
++                    weight_loader=weight_loader,
++                    data=torch.empty(
++                        output_size_per_partition,
++                        input_size_per_partition // self.offset_group,
++                        dtype=torch.float32,
++                    ),
++                ),
++            )
+ 
+         if not self.symmetric:
+             layer.register_parameter("weight_zero_point", qzeros)
+@@ -310,8 +335,14 @@
+                 )
+                 weight = weight - zero_point.unsqueeze(-1)
+             weight = (weight * layer.weight_scale.unsqueeze(-1)).reshape(shape)
+-            output = matmul_batch_invariant(x, weight.t().to(x.dtype))
++            out = matmul_batch_invariant(x, weight.t().to(x.dtype))
+             if bias is not None:
+-                output.add_(bias)
+-            return output
+-        return self.kernel.apply_weights(layer, x, bias)
++                out.add_(bias)
++        else:
++            out = self.kernel.apply_weights(layer, x, bias)
++        if self.offset_group:
++            sums = x.float().unflatten(-1, (-1, self.offset_group)).sum(-1)
++            out = out + torch.nn.functional.linear(sums, layer.weight_offset_corr).to(
++                out.dtype
++            )
++        return out
+--- a/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_embedding.py
++++ b/vllm/model_executor/layers/quantization/compressed_tensors/compressed_tensors_embedding.py
+@@ -101,6 +101,10 @@
+             self.strategy == QuantizationStrategy.GROUP.value
+             and self.group_size is not None
+         )
++        # fractional per-group offset added to the dequantized rows (see WNA16)
++        self.offset_group = int(
++            (weight_quant.observer_kwargs or {}).get("offset_group", 0)
++        )
+ 
+     def create_weights(
+         self,
+@@ -152,6 +156,23 @@
+         layer.register_parameter("weight_packed", weight_packed)
+         layer.register_parameter("weight_scale", weight_scale)
+         layer.register_parameter("weight_shape", weight_shape)
++        if self.offset_group:
++            if hidden % self.offset_group:
++                raise ValueError(
++                    f"embedding width {hidden} not divisible by offset group "
++                    f"{self.offset_group}"
++                )
++            layer.register_parameter(
++                "weight_offset_corr",
++                GroupQuantScaleParameter(
++                    output_dim=0,
++                    input_dim=1,
++                    weight_loader=weight_loader,
++                    data=torch.empty(
++                        vocab_pp, hidden // self.offset_group, dtype=torch.float32
++                    ),
++                ),
++            )
+ 
+     def process_weights_after_loading(self, layer: torch.nn.Module) -> None:
+         pass
+@@ -162,6 +183,11 @@
+         deq = _dequant_gather_triton(
+             ids, layer.weight_packed, layer.weight_scale, hidden, self.num_bits
+         )
++        if self.offset_group:
++            corr = layer.weight_offset_corr[ids].repeat_interleave(
++                self.offset_group, dim=-1
++            )
++            deq = (deq.float() + corr).to(deq.dtype)
+         return deq.reshape(*input_.shape, hidden)
+ 
+     def apply(self, layer: torch.nn.Module, *args, **kwargs) -> torch.Tensor:
