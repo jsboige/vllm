@@ -115,6 +115,9 @@ services:
         OPTS=""
         if [ -n "$${VLLM_SPEC_CONFIG_MUSE15:-}" ]; then OPTS="$$OPTS --speculative-config $$VLLM_SPEC_CONFIG_MUSE15"; fi
         if [ -n "$${CUDAGRAPH_CONFIG_MUSE15:-}" ]; then OPTS="$$OPTS --compilation-config $$CUDAGRAPH_CONFIG_MUSE15"; fi
+        # Granularite du cache de prefixe : 32 = blocs de 128 jetons (recette communautaire),
+        # 16 = la valeur amont (256 jetons). Unset = la valeur amont, mesuree.
+        if [ -n "$${BLOCK_SIZE_MUSE15:-}" ]; then OPTS="$$OPTS --block-size $${BLOCK_SIZE_MUSE15}"; fi
         MODEL=${VLLM_MODEL_MUSE15:-/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3}
         # The API key is never on the command line, which `docker inspect` and `ps` print: vLLM reads
         # VLLM_API_KEY itself. With that variable empty it would serve WITHOUT a key, so refuse.
@@ -186,7 +189,10 @@ services:
       - MYIA_FS_ADMIT_MIN_HITS=${MYIA_FS_ADMIT_MIN_HITS:-2} # fs admission filter: a chunk cascades to the fs tier after N RAM-tier lookup hits (0 = upstream write-through)
       - VLLM_SPEC_CONFIG_MUSE15=${VLLM_SPEC_CONFIG_MUSE15:-} # unset/empty = no drafter (see the optional flags above)
       - CUDAGRAPH_CONFIG_MUSE15=${CUDAGRAPH_CONFIG_MUSE15:-} # unset/empty = default graphs
+      - BLOCK_SIZE_MUSE15=${BLOCK_SIZE_MUSE15:-} # unset = granularite amont (256 jetons) ; 32 = blocs de 128 jetons
       - VLLM_WSL2_ENABLE_PIN_MEMORY=0 # NEVER 1 with a KV offload tier (cudaHostRegister of the shm region is broken under WSL2, 05/10)
+      - MUSE_GQA_ATTN=${MUSE_GQA_ATTN:-0} # overlay d'attention GQA-packed (recette communautaire) : 1 = actif, 0 = chemin FA2 amont
+      - MUSE_GQA_QMAX=${MUSE_GQA_QMAX:-128} # longueur de requete maximale servie par le noyau GQA
     volumes:
       - ${VLLM_MODELS_PATH:-./models}:/models:ro
       - type: bind
@@ -202,6 +208,12 @@ services:
       - ${COMPILE_CACHE_VOLUME_MUSE15:-vllm-compile-cache-muse-glimmer-15}:/root/.cache/vllm
       - ${VLLM_LOG_PATH:-./../../../logs}:/logs
       - ./../../../middleware:/middleware:ro
+      # Overlay d'attention GQA-packed (Apache-2.0, recette lulakien/muse-glimmer-1.5-30b-rtx3090).
+      # Trois fichiers seulement, montes en lecture seule ; sans MUSE_GQA_ATTN=1, le .pth est inerte.
+      # NOTICE : myia_vllm/_iteration_log/muse_glimmer_15_eval/community_recipe/NOTICE.md
+      - ./../../../_iteration_log/muse_glimmer_15_eval/community_recipe/gqa_attn/muse_gqa_attn.py:/usr/local/lib/python3.14/dist-packages/muse_gqa_attn.py:ro
+      - ./../../../_iteration_log/muse_glimmer_15_eval/community_recipe/gqa_attn/muse_gqa_hook.py:/usr/local/lib/python3.14/dist-packages/muse_gqa_hook.py:ro
+      - ./../../../_iteration_log/muse_glimmer_15_eval/community_recipe/gqa_attn/muse_gqa.pth:/usr/local/lib/python3.14/dist-packages/muse_gqa.pth:ro
     ports:
       - "${VLLM_PORT_GLM:-5002}:${VLLM_PORT_GLM:-5002}"
     healthcheck:

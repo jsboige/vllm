@@ -1,0 +1,5 @@
+# [gqa_attn] A/B: MUSE_GQA_ATTN=0 keeps the stock FA2 path with the same mounts
+MUSE_GQA_ATTN=1
+# longest query that runs on this kernel. FA2 starts one CTA per head and 64 query rows and never splits the KV, so up to ~300
+# rows a global layer costs the same as for 8 rows: 0.46 ms at 16K, 3.3 ms at 128K, times 13 layers
+MUSE_GQA_QMAX=128
