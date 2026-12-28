@@ -14,7 +14,7 @@
         "sha": "27089ca421c27c0b6289c1317c10ec974a8254d7",
         "lastModified": "2026-10-19T16:53:56.000Z"
       },
-      "measured": "2026-12-28T20:41Z"
+      "measured": "2026-12-28T21:42Z"
     },
     {
       "id": "minicpm5-awq-eval",
@@ -28,7 +28,7 @@
         "sha": "5f1cb9bfee0a7fbb373f0afd1d17ab69c507ce42",
         "lastModified": "2026-12-14T09:02:43.000Z"
       },
-      "measured": "2026-12-28T20:41Z"
+      "measured": "2026-12-28T21:42Z"
     },
     {
       "id": "alpie-seed-served",
@@ -42,7 +42,7 @@
         "sha": "906f22100b4da433124f64e9aec851a6ebe84a9b",
         "lastModified": "2026-12-28T14:31:48.000Z"
       },
-      "measured": "2026-12-28T20:41Z"
+      "measured": "2026-12-28T21:42Z"
     },
     {
       "id": "dory2-gguf",
@@ -56,7 +56,7 @@
         "sha": "c54007852fd390fc32b80d2174e755cc09a29484",
         "lastModified": "2026-12-28T19:37:49.000Z"
       },
-      "measured": "2026-12-28T20:41Z"
+      "measured": "2026-12-28T21:42Z"
     },
     {
       "id": "dory2-llamacpp-32766",
@@ -74,7 +74,7 @@
         "draft": true,
         "title": "Add Dory 2.0 support"
       },
-      "measured": "2026-12-28T20:41Z"
+      "measured": "2026-12-28T21:42Z"
     }
   ]
 }
