@@ -29,12 +29,15 @@
 # Usage : wsl -d Ubuntu --exec bash /mnt/d/vllm/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/serve_muse_single_card_wsl.sh [--stop]
 set -uo pipefail
 
-NAME=${NAME:-myia-vllm-muse15-secours}
+CNAME=${CNAME:-myia-vllm-muse15-secours}
 PORT=${PORT:-5002}
 GPU=${GPU:-0}
 IMAGE=${IMAGE:-vllm-openai-muse15-test:tiers-v1}
 REPO=/mnt/d/vllm
-HF_CACHE=${HF_CACHE:-/home/user/vllm/.cache/huggingface}
+# Dans la distribution WSL, HF_CACHE_PATH du .env pointe deja sur le repertoire
+# "hub" : le modele est donc sous <cache>/hub/models--... (mesure le 28/12).
+HF_CACHE=${HF_CACHE:-/home/user/vllm/.cache/huggingface/hub}
+KV_FS=${KV_FS:-/home/user/vllm/.kv-tier-fs}
 MIDDLEWARE=$REPO/myia_vllm/middleware
 ENVFILE=$REPO/myia_vllm/.env
 MODEL=/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3
@@ -42,7 +45,7 @@ MODEL=/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-IN
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
 if [ "${1:-}" = "--stop" ]; then
-  docker rm -f "$NAME" >/dev/null 2>&1 && echo "[$(ts)] $NAME arrete"
+  docker rm -f "$CNAME" >/dev/null 2>&1 && echo "[$(ts)] $CNAME arrete"
   exit 0
 fi
 
@@ -70,16 +73,16 @@ if ss -ltn 2>/dev/null | grep -q ":$PORT "; then
 fi
 SNAP="$HF_CACHE/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3"
 N=$(ls "$SNAP"/*.safetensors 2>/dev/null | wc -l)
-echo "[$(ts)] snapshot : $N fichiers de poids"
+echo "[$(ts)] snapshot : $N fichiers de poids ($SNAP)"
 if [ "$N" -lt 265 ]; then
   echo "[$(ts)] SNAPSHOT INCOMPLET ($N < 265) -- refus"
   exit 1
 fi
 
-docker rm -f "$NAME" >/dev/null 2>&1
+docker rm -f "$CNAME" >/dev/null 2>&1
 
 echo "[$(ts)] commande :"
-docker run -d --name "$NAME" \
+docker run -d --name "$CNAME" \
   --device /dev/dxg \
   -v /usr/lib/wsl:/usr/lib/wsl \
   -e LD_LIBRARY_PATH=/usr/lib/wsl/lib \
@@ -95,45 +98,38 @@ docker run -d --name "$NAME" \
   -e VLLM_MAX_REQUEST_BODY_BYTES=0 \
   -e VLLM_FLOAT32_MATMUL_PRECISION=high \
   -e VLLM_ALLOW_LONG_MAX_MODEL_LEN=1 \
+  -e MYIA_FS_ADMIT_MIN_HITS=2 \
   -e OMP_NUM_THREADS=1 \
   -e VLLM_WORKER_MULTIPROC_METHOD=spawn \
-  -e PYTHONPATH=/middleware \
+  -e PYTHONPATH=/middleware:/opt/kv_tier \
   -v "$HF_CACHE":/root/.cache/huggingface \
+  -v "$KV_FS":/kv-tier-fs \
   -v "$MIDDLEWARE":/middleware:ro \
+  -v "$REPO/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/patch_nvml_lost_gpu.py":/opt/patch_nvml_lost_gpu.py:ro \
+  -v "$REPO/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/serve_muse_single_card_entrypoint.sh":/opt/entrypoint.sh:ro \
   -v vllm-compile-cache-muse-secours:/root/.cache/vllm \
   --shm-size 12g \
-  --memory 48g --memory-swap 48g \
+  --memory 56g --memory-swap 56g \
   -p "$PORT":8000 \
+  -e MODEL="$MODEL" \
+  -e PORT=8000 \
+  -e GPU_UTIL=0.90 \
+  -e MAX_LEN=262144 \
+  -e MAX_SEQS=32 \
+  -e KV_GB=8 \
+  --entrypoint /bin/sh \
   "$IMAGE" \
-  --host 0.0.0.0 --port 8000 \
-  --model "$MODEL" \
-  --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b muse-glimmer-15-30b \
-  --tensor-parallel-size 1 \
-  --dtype bfloat16 \
-  --limit-mm-per-prompt '{"image":0,"video":0}' \
-  --gpu-memory-utilization 0.90 \
-  --max-model-len 262144 \
-  --max-num-seqs 32 \
-  --kv-cache-dtype fp8 \
-  --kv-cache-dtype-skip-layers sliding_window \
-  --enable-chunked-prefill \
-  --enable-prefix-caching \
-  --enable-prompt-tokens-details \
-  --enable-auto-tool-choice \
-  --tool-call-parser muse \
-  --reasoning-parser muse_answer \
-  --reasoning-parser-plugin /middleware/muse_answer_constraint.py \
-  --default-chat-template-kwargs '{"reasoning_effort":"medium"}'
+  /opt/entrypoint.sh
 
 echo "[$(ts)] conteneur lance, attente de sante (jusqu'a 30 min)..."
 for i in $(seq 1 180); do
   code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$PORT/health" 2>/dev/null)
   if [ "$code" = "200" ]; then
     echo "[$(ts)] SANTE 200 apres $((i * 10)) s"
-    docker logs --tail 4000 "$NAME" 2>&1 | grep -E "GPU KV cache size|Available KV cache memory|Maximum concurrency|model weights take|Application startup complete" | tail -8
+    docker logs --tail 4000 "$CNAME" 2>&1 | grep -E "GPU KV cache size|Available KV cache memory|Maximum concurrency|model weights take|Application startup complete" | tail -8
     exit 0
   fi
   sleep 10
 done
-echo "[$(ts)] PAS DE SANTE apres 30 min -- voir : docker logs --tail 200 $NAME"
+echo "[$(ts)] PAS DE SANTE apres 30 min -- voir : docker logs --tail 200 $CNAME"
 exit 1
