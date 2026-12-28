@@ -139,7 +139,7 @@ def check_classify(out, expected):
 # l'acceptait dès que le nom de la clé figurait : les valeurs sérialisées >60
 # caractères sont exemptées de citation, donc « Le diff … est identique dans
 # tous les points, y compris `command.args` » passait. Mesuré le 28/12 sur les
-# 604 réponses `diff` du 25/12 (gate d'alors) : 258 acceptées, 3 (1,2 %)
+# 604 réponses `diff` du 25/12 (gate d'alors) : 258 acceptées, 4 (1,5 %)
 # déclarent les configurations identiques ; les patrons ci-dessous n'en
 # basculent aucune autre — une mention sur une seule clé (« cette clé est
 # identique ») ou sur les « autres » clés reste acceptée. Un diff vide (configs
