@@ -52,7 +52,7 @@ Muse Glimmer 1.5 30B sur `:5002`, GPUs 0/1, PP=2 avec plafond de pré-remplissag
 | `/dev/shm` > 38 Gio | peu de place pour les blocs transitoires | lire A23 l.95-119 ; les recettes de purge sont pour les rollbacks `ipc:host` seulement |
 | KV ≥ 95 % **et** ≥ 5 en attente | saturation, pas panne | déplacer la charge mécanique, ne pas redémarrer ; A23 l.93 |
 | préemptions qui montent | KV saturé | hit rate + tailles de corps, puis décision user ; A23 l.350-362 |
-| part < 2 tok/s par requête > 28 %, ou premier jeton p95 > 56 s | seuils d'arrêt de l'essai Hermes | prévenir claudish (po-2025) sur `global` |
+| part < 2 tok/s par requête > 28 %, ou premier jeton p95 > 56 s **sur la dernière fenêtre** (ligne `last … min`, pas « since boot ») | seuils d'arrêt de l'essai Hermes | prévenir claudish (po-2025) sur `global` |
 | journal moteur : 0 ligne | `--tail` plus grand que le segment vivant rend 0 | `--tail 5000` ; **jamais** `docker logs --since` ; A23 l.61-65 |
 | élagueur > 35 min, disque invité < 40 Gio, `cap` ≤ 0 | organe mort | réparer dans le cycle : `wsl.exe -d Ubuntu -u root --exec journalctl -u fstier-prune.service -n 20` ; A23 l.86 |
 | `DOWN` / `RESTAURE` du watchdog **hôte** | presque toujours un échec de session `wsl.exe` | vérifier `StartedAt` avant de relayer ; A23 l.41-43 |

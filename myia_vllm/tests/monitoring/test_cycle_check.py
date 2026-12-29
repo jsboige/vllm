@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import re
 from pathlib import Path
 
@@ -26,6 +27,40 @@ def test_a_quantile_in_the_open_bucket_is_its_lower_bound_and_no_data_is_none():
     assert cc.quantile({1.0: 1.0, float("inf"): 10.0}, .95) == 1.0
     assert cc.quantile({}, .5) is None
     assert cc.quantile({1.0: 0.0, float("inf"): 0.0}, .5) is None
+
+
+def metrics(fast, slow, written):
+    return (f'vllm:time_to_first_token_seconds_bucket{{engine="0",le="1.0"}} {fast}\n'
+            f'vllm:time_to_first_token_seconds_bucket{{engine="0",le="100.0"}} {fast + slow}\n'
+            f'vllm:time_to_first_token_seconds_bucket{{engine="0",le="+Inf"}} {fast + slow}\n'
+            f'vllm:generation_tokens_total{{engine="0"}} {written}\n'
+            f'vllm:request_prefill_kv_computed_tokens_sum{{engine="0"}} {written}\n'
+            f'vllm:prefix_cache_queries_total{{engine="0"}} {4.0 * written}\n'
+            f'vllm:prompt_tokens_cached_by_source_total{{engine="0",source="device"}} {3.0 * written}\n')
+
+
+def test_the_last_window_shows_a_slowdown_that_the_figure_since_boot_hides():
+    old, new = metrics(1000.0, 0.0, 6000.0), metrics(1000.0, 20.0, 12000.0)
+    since_boot = cc.quantile(cc.parse_metrics(new)[0]["time_to_first_token_seconds"], .95)
+    w = cc.window(old, new, 60)
+    assert since_boot < 1.0 < 50 < w["p"][1]
+    assert (w["requests"], w["out"], w["read"], w["hit"]) == (20, 100, 100, .75)
+
+
+def test_a_restart_or_an_idle_engine_gives_no_window():
+    assert cc.window(metrics(1000.0, 0.0, 6000.0), metrics(5.0, 1.0, 90.0), 60) is None
+    assert cc.window(metrics(5.0, 1.0, 90.0), metrics(5.0, 1.0, 90.0), 60) is None
+    assert cc.window("", "", 60) is None
+
+
+def test_the_window_starts_at_the_newest_cycle_that_is_old_enough(tmp_path):
+    for name, age in (("cycle-a", 9000), ("cycle-b", 4000), ("cycle-c", 60), ("cycle-now", 5000)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "metrics.txt").write_text("", encoding="utf-8")
+        os.utime(tmp_path / name / "metrics.txt", (100_000 - age, 100_000 - age))
+    path, age = cc.last_saved(tmp_path / "cycle-now", 100_000)
+    assert (path.parent.name, round(age)) == ("cycle-b", 4000)
+    assert cc.last_saved(tmp_path / "empty" / "cycle-x", 100_000) is None
 
 
 def test_the_slow_share_counts_active_intervals_only():
