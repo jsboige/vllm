@@ -34,8 +34,10 @@ set -uo pipefail
 CNAME=${CNAME:-myia-vllm-muse15-secours}
 PORT=${PORT:-5002}
 GPU=${GPU:-0}
-# CUDA_DEVS = indices vus par CUDA (cartes saines seulement, ordre du bus PCI) ;
-# CHECK_GPUS = indices nvidia-smi des memes cartes, pour verifier qu'elles sont libres.
+# CUDA_DEVS = UUID des cartes, ou indices vus par CUDA (cartes saines seulement, ordre
+# du bus PCI) ; CHECK_GPUS = UUID ou indices nvidia-smi des memes cartes, pour verifier
+# qu'elles sont libres. Preferer les UUID : ils ne changent ni quand une carte est
+# perdue, ni quand on deplace une carte.
 CUDA_DEVS=${CUDA_DEVS:-0}
 CHECK_GPUS=${CHECK_GPUS:-$GPU}
 PARALLEL=${PARALLEL:---tensor-parallel-size 1}
@@ -76,7 +78,8 @@ fi
 # --- preflights -------------------------------------------------------------
 echo "[$(ts)] mode secours | $IMAGE | GPU $CHECK_GPUS | port $PORT | $PARALLEL $EXTRA_FLAGS"
 for g in $CHECK_GPUS; do
-  USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$g" 2>/dev/null | head -1)
+  # Sans -i : avec une carte perdue, "nvidia-smi -i <UUID>" echoue meme pour une carte saine.
+  USED=$(nvidia-smi --query-gpu=index,uuid,memory.used --format=csv,noheader,nounits 2>/dev/null | awk -F', *' -v g="$g" '$1 == g || $2 == g { print $3 }')
   echo "[$(ts)] GPU $g utilise : ${USED} MiB"
   if [ -z "$USED" ] || [ "$USED" -gt 4000 ] 2>/dev/null; then
     echo "[$(ts)] GPU $g illisible ou occupe (${USED:-?} MiB > 4000) -- refus de demarrer par-dessus"
