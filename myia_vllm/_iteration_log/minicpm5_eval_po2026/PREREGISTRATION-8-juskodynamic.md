@@ -155,3 +155,58 @@ Q ≥ 80 with T < 12.5; Far below: Q < 80; « within the attribution bound » wh
 T ≥ 11.5). The two-seed reading (Q 84.5, T 12.0, « below, within the attribution bound ») stays
 the registered first reading and is reported next to it. The service pass reads S2 out of 40 and
 S4 out of 8 as registered.
+
+## Amendment A2: outcome of the c208 launch — seeds 44–45 not played (the runner's default bench directory holds v3b only); the service pass ran and is readable; corrected runner default; seeds 44–45 in the cycle of the 13:25Z tir
+
+Written on 2026-12-29 in cycle c208 (11:31Z), after reading the launch output and the logs of the
+c208 launch, before any further launch.
+
+**What happened.** The c208 launch ran from 11:26:04Z to 11:27:02Z (output
+`.tmp/s6/bench91mc5-run-c208-s44-45.out`, directory `.tmp/minicpm5-jusko-q3km-s44-45/`): the bench
+instance started on loopback `:5031` (ready at 11:26:27Z, GPU 14 228 MiB used / 1 946 free) and
+stopped at 11:27:02Z (GPU back to 7 101 / 9 073 MiB). The smoke and both seeds returned rc=1 in
+0.2 s, without playing one item: the wrapper `bench91_wrap_v3c.py` raised
+`FileNotFoundError: 'D:\Dev\vllm\.tmp\mellum91\bench\mech_bench_v3c_20261203.py'` (logs
+`bench91-s44.log`, `bench91-s45.log`, `smoke.log`, each 813 bytes; no JSONL written, 0 line).
+The runner's default `-BenchDir` (`D:\Dev\vllm\.tmp\mellum91\bench`) holds v3b only, as it
+always did (files dated 05/12: `mech_bench_v3b_20261203.py`, `paired_compare.py`); the versioned
+v3c is `myia_vllm/scripts/testing/bench/mech_bench_v3c_20261203.py` (sha256 `21c1a2ad…`, the
+fingerprint the wrapper checks), the directory the c207 launch passed explicitly. The c207
+handover note named the `.tmp` directory as the default (mistake), and the c208 command did not
+pass `-BenchDir`: the fault is this lane's command, not the model's, and not the instrument's
+code. Zero item played, zero completion token; no record of seeds 44–45 exists.
+
+**The service pass of this launch ran and is readable.** `service_qual.py` on the same instance,
+the server root passed as corrected in A1 (`SERVICE url=http://127.0.0.1:5031`, rc=0, 33.6 s):
+S3 rate HTTP 200, 2.8 s, 200 completion tokens, 71.4 tok/s; S4 tools exact **4/8**, http failed 0
+(tools 0, 4, 5, 7 OK; 1, 2, 3, 6 « no tool call », text answers); S2 concurrency ×4: n 40,
+**27/40** ok, failed 0, cut 0, dt median 2.16 s, max 6.77 s, 2 245 completion tokens, 90.9 tok/s
+(by category: err-classify 10/12, num-fidelity 7/10, fail-extract 7/12, cfg-diff 3/6); sampler
+n 66, min RAM available 20.35 GiB, max commit 78.81 %. Log
+`.tmp/minicpm5-jusko-q3km-s44-45/service_qual.log`, result
+`.tmp/s6/service_qual_minicpm5-jusko-q3km_20261229T112702Z.json`. No failed call and no
+`skipped_budget`: the service pass is readable under the registered rule. Against the registered
+bar (« at the level of the best measured »: S2 ≥ 33 and S4 = 8) it reads **below** (S2 27/40,
+S4 4/8). Reading only; no adoption, no service change.
+
+**The launch of this cycle is consumed.** Under the stop conditions (« No second launch in the
+same cycle ») no second launch is made in c208. Seeds 44 and 45 have not been played; the window
+of A1 is still open for the cycle of the 13:25Z tir.
+
+**Corrected runner.** `scripts/bench91_minicpm5.ps1`, two lines: default `-BenchDir` is now
+`D:\Dev\vllm\myia_vllm\scripts\testing\bench` (line 28, the versioned directory), and the
+presence check asks for `mech_bench_v3c_20261203.py` (line 46). New LF sha256
+`435db1ecab3afe9a960505c84db16b3c0fcca516b90d64f0fa2faf0beb3d69ae` (raw file on this host with
+CRLF: `627f8538e56eca5ff97ab7c0b8f50a28a8ed11a324eee1fa9ababbcbea2b4305`, 127 CRLF lines;
+parse errors 0 under PowerShell 7.6.11 and 5.1.26100.10248). Previous LF sha256 `29c7e1b6…`,
+the one that ran at c208. Re-checked at 11:31Z after the edit, without launching: v3c present
+under the default directory with sha256 `21c1a2ad…`, wrapper present, GGUF present, `:5031` free.
+
+**Next window: the cycle of the 13:25Z tir (the latest of A1's window) — one launch = seeds 44
+and 45 (`-Seeds @(44, 45)`, budget 75 min each), then the service pass as the runner does**, with
+the corrected runner and the same pins, server arguments, host guard, stop conditions, trial
+service `:5027` left up. The reading with four seeds is unchanged (Q and T = mean over the four
+seeds at the bars above). The two service passes (c208 and the next launch) are reported side by
+side as readings of the same instrument, each against the registered bar; the registered
+service-pass reading of the window is the one of the complete launch. If the window does not open
+at the 13:25Z tir: dated pause on #583.

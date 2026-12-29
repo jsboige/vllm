@@ -25,7 +25,7 @@ param(
     [int]$NGpuLayers = 99,
     [string]$ReasoningFormat = 'deepseek',
     [string]$OutDir = 'D:\Dev\vllm\.tmp\minicpm5-jusko-q3km',
-    [string]$BenchDir = 'D:\Dev\vllm\.tmp\mellum91\bench',
+    [string]$BenchDir = 'D:\Dev\vllm\myia_vllm\scripts\testing\bench',
     [string]$Wrap = 'D:\Dev\vllm\myia_vllm\_iteration_log\alpie_seed_eval_po2026\scripts\bench91_wrap_v3c.py',
     [int[]]$Seeds = @(42, 43),
     [int]$MaxTokens = 8192,
@@ -43,7 +43,7 @@ if (-not (Test-Path $Gguf)) { throw "GGUF not found: $Gguf" }
 $ggufSha = (Get-FileHash -Algorithm SHA256 $Gguf).Hash.ToLower()
 if ($ggufSha -ne 'b682f7d8e8a6278d38f17e5081cf6e9e3d63764d74b0bfcf76175153557e5cc7') { throw "GGUF sha256 mismatch: $ggufSha" }
 if (-not (Test-Path $Wrap)) { throw "wrapper not found: $Wrap" }
-if (-not (Test-Path (Join-Path $BenchDir 'mech_bench_v3b_20261203.py'))) { throw "bench not found under $BenchDir" }
+if (-not (Test-Path (Join-Path $BenchDir 'mech_bench_v3c_20261203.py'))) { throw "bench v3c not found under $BenchDir" }
 $holders = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
 if ($holders) { throw "port $Port is already listening - stop it first" }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
