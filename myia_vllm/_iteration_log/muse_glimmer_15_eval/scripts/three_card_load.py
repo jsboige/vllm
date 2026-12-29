@@ -5,11 +5,11 @@ cards are reseated (or swapped), this script loads the three at once, watches th
 verdict. It never touches the prod containers.
 
     python -I three_card_load.py check                 # read-only: are the three cards there and ready
-    python -I three_card_load.py start [--apply]       # second Muse on the slot-3 card (dry by default)
+    python -I three_card_load.py start [--apply]       # second Muse on the card prod does not use (dry by default)
     python -I three_card_load.py load --minutes 120    # load + watch + verdict, exit 0 held, 3 lost
     python -I three_card_load.py stop                  # removes the second Muse
 
-Prod must already serve :5002 on the cards of slots 1 and 2 (`docker start` of its three containers).
+Prod must already serve :5002 on two of the three cards, whichever they are: `start` takes the third one.
 The cards are named by bus and by UUID, never by index: a lost card or a swap renumbers them.
 The prod engine keeps its own traffic; the script only tops it up when fewer than `--prod-floor`
 requests run, because the host reboot empties the fleet for a while.
@@ -29,7 +29,7 @@ import urllib.request
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[3]
 SLOTS = {"01:00.0": "slot 1", "02:00.0": "slot 2", "72:00.0": "slot 3"}   # bus of each slot, 29 Dec
-SPARE_BUS = "72:00.0"          # the card that prod does not use
+FREE_MIB = 4000                # below this a card is free; each prod card holds more than 20 000 MiB
 PROD, SPARE = 5002, 5012
 SPARE_NAME = "myia-vllm-muse15-charge"
 MODEL = "muse-glimmer-15-30b"
@@ -104,6 +104,21 @@ foreach ($p in 'Microsoft-Windows-WHEA-Logger', 'nvlddmkm') {
     if not lines or lines[-1] != "unread=0":
         return None
     return sorted(tuple(x.split("|", 3)) for x in lines[:-1])
+
+
+def free_bus(cards):
+    """The one card that nobody uses, or None. Prod runs on slots 1 and 2, or 1 and 3 since 29 Dec."""
+    free = [b for b in SLOTS if (cards.get(b) or {}).get("mib") is not None and cards[b]["mib"] <= FREE_MIB]
+    return free[0] if len(free) == 1 else None
+
+
+def study_pids():
+    """Processes of `gpu1_campaign.py run|load`: between two loads they leave the card empty and at rest."""
+    ps = ("(Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" -ErrorAction Stop | "
+          "Where-Object { $_.CommandLine -match 'gpu1_campaign.py.* (run|load)' }).ProcessId; 'read'")
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, errors="replace", timeout=60)
+    lines = r.stdout.split()
+    return lines[:-1] if lines and lines[-1] == "read" else None
 
 
 def broken_link(event):
@@ -231,10 +246,18 @@ def cmd_start(a):
     if not healthy(PROD):
         say(f"REFUSED: prod does not answer on :{PROD}; start it first")
         return 1
-    card = cards[SPARE_BUS]
-    if card["mib"] > 4000:
-        say(f"REFUSED: the {SLOTS[SPARE_BUS]} card already holds {card['mib']:.0f} MiB")
+    bus = free_bus(cards)
+    if bus is None:
+        say("REFUSED: exactly one free card is needed: "
+            + ", ".join(f"{slot} holds {cards[b]['mib']:.0f} MiB" for b, slot in SLOTS.items()))
         return 1
+    pids = study_pids()
+    if pids != []:
+        say("REFUSED: " + ("the process list could not be read" if pids is None else
+            f"the study of GPU 1 still runs (pid {', '.join(pids)}): create D:/vllm/.tmp/gpu1/STOP and wait for it to end"))
+        return 1
+    card = cards[bus]
+    say(f"second engine on {SLOTS[bus]} ({bus})")
     script = "/mnt/" + str(HERE / "serve_muse_single_card_wsl.sh").replace("\\", "/").replace(":", "", 1)
     script = script[:5] + script[5].lower() + script[6:]
     cmd = ["wsl.exe", "-d", "Ubuntu", "--exec", "env", f"CNAME={SPARE_NAME}", f"PORT={SPARE}", f"CUDA_DEVS={card['uuid']}",
