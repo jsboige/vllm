@@ -260,8 +260,8 @@ def analyze():
             "calls_A": sum(r["calls"] for r in a), "calls_B": sum(r["calls"] for r in b),
             "reads_A": sum(len(r["reads"]) for r in a), "reads_B": sum(len(r["reads"]) for r in b),
             "dt_A": round(sum(r.get("dt_s") or 0 for r in a), 1), "dt_B": round(sum(r.get("dt_s") or 0 for r in b), 1),
-            "in_list_ok_A": sum(1 for i in ids if by_id[i]["A"]["oracle_in_list"]),
-            "in_list_ok_B": sum(1 for i in ids if by_id[i]["B"]["oracle_in_list"]),
+            "oracle_in_list_A": sum(1 for i in ids if by_id[i]["A"]["oracle_in_list"]),
+            "oracle_in_list_B": sum(1 for i in ids if by_id[i]["B"]["oracle_in_list"]),
             "ids": ids}
         bars = {"a_gain>=4": sb - sa >= 4, "b_tokens<=0.85xA": ta > 0 and tb <= 0.85 * ta}
         if p["n"] < MIN_PAIRS:
