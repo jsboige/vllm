@@ -49,6 +49,7 @@ KNOWN_IPS = Path(os.environ.get("VLLM_KNOWN_IPS_FILE", Path.home() / ".claude" /
 GPU0_LOOK_MIB = 24100                   # proposed threshold, not calibrated on a Muse failure
 SHM_LOOK_GB = 38                        # private 40g mount
 COMMIT_LOOK_PCT = 85
+FIRST_TOKEN_LOOK_S = 56                 # stop threshold of the Hermes trial
 counts = collections.Counter()
 
 
@@ -123,6 +124,30 @@ def slow_share(log):
     return len(act), (sum(a / b < 2 for a, b in act) / len(act) if act else None)
 
 
+def window(old, new, seconds):
+    """What the engine served between two /metrics texts; None after a restart or without a request.
+
+    A quantile "since boot" hides a slowdown: one good hour before it is enough (29 Dec, 06:00Z:
+    p95 8.8 s since boot, 34 s over the last 73 min).
+    """
+    (h0, c0), (h1, c1) = parse_metrics(old), parse_metrics(new)
+    name = "time_to_first_token_seconds"
+    first = {edge: n - h0[name].get(edge, 0) for edge, n in h1[name].items()}
+    if not first or min(first.values()) < 0 or not max(first.values()):
+        return None
+    delta = lambda k: c1[k] - c0[k]                             # noqa: E731
+    asked = delta("prefix_cache_queries_total")
+    return {"requests": first[float("inf")], "p": [quantile(first, p) for p in (.5, .95, .99)],
+            "out": delta("generation_tokens_total") / seconds, "read": delta("request_prefill_kv_computed_tokens_sum") / seconds,
+            "hit": delta("prompt_tokens_cached_by_source_total") / asked if asked else 0}
+
+
+def last_saved(out, now, least=1800):
+    """The newest /metrics file of an earlier cycle, at least half an hour old: (path, age in s) or None."""
+    ages = [(now - p.stat().st_mtime, p) for p in out.parent.glob("cycle-*/metrics.txt") if p.parent != out]
+    return next(((p, age) for age, p in sorted(ages) if age >= least), None)
+
+
 def engine(out):
     t = time.time()
     try:
@@ -174,6 +199,14 @@ def engine(out):
     ttft = hist["time_to_first_token_seconds"]
     if quantile(ttft, .5) is not None:
         say("INFO", "first token since boot: " + ", ".join(f"p{int(100 * p)} {quantile(ttft, p):.1f} s" for p in (.5, .95, .99)) + f" ({ttft[float('inf')]:.0f} requests)")
+    before = last_saved(out, time.time())
+    w = window(before[0].read_text(encoding="utf-8"), text, before[1]) if before else None
+    if w:
+        say("LOOK" if w["p"][1] > FIRST_TOKEN_LOOK_S else "OK", f"last {before[1] / 60:.0f} min: {w['requests']:.0f} requests, first token "
+            + ", ".join(f"p{p} {v:.1f} s" for p, v in zip((50, 95, 99), w["p"]))
+            + f", {w['out']:.0f} tok/s out, {w['read']:.0f} prompt tok/s read cold, hit {100 * w['hit']:.1f} % (Hermes trial stops at p95 {FIRST_TOKEN_LOOK_S} s)")
+    else:
+        say("INFO", "no window to compare: no earlier cycle saved, or the engine restarted since")
     n, slow = slow_share(log)
     if n:
         say("LOOK" if slow > .28 else "OK", f"below 2 tok/s per request: {100 * slow:.0f} % of {n} active intervals (Hermes trial stops at 28 %)")
