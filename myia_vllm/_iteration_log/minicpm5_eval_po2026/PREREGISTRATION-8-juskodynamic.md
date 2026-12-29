@@ -210,3 +210,62 @@ seeds at the bars above). The two service passes (c208 and the next launch) are 
 side as readings of the same instrument, each against the registered bar; the registered
 service-pass reading of the window is the one of the complete launch. If the window does not open
 at the 13:25Z tir: dated pause on #583.
+
+## Amendment A3: outcome of the c209 launch — seeds 44 and 45 played and readable; four-seed reading « holds next to the Q4_K_M »; service pass 26/40 and 4/8, below the bar; the window closes
+
+Written on 2026-12-29 in cycle c209 (after 13:58Z), after reading the launch output and the logs
+of the c209 launch. No launch is registered after this one.
+
+**The launch.** Runner as corrected in A2 (LF sha256 `435db1ec…`), started with `-Seeds @(44, 45)`
+and no other argument; 13:25:09Z → 13:49:26Z (output `.tmp/s6/bench91mc5-run-c209-s44-45.out`,
+directory `.tmp/minicpm5-jusko-q3km-s44-45b/`). The bench instance (pid 38216) reported ready at
+13:25:31Z on loopback `:5031` — GPU 14 227 MiB used / 1 947 free, the trial service `:5027`
+resident — and was stopped at 13:49:26Z (GPU 7 114 / 9 060 MiB; nothing on `:5031`). Smoke `q01`
+ok (99 completion tokens, 1.23 s). Seed 44 rc=0 in 781.8 s, seed 45 rc=0 in 618.3 s, service pass
+rc=0 in 31.6 s. Same pins as above: weights (hash re-checked by the runner), bench `v3c`
+(`21c1a2ad…`), wrapper, server arguments, profile `sense_fleet`, `max_tokens` 8192. The trial
+service `:5027` answered 200 on `/health` after the launch (13:58Z; pid 8432 untouched): « fits »
+again.
+
+**Host memory, read as Maintenance asked after the famine of 10:34Z** — and read *after* this
+launch had started, which is said here: seat Available 14.05 GiB, commit 78.5 % at 13:25:39Z.
+During the launch (48 samples, 13:25:53Z → 13:49:40Z): commit at most 84.63 % (13:46:38Z),
+Available at least 6.7 GiB (13:47:09Z). No guard tripped. From the next bench on, the margin is
+read before the launch, and the bench is deferred when it is low.
+
+**The two seed passes, as the registered rule reads them.** Seed 44: 87/91 (code 30/30, tools
+14/15, fr 12/15, qa 20/20, niah 11/11), truncated 2 (`f08`, `f11`, at 8 192 tokens), 0 skipped,
+0 failed call, 13.0 min, 91 199 completion tokens. Seed 45: 86/91 (code 29/30, tools 14/15, fr
+12/15, qa 20/20, niah 11/11), truncated 1 (`f07`, at 8 192), 0 skipped, 0 failed call, 10.3 min,
+79 256 completion tokens. Both readable.
+
+**Reading with four seeds (rule of A1, bars unchanged).** Q = (84 + 85 + 87 + 86)/4 =
+**85.5/91**, T = (11 + 13 + 14 + 14)/4 = **13.0/15** (reference A: 85.5 and 13.5). Q ≥ 84.0 and
+T ≥ 12.5 → **« holds next to the Q4_K_M »**. The two-seed reading of the first launch (Q 84.5,
+T 12.0, « below the Q4_K_M, within the attribution bound ») stays the registered first reading and
+is reported next to it. The seeds spread over 3 items (84, 85, 87, 86) and the tools over 3
+(11, 13, 14, 14): the gap of the first reading did not hold on the two later seeds, and the
+seed-to-seed spread is of the size of the gap itself. No quant is blamed and none is cleared by a
+pass that differs from reference A by the weights, the build and the drafter at once.
+
+**The service pass of the complete launch: readable, below the bar.** S3 rate HTTP 200, 1.75 s,
+200 completion tokens, 114.6 tok/s; S4 tools exact **4/8**, http failed 0 (tools 0, 4, 5, 7 OK;
+1, 2, 3, 6 « no tool call », text answers); S2 concurrency ×4: n 40, **26/40** ok, failed 0,
+cut 1, dt median 1.90 s, 2 364 completion tokens, 98.6 tok/s (err-classify 10/12, num-fidelity
+7/10, fail-extract 6/12, cfg-diff 3/6); own sampler n 62, min RAM available 7.28 GiB, max commit
+84.12 %. Log `.tmp/minicpm5-jusko-q3km-s44-45b/service_qual.log`, result
+`.tmp/s6/service_qual_minicpm5-jusko-q3km_20261229T134925Z.json`. Side by side with the launch
+of c208 (S3 71.4 tok/s; S4 **4/8**, the same four tools; S2 **27/40**): two readings of the same
+instrument, 1 item apart on S2, the same 4 of 8 on the tools. Against the registered bar (« at
+the level of the best measured »: S2 ≥ 33 and S4 = 8) the registered reading of the window —
+the complete launch's — is **S2 26/40, S4 4/8 → below**.
+
+**What this closes and what it leaves.** The window of A1 closes with this launch: seeds 42–45
+and the service pass of pre-registration 8 are played; no further launch, no dated pause. On
+these readings MiniCPM5-JuskoDynamic Q3_K_M holds the bench quality of the official Q4_K_M at a
+weight of 5.87 GiB instead of 8.49 GiB, and reads below the service pass that decided the trial
+service (Alpie Seed: 33/40 and 8/8). It is not a candidate for the seat's service on this
+evidence. A place for MiniCPM5 in a harness, a drafter on this bench, the other quants of the
+family and tokens on real agent grains are not measured; a harness trial would be a separate
+pre-registration. Exports: `passes_20261229/minicpm5-jusko-q3km-s44.jsonl`, `-s45.jsonl`;
+detail in `NOTES.md`, section « Pass 8, second launch ».

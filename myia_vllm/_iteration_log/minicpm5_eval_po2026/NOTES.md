@@ -393,4 +393,75 @@ pid 8432 untouched). After the stop: GPU 7 075 / 9 099 MiB; nothing on `:5031`.
 - **Exports**: `passes_20261229/minicpm5-jusko-q3km-s42.jsonl`, `-s43.jsonl` (verdicts only, no
   model text), `passes_20261229/README.md`. Full passes stay in `.tmp/minicpm5-jusko-q3km/`.
 - **Not measured here**: service pass (URL bug), seeds 44–45, other quants (Q4_K_M not played),
-  drafters, 131 K context, throughput on this seat.
+  drafters, 131 K context, throughput on this seat. The first two are read in the section below.
+
+## Pass 8, second launch (played 2026-12-29, 13:25Z → 13:49Z): seeds 44 and 45 readable, the four seeds « hold next to the Q4_K_M »; service pass measured, below the bar
+
+Registered by amendment A1 of the pre-registration (seeds 44 and 45, four-seed reading), delayed
+by A2 (the launch of cycle c208 played nothing: the runner's default bench directory held v3b
+only). Played in cycle c209, the last window of A1. **One launch**, no second launch, no retry.
+Same weights, revision, sha256, engine (`llama-server` b13526, no drafter), bench `v3c`,
+wrapper, profile `sense_fleet`, `max_tokens` 8192, host guard, as in the section above; runner
+corrected in A2 (`scripts/bench91_minicpm5.ps1`, LF sha256 `435db1ec…`). The bench instance:
+pid 38216 on loopback `:5031`, one slot of 32 768 tokens.
+
+**Host memory** (ask of po-2026:Maintenance after the famine of 10:34Z, read after this launch
+had started — the margin is read *before* from now on): seat Available 14.05 GiB, commit
+78.5 % at 13:25:39Z; during the launch (48 samples, 13:25:53Z → 13:49:40Z) commit at most
+84.63 % (13:46:38Z) and Available at least 6.7 GiB (13:47:09Z); 20.92 GiB available at 13:49:40Z.
+
+**Two families on one card — « fits »**: ready at 13:25:31Z, GPU 14 227 / 16 174 MiB used
+(1 947 free) with the trial service `:5027` resident; both seeds and the service pass completed;
+`:5027` answered 200 on `/health` after the launch (13:58Z, pid 8432 untouched). After the stop:
+GPU 7 114 / 9 060 MiB, nothing on `:5031`.
+
+| seed | wall | ok | code | tools | fr | qa | niah | truncated | skipped | completion tokens | per passed item |
+| :--: | --- | :--: | :--: | :--: | :--: | :--: | :--: | --- | :--: | --- | --- |
+| 44 | 13.0 min (781.8 s) | **87/91** | 30/30 | 14/15 | 12/15 | 20/20 | 11/11 | 2 (`f08`, `f11`, at 8 192) | 0 | 91 199 | 1 048 |
+| 45 | 10.3 min (618.3 s) | **86/91** | 29/30 | 14/15 | 12/15 | 20/20 | 11/11 | 1 (`f07`, at 8 192) | 0 | 79 256 | 922 |
+
+- Both passes **readable**: 91 records each, 0 failed call, 0 `skipped_budget`.
+- **Not passed, seed 44 (3 failed + 2 truncated)**: `t05` (`no tool + 21 | calls=get_weather`),
+  `f10` (feminine), `f08` and `f11` (truncated at 8 192). **Seed 45 (4 failed + 1 truncated)**:
+  `c19` (`duration_seconds("PT1H30M") == 5400` assertion), `t05`, `f07` (truncated at 8 192),
+  `f08` (grammar), `f09` (future tense). `t05` fails on the four seeds; `f08` on three, truncated
+  on the fourth.
+- **Reading with four seeds (rule of amendment A1, bars unchanged)**: Q = (84 + 85 + 87 + 86)/4 =
+  **85.5/91**, T = (11 + 13 + 14 + 14)/4 = **13.0/15** (reference A: 85.5 and 13.5). Q ≥ 84.0 and
+  T ≥ 12.5 → **« holds next to the Q4_K_M »**. The two-seed reading of the first launch
+  (Q 84.5, T 12.0, « below the Q4_K_M, within the attribution bound ») stays the registered first
+  reading, next to this one. What the two later seeds show: the seeds spread over 3 items
+  (84, 85, 87, 86) and the tools over 3 (11, 13, 14, 14); the two later seeds are the better
+  ones, so the gap of the first reading did not hold. **No adoption follows** from this pass.
+- **Token cost** (descriptive, no bar): 1 048 and 922 completion tokens per passed item; over
+  the four seeds 954.5 — ×1.34 the mean of the eight reference passes (712) and ×1.12 reference A
+  (851.5). Wall 13.0 and 10.3 min against 9.3 and 8.9 min for reference A.
+- **Pair readings** (`ok` sets, no threshold): seed 44 against the four MiniCPM5 passes of 06/12
+  union 89/91, intersection 83–84; against the four Mellum passes union 89, intersection 80–83;
+  against the two Alpie Seed Q4_K_M passes of the replay 7b (same bench `v3c`) union 90 and 90,
+  intersection 79 and 84. Seed 45: MiniCPM5 union 87–88, intersection 83–85; Mellum union 88–90,
+  intersection 80–82; Alpie Seed union 88 and 90, intersection 80 and 83. Self over the four
+  Jusko passes: k=1 89/91, k=4 78/91; always 78, never 2 (`f08`, `t05`); passed 2 of 4: `c19`;
+  passed 3 of 4: `f07`, `f10`, `f11`, `f14`, `q16`, `t04`, `t06`, `t10`, `t13`; passed 1 of 4:
+  `f09`.
+- **Service pass — measured, below the bar.** `service_qual.py` on the same instance (thinking
+  off, temperature 0, server root as corrected in A1, rc=0, 31.6 s): S3 rate HTTP 200, 1.75 s,
+  200 completion tokens, 114.6 tok/s; S4 tools exact **4/8**, http failed 0 (tools 0, 4, 5, 7 OK;
+  1, 2, 3, 6 « no tool call », text answers); S2 concurrency ×4: n 40, **26/40** ok, failed 0,
+  cut 1, dt median 1.90 s, max 8.18 s, 2 364 completion tokens, 98.6 tok/s (err-classify 10/12,
+  num-fidelity 7/10, fail-extract 6/12, cfg-diff 3/6); own sampler n 62, min RAM available
+  7.28 GiB, max commit 84.12 %. The launch of c208 had given, with the same instrument and the
+  same instance type: S3 200, 2.8 s, 71.4 tok/s; S4 **4/8** (same four tools); S2 **27/40**,
+  0 failed, dt median 2.16 s, 2 245 tokens, 90.9 tok/s (10, 7, 7, 3 by category). Both readable
+  (no failed call, no `skipped_budget`). Against the registered bar (« at the level of the best
+  measured »: S2 ≥ 33 and S4 = 8, Alpie Seed's figures of pass 6; Mellum 20/40 and 8/8) both are
+  **below**: the 40-task pack is not passed by MiniCPM5 in this quant on this engine, and half
+  of its 8 tool tasks get no call. The registered reading of the window is the complete launch's:
+  **S2 26/40, S4 4/8 → below**. Reading only. Log
+  `.tmp/minicpm5-jusko-q3km-s44-45b/service_qual.log`, result
+  `.tmp/s6/service_qual_minicpm5-jusko-q3km_20261229T134925Z.json`.
+- **Exports**: `passes_20261229/minicpm5-jusko-q3km-s44.jsonl`, `-s45.jsonl` (verdicts only),
+  `passes_20261229/README.md`. Full passes stay in `.tmp/minicpm5-jusko-q3km-s44-45b/`.
+- **Not measured**: other quants of the same family (Q4_K_M ≈ 75 MB lighter than the official
+  one, not played), MiniCPM5 with a drafter on this bench, its place in a harness (a separate
+  pre-registration), tokens on real agent grains.
