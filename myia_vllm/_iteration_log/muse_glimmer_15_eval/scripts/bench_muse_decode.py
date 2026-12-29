@@ -1,13 +1,13 @@
 """Mesure de decodage d'un moteur Muse Glimmer (conteneur de test GPU 2, port 5012).
 
-Trois mesures, dans l'ordre :
-  1. flux unique : 1 requete, 256 jetons de sortie -> tok/s
-  2. rafale N=16 : 16 requetes simultanees -> tok/s agrege + TTFT p50/p95
-  3. contexte long : un prompt de ~32 K jetons -> TTFT
+Quatre mesures, chacune en ``--repeat`` passes (mediane rendue, passes conservees) :
+  1. flux unique : 1 requete, 256 jetons de sortie
+  2. rafale N=16 : 16 requetes courtes simultanees
+  3. contextes moyens : 6 requetes de ~12 K jetons, sans prefixe commun
+  4. contexte long : ~32 K jetons, premier jeton a froid puis rejoue
 
-Le plan de mesure est identique d'une variante a l'autre : meme prompt, meme
-temperature (0), meme nombre de jetons, meme ordre. Les valeurs p50/p95 sont
-calculees sur les echantillons de premier jeton.
+Le plan est identique d'une variante a l'autre : memes prompts, temperature 0,
+``ignore_eos`` (memes nombres de jetons), meme ordre.
 
 Deux pieges mesures le 28/12 (ils donnaient des chiffres absurdes) :
   - le flux de Muse Glimmer porte le raisonnement dans ``delta.reasoning``, pas
@@ -159,6 +159,9 @@ def main() -> None:
     ap.add_argument("--n", type=int, default=16)
     ap.add_argument("--tokens", type=int, default=256)
     ap.add_argument("--long-tokens", type=int, default=32000)
+    ap.add_argument("--mid-tokens", type=int, default=12000)
+    ap.add_argument("--mid-n", type=int, default=6)
+    ap.add_argument("--repeat", type=int, default=3)
     args = ap.parse_args()
 
     url = API.format(port=args.port)
@@ -169,70 +172,81 @@ def main() -> None:
     result["preemption_cumulative"] = m.get("vllm:num_preemptions_total")
     result["prefix_hit_ratio"] = m.get("vllm:prefix_cache_hit_rate")
 
-    # 1. flux unique
-    payload = {
-        "model": args.model,
-        "messages": [{"role": "user", "content": "Compte de 1 a 100, un nombre par ligne."}],
-        "max_tokens": args.tokens,
-        "temperature": 0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
-    ttft, dt, chars, tokens = timed_request_counted(url, payload)
-    result["single"] = {
-        "ttft_s": round(ttft, 3),
-        "duree_s": round(dt, 3),
-        "chars": chars,
-        "tokens": tokens,
-        "tok_s": round(tokens / dt, 2) if dt and tokens else None,
-    }
-
-    # 2. rafale N
     import concurrent.futures as cf
 
-    def one(i: int):
-        p = dict(payload)
-        p["messages"] = [
-            {"role": "user", "content": f"Compte de 1 a {50 + i}, un nombre par ligne."}
-        ]
-        return timed_request_counted(url, p)
+    def body(content: str, tokens: int) -> dict:
+        return {
+            "model": args.model,
+            "messages": [{"role": "user", "content": content}],
+            "max_tokens": tokens,
+            "ignore_eos": True,
+            "temperature": 0,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+        }
 
-    t0 = time.time()
-    with cf.ThreadPoolExecutor(max_workers=args.n) as pool:
-        res = list(pool.map(one, range(args.n)))
-    wall = time.time() - t0
-    ttfts = sorted(r[0] for r in res)
-    chars_total = sum(r[2] for r in res)
-    tokens_total = sum(r[3] for r in res)
-    result["rafale"] = {
-        "n": args.n,
-        "mure_s": round(wall, 3),
-        "chars_total": chars_total,
-        "tokens_total": tokens_total,
-        "tok_s_agrege": round(tokens_total / wall, 2) if wall and tokens_total else None,
-        "ttft_p50_s": round(statistics.median(ttfts), 3),
-        "ttft_p95_s": round(statistics.quantiles(ttfts, n=20)[-1], 3)
-        if len(ttfts) >= 20
-        else round(max(ttfts), 3),
-        "ttft_max_s": round(max(ttfts), 3),
-    }
+    def burst(contents: list[str], tokens: int) -> dict:
+        t0 = time.time()
+        with cf.ThreadPoolExecutor(max_workers=len(contents)) as pool:
+            res = list(pool.map(lambda c: timed_request_counted(url, body(c, tokens)), contents))
+        wall = time.time() - t0
+        total = sum(r[3] for r in res)
+        # Decode rate of one request, first token excluded: the part a kernel changes.
+        rates = [(r[3] - 1) / (r[1] - r[0]) for r in res if r[3] > 1 and r[1] > r[0]]
+        return {
+            "mure_s": round(wall, 3),
+            "tokens_total": total,
+            "tok_s_agrege": round(total / wall, 2),
+            "ttft_p50_s": round(statistics.median(r[0] for r in res), 3),
+            "ttft_max_s": round(max(r[0] for r in res), 3),
+            "decode_tok_s_par_requete": round(statistics.median(rates), 2) if rates else None,
+        }
 
-    # 3. contexte long : un prompt repete (les tokens du prefixe sont caches,
-    #    c'est le temps du premier jeton qui compte).
-    long_prompt = (LONG_PROMPT * ((args.long_tokens // 40) + 1))[: args.long_tokens * 4]
-    p = {
-        "model": args.model,
-        "messages": [{"role": "user", "content": long_prompt + "\n\nResume en 3 lignes."}],
-        "max_tokens": 64,
-        "temperature": 0,
-        "stream": True,
-        "stream_options": {"include_usage": True},
-    }
-    ttft, dt, _chars, tokens = timed_request_counted(url, p)
+    def repeat(make, tokens: int) -> dict:
+        runs = [burst(make(k), tokens) for k in range(args.repeat)]
+        keys = ("tok_s_agrege", "ttft_p50_s", "decode_tok_s_par_requete")
+        out = {f"{k}_mediane": statistics.median(r[k] for r in runs) for k in keys}
+        out["passes"] = runs
+        return out
+
+    # The first request pays the lazy initialisations: it is not measured.
+    burst(["Reponds : pret."], 32)
+
+    # 1. flux unique
+    result["single"] = repeat(
+        lambda k: [f"Passe {k}. Compte de 1 a 100, un nombre par ligne."], args.tokens
+    )
+
+    # 2. rafale N, prompts courts
+    result["rafale"] = repeat(
+        lambda k: [
+            f"Passe {k}. Compte de 1 a {50 + i}, un nombre par ligne." for i in range(args.n)
+        ],
+        args.tokens,
+    )
+
+    # 3. charge proche de la prod : contextes moyens simultanes, sans prefixe commun.
+    #    La fenetre glissante est pleine : c'est la que l'attention pese.
+    def context(tag: str, tokens: int) -> str:
+        return tag + " " + (LONG_PROMPT * (tokens // 30 + 1))[: tokens * 4]
+
+    result["moyen"] = repeat(
+        lambda k: [
+            context(f"Dossier {k}-{i}.", args.mid_tokens) + "\n\nCommente chaque phrase."
+            for i in range(args.mid_n)
+        ],
+        args.tokens,
+    )
+
+    # 4. contexte long : a froid (prefixe neuf a chaque passe), puis rejoue tel quel.
+    longs = [context(f"Archive {k}.", args.long_tokens) for k in range(args.repeat)]
+    cold = [burst([c + "\n\nResume en 3 lignes."], 64) for c in longs]
+    warm = [burst([c + "\n\nResume en 3 lignes."], 64) for c in longs]
     result["long"] = {
-        "ttft_s": round(ttft, 3),
-        "duree_s": round(dt, 3),
-        "tokens": tokens,
+        "ttft_froid_s_mediane": statistics.median(r["ttft_p50_s"] for r in cold),
+        "ttft_rejoue_s_mediane": statistics.median(r["ttft_p50_s"] for r in warm),
+        "froid": cold,
+        "rejoue": warm,
     }
 
     m2 = metrics(args.port)

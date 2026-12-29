@@ -40,6 +40,9 @@ BASE = "http://127.0.0.1:5002"          # never "localhost": its IPv6 branch fai
 ENGINE = os.environ.get("VLLM_ENGINE_CONTAINER", "myia_vllm-medium-muse-glimmer-15")
 WATCHDOG = os.environ.get("VLLM_WATCHDOG_CONTAINER", "myia_vllm-watchdog-muse-glimmer-15")
 SIDECAR = os.environ.get("VLLM_WEDGE_CONTAINER", "myia_vllm-wedge-telemetry-muse15")
+FALLBACK = "myia-vllm-muse15-secours"    # serve_muse_*_wsl.sh, in Ubuntu's Docker: no watchdog, no KV tier
+DOCKER = ["docker"]
+WSL_DOCKER = ["wsl.exe", "-d", "Ubuntu", "--exec", "docker"]
 NBCODER = ROOT / ".tmp" / "nbcoder"
 STATE = Path(os.environ.get("ProgramData", "C:/ProgramData")) / "maint-scripts"
 KNOWN_IPS = Path(os.environ.get("VLLM_KNOWN_IPS_FILE", Path.home() / ".claude" / "projects" / "d--vllm" / "memory" / "known-external-ips.json"))
@@ -57,6 +60,20 @@ def say(level, text):
 def run(cmd, timeout=60):
     return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout,
                           stdin=subprocess.DEVNULL).stdout.decode("utf-8", "replace")
+
+
+def locate_engine():
+    """(docker command, container) that serves: prod first, else the fallback in Ubuntu's Docker."""
+    for docker, name in ((DOCKER, ENGINE), (WSL_DOCKER, FALLBACK)):
+        if run(docker + ["inspect", name, "--format", "{{.State.Running}}"]).strip() == "true":
+            return docker, name
+    return DOCKER, ENGINE
+
+
+def gpu_row(row):
+    """[index, used MiB, total MiB], or None: nvidia-smi answers a sentence for a card it has lost."""
+    cells = [x.strip() for x in row.split(",")]
+    return [int(x) for x in cells] if len(cells) == 3 and all(x.isdigit() for x in cells) else None
 
 
 def age_min(stamp):
@@ -113,23 +130,33 @@ def engine(out):
     except Exception as e:                                      # noqa: BLE001 -- any failure is the finding
         code = type(e).__name__
     say("OK" if code == 200 else "LOOK", f"health {code} in {time.time() - t:.3f} s")
-    rc, health, started = (run(["docker", "inspect", ENGINE, "--format",
-                                "{{.RestartCount}} {{.State.Health.Status}} {{.State.StartedAt}}"]).split() + ["?"] * 3)[:3]
-    say("OK" if health == "healthy" else "LOOK", f"container health={health} RestartCount={rc} StartedAt={started} (compare with the last cycle)")
-    log = run(["docker", "logs", "--tail", "5000", ENGINE])
+    docker, name = locate_engine()
+    if name != ENGINE:
+        say("LOOK", f"{name} serves instead of {ENGINE}: no watchdog, no KV tier")
+    rc, health, started = (run(docker + ["inspect", name, "--format",
+                                         "{{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} {{.State.StartedAt}}"]).split() + ["?"] * 3)[:3]
+    say("OK" if health == "healthy" or (health == "none" and name != ENGINE) else "LOOK",
+        f"container health={health} RestartCount={rc} StartedAt={started} (compare with the last cycle)")
+    log = run(docker + ["logs", "--tail", "5000", name])
     (out / "engine.log").write_text(log, encoding="utf-8")
     lines, oom = log.count("\n"), log.count("out of memory")
     say("FAIL" if lines == 0 else "LOOK" if oom else "OK", f"engine log: {lines} lines, {oom} 'out of memory' (0 line = blind instrument)")
     for row in run(["nvidia-smi", "--query-gpu=index,memory.used,memory.total", "--format=csv,noheader,nounits"]).splitlines():
-        i, used, total = [int(x) for x in row.split(",")]
+        if not row.strip():
+            continue
+        gpu = gpu_row(row)
+        if gpu is None:
+            say("LOOK", f"nvidia-smi: {row.strip()[:150]}")
+            continue
+        i, used, total = gpu
         say("LOOK" if i == 0 and used > GPU0_LOOK_MIB else "INFO", f"GPU {i}: {used} / {total} MiB" + (" (CoursIA)" if i == 2 else ""))
-    states = dict(x.split("\t") for x in run(["docker", "ps", "-a", "--filter", "name=myia_vllm", "--format", "{{.Names}}\t{{.State}}"]).splitlines())
+    states = dict(x.split("\t") for x in run(DOCKER + ["ps", "-a", "--filter", "name=myia_vllm", "--format", "{{.Names}}\t{{.State}}"]).splitlines())
     down = [c for c in (ENGINE, WATCHDOG, SIDECAR) if states.get(c) != "running"]
-    say("LOOK" if down else "OK", f"containers running: {3 - len(down)}/3" + (f", not running: {down}" if down else ""))
-    df = run(["docker", "exec", ENGINE, "df", "-BM", "/dev/shm"]).splitlines()[-1].split()
+    say("INFO" if name != ENGINE else "LOOK" if down else "OK", f"prod containers running: {3 - len(down)}/3" + (f", not running: {down}" if down else ""))
+    df = run(docker + ["exec", name, "df", "-BM", "/dev/shm"]).splitlines()[-1].split()
     used = int(df[2].rstrip("M")) / 1024
     say("LOOK" if used > SHM_LOOK_GB else "OK", f"/dev/shm {used:.1f} GiB of {int(df[1].rstrip('M')) / 1024:.0f}")
-    wd = run(["docker", "logs", "--tail", "4000", WATCHDOG]).splitlines()
+    wd = run(DOCKER + ["logs", "--tail", "4000", WATCHDOG]).splitlines()
     (out / "watchdog.log").write_text("\n".join(wd), encoding="utf-8")
     banner = next((x for x in wd if "Watchdog v" in x), "banner out of the live segment")
     events = [x for x in wd if re.search(r"WEDGE health|CRASH-LOOP|RESTARTING|BOOT-STALL", x) and not x[:1].isspace()]
@@ -265,7 +292,11 @@ def known(ip, table):
 
 
 def access(out):
-    d = json.loads(run(["docker", "exec", ENGINE, "python3", "-c", READER], timeout=120).splitlines()[-1])
+    docker, name = locate_engine()
+    answer = run(docker + ["exec", name, "python3", "-c", READER], timeout=120).splitlines()
+    if not answer or not answer[-1].startswith("{"):
+        return say("FAIL", f"no access log in {name}: {answer[-1][:120] if answer else 'no answer'}")
+    d = json.loads(answer[-1])
     if not d["n"]:
         return say("FAIL", "no request in the engine log over 7 h: blind instrument, or no traffic at all")
     span = (d["last"] - d["first"]) / 60

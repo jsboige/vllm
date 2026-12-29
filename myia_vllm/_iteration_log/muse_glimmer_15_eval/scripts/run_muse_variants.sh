@@ -3,13 +3,14 @@
 #   pour chaque variante : lancement -> attente de sante -> banc -> arret du conteneur.
 #
 # usage: bash run_muse_variants.sh
-# Variantes : voir le tableau VARIANTS ci-dessous (nom -> args supplementaires).
+# MUSE_VARIANTS="v0 v0360 ..." choisit les variantes et leur ordre (defaut : toutes).
 #
-# Tout est ecrit dans D:/vllm/.tmp/cyc20261228e/ (resultats + journaux).
+# Tout est ecrit dans $MUSE_OUT (defaut D:/vllm/.tmp/muse_variants_20261229/) (resultats + journaux).
 set -uo pipefail
 
 SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
-OUT=D:/vllm/.tmp/cyc20261228e
+OUT="${MUSE_OUT:-D:/vllm/.tmp/muse_variants_20261229}"
+mkdir -p "$OUT"
 NAME=vllm-muse15-var
 PORT=5012
 IMG="${MUSE_IMG:-vllm-openai-muse15-test:tiers-v1}"
@@ -38,26 +39,30 @@ run_variant() {  # $1 = tag, $2 = args vLLM supplementaires, $3 = env conteneur,
   docker rm -f "$NAME" >/dev/null 2>&1
 }
 
-# --- variante de reference (etat actuel de la prod, une carte) ---------------
-run_variant v0 "" "" ""
-
-# --- granularite de bloc 32 (recette communautaire) ---------------------------
-run_variant v1 "--block-size 32" "" ""
-
 # --- overlay d'attention GQA-packed (recette communautaire) ------------------
 # L'overlay n'ajoute que des fichiers : un .pth dans site-packages execute
 # l'accroche a l'import du backend FA2. On monte les trois fichiers dans
 # /usr/local/lib/python3.14/dist-packages (Python 3.14 comme leur image).
 GQA_MOUNTS="$GQA_DIR\\muse_gqa_attn.py:/usr/local/lib/python3.14/dist-packages/muse_gqa_attn.py:ro $GQA_DIR\\muse_gqa_hook.py:/usr/local/lib/python3.14/dist-packages/muse_gqa_hook.py:ro $GQA_DIR\\muse_gqa.pth:/usr/local/lib/python3.14/dist-packages/muse_gqa.pth:ro"
-run_variant v2 "" "MUSE_GQA_ATTN=1 MUSE_GQA_QMAX=128" "$GQA_MOUNTS"
-
-# --- overlay GQA + bloc 32 ---------------------------------------------------
-run_variant v3 "--block-size 32" "MUSE_GQA_ATTN=1 MUSE_GQA_QMAX=128" "$GQA_MOUNTS"
-
-# --- moteur 0.36.0 (image candidate, meme plan de mesure que v0) -------------
+GQA_ENV="MUSE_GQA_ATTN=1 MUSE_GQA_QMAX=128"
 OLD_IMG="$IMG"
-IMG="${MUSE_IMG_0360:-vllm-openai-muse15-test:v0360-tiers}"
-run_variant v0360 "" "" ""
-IMG="$OLD_IMG"
+IMG_0360="${MUSE_IMG_0360:-vllm-openai-muse15-test:v0360-tiers}"
+
+for v in ${MUSE_VARIANTS:-v0 v1 v2 v3 v0360 v0360img}; do
+  IMG="$OLD_IMG"
+  case "$v" in
+    v0) run_variant v0 "" "" "" ;;                                  # etat de la prod, une carte
+    v1) run_variant v1 "--block-size 32" "" "" ;;                   # blocs de 128 tokens
+    v2) run_variant v2 "" "$GQA_ENV" "$GQA_MOUNTS" ;;               # noyau d'attention GQA
+    v3) run_variant v3 "--block-size 32" "$GQA_ENV" "$GQA_MOUNTS" ;; # les deux
+    v0360) IMG="$IMG_0360"; run_variant v0360 "" "" "" ;;           # moteur 0.36.0
+    v0360b) IMG="$IMG_0360"; run_variant v0360b "--block-size 32" "" "" ;;
+    v0360g) IMG="$IMG_0360"; run_variant v0360g "" "$GQA_ENV" "$GQA_MOUNTS" ;;
+    # 0.36.0 avec les images acceptees (la prod les refuse : limite a 0).
+    # Le dernier drapeau l'emporte sur celui de serve_muse_variant.sh.
+    v0360img) IMG="$IMG_0360"; run_variant v0360img '--limit-mm-per-prompt {"image":4,"video":0}' "" "" ;;
+    *) echo "[$(ts)] variante inconnue : $v" ;;
+  esac
+done
 
 echo "[$(ts)] sequence terminee"

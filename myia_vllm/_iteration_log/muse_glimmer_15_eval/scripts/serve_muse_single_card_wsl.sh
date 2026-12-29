@@ -20,10 +20,12 @@
 # Ce que ce script fait de MOINS que la prod (a dire dans le rapport, jamais
 # a taire) :
 #   - une seule carte (GPU 0) au lieu de PP=2 sur GPU 0+1 ;
-#   - pas de rang fs (le tier RAM reste), donc pas de cache du prefixe sur
-#     disque entre deux redemarrages ;
-#   - pas de tier de KV RAM de 16 Gio : le pool GPU seul fait ~220 000 jetons,
-#     donc les contextes de 262 144 jetons ne tiennent plus.
+#   - pas de tier de KV (ni RAM ni fs) ; le pool GPU fait 513 185 jetons, soit
+#     1,96 contexte de 262 144. Avec des demandes de ~130 000 jetons, 3 ou 4
+#     requetes le remplissent : 2 a 4 tok/s au total (29/12 00:02Z).
+#
+# Deux cartes saines : serve_muse_pair_wsl.sh appelle ce script avec CUDA_DEVS,
+# CHECK_GPUS et PARALLEL.
 #   Ce n'est pas la prod de reference : c'est un secours mesure.
 #
 # Usage : wsl -d Ubuntu --exec bash /mnt/d/vllm/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/serve_muse_single_card_wsl.sh [--stop]
@@ -32,14 +34,26 @@ set -uo pipefail
 CNAME=${CNAME:-myia-vllm-muse15-secours}
 PORT=${PORT:-5002}
 GPU=${GPU:-0}
+# CUDA_DEVS = indices vus par CUDA (cartes saines seulement, ordre du bus PCI) ;
+# CHECK_GPUS = indices nvidia-smi des memes cartes, pour verifier qu'elles sont libres.
+CUDA_DEVS=${CUDA_DEVS:-0}
+CHECK_GPUS=${CHECK_GPUS:-$GPU}
+PARALLEL=${PARALLEL:---tensor-parallel-size 1}
+EXTRA_FLAGS=${EXTRA_FLAGS:-}
 IMAGE=${IMAGE:-vllm-openai-muse15-test:tiers-v1}
 REPO=/mnt/d/vllm
 # Dans la distribution WSL, HF_CACHE_PATH du .env pointe deja sur le repertoire
 # "hub" : le modele est donc sous <cache>/hub/models--... (mesure le 28/12).
 HF_CACHE=${HF_CACHE:-/home/user/vllm/.cache/huggingface/hub}
 KV_FS=${KV_FS:-/home/user/vllm/.kv-tier-fs}
+# NVML de remplacement (nvml_shim.c) : NCCL ouvre toutes les cartes que NVML compte et
+# abandonne sur la carte perdue ; sans lui, deux cartes saines ne se parlent pas.
+NVML_SHIM=${NVML_SHIM:-/home/user/vllm/nvml_shim}
 MIDDLEWARE=$REPO/myia_vllm/middleware
 ENVFILE=$REPO/myia_vllm/.env
+# Meme dossier que la prod : le controle des acces (cycle_check.py) y lit error_sources.jsonl.
+LOGS=${LOGS:-$REPO/myia_vllm/logs}
+GQA=$REPO/myia_vllm/_iteration_log/muse_glimmer_15_eval/community_recipe/gqa_attn
 MODEL=/root/.cache/huggingface/hub/models--GuilhermeCBR--Muse-Glimmer-1.5-30B-INT4-vLLM/snapshots/27363bc1cb8edc7c5d9714588c00487a20b4c7c3
 
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
@@ -60,13 +74,15 @@ if [ -z "$KEY" ]; then
 fi
 
 # --- preflights -------------------------------------------------------------
-echo "[$(ts)] mode secours 1 carte | $IMAGE | GPU $GPU | port $PORT"
-USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$GPU" 2>/dev/null | head -1)
-echo "[$(ts)] GPU $GPU utilise : ${USED} MiB"
-if [ -n "$USED" ] && [ "$USED" -gt 4000 ]; then
-  echo "[$(ts)] GPU $GPU occupe (${USED} MiB > 4000) -- refus de demarrer par-dessus"
-  exit 1
-fi
+echo "[$(ts)] mode secours | $IMAGE | GPU $CHECK_GPUS | port $PORT | $PARALLEL $EXTRA_FLAGS"
+for g in $CHECK_GPUS; do
+  USED=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits -i "$g" 2>/dev/null | head -1)
+  echo "[$(ts)] GPU $g utilise : ${USED} MiB"
+  if [ -z "$USED" ] || [ "$USED" -gt 4000 ] 2>/dev/null; then
+    echo "[$(ts)] GPU $g illisible ou occupe (${USED:-?} MiB > 4000) -- refus de demarrer par-dessus"
+    exit 1
+  fi
+done
 if ss -ltn 2>/dev/null | grep -q ":$PORT "; then
   echo "[$(ts)] port $PORT deja occupe -- refus"
   exit 1
@@ -79,21 +95,36 @@ if [ "$N" -lt 265 ]; then
   exit 1
 fi
 
+[ -f "$NVML_SHIM/libnvidia-ml.so.1" ] || sh "$(dirname "$0")/build_nvml_shim.sh" "$NVML_SHIM" "$IMAGE"
+if [ ! -f "$NVML_SHIM/libnvidia-ml.so.1" ]; then
+  echo "[$(ts)] NVML de remplacement absent de $NVML_SHIM -- refus"
+  exit 1
+fi
+
 docker rm -f "$CNAME" >/dev/null 2>&1
 
 echo "[$(ts)] commande :"
 docker run -d --name "$CNAME" \
   --device /dev/dxg \
   -v /usr/lib/wsl:/usr/lib/wsl \
-  -e LD_LIBRARY_PATH=/usr/lib/wsl/lib \
-  -e NVIDIA_VISIBLE_DEVICES="$GPU" \
+  -v "$NVML_SHIM":/opt/nvml_shim:ro \
+  -e LD_LIBRARY_PATH=/opt/nvml_shim:/usr/lib/wsl/lib \
   -e NVIDIA_DRIVER_CAPABILITIES=compute,utility \
   -e CUDA_DEVICE_ORDER=PCI_BUS_ID \
-  -e CUDA_VISIBLE_DEVICES=0 \
+  -e CUDA_VISIBLE_DEVICES="$CUDA_DEVS" \
+  -e NCCL_P2P_DISABLE=1 \
+  -e NCCL_CUMEM_ENABLE=0 \
+  -e PARALLEL="$PARALLEL" \
+  -e EXTRA_FLAGS="$EXTRA_FLAGS" \
+  -e MUSE_GQA_ATTN="${MUSE_GQA_ATTN:-0}" \
+  -e MUSE_GQA_QMAX="${MUSE_GQA_QMAX:-128}" \
+  --restart on-failure:3 \
   -e HF_HOME=/root/.cache/huggingface \
   -e HF_HUB_OFFLINE=1 \
   -e HF_HUB_DISABLE_TELEMETRY=1 \
   -e VLLM_API_KEY="$KEY" \
+  -e VLLM_LOG_DIR=/logs \
+  -v "$LOGS":/logs \
   -e VLLM_WSL2_ENABLE_PIN_MEMORY=0 \
   -e VLLM_MAX_REQUEST_BODY_BYTES=0 \
   -e VLLM_FLOAT32_MATMUL_PRECISION=high \
@@ -107,16 +138,19 @@ docker run -d --name "$CNAME" \
   -v "$MIDDLEWARE":/middleware:ro \
   -v "$REPO/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/patch_nvml_lost_gpu.py":/opt/patch_nvml_lost_gpu.py:ro \
   -v "$REPO/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts/serve_muse_single_card_entrypoint.sh":/opt/entrypoint.sh:ro \
+  -v "$GQA/muse_gqa_attn.py":/usr/local/lib/python3.14/dist-packages/muse_gqa_attn.py:ro \
+  -v "$GQA/muse_gqa_hook.py":/usr/local/lib/python3.14/dist-packages/muse_gqa_hook.py:ro \
+  -v "$GQA/muse_gqa.pth":/usr/local/lib/python3.14/dist-packages/muse_gqa.pth:ro \
   -v vllm-compile-cache-muse-secours:/root/.cache/vllm \
-  --shm-size 12g \
-  --memory 56g --memory-swap 56g \
+  --shm-size "${SHM:-12g}" \
+  --memory "${MEMORY:-56g}" --memory-swap "${MEMORY:-56g}" \
   -p "$PORT":8000 \
   -e MODEL="$MODEL" \
   -e PORT=8000 \
   -e GPU_UTIL=0.90 \
   -e MAX_LEN=262144 \
   -e MAX_SEQS=32 \
-  -e KV_GB=${KV_GB:-8} \
+  -e KV_GB=${KV_GB:-0} \
   --entrypoint /bin/sh \
   "$IMAGE" \
   /opt/entrypoint.sh

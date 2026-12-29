@@ -17,6 +17,9 @@
 #   MUSE_ENV          env supplementaires du conteneur, "K=V K2=V2"
 #   MUSE_MOUNTS       volumes supplementaires, "src:dst[:ro] src2:dst2"
 #   MUSE_MEMORY       limite memoire du conteneur (defaut 64g)
+#   MUSE_VIA          "toolkit" (defaut, --gpus) ou "dxg" : sans nvidia-container-cli,
+#                     par /dev/dxg depuis la distribution Ubuntu. Seule voie possible
+#                     quand une carte est perdue (28/12 : tout --gpus echoue).
 #
 # Garde-fous : GPU libre (< 1000 MiB), port libre, conteneur inexistant,
 # image presente localement (--pull never), snapshot complet vu d'un conteneur jetable.
@@ -91,7 +94,10 @@ prc=$?
 EXTRA=()
 [ -z "${MUSE_EXTRA_ARGS:-}" ] || read -r -a EXTRA <<< "$MUSE_EXTRA_ARGS"
 ENVS=()
-[ -z "${MUSE_ENV:-}" ] || read -r -a ENVS <<< "$MUSE_ENV"
+if [ -n "${MUSE_ENV:-}" ]; then
+  # Each variable needs its own -e: passed bare, docker read the first one as the image name.
+  for e in $MUSE_ENV; do ENVS+=(-e "$e"); done
+fi
 MOUNTS=()
 if [ -n "${MUSE_MOUNTS:-}" ]; then
   for m in $MUSE_MOUNTS; do MOUNTS+=(-v "$m"); done
@@ -147,7 +153,44 @@ if [ "$DRY" != 0 ]; then
   echo "[$(ts)] DRY : rien de lance"
   exit 0
 fi
-MSYS_NO_PATHCONV=1 "${CMD[@]}"
+if [ "${MUSE_VIA:-toolkit}" = dxg ]; then
+  # Meme commande vLLM ; seuls changent l'acces a la carte et la forme des chemins.
+  lin() { local s="${1//\\//}"; printf '%s' "${s/#D://mnt/d}"; }
+  REPO_LIN=/mnt/d/vllm/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts
+  SRC_LIN=/home/user/vllm/.cache/huggingface/hub
+  BUS=$(nvidia-smi --query-gpu=index,pci.bus_id --format=csv,noheader 2>/dev/null | tr -d ' ' | awk -F',' -v g="$GPU" '$1==g{split($2,b,":"); print b[2]}')
+  LAUNCH="${MUSE_LAUNCH_DIR:-D:/vllm/.tmp}/launch_dxg_${NAME}.sh"
+  DXG=(--device /dev/dxg -v /usr/lib/wsl:/usr/lib/wsl -e LD_LIBRARY_PATH=/usr/lib/wsl/lib -e CUDA_DEVICE_ORDER=PCI_BUS_ID)
+  VLLM_ARGS=(); seen=0
+  for a in "${CMD[@]}"; do
+    [ "$seen" = 1 ] && VLLM_ARGS+=("$a")
+    [ "$a" = "$IMG" ] && seen=1
+  done
+  LMOUNTS=()
+  for ((i = 1; i < ${#MOUNTS[@]}; i += 2)); do LMOUNTS+=(-v "$(lin "${MOUNTS[$i]}")"); done
+  RUN=(docker run -d --name "$NAME" "${DXG[@]}" --ipc host --memory "$MEMORY" --memory-swap "$MEMORY"
+    -p "127.0.0.1:${PORT}:8000" -v "$SRC_LIN:$DST:ro"
+    -v "$REPO_LIN/patch_nvml_lost_gpu.py:/opt/patch_nvml_lost_gpu.py:ro"
+    -e HF_HOME="$DST" -e HF_HUB_OFFLINE=1 -e HF_HUB_DISABLE_TELEMETRY=1
+    -e VLLM_WORKER_MULTIPROC_METHOD=spawn
+    "${LMOUNTS[@]}" "${ENVS[@]}")
+  {
+    echo '#!/usr/bin/env bash'
+    echo '# Genere par serve_muse_variant.sh (MUSE_VIA=dxg) -- ne pas editer.'
+    echo 'set -uo pipefail'
+    echo "want=$((16#${BUS:-0}))"
+    printf 'idx=$(docker run --rm --pull never'; printf ' %q' "${DXG[@]}" --entrypoint python3 "$IMG"
+    printf ' -c %q 2>/dev/null)\n' "import torch; print([i for i in range(torch.cuda.device_count()) if torch.cuda.get_device_properties(i).pci_bus_id == $((16#${BUS:-0}))][0])"
+    echo 'case "$idx" in [0-9]) ;; *) echo "REFUSE carte introuvable pour CUDA (bus $want) : $idx"; exit 6 ;; esac'
+    echo 'echo "indice CUDA $idx pour le bus $want"'
+    printf '%q ' "${RUN[@]}"; printf -- '-e CUDA_VISIBLE_DEVICES="$idx" --entrypoint sh %q -c %q sh' "$IMG" 'python3 /opt/patch_nvml_lost_gpu.py; exec vllm serve "$@"'
+    printf ' %q' "${VLLM_ARGS[@]}"; echo
+  } > "$LAUNCH"
+  echo "[$(ts)] voie dxg : $LAUNCH (bus ${BUS:-?})"
+  MSYS_NO_PATHCONV=1 wsl.exe -d Ubuntu --exec bash "$(lin "$LAUNCH")"
+else
+  MSYS_NO_PATHCONV=1 "${CMD[@]}"
+fi
 rc=$?
 echo "[$(ts)] rc=$rc ; suivi : docker logs --tail 80 $NAME ; sante : curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/health"
 exit "$rc"
