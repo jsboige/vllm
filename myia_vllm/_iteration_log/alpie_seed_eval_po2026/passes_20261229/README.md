@@ -49,3 +49,22 @@ and `t05`/`t12` are real failures.
 `PREREGISTRATION-7b.md` in the parent folder: same arm, same pins, budget 75 min per seed (the
 bench default), one seed per cycle. Exported with `bench_pass_export.py` (verdicts only, no model
 text; the full passes stay in the lane's scratch, `.tmp/alpie91/`).
+
+## Replay 7b (budget 75 min) — seed 42: COMPLETE, readable
+
+Played 29/12 05:25Z → 06:06Z on the second loopback instance (`:5031`, one slot, 32 768 tokens),
+under `PREREGISTRATION-7b.md`.
+
+| file | seed | ok | code | tools | fr | qa | niah | truncated | skipped | wall | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- | :--: | --- | --- |
+| `alpie-7b-s42.jsonl` | 42 | 82/91 | 28/30 | 9/15 | 14/15 | 20/20 | 11/11 | 3 (`c19`, `f07`, `t05`) | 0 | 40.9 min | 179 589 |
+
+- Not passed (9): `c19`, `f07` and `t05` truncated at 8 192 tokens; `c22` failed on the same
+  wrong assertion as in pass 7; `t09`, `t10`, `t11`, `t12`, `t15` (tools) failed.
+- Token cost: 2 190 completion tokens per passed item against 540–855 for the eight 06/12
+  reference passes (mean 712), ×3.1.
+- Pair readings against the eight reference passes and the full reading: `../NOTES.md`, section
+  « Replay 7b, seed 42 ». Against the four MiniCPM5 passes: union 89/91, intersection 78–79;
+  against the four Mellum passes: union 88–89/91, intersection 75–78.
+- Seed 43 (c206 window) runs on the versioned bench v3c (amendment A1 in
+  `PREREGISTRATION-7b.md`); its export will be `alpie-7b-s43.jsonl`.

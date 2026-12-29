@@ -419,3 +419,45 @@ more): neither seed reached the end of the 91 items.
   (c205: seed 42; c206: seed 43); dated end at c208.
 - **Left on disk**: `.tmp/alpie91/` (two partial passes ≈ 25 KiB each, logs, server log 224 KiB,
   pid file), git-ignored.
+
+## Replay 7b, seed 42 — 75-minute budget (played 2026-12-29, 05:25Z → 06:06Z): COMPLETE, 82/91
+
+Pre-registration: `PREREGISTRATION-7b.md` (commit `91b32e3ee2`, registered 05:10Z, before the
+launch). Amendment A1 (`c06c5aab21`, 06:11Z) was registered before any record of this pass was
+read. Same arm and pins as pass 7, `--budget-minutes 75`. **This pass decides no adoption**; M
+and T wait for seed 43.
+
+**Played**: second loopback llama-server `127.0.0.1:5031` (pid 10896, one slot, 32 768 tokens),
+profile `sense_fleet`, seed 42. Smoke `q01` ok (555 tokens, 7.72 s). With both instances on the
+card: 13 399 of 16 174 MiB used. The trial service `:5027` was not touched: after the pass
+(06:19Z) same pid 8432, health 200, 401 without key; GPU back to 7 182 / 8 992 MiB; nothing
+listens on `:5031`.
+
+**Outcome of the pass — readable** (91 records, 0 skipped, 0 failed call, summary line, exit 0):
+
+| wall | ok | code | tools | fr | qa | niah | truncated | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- |
+| 40.9 min (2 456.8 s) | **82** | 28/30 | 9/15 | 14/15 | 20/20 | 11/11 | 3 | 179 589 |
+
+- Not passed, 9 items. Truncated at 8 192 tokens (3): `c19`, `f07`, and `t05` (tools, several
+  turns, 9 017 completion tokens in all). Failed (6): `c22` (same wrong assertion as in pass 7:
+  `is_valid_date("2024-4-01")` accepted) and five `tools` items: `t09`, `t10`, `t11`, `t12`,
+  `t15`.
+- **Tools are where it loses**: 9/15 against 11–14/15 for the 06/12 references. In pass 7's
+  partials, on the items played before the budget, the section read 5/7 (seed 42) and 13/15
+  (seed 43).
+- **Token cost, descriptive**: 2 190 completion tokens per passed item (all items' completion
+  tokens ÷ passed count) against 540–855 for the eight reference passes (mean 712): ×3.1 for
+  fewer items passed. By section, per item: `code` 3 511 (references 654–1 472), `tools` 1 179
+  (243–541), `fr` 2 558 (812–1 895), `qa` 492 (164–272), `niah` 761 (67–679).
+- **Pair readings** (`bench_headroom.py --mode pair`, no threshold; Alpie s42 first): against the
+  four MiniCPM5 passes, union 89/91 each time, intersection 78–79; against the four Mellum
+  passes, union 88–89/91, intersection 75–78. Alpie alone passes 3–7 items per pair (`f08` in
+  seven pairs of eight, `f15` in the four Mellum pairs); the reference alone passes 6–7 items
+  each time (against MiniCPM5: `c22`, `f07`, `t09`, `t10`, `t11`, `t12`, `t15`, with `c19` for
+  `f07` on llama.cpp seed 43; against Mellum: `c19`, `c22`, `f07` and three or four `tools`
+  items); `t05` fails in both members of all eight pairs.
+- **Next**: seed 43 at the c206 tir (29/12 07:25Z) on the versioned bench v3c under amendment
+  A1; dated end at the c208 tir. M and T are computed after it.
+- **Left on disk**: `.tmp/alpie91b-s42/` (`bench91-s42.jsonl`, log, server logs, pid file,
+  `smoke.jsonl`), git-ignored; the verdict-only export is `passes_20261229/alpie-7b-s42.jsonl`.
