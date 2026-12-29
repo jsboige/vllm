@@ -161,3 +161,31 @@ amendment writes out what v3b did in fact:
 
 The fix cannot raise a score: it only lets a pass that reaches its budget leave a complete file
 instead of a cut one.
+
+## Amendment A2: the c206 window did not open — seed 43 shifts to the cycle of the 09:25Z tir
+
+Written at 2026-12-29T09:30Z, before any launch of seed 43 and before any record of it exists.
+
+**What happened.** The c206 window (tir of 29/12 07:25Z) did not open: the lane's turn for that tir
+executed nothing, because the model provider returned an empty response (the seat had been switched
+to a substitute model). No command ran: no seed was launched, and no surveillance either. The
+lane's first gesture after it is a `git fetch` at 09:26Z, on the tir of 09:25Z. This is the case the
+registration names: « a window that does not open (incident on the seat …) shifts its seed to the
+next cycle and says so on the dashboard ». Seed 43 is therefore launched in the cycle of the 09:25Z
+tir.
+
+**A disagreement in the dated end, read here before the launch.** The registration says: « if by
+the c208 tir (29/12 09:25Z) a seed has not been played, pass 7 stops there ». Its two labels
+disagree by one cycle: by the cron (`17 */2 * * *`, local time) the tirs of 29/12 are 05:25Z (c205),
+07:25Z (c206), 09:25Z (c207) and 11:25Z (c208). The hour in parentheses is this lane's mislabel.
+The cycle label is the one kept: the last window is c207 and the pass ends at the c208 tir. Read
+strictly by the hour (09:25Z), seed 43 would be « not played in time » and pass 7 would stop « not
+readable ». A reader who takes that reading should read the seed 43 result as « played after the
+dated end » and keep M and T from seed 42 alone, as 7b says for one unreadable pass. Both readings
+go to #583 with the result.
+
+**Nothing else changes**: the instrument (v3c through `scripts/bench91_wrap_v3c.py`; read on disk at
+09:28Z: bench `21c1a2ad…` byte-exact, wrapper and runner equal to their pins once normalised to
+LF), the budget (75 min), the limits, the stop conditions and the reading rule are those of 7b and
+A1. Preconditions read at 09:28:20Z: port 5031 free, trial service `:5027` up (pid 8432), GPU
+7 085 / 9 089 MiB, RAM free 18,12 GiB, commit charge 73 %.
