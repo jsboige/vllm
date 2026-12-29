@@ -15,7 +15,9 @@ PORT=${PORT:-8000}
 GPU_UTIL=${GPU_UTIL:-0.90}
 MAX_LEN=${MAX_LEN:-262144}
 MAX_SEQS=${MAX_SEQS:-32}
-KV_GB=${KV_GB:-8}
+KV_GB=${KV_GB:-0}
+# Une carte par defaut ; serve_muse_pair_wsl.sh passe les drapeaux PP=2 de la prod.
+PARALLEL=${PARALLEL:---tensor-parallel-size 1}
 
 # Le tier de KV n'est configure que si KV_GB > 0 : avec --kv-offloading-size 0
 # le connecteur exige quand meme cpu_bytes_to_use et le moteur refuse de
@@ -33,7 +35,7 @@ exec vllm serve \
   --port "$PORT" \
   --model "$MODEL" \
   --served-model-name qwen4-35b-a3b qwen3.6-35b-a3b swift-1.5-27b muse-glimmer-15-30b \
-  --tensor-parallel-size 1 \
+  $PARALLEL \
   --dtype bfloat16 \
   --limit-mm-per-prompt '{"image":0,"video":0}' \
   --gpu-memory-utilization "$GPU_UTIL" \
@@ -49,4 +51,5 @@ exec vllm serve \
   --reasoning-parser muse_answer \
   --reasoning-parser-plugin /middleware/muse_answer_constraint.py \
   --default-chat-template-kwargs '{"reasoning_effort":"medium"}' \
-  $TIER
+  --middleware error_source_capture.ErrorSourceCapture \
+  $TIER ${EXTRA_FLAGS:-}

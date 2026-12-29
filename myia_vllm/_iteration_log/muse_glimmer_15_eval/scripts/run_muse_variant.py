@@ -30,7 +30,7 @@ def sh(cmd: list[str]) -> str:
         return f"ERREUR {exc}"
 
 
-def wait_health(port: int, timeout_s: int) -> float:
+def wait_health(port: int, timeout_s: int, container: str) -> float:
     t0 = time.time()
     while time.time() - t0 < timeout_s:
         code = sh(
@@ -48,6 +48,11 @@ def wait_health(port: int, timeout_s: int) -> float:
         ).strip()
         if code.endswith("200"):
             return time.time() - t0
+        # A dead container never answers: say so now instead of after the timeout.
+        state = sh(["docker", "inspect", "--format", "{{.State.Status}}", container]).strip()
+        if state in ("exited", "dead"):
+            print(sh(["docker", "logs", "--tail", "60", container])[-6000:], flush=True)
+            raise SystemExit(f"conteneur {container} {state} apres {time.time() - t0:.0f}s")
         time.sleep(10)
     raise SystemExit(f"moteur non pret apres {timeout_s}s")
 
@@ -90,7 +95,7 @@ def main() -> None:
     args = ap.parse_args()
 
     outdir = args.outdir or os.path.join("D:/vllm/.tmp/cyc20261228e", f"bench_{args.tag}.json")
-    boot = wait_health(args.port, args.timeout)
+    boot = wait_health(args.port, args.timeout, args.container)
     print(f"[{args.tag}] pret en {boot:.0f}s", flush=True)
     pool = kv_pool(args.container)
     print(f"[{args.tag}] pool {pool}", flush=True)

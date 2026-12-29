@@ -42,6 +42,21 @@ def test_a_known_address_matches_exactly_or_by_an_explicit_prefix():
     assert cc.known("203.0.113.77", table) is None
 
 
+def test_a_lost_card_is_a_sentence_not_a_number():
+    assert cc.gpu_row("0, 21794, 24564") == [0, 21794, 24564]
+    assert cc.gpu_row("Unable to determine the device handle for GPU1: 0000:02:00.0: GPU is lost.") is None
+
+
+def test_the_fallback_engine_is_read_only_when_prod_does_not_run(monkeypatch):
+    up = set()
+    monkeypatch.setattr(cc, "run", lambda cmd, timeout=60: "true\n" if cmd[-3] in up else "Error: No such object\n")
+    assert cc.locate_engine() == (cc.DOCKER, cc.ENGINE)
+    up.add(cc.FALLBACK)
+    assert cc.locate_engine() == (cc.WSL_DOCKER, cc.FALLBACK)
+    up.add(cc.ENGINE)
+    assert cc.locate_engine() == (cc.DOCKER, cc.ENGINE)
+
+
 def test_one_blind_section_is_a_failure_and_never_hides_the_others(monkeypatch, tmp_path, capsys):
     def broken(out):
         raise OSError("no answer")
