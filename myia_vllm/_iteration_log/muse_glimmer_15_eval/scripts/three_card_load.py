@@ -79,17 +79,36 @@ def readable(cards):
 
 
 def bus_events(since):
-    """PCIe (WHEA) and NVIDIA driver events since `since` (UTC epoch): [(time, provider, id)], None if unreadable."""
-    ps = ("$t=[DateTimeOffset]::FromUnixTimeSeconds(%d).LocalDateTime; $n=0; foreach($p in "
-          "'Microsoft-Windows-WHEA-Logger','nvlddmkm'){ try { Get-WinEvent -FilterHashtable "
-          "@{LogName='System';ProviderName=$p;StartTime=$t} -ErrorAction Stop | ForEach-Object { "
-          "\"$($_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')),$($_.ProviderName),$($_.Id)\" } } "
-          "catch { if ($_.FullyQualifiedErrorId -notmatch 'NoMatchingEventsFound') { $n++ } } }; \"unread=$n\"") % since
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=120)
+    """PCIe (WHEA) and NVIDIA driver events since `since` (UTC epoch), or None when the log cannot be read.
+
+    One event = (time, provider, id, detail). A WHEA detail names the root port and the two error registers:
+    both losses of 28 Dec read `00:01.1`, uncorrectable 0x4000 then 0x100000.
+    """
+    ps = r"""
+$t = [DateTimeOffset]::FromUnixTimeSeconds(SINCE).LocalDateTime; $bad = 0
+foreach ($p in 'Microsoft-Windows-WHEA-Logger', 'nvlddmkm') {
+  try {
+    Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName=$p; StartTime=$t} -ErrorAction Stop | ForEach-Object {
+      $x = @(([xml]$_.ToXml()).Event.EventData.Data); $d = @{}; foreach ($k in $x) { if ($k.Name) { $d[$k.Name] = $k.'#text' } }
+      if ($d.ContainsKey('UncorrectableErrorStatus')) {
+        $s = '{0:x2}:{1:x2}.{2} uncorrectable={3} corrected={4}' -f [int]$d.Bus, [int]$d.Device, [int]$d.Function, $d.UncorrectableErrorStatus, $d.CorrectableErrorStatus
+      } else { $s = (($x | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.'#text' } }) -join ' ') }
+      $_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') + '|' + $_.ProviderName + '|' + $_.Id + '|' + $s
+    }
+  } catch { if ($_.FullyQualifiedErrorId -notmatch 'NoMatchingEventsFound') { $bad++ } }
+}
+"unread=$bad"
+""".replace("SINCE", str(int(since)))
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, errors="replace", timeout=120)
     lines = [x.strip() for x in r.stdout.splitlines() if x.strip()]
     if not lines or lines[-1] != "unread=0":
         return None
-    return sorted(tuple(x.split(",")) for x in lines[:-1])
+    return sorted(tuple(x.split("|", 3)) for x in lines[:-1])
+
+
+def broken_link(event):
+    """A PCIe event whose uncorrectable register is not zero: what both losses left in the log."""
+    return "WHEA" in event[1] and "uncorrectable=" in event[3] and "uncorrectable=0x0 " not in event[3]
 
 
 def verdict(samples, events, minutes, wanted=tuple(SLOTS)):
@@ -112,7 +131,10 @@ def verdict(samples, events, minutes, wanted=tuple(SLOTS)):
     else:
         driver = [e for e in events if e[1] == "nvlddmkm"]
         if driver:
-            why.append(f"{len(driver)} NVIDIA driver event(s), first {driver[0][0]} id {driver[0][2]}")
+            why.append(f"{len(driver)} NVIDIA driver event(s), first {driver[0][0]} id {driver[0][2]} {driver[0][3]}")
+        link = [e for e in events if broken_link(e)]
+        if link:
+            why.append(f"{len(link)} uncorrectable PCIe error(s), first {link[0][0]} {link[0][3]}")
     return not why, why
 
 
@@ -126,7 +148,7 @@ def summary(samples, events):
                     "median": statistics.median(v), "max": max(v)}
     totals = [sum(x for x in s["watts"].values() if x) for s in samples]
     out["watts_three_cards"] = {"median": statistics.median(totals), "max": max(totals)}
-    out["pcie_corrected"] = None if events is None else [e[0] for e in events if "WHEA" in e[1]]
+    out["pcie_events"] = None if events is None else [f"{e[0]} id {e[2]} {e[3]}" for e in events if "WHEA" in e[1]]
     out["driver_events"] = None if events is None else [e for e in events if e[1] == "nvlddmkm"]
     return out
 
@@ -285,8 +307,8 @@ def cmd_load(a):
     held, why = verdict(samples, events, a.minutes, wanted)
     result = {"held": held, "why": why, "minutes": a.minutes, "requests": counts, **summary(samples, events)}
     (out / "verdict.json").write_text(json.dumps(result, indent=1), encoding="utf-8", newline="\n")
-    say(("HELD " if held else "NOT HELD ") + "; ".join(why))
-    say(json.dumps({k: result[k] for k in ("watts_three_cards", "pcie_corrected", "requests")}))
+    say("HELD: nothing fell. That does not prove a repair" if held else "NOT HELD: " + "; ".join(why))
+    say(json.dumps({k: result[k] for k in ("watts_three_cards", "pcie_events", "requests")}))
     lost = not set(wanted) <= set(samples[-1]["ok"])
     return 0 if held else 3 if lost else 1
 

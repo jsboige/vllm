@@ -46,9 +46,16 @@ class Verdict(unittest.TestCase):
         self.assertEqual(t.verdict(samples(121), [], 120), (True, []))
 
     def test_corrected_pcie_errors_do_not_fail_the_test_but_are_reported(self):
-        ev = [("2026-12-30T10:00:00Z", "Microsoft-Windows-WHEA-Logger", "17")]
+        ev = [("2026-12-30T10:00:00Z", "Microsoft-Windows-WHEA-Logger", "17", "00:01.1 uncorrectable=0x0 corrected=0x1")]
         self.assertTrue(t.verdict(samples(121), ev, 120)[0])
-        self.assertEqual(t.summary(samples(3), ev)["pcie_corrected"], ["2026-12-30T10:00:00Z"])
+        self.assertEqual(t.summary(samples(3), ev)["pcie_events"],
+                         ["2026-12-30T10:00:00Z id 17 00:01.1 uncorrectable=0x0 corrected=0x1"])
+
+    def test_the_signature_of_the_two_losses_fails(self):
+        ev = [("2026-12-28T23:54:58Z", "Microsoft-Windows-WHEA-Logger", "17", "00:01.1 uncorrectable=0x4000 corrected=0x2001")]
+        held, why = t.verdict(samples(121), ev, 120)
+        self.assertFalse(held)
+        self.assertIn("uncorrectable PCIe error(s), first 2026-12-28T23:54:58Z 00:01.1", why[0])
 
     def test_a_lost_card_names_its_slot_and_time(self):
         s = samples(50)
@@ -66,7 +73,7 @@ class Verdict(unittest.TestCase):
         self.assertIn("computed together in 75%", why[0])
 
     def test_a_driver_event_fails(self):
-        held, why = t.verdict(samples(121), [("T", "nvlddmkm", "153")], 120)
+        held, why = t.verdict(samples(121), [("T", "nvlddmkm", "153", "GPUID:200")], 120)
         self.assertFalse(held)
         self.assertIn("driver event", why[0])
 
