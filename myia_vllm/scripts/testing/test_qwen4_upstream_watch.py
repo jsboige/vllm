@@ -3,7 +3,7 @@
     python -I myia_vllm/scripts/testing/test_qwen4_upstream_watch.py
 
 Covered: the set comparison of `ids` / `numbers` (an other order is not a wake, an id added or
-removed is), the token source (GITHUB_TOKEN, then `gh auth token`, then anonymous), and the three
+removed is, except one pushed out of a full `limit=N` window), the token source (GITHUB_TOKEN, then `gh auth token`, then anonymous), and the three
 exit codes of a nominal pass over a fake reader.
 """
 import contextlib
@@ -110,9 +110,9 @@ class TokenTests(unittest.TestCase):
 class NominalPassTests(unittest.TestCase):
     """main() over a fake reader: exit 0 same, 1 wake, 2 read error."""
 
-    def run_pass(self, docs, argv=()):
+    def run_pass(self, docs, argv=(), url="models?x", skip=None):
         self.w = _load()
-        art = {"id": "t", "url": "models?x", "keys": {"ids": "ids", "newest": "[0].createdAt"},
+        art = {"id": "t", "url": url, "skip": skip, "keys": {"ids": "ids", "newest": "[0].createdAt"},
                "baseline": {"ids": "a/b c/d", "newest": "2026-12-21T10:00:00Z"}, "measured": "x"}
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "m.json")
@@ -140,6 +140,27 @@ class NominalPassTests(unittest.TestCase):
                                        {"id": "n/e", "createdAt": "2026-12-20T09:00:00Z"}]])
         self.assertEqual(code, 1)
         self.assertIn("WAKE t  ids: +1 n/e -0 ", out)
+
+    def test_an_id_pushed_out_of_a_full_window_is_not_a_wake(self):
+        # the window holds 2: a GGUF repo, hidden by `skip`, entered and pushed c/d out
+        doc = [{"id": "z/GGUF", "createdAt": "2026-12-22T10:00:00Z"},
+               {"id": "a/b", "createdAt": "2026-12-21T10:00:00Z"}]
+        code, out, _ = self.run_pass([doc], url="models?x&limit=2", skip="GGUF")
+        self.assertEqual((code, "WAKE" in out), (0, False))
+        self.assertIn("SLID t  ids: +0  -1 c/d", out)
+
+    def test_an_id_withdrawn_from_a_list_shorter_than_its_limit_is_a_wake(self):
+        code, out, _ = self.run_pass([[{"id": "a/b", "createdAt": "2026-12-21T10:00:00Z"}]],
+                                     url="models?x&limit=30")
+        self.assertEqual(code, 1)
+        self.assertIn("WAKE t  ids: +0  -1 c/d", out)
+
+    def test_a_new_id_in_a_full_window_stays_a_wake(self):
+        doc = [{"id": "n/e", "createdAt": "2026-12-22T10:00:00Z"},
+               {"id": "a/b", "createdAt": "2026-12-21T10:00:00Z"}]
+        code, out, _ = self.run_pass([doc], url="models?x&limit=2")
+        self.assertEqual((code, "SLID" in out), (1, False))
+        self.assertIn("WAKE t  ids: +1 n/e -1 c/d", out)
 
     def test_read_error_exits_2(self):
         code, out, _ = self.run_pass(OSError("timed out"))
