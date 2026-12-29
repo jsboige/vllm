@@ -10,11 +10,13 @@ Every criterion is literal: a value read at a path, a substring test on one fiel
 A failed read is reported, never read as "unchanged". GitHub is read with GITHUB_TOKEN when
 it is set, else with `gh auth token` when `gh` is logged in (read once, never printed), else
 anonymously (60/h per IP — the shared seat exhausts it). `ids` and `numbers` are compared as
-sets: another order is not a wake, an id added or removed is.
+sets: another order is not a wake, an id added or removed is. One exception, printed `SLID` and
+not a wake: an id that leaves a full `limit=N` window with no new id (see `window_slid`).
 """
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -75,6 +77,20 @@ def key_change(expr, live, old):
     if live != old:
         return True, f"{old} -> {live}"
     return False, ""
+
+
+def window_slid(art, listed, live):
+    """True when the only change is ids pushed out of a full `limit=N` window, none added.
+
+    A list sorted by creation date and cut at N loses its oldest id each time any repo enters it,
+    also a repo that `skip` hides (GGUF): that says nothing of the id that left, and it woke four
+    passes in a day (28-29/12), each with its re-freeze PR. A list shorter than its limit is the
+    whole list: an id that leaves it was withdrawn, and stays a wake.
+    """
+    limit = re.search(r"[?&]limit=(\d+)", art["url"])
+    if "ids" not in art["keys"] or not limit or listed < int(limit.group(1)):
+        return False
+    return not set(str(live["ids"]).split()) - set(str(art["baseline"].get("ids", "")).split())
 
 
 def read(doc, expr):
@@ -143,6 +159,7 @@ def main():
         base = GH if art["url"].startswith("repos/") else HF
         try:
             doc = get(base + art["url"])
+            listed = len(doc)
             if art.get("skip"):
                 doc = [m for m in doc if art["skip"] not in m["id"]]
             live = {k: "-" if (v := read(doc, e)) is None else v for k, e in art["keys"].items()}
@@ -164,9 +181,12 @@ def main():
             print(f"BASE {art['id']}  {live}")
             continue
         diff = []
+        slid = window_slid(art, listed, live)
         for k, e in art["keys"].items():
             changed, line = key_change(e, live[k], art["baseline"].get(k))
-            if changed:
+            if changed and slid:
+                print(f"SLID {art['id']}  {k}: {line}")
+            elif changed:
                 diff.append(k)
                 print(f"WAKE {art['id']}  {k}: {line}")
         wakes += bool(diff)

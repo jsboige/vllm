@@ -1,0 +1,2 @@
+# The identity of these instruments is their sha256: no line-ending conversion on any platform.
+*.py -text

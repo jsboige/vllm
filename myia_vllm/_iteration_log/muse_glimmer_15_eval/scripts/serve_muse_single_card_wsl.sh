@@ -106,6 +106,8 @@ fi
 
 docker rm -f "$CNAME" >/dev/null 2>&1
 
+# `-e VLLM_API_KEY` sans valeur : docker la lit dans l'environnement, `ps` ne la montre pas.
+export VLLM_API_KEY="$KEY"
 echo "[$(ts)] commande :"
 docker run -d --name "$CNAME" \
   --device /dev/dxg \
@@ -125,7 +127,7 @@ docker run -d --name "$CNAME" \
   -e HF_HOME=/root/.cache/huggingface \
   -e HF_HUB_OFFLINE=1 \
   -e HF_HUB_DISABLE_TELEMETRY=1 \
-  -e VLLM_API_KEY="$KEY" \
+  -e VLLM_API_KEY \
   -e VLLM_LOG_DIR=/logs \
   -v "$LOGS":/logs \
   -e VLLM_WSL2_ENABLE_PIN_MEMORY=0 \
