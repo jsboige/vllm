@@ -232,55 +232,74 @@ def analyze():
     by_id = {}
     for r in rows:
         by_id.setdefault(r["id"], {})[r["arm"]] = r
-    paired = sorted(i for i, d in by_id.items() if "A" in d and "B" in d and d["A"]["answer"] is not None
-                    and d["B"]["answer"] is not None)
+    both_ans = sorted(i for i, d in by_id.items() if "A" in d and "B" in d and d["A"]["answer"] is not None
+                      and d["B"]["answer"] is not None)
+    # addendum 2 : a pair enters the verdict only if both cells carry the SAME read model
+    paired = [i for i in both_ans if by_id[i]["A"]["model"] and by_id[i]["A"]["model"] == by_id[i]["B"]["model"]]
+    mixed = [i for i in both_ans if i not in paired]
 
     def toks(r):
         return r["in"] + r["cache_read"] + r["cache_create"] + r["out"]
 
-    out = {"utc": now(), "lot_sha": LOT_SHA, "cells_total": len(cells), "runs": len(res), "cells_measured": len(rows),
-           "pairs": len(paired), "transcripts_dir": SUBAGENTS, "transcripts_seen": len(names),
-           "models": sorted({r["model"] for r in rows if r["model"]}), "per_cell": res}
-    if paired:
-        a = [by_id[i]["A"] for i in paired]
-        b = [by_id[i]["B"] for i in paired]
+    def nc(r):  # exploratory (addendum) : tokens outside the cache
+        return r["in"] + r["out"]
+
+    def summarize(ids):
+        a = [by_id[i]["A"] for i in ids]
+        b = [by_id[i]["B"] for i in ids]
         sa, sb = sum(1 for r in a if r["ok"]), sum(1 for r in b if r["ok"])
         ta, tb = sum(toks(r) for r in a), sum(toks(r) for r in b)
-        both = sum(1 for i in paired if by_id[i]["A"]["ok"] and by_id[i]["B"]["ok"])
-        aonly = sum(1 for i in paired if by_id[i]["A"]["ok"] and not by_id[i]["B"]["ok"])
-        bonly = sum(1 for i in paired if not by_id[i]["A"]["ok"] and by_id[i]["B"]["ok"])
-        out["paired"] = {
-            "n": len(paired), "ok_A": sa, "ok_B": sb, "both": both, "A_only": aonly, "B_only": bonly,
+        p = {
+            "n": len(ids), "ok_A": sa, "ok_B": sb,
+            "both": sum(1 for i in ids if by_id[i]["A"]["ok"] and by_id[i]["B"]["ok"]),
+            "A_only": sum(1 for i in ids if by_id[i]["A"]["ok"] and not by_id[i]["B"]["ok"]),
+            "B_only": sum(1 for i in ids if not by_id[i]["A"]["ok"] and by_id[i]["B"]["ok"]),
             "tok_A": ta, "tok_B": tb, "tok_ratio_B_over_A": round(tb / ta, 3) if ta else None,
             "tok_per_success_A": round(ta / sa) if sa else None, "tok_per_success_B": round(tb / sb) if sb else None,
+            "nc_tok_A": sum(nc(r) for r in a), "nc_tok_B": sum(nc(r) for r in b),
             "calls_A": sum(r["calls"] for r in a), "calls_B": sum(r["calls"] for r in b),
             "reads_A": sum(len(r["reads"]) for r in a), "reads_B": sum(len(r["reads"]) for r in b),
-            "dt_A": round(sum(r.get("dt_s") or 0 for r in a), 1), "dt_B": round(sum(r.get("dt_s") or 0 for r in b), 1)}
-        p = out["paired"]
+            "dt_A": round(sum(r.get("dt_s") or 0 for r in a), 1), "dt_B": round(sum(r.get("dt_s") or 0 for r in b), 1),
+            "in_list_ok_A": sum(1 for i in ids if by_id[i]["A"]["oracle_in_list"]),
+            "in_list_ok_B": sum(1 for i in ids if by_id[i]["B"]["oracle_in_list"]),
+            "ids": ids}
         bars = {"a_gain>=4": sb - sa >= 4, "b_tokens<=0.85xA": ta > 0 and tb <= 0.85 * ta}
         if p["n"] < MIN_PAIRS:
-            verdict = "PILOT ONLY (fewer than %d pairs : no verdict)" % MIN_PAIRS
+            p["verdict"] = "PILOT ONLY (fewer than %d pairs : no verdict)" % MIN_PAIRS
         elif all(bars.values()):
-            verdict = "PROMOTE"
+            p["verdict"] = "PROMOTE"
         elif sb <= sa and tb >= 0.95 * ta:
-            verdict = "REJECT"
+            p["verdict"] = "REJECT"
         else:
-            verdict = "INCONCLUSIVE"
-        out["bars"], out["verdict"] = bars, verdict
+            p["verdict"] = "INCONCLUSIVE"
+        p["bars"] = bars
+        return p
+
+    out = {"utc": now(), "lot_sha": LOT_SHA, "cells_total": len(cells), "runs": len(res), "cells_measured": len(rows),
+           "pairs_answered": len(both_ans), "pairs_mixed_model": mixed, "pairs": len(paired),
+           "transcripts_dir": SUBAGENTS, "transcripts_seen": len(names),
+           "models": sorted({r["model"] for r in rows if r["model"]}), "per_cell": res}
+    models = sorted({by_id[i]["A"]["model"] for i in paired}, key=lambda m: -sum(1 for i in paired if by_id[i]["A"]["model"] == m))
+    out["strata"] = {m: summarize([i for i in paired if by_id[i]["A"]["model"] == m]) for m in models}
+    if models:
+        out["verdict_model"] = models[0]
+        out["verdict"] = out["strata"][models[0]]["verdict"]
     else:
         out["verdict"] = "NO PAIR MEASURED"
     with open(ANALYSIS, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=1)
-    print("%s transcripts=%d cells=%d runs=%d pairs=%d models=%s" % (
-        out["utc"], len(names), len(cells), len(res), out["pairs"], out["models"]))
-    if "paired" in out:
-        print("paired", json.dumps(out["paired"]))
-        print("bars", json.dumps(out["bars"]), "=>", out["verdict"])
-    else:
+    print("%s transcripts=%d cells=%d runs=%d pairs_answered=%d mixed_model=%s pairs=%d models=%s" % (
+        out["utc"], len(names), len(cells), len(res), len(both_ans), mixed, len(paired), out["models"]))
+    for m in models:
+        p = dict(out["strata"][m])
+        ids = p.pop("ids")
+        print("STRATUM %s %s" % (m, json.dumps(p)))
+        print("  bars", json.dumps(p["bars"]), "=>", p["verdict"])
+    if not models:
         print(out["verdict"])
     for r in rows:
-        print("  %-9s ok=%-5s calls=%d reads=%d in=%d cache=%d out=%d dt=%s ans=%s" % (
-            r["cell"], r["ok"], r["calls"], len(r["reads"]), r["in"], r["cache_read"] + r["cache_create"],
+        print("  %-9s %-15s ok=%-5s calls=%d reads=%d in=%d cache=%d out=%d dt=%s ans=%s" % (
+            r["cell"], r["model"], r["ok"], r["calls"], len(r["reads"]), r["in"], r["cache_read"] + r["cache_create"],
             r["out"], r.get("dt_s"), r["answer"]))
 
 
