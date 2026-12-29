@@ -1,0 +1,39 @@
+{"export": true, "pass": "alpie-s42", "profile": "sense_fleet", "served": "alpie-seed-q4", "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20}, "ctk": {"enable_thinking": true}, "seed": 42, "max_tokens": 8192, "niah_max_tokens": 4096, "source": "bench91-s42.jsonl", "items": 37}
+{"pass": "alpie-s42", "id": "c01", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 681, "prompt_tokens": 282, "seconds": 8.92, "reasoning_chars": 2555}
+{"pass": "alpie-s42", "id": "c02", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 933, "prompt_tokens": 310, "seconds": 53.47, "reasoning_chars": 3687}
+{"pass": "alpie-s42", "id": "c03", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1969, "prompt_tokens": 348, "seconds": 79.36, "reasoning_chars": 7512}
+{"pass": "alpie-s42", "id": "c04", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 2445, "prompt_tokens": 314, "seconds": 40.97, "reasoning_chars": 9547}
+{"pass": "alpie-s42", "id": "c05", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 7428, "prompt_tokens": 315, "seconds": 169.0, "reasoning_chars": 21414}
+{"pass": "alpie-s42", "id": "c06", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1777, "prompt_tokens": 311, "seconds": 160.28, "reasoning_chars": 7165}
+{"pass": "alpie-s42", "id": "c07", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1874, "prompt_tokens": 319, "seconds": 172.36, "reasoning_chars": 6825}
+{"pass": "alpie-s42", "id": "c08", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 5705, "prompt_tokens": 299, "seconds": 222.01, "reasoning_chars": 17062}
+{"pass": "alpie-s42", "id": "c09", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1255, "prompt_tokens": 315, "seconds": 139.81, "reasoning_chars": 3809}
+{"pass": "alpie-s42", "id": "c10", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1651, "prompt_tokens": 307, "seconds": 138.16, "reasoning_chars": 5298}
+{"pass": "alpie-s42", "id": "c11", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3670, "prompt_tokens": 356, "seconds": 161.59, "reasoning_chars": 14127}
+{"pass": "alpie-s42", "id": "c12", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 361, "prompt_tokens": 305, "seconds": 90.88, "reasoning_chars": 1091}
+{"pass": "alpie-s42", "id": "c13", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 2364, "prompt_tokens": 329, "seconds": 105.47, "reasoning_chars": 8459}
+{"pass": "alpie-s42", "id": "c14", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 2903, "prompt_tokens": 324, "seconds": 121.75, "reasoning_chars": 11440}
+{"pass": "alpie-s42", "id": "c15", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3755, "prompt_tokens": 325, "seconds": 122.8, "reasoning_chars": 14855}
+{"pass": "alpie-s42", "id": "c16", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 2106, "prompt_tokens": 321, "seconds": 145.47, "reasoning_chars": 7843}
+{"pass": "alpie-s42", "id": "c17", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3195, "prompt_tokens": 345, "seconds": 156.2, "reasoning_chars": 12528}
+{"pass": "alpie-s42", "id": "c18", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1814, "prompt_tokens": 294, "seconds": 141.83, "reasoning_chars": 5713}
+{"pass": "alpie-s42", "id": "c19", "section": "code", "ok": null, "finish": "length", "completion_tokens": 8192, "prompt_tokens": 341, "seconds": 200.86, "reasoning_chars": 28199}
+{"pass": "alpie-s42", "id": "c20", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 5517, "prompt_tokens": 341, "seconds": 246.25, "reasoning_chars": 20993}
+{"pass": "alpie-s42", "id": "c21", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3616, "prompt_tokens": 354, "seconds": 252.09, "reasoning_chars": 14176}
+{"pass": "alpie-s42", "id": "c22", "section": "code", "ok": false, "finish": "stop", "completion_tokens": 5182, "prompt_tokens": 327, "seconds": 296.55, "reasoning_chars": 18810}
+{"pass": "alpie-s42", "id": "c23", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 7549, "prompt_tokens": 351, "seconds": 288.08, "reasoning_chars": 26914}
+{"pass": "alpie-s42", "id": "c24", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3140, "prompt_tokens": 335, "seconds": 256.24, "reasoning_chars": 11857}
+{"pass": "alpie-s42", "id": "c25", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 2990, "prompt_tokens": 350, "seconds": 247.5, "reasoning_chars": 11284}
+{"pass": "alpie-s42", "id": "c26", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 3959, "prompt_tokens": 344, "seconds": 231.19, "reasoning_chars": 13784}
+{"pass": "alpie-s42", "id": "c27", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 7117, "prompt_tokens": 342, "seconds": 226.22, "reasoning_chars": 25075}
+{"pass": "alpie-s42", "id": "c28", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 1733, "prompt_tokens": 325, "seconds": 207.73, "reasoning_chars": 6738}
+{"pass": "alpie-s42", "id": "c29", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 4646, "prompt_tokens": 339, "seconds": 229.92, "reasoning_chars": 19202}
+{"pass": "alpie-s42", "id": "c30", "section": "code", "ok": true, "finish": "stop", "completion_tokens": 5811, "prompt_tokens": 392, "seconds": 254.66, "reasoning_chars": 17442}
+{"pass": "alpie-s42", "id": "t01", "section": "tools", "ok": true, "finish": "stop", "completion_tokens": 142, "prompt_tokens": 870, "seconds": 1.91, "reasoning_chars": 392}
+{"pass": "alpie-s42", "id": "t02", "section": "tools", "ok": true, "finish": "stop", "completion_tokens": 158, "prompt_tokens": 923, "seconds": 3.61, "reasoning_chars": 291}
+{"pass": "alpie-s42", "id": "t03", "section": "tools", "ok": true, "finish": "stop", "completion_tokens": 111, "prompt_tokens": 926, "seconds": 1.78, "reasoning_chars": 229}
+{"pass": "alpie-s42", "id": "t04", "section": "tools", "ok": true, "finish": "stop", "completion_tokens": 75, "prompt_tokens": 408, "seconds": 2.28, "reasoning_chars": 290}
+{"pass": "alpie-s42", "id": "t05", "section": "tools", "ok": null, "finish": "stop", "completion_tokens": 9017, "prompt_tokens": 8607, "seconds": 109.28, "reasoning_chars": 17538}
+{"pass": "alpie-s42", "id": "t06", "section": "tools", "ok": true, "finish": "stop", "completion_tokens": 265, "prompt_tokens": 1696, "seconds": 110.44, "reasoning_chars": 507}
+{"pass": "alpie-s42", "id": "t07", "section": "tools", "ok": null}
+{"summary": true, "pass": "alpie-s42"}

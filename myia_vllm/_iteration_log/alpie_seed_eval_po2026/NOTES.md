@@ -373,3 +373,49 @@ container kept: rollback is `docker start po2026-mellum-awq` after stopping the 
 measures 26/12 09:34–09:36Z: thinking off → two-digit addition 6/6, `a*b+c` 0/10; thinking
 on (per request) `a*b+c` 3/3 in 7.9 s; one tool call 200; vigie VERTE once its seat check
 became a two-digit addition. Service doc: `docs/seats/po2026-local-model.md`, § "Alpie Seed".
+
+## Pass 7 — Alpie Seed on po-2025's frozen 91-item bench (played 2026-12-29, 04:02Z → 04:56Z): NOT READABLE
+
+Pre-registration: `PREREGISTRATION-7.md` (PR #1043, commit `bbaee7fb4c`, written before the first
+call). Purpose: put the seat's trial model on the fleet's common ruler, where MiniCPM5 (85.5) and
+Mellum (83.5) were measured on 06/12 and Alpie Seed never was. **This pass decides no adoption.**
+
+**Played**: second loopback llama-server `127.0.0.1:5031` (pid 45096, `n_slots = 1,
+n_ctx_slot = 32768, kv_unified = 'false'` — the shape of the MiniCPM5 llama.cpp passes), profile
+`sense_fleet`, seeds 42 and 43, `--budget-minutes 25`. Smoke `q01` ok in 7.9 s (555 tokens, 1 804
+reasoning characters kept out of `content`). With both instances on the card: 13 403 of 16 174 MiB
+used. The trial service `:5027` was neither stopped nor touched (after the pass: same pid 8432,
+health 200, 401 without key, 05:07Z; GPU back to 7 190 / 8 984 MiB; nothing left on `:5031`).
+
+**Outcome — « not readable » under the pre-registered rule** (a pass with five skipped items or
+more): neither seed reached the end of the 91 items.
+
+| seed | wall | played | ok | code | tools | fr | qa | niah | completion tokens |
+| :--: | --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- |
+| 42 | 25.3 min | 37 | 33 | 28/30 | 5/7 | — | — | — | 115 106 |
+| 43 | 28.6 min | 55 | 51 | 29/30 | 13/15 | 9/9 | — | — | 126 691 |
+
+- `c22` fails on both seeds (same wrong assertion, `is_valid_date("2024-4-01")` accepted); `c19`
+  truncated at 8 192 tokens on seed 42, passed on seed 43; `t05` fails on both (truncated at seed
+  42, a tool not called at seed 43); `t12` fails at seed 43.
+- **Why it stopped**: with thinking on, Alpie Seed writes **3 511 completion tokens per `code`
+  item on average** (3 295 at seed 43) for prompts of ~329 tokens — 375 404 reasoning characters
+  for 30 items. The speed is steady (115 requests: 72–81 tok/s, no slowdown with length; the
+  `code` section takes ≈ 23–24 min on one slot), so the 25-minute budget ran out inside `tools`
+  (seed 42) and inside `fr` (seed 43).
+- **A defect of the instrument, reported to its owner**: the frozen bench
+  `mech_bench_v3b_20261203.py` crashes on the first budget-skipped item (line 1323 prints
+  `rec['seconds']`, absent from the `skipped_budget` record → `KeyError: 'seconds'`, exit 1, no
+  summary line, the later sections never played). The reference passes never met it: they ran
+  under the bench's 75-minute default and finished in 4–9 min.
+- **What is said, without threshold**: on the sections played, the partials sit at the level of
+  the 06/12 references (code 28–30/30 there, tools 11–14/15). Pair readings over the 37 items
+  common to seed 42 and descriptive token figures are in `passes_20261229/README.md`; the
+  verdict-only partial passes are in `passes_20261229/`. They never enter a mean.
+- **Where Alpie Seed differs from the references**: token volume and wall. MiniCPM5 finished 91
+  items in 9.3 min; Alpie Seed needed 25 min for 37. On a mini tier meant to be cheap, long
+  default reasoning is a cost in latency, not in money (the card is local).
+- **Next**: `PREREGISTRATION-7b.md` — same arm, `--budget-minutes 75`, one seed per cycle
+  (c205: seed 42; c206: seed 43); dated end at c208.
+- **Left on disk**: `.tmp/alpie91/` (two partial passes ≈ 25 KiB each, logs, server log 224 KiB,
+  pid file), git-ignored.
