@@ -90,11 +90,11 @@ Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 %
 
 **Mini appoint** (seat po-2026, measured 28 Dec): the mini tier does not answer, it points — one call names the 5 files a big model should read first after a code search (right file among the first 3 for 31/55 needs, search order 7/55; 1 311.5 prompt tokens on the mini, 0 on the big model; saving on real agents not measured): [mini-appoint.md](myia_vllm/docs/mini-appoint.md), allowance `myia_vllm/configs/mini_appoint_allowance.json`, scheduler complementary to nb_coder `myia_vllm/scripts/testing/mini_appoint_scheduler.py`, tables `myia_vllm/_iteration_log/mini_appoint_rerank/RESULTS_20261228.md`.
 
-## Current State (29 Dec, 01:00Z)
+## Current State (29 Dec, 01:45Z)
 
 **Prod runs on GPUs 0 and 2 while GPU 1 is lost.** GPU 1 (`0000:02:00.0`) left the PCIe bus twice on 28/12, at 22:00:10Z and 23:54:58Z; the reboot of 22:58:51Z did not cure it. Since **29/12 00:37:34Z** the container `myia-vllm-muse15-secours` (Ubuntu's Docker, not Docker Desktop) serves `:5002`: same image `tiers-v1`, PP=2 + long-prefill cap, KV pool 2 492 280 tokens as in prod, GQA-packed attention on, **no KV tier, no watchdog, no access log**. The three usual prod containers are stopped by hand and do not come back alone. Story, launch commands and steps for the return of GPU 1: [`GPU1_LOSS_20261228.md`](myia_vllm/_iteration_log/muse_glimmer_15_eval/GPU1_LOSS_20261228.md).
 
-- **Figures, 00:42-00:58Z, live traffic**: 227 tok/s out, prefix hit 94.6 %, first token 3.8 s on average over 587 requests (p95 since boot 14.3 s, 5.5 s before the incident), 12 running, 0 waiting, 0 preemption. Tool calls and JSON output checked, 5/5.
+- **Figures, first 65 min (00:37-01:42Z), live traffic**: 201 tok/s out on average, prefix hit 94.5 %, first token 1.9 s in the middle and 10 s at p95 over 1 763 requests (1.8 s and 5.5 s before the incident; the p95 was 17 s at 01:05Z, caches cold), 12 running, 0 waiting, 0 preemption. Tool calls and JSON output checked, 5/5.
 - **GPU 2 is lent by CoursIA until 30/12 13:30Z** (`jsboige/CoursIA#26945`). If GPU 1 is not back, ask again before 30/12 12:00Z. No host reboot or driver reset without telling CoursIA 10 min before.
 - **Same PCIe error on GPU 0 or 2**: go back to one healthy card (`serve_muse_single_card_wsl.sh`, 2-6 tok/s under the fleet's load) and warn on `global`.
 - **Physical check on 30/12 at 10:00 Paris (`jsboige/Maintenance#739`)**: reseat or swap cards 1 and 2. The lane then loads the three cards at once and gives Maintenance the exact start time.
@@ -102,11 +102,11 @@ Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 %
 
 **What the updates of 28-29/12 gained** (one card, no other traffic, median of three passes; table in the same document): GQA-packed attention **+4 % output on 12K-token contexts**, +9 % per decoding request, in service; vLLM 0.36.0 **−13 to −14 % on short requests**, equal on long ones, cause unknown: not retained. Not measured: `--block-size 32`, 0.36.0 with GQA, images on 0.36.0 (that variant stopped at boot), DFlash at PP=2.
 
-**Belt**: launches follow the verdict of `myia_vllm/scripts/adoption/swift_capacity_gate.py` (yellow at 16 running, red at 22; user, 28/12: « je ne veux pas de freins arbitraires »). At 00:57Z: 212 done, 4 running, 16 pending. What limits it is the host's memory, ORANGE since 00:47Z with 23.3 GB available: four grains instead of eight.
+**Belt**: launches follow the verdict of `myia_vllm/scripts/adoption/swift_capacity_gate.py` (yellow at 16 running, red at 22; user, 28/12: « je ne veux pas de freins arbitraires »). At 01:42Z: 7 grains running, 10 pending. Eight at most while the host's memory is VERT (since 01:17Z, 37 GB available), four when it is ORANGE.
 
-**CoursIA**: this lane neither reviews nor merges its own PRs. Open: #35406 (Rust twin registry organ), #35417 (its first batch), #35307, #35362, #35321, #35459, #35275, #35473 (C# twin of QC-Py-Cloud-13).
+**CoursIA**: this lane neither reviews nor merges its own PRs. Open: #35406 (Rust twin registry organ), #35417 (its first batch), #35307, #35362, #35321, #35459, #35275, #35473 (C# twin of QC-Py-Cloud-13), and the figures of #35066.
 
-**Harness**: pinned at `harness-ed3d74e8` (24 Dec). The re-pin is open since roo-extensions#5913 was merged (28/12 20:10Z): `D:/Production/nbcoder/redeploy_nbcoder_20261223e.sh`, dry run first.
+**Harness**: pinned at `harness-565e09e1` since 29/12 01:13Z (sk-agent `main` `731a113e` merged into the pinned branch; suite 3 304 passed, same known failures as before). Way back: the two `*.pre-565e09e1` launchers in `D:/Production/nbcoder/`. `exit 4` of the redeploy script is a false alarm when the feeder's `pending.jsonl` is empty: the feeder closes by design.
 
 ## Related Resources
 
