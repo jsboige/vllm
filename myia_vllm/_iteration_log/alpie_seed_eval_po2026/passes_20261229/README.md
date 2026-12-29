@@ -1,4 +1,4 @@
-# Pass 7 (29/12) — the two Alpie Seed passes on the frozen 91-item bench are PARTIAL
+# Pass 7 (29/12) — the two Alpie Seed passes on the frozen 91-item bench are PARTIAL; replay 7b (budget 75 min) is COMPLETE and readable
 
 Pre-registration 7 (PR #1043) played both seeds on 29/12 04:02:14Z → 04:56:30Z against a second
 loopback instance (`:5031`, pid 45096, `n_slots = 1, n_ctx_slot = 32768, kv_unified = 'false'`,
@@ -68,3 +68,20 @@ under `PREREGISTRATION-7b.md`.
   against the four Mellum passes: union 88–89/91, intersection 75–78.
 - Seed 43 (c206 window) runs on the versioned bench v3c (amendment A1 in
   `PREREGISTRATION-7b.md`); its export will be `alpie-7b-s43.jsonl`.
+
+## Replay 7b — seed 43: COMPLETE, readable — verdict of replay 7b
+
+| file | seed | ok | code | tools | fr | qa | niah | truncated | skipped | wall | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- | :--: | --- | --- |
+| `alpie-7b-s43.jsonl` | 43 | 87/91 | 29/30 | 13/15 | 14/15 | 20/20 | 11/11 | 0 | 0 | 41.4 min | 173 081 |
+
+Played 29/12 09:29Z → 10:11Z (cycle of the 09:25Z tir; the c206 window did not open) on the
+versioned bench v3c (`:5031`, pid 39180), under `PREREGISTRATION-7b.md` with amendments A1 and A2.
+Not passed (4): `c22`, `f15`, `t05`, `t12`.
+
+**Verdict, under the registered rule** (cycle reading of the dated end, kept by A2): both passes
+readable, M = (82 + 87)/2 = 84.5/91, T = (9 + 13)/2 = 11.0/15 → M ≥ 84.2 and T < 13 →
+**« clears on text, not on tools »**. Under the strict-hour reading of A2, seed 43 is played
+after the dated end and seed 42 alone gives M = 82/91, T = 9/15 → « below both references on the
+same ruler ». Both readings are on #583. This pass decides no adoption. Full reading: `../NOTES.md`,
+section « Replay 7b, seed 43 ».
