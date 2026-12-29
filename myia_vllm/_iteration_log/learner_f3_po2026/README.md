@@ -9,6 +9,11 @@ the judge — where the small model fails and a big one succeeds, the notebook d
   a model.
 - `F3-PASS2/oracle.json` — the two fresh runs, cell by cell, and the cells kept.
 - `F3-PASS2/prompts.sha256` — the five prompts, pinned by sha256.
+- `RESULTS-F3-PASS2-ARMS-A-B.md` — arms A and B as measured on 29/12 (4 exact of 8 answered
+  calls, cell 30 refused by the 8 192-token slot), what the pass says about the instrument, and
+  amendment A1 (cell 30 asked again on a one-slot instance).
+- `F3-PASS2/alpie-pass2-armA.jsonl`, `alpie-pass2-armB.jsonl`, `alpie-pass2-report.json` — the 20
+  records and their summary.
 
 Pass 1 (po-2028, Voltron-1.1-mini, the same notebook blob): #1030 comments `8176686065`
 (pre-registration) and `8184757302` (measured).

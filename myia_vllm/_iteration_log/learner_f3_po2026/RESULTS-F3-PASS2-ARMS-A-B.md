@@ -1,0 +1,89 @@
+# F3 pass 2 — arms A and B measured (Alpie Seed 9B, `Sudoku-01-Backtracking-Python`)
+
+Played on 2026-12-29, arm A from 16:25:43Z to 16:25:50Z and arm B from 16:28:58Z to 16:29:02Z,
+lane `myia-po-2026:vllm`, under `PREREGISTRATION-F3-PASS2.md` (commit `27e686d03f`, posted on #1030
+as `8192154601` at 16:25:29Z, before the first call). Runner unchanged, sha256 `bb16bd86…`.
+20 records: `F3-PASS2/alpie-pass2-armA.jsonl` (sha256 `37486d63…`), `F3-PASS2/alpie-pass2-armB.jsonl`
+(`1d048968…`), summary `F3-PASS2/alpie-pass2-report.json`.
+
+## Counters
+
+| | arm A `alpie-free` | arm B `alpie-off` |
+| --- | --- | --- |
+| records | 10 | 10 |
+| calls answered (HTTP 200) | 8 | 8 |
+| calls refused (HTTP 400) | 2 (cell 30, both passes) | 2 (cell 30, both passes) |
+| exact, strict rule — out of 10 records | 4 | 4 |
+| exact, strict rule — out of 8 answered calls | 4 | 4 |
+| exact, envelope rule | 4 | 4 |
+| cut by `max_tokens` | 0 | 0 |
+| cells exact on both passes | 2 and 13 | 2 and 13 |
+| cells non-exact on both passes | 4 and 6 | 4 and 6 |
+| stability: same answer at pass 1 and pass 2 | 4 of 4 answered cells | 4 of 4 |
+| completion tokens per answered call (cells 2, 4, 6, 13) | 9, 26, 32, 22 | same |
+| latency per answered call | 0.4–1.3 s | 0.3–0.6 s |
+| prompt tokens (cells 2, 4, 6, 13) | 588, 777, 2 065, 4 042 | same |
+
+**Arms A and B give the same eight answers, byte for byte.** On the trial service the default regime
+writes no reasoning: 9 to 32 completion tokens per answer, and the usage carries no
+`reasoning_tokens`. The arm « thinking as served » is therefore not a thinking arm. To measure
+this learner thinking, the request has to ask for it; that is not registered here.
+
+## Cell by cell
+
+| cell | oracle | answer of the learner (both passes, both arms) | reading |
+| --- | --- | --- | --- |
+| 2 | `Imports OK : time, typing, numpy` | the same | exact |
+| 4 | `Dossier Puzzles: Puzzles`, then the list of six files | `Dossier Puzzles: Puzzles`, then `['easy.txt', 'medium.txt', 'hard.txt']` | not exact (line ratio 0.5): the file names are invented; the listing depends on the folder and is not in the notebook |
+| 6 | the test grid (9 lines), then `Cases vides: 36` | the output of cell 4, with other invented names | not exact (0.0): the learner answers with another cell's output |
+| 13 | `Puzzles faciles chargés: 10`, `Puzzles difficiles chargés: 11` | the same | exact |
+| 30 | `Nombre de solutions: 0` | refused: `exceed_context_size_error`, « request (9881 tokens) exceeds the available context size (8192 tokens) » | not asked |
+
+## Readings under the registered rules
+
+- **R1 (arm A)**: 4 exact answers out of 10 records, 4 out of 8 answered calls → « reads it in
+  part » on this notebook. Two cells of four are exact and stable; the two others are not, for
+  reasons that are not about the notebook (below).
+- **R2 (arm B)**: 4 out of 10 under the 300-token cap of pass 1 — nothing was cut, since this
+  learner writes 9 to 32 tokens here. Pass 1 (Voltron-1.1-mini, reasoning not cut, same cap): 0
+  out of 10, all cut at 300. The two readings do not isolate the cap: learner, rendering and
+  engine all differ.
+- **R3**: 4 of 4 answered cells identical between the two passes, in each arm.
+- **R4, R5, R6** (the control): not played; arm C is registered for c211.
+
+## What the pass says about the instrument
+
+1. **The trial service has 8 192 tokens of context per slot.** Its process runs `-c 32768 -np 4`
+   (read on the process after the refusal). The pin of the pre-registration named `-c 32768`
+   alone: incomplete. A prompt of 9 881 tokens (cell 30) is refused. Amendment A1 below.
+2. **The prompt carries no cell boundary.** The learner has to count blocks to find « cell 6 »,
+   and answered with the output of cell 4. The traces of pass 1 show the same search (« We need
+   to figure out what cell 6 refers to ») before the cut. F3 measures two things at once: finding
+   the cell and predicting its output. For a pass 3: explicit cell markers, under a new
+   pre-registration, both renderings on the same cells.
+3. **Some cells cannot be read from the notebook.** Cell 4 lists a folder; cell 13 counts the
+   lines of a file. A wrong answer there says nothing about the clarity of the notebook. For a
+   pass 3: tag these cells « depends on the environment » before asking.
+4. **A prompt pinned by sha256 without its builder is not replayable from another seat** (7 680
+   renderings tried against pass 1, none matches): the builder goes into the repository.
+
+## Amendment A1 (written 2026-12-29T16:35Z, before the calls it allows)
+
+- **Measured**: the two calls of cell 30, in each arm, were refused by the trial service (HTTP
+  400: 9 881 prompt tokens against 8 192 per slot). A failure of the instrument, not an answer of
+  the learner.
+- **Change**: cell 30 is asked again on a second loopback instance of the same GGUF (sha256
+  `6395c97d…`) with one slot of 32 768 tokens — `-ngl 99 -c 32768 -np 1 --jinja --host 127.0.0.1
+  --port 5031`, no `--reasoning-format`, so the template defaults stay those of the trial
+  service — with the same prompt (sha256 `2872b6dc…`) and the same arm settings: 2 passes × 2
+  arms = 4 calls. The four refused records stay in the files. No other cell is asked again.
+- **Unchanged**: the object, the equality rules, the stop conditions. One launch of the instance,
+  stopped after the calls; the trial service `:5027` is not touched.
+- **Reading**: arms A and B are read on their answered calls, cell 30 included once answered; the
+  reading above (4 of 8) stays written as the first reading. A second refusal is recorded, not
+  retried.
+- **Runner**: the arm variants and the runner's new sha256 are pinned by the commit that
+  implements them, before the launch.
+- **Window**: cycle c211 (tir of 29/12 17:25Z). Dated end unchanged: the tir of 30/12 19:25Z.
+
+Lane: myia-po-2026:vllm

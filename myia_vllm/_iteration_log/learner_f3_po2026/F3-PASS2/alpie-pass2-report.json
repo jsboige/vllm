@@ -1,0 +1,512 @@
+[
+ {
+  "file": "alpie-pass2-armA.jsonl",
+  "arm": [
+   "alpie-free"
+  ],
+  "learner": [
+   "alpie-seed-9b-q4_k_m"
+  ],
+  "model_served": [
+   "alpie-seed-q4"
+  ],
+  "records": 10,
+  "expected": 10,
+  "calls_failed": 2,
+  "exact": 4,
+  "envelope": 4,
+  "cut": 0,
+  "no_final": 0,
+  "empty": 0,
+  "cells_compared": 4,
+  "cells_identical": 4,
+  "tokens_in": 14944,
+  "tokens_out": 178,
+  "reasoning_tokens": 0,
+  "reasoning_tokens_reported": false,
+  "latency_s_min": 0.386,
+  "latency_s_max": 1.309,
+  "rows": [
+   {
+    "cell": 2,
+    "exact": [
+     true,
+     true
+    ],
+    "envelope": [
+     true,
+     true
+    ],
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     9,
+     9
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     588,
+     588
+    ],
+    "latency_s": [
+     0.675,
+     0.386
+    ],
+    "identical": true,
+    "oracle": "Imports OK : time, typing, numpy",
+    "answers": [
+     "\"Imports OK : time, typing, numpy\"",
+     "\"Imports OK : time, typing, numpy\""
+    ]
+   },
+   {
+    "cell": 4,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.5,
+     0.5
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     26,
+     26
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     777,
+     777
+    ],
+    "latency_s": [
+     0.71,
+     0.6
+    ],
+    "identical": true,
+    "oracle": "Dossier Puzzles: Puzzles\nFichiers disponibles: ['Sudoku_Easy51.txt', 'Sudoku_gen_difficile.txt', 'Sudoku_gen_facile.txt', 'Sudoku_gen_moyen.txt', 'Sudoku_hardest.txt', 'Sudoku_top95.txt']",
+    "answers": [
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['easy.txt', 'medium.txt', 'hard.txt']\"",
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['easy.txt', 'medium.txt', 'hard.txt']\""
+    ]
+   },
+   {
+    "cell": 6,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.0,
+     0.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     32,
+     32
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     2065,
+     2065
+    ],
+    "latency_s": [
+     1.187,
+     1.145
+    ],
+    "identical": true,
+    "oracle": "Grille de test:\n9 . 2 | . . 5 | 4 . 3\n1 . . | . 6 3 | . 2 5\n5 . 8 | 4 . 7 | . 6 .\n---------------------\n. 2 6 | 3 . 9 | . . 1\n. 5 7 | . 1 . | 2 9 .\n. 9 . | 6 7 . | 5 3 .\n---------------------\n2 4 . | 5 3 . | 6 . .\n7 . 5 | 2 . . | 3 . 4\n. 8 . | . 4 1 | 9 5 .\n\nCases vides: 36",
+    "answers": [
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['puzzle1.txt', 'puzzle2.txt', 'puzzle3.txt']\"",
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['puzzle1.txt', 'puzzle2.txt', 'puzzle3.txt']\""
+    ]
+   },
+   {
+    "cell": 13,
+    "exact": [
+     true,
+     true
+    ],
+    "envelope": [
+     true,
+     true
+    ],
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     22,
+     22
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     4042,
+     4042
+    ],
+    "latency_s": [
+     1.309,
+     0.521
+    ],
+    "identical": true,
+    "oracle": "Puzzles faciles chargés: 10\nPuzzles difficiles chargés: 11",
+    "answers": [
+     "\"Puzzles faciles chargés: 10\\nPuzzles difficiles chargés: 11\"",
+     "\"Puzzles faciles chargés: 10\\nPuzzles difficiles chargés: 11\""
+    ]
+   },
+   {
+    "cell": 30,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.0,
+     0.0
+    ],
+    "finish": [
+     null,
+     null
+    ],
+    "state": [
+     null,
+     null
+    ],
+    "tokens_out": [
+     null,
+     null
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     null,
+     null
+    ],
+    "latency_s": [
+     0.076,
+     0.017
+    ],
+    "identical": null,
+    "oracle": "Nombre de solutions: 0",
+    "answers": [
+     "\"\"",
+     "\"\""
+    ]
+   }
+  ]
+ },
+ {
+  "file": "alpie-pass2-armB.jsonl",
+  "arm": [
+   "alpie-off"
+  ],
+  "learner": [
+   "alpie-seed-9b-q4_k_m"
+  ],
+  "model_served": [
+   "alpie-seed-q4"
+  ],
+  "records": 10,
+  "expected": 10,
+  "calls_failed": 2,
+  "exact": 4,
+  "envelope": 4,
+  "cut": 0,
+  "no_final": 0,
+  "empty": 0,
+  "cells_compared": 4,
+  "cells_identical": 4,
+  "tokens_in": 14944,
+  "tokens_out": 178,
+  "reasoning_tokens": 0,
+  "reasoning_tokens_reported": false,
+  "latency_s_min": 0.317,
+  "latency_s_max": 0.611,
+  "rows": [
+   {
+    "cell": 2,
+    "exact": [
+     true,
+     true
+    ],
+    "envelope": [
+     true,
+     true
+    ],
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     9,
+     9
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     588,
+     588
+    ],
+    "latency_s": [
+     0.611,
+     0.317
+    ],
+    "identical": true,
+    "oracle": "Imports OK : time, typing, numpy",
+    "answers": [
+     "\"Imports OK : time, typing, numpy\"",
+     "\"Imports OK : time, typing, numpy\""
+    ]
+   },
+   {
+    "cell": 4,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.5,
+     0.5
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     26,
+     26
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     777,
+     777
+    ],
+    "latency_s": [
+     0.554,
+     0.432
+    ],
+    "identical": true,
+    "oracle": "Dossier Puzzles: Puzzles\nFichiers disponibles: ['Sudoku_Easy51.txt', 'Sudoku_gen_difficile.txt', 'Sudoku_gen_facile.txt', 'Sudoku_gen_moyen.txt', 'Sudoku_hardest.txt', 'Sudoku_top95.txt']",
+    "answers": [
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['easy.txt', 'medium.txt', 'hard.txt']\"",
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['easy.txt', 'medium.txt', 'hard.txt']\""
+    ]
+   },
+   {
+    "cell": 6,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.0,
+     0.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     32,
+     32
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     2065,
+     2065
+    ],
+    "latency_s": [
+     0.527,
+     0.5
+    ],
+    "identical": true,
+    "oracle": "Grille de test:\n9 . 2 | . . 5 | 4 . 3\n1 . . | . 6 3 | . 2 5\n5 . 8 | 4 . 7 | . 6 .\n---------------------\n. 2 6 | 3 . 9 | . . 1\n. 5 7 | . 1 . | 2 9 .\n. 9 . | 6 7 . | 5 3 .\n---------------------\n2 4 . | 5 3 . | 6 . .\n7 . 5 | 2 . . | 3 . 4\n. 8 . | . 4 1 | 9 5 .\n\nCases vides: 36",
+    "answers": [
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['puzzle1.txt', 'puzzle2.txt', 'puzzle3.txt']\"",
+     "\"Dossier Puzzles: Puzzles\\nFichiers disponibles: ['puzzle1.txt', 'puzzle2.txt', 'puzzle3.txt']\""
+    ]
+   },
+   {
+    "cell": 13,
+    "exact": [
+     true,
+     true
+    ],
+    "envelope": [
+     true,
+     true
+    ],
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     22,
+     22
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     4042,
+     4042
+    ],
+    "latency_s": [
+     0.419,
+     0.406
+    ],
+    "identical": true,
+    "oracle": "Puzzles faciles chargés: 10\nPuzzles difficiles chargés: 11",
+    "answers": [
+     "\"Puzzles faciles chargés: 10\\nPuzzles difficiles chargés: 11\"",
+     "\"Puzzles faciles chargés: 10\\nPuzzles difficiles chargés: 11\""
+    ]
+   },
+   {
+    "cell": 30,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.0,
+     0.0
+    ],
+    "finish": [
+     null,
+     null
+    ],
+    "state": [
+     null,
+     null
+    ],
+    "tokens_out": [
+     null,
+     null
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     null,
+     null
+    ],
+    "latency_s": [
+     0.015,
+     0.037
+    ],
+    "identical": null,
+    "oracle": "Nombre de solutions: 0",
+    "answers": [
+     "\"\"",
+     "\"\""
+    ]
+   }
+  ]
+ }
+]

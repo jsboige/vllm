@@ -1,0 +1,25 @@
+{
+ "arm": "alpie-off",
+ "learner": "alpie-seed-9b-q4_k_m",
+ "model_served": "alpie-seed-q4",
+ "endpoint": "http://127.0.0.1:5027",
+ "max_tokens": 300,
+ "enable_thinking": false,
+ "started": "2026-12-29T16:28:58Z",
+ "mem_start": {
+  "avail_gib": 18.200267791748047,
+  "commit_pct": 72.3252923204431
+ },
+ "wall_budget_s": 600,
+ "oracle": "oracle.json",
+ "prompts": "prompts.sha256",
+ "records": 10,
+ "stopped": null,
+ "ended": "2026-12-29T16:29:02Z",
+ "sampler": {
+  "n": 8,
+  "min_avail_gib": 17.89,
+  "max_commit_pct": 72.56
+ },
+ "rc": 0
+}
