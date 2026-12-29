@@ -12,11 +12,16 @@ it is set, else with `gh auth token` when `gh` is logged in (read once, never pr
 anonymously (60/h per IP — the shared seat exhausts it). `ids` and `numbers` are compared as
 sets: another order is not a wake, an id added or removed is. One exception, printed `SLID` and
 not a wake: an id that leaves a full `limit=N` window with no new id (see `window_slid`).
+A connection cut before the answer is complete (reset, timeout, truncated body) is read again,
+over IPv4 only, and each retry is printed `RETRY`: a read that needed it is reported, not
+silently passed (see `get`).
 """
 import argparse
+import http.client
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -28,6 +33,37 @@ MANIFEST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", 
 GH = "https://api.github.com/"
 HF = "https://huggingface.co/api/"
 _TOKEN = None
+# The address families of the retries, after the default path (None). Measured on po-2028,
+# 29/12 06:10Z: huggingface.co is answered by 8 IPv6 and 4 IPv4 addresses there, and one TLS
+# handshake in three or four is RESET on the IPv6 path (WinError 10054: the socket is
+# connected, the reset comes at the handshake), 25 of 25 reads succeeded over IPv4, and IPv6
+# to four other hosts was 24 of 24. urllib keeps the first socket that connects, so the reset
+# leaves it no other address to try: a pass of 8 Hub sources ended in exit 2 nearly every
+# time (escalation of 19/12, still open 29/12). The network fact itself is not fixed here.
+RETRIES = (socket.AF_INET, socket.AF_INET)
+BACKOFF = (1.0, 3.0)
+RETRYABLE = (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError)
+_retries_used = 0
+
+
+class _OneFamilyHTTPSHandler(urllib.request.HTTPSHandler):
+    """HTTPS through one address family only: DNS alone is forced, TLS is the default one."""
+
+    def __init__(self, family):
+        super().__init__()
+        self.family = family
+
+    def https_open(self, req):
+        resolve = socket.getaddrinfo
+
+        def one_family(host, port, family=0, type=socket.SOCK_STREAM, proto=0, flags=0):
+            return resolve(host, port, self.family, type, proto, flags)
+
+        socket.getaddrinfo = one_family           # the script is single-threaded
+        try:
+            return self.do_open(http.client.HTTPSConnection, req, context=self._context)
+        finally:
+            socket.getaddrinfo = resolve
 
 
 def _token():
@@ -51,13 +87,42 @@ def _token():
     return _TOKEN or None
 
 
-def get(url):
+def _fetch(url, family=None):
+    """One read; `family` restricts DNS to that address family (None: the system's order)."""
     headers = {"User-Agent": "generic-client/1.0"}
     token = _token() if url.startswith(GH) else None
     if token:
         headers["Authorization"] = "Bearer " + token
-    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+    req = urllib.request.Request(url, headers=headers)
+    if family is None:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    with urllib.request.build_opener(_OneFamilyHTTPSHandler(family)).open(req, timeout=30) as r:
         return json.load(r)
+
+
+def get(url):
+    """The JSON document at `url`, read again over IPv4 when the connection is cut.
+
+    An answer (404, 429, 500) is not retried: the caller reports it as it is. Three cuts in a
+    row raise ONE OSError naming the three, which `main` reports `ERR`: exit 2, never "same".
+    """
+    global _retries_used
+    cuts = []
+    for attempt, family in enumerate((None, *RETRIES)):
+        if attempt:
+            time.sleep(BACKOFF[attempt - 1])
+        try:
+            return _fetch(url, family)
+        except urllib.error.HTTPError:            # a subclass of URLError: an answer, not a cut
+            raise
+        except RETRYABLE as e:
+            cuts.append(f"{type(e).__name__}: {e}")
+            if attempt < len(RETRIES):
+                _retries_used += 1
+                print(f"RETRY {url.split('/')[2]}  {cuts[-1]}  — read again over IPv4 "
+                      f"({attempt + 1}/{len(RETRIES)})")
+    raise OSError(" | ".join(cuts))
 
 
 def key_change(expr, live, old):
@@ -125,11 +190,8 @@ def qualify(ids):
     for i in ids:
         try:
             info = get(HF + "models/" + i)
-            url = "https://huggingface.co/" + i + "/raw/main/config.json"
-            req = urllib.request.Request(url, headers={"User-Agent": "generic-client/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                cfg = json.load(r)
-        except (urllib.error.URLError, KeyError, ValueError) as e:
+            cfg = get("https://huggingface.co/" + i + "/raw/main/config.json")
+        except (OSError, KeyError, ValueError) as e:
             print(f"NEW  {i} | config unreadable: {e}")
             continue
         q = cfg.get("quantization_config") or {}
@@ -207,6 +269,8 @@ def main():
             print(f"baseline written; FROZEN {frozen_keys} key(s) on {frozen_arts} artefact(s): "
                   "a WAKE the next passes will not report — qualify each one before committing")
         return 0
+    if _retries_used:
+        print(f"retries={_retries_used}  (reads that succeeded only over IPv4, one line each above)")
     return 2 if errors else 1 if wakes else 0
 
 
