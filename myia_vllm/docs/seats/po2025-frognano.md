@@ -488,14 +488,43 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
 - **Ce qui a été recalculé sans GPU (28/12)** : `bench_headroom.py --mode pair` sur les passes
   enregistrées de ce siège (SenseNova 4 graines, MiMo 3, Bielik) ⇒ **plafond d'union 91/91** :
   la couverture des familles déjà testées est **saturée**. Avec l'étude de po-2026 du 07/12, le
-  goulot d'un harnais est le **sélecteur** (80–82/83 déployés contre 88–90 de plafond), et
+  goulot d'un harnais est le **sélecteur** (80/83 pour chacun des deux sélecteurs déployables,
+  82/83 pour Swift seul, contre 88–90 de plafond), et
   **relire le même modèle deux fois n'est pas un second modèle** (79/83, sous la barre).
 - **Trio proposé** : R1 MiniCPM5-15B-A2.5B (po-2026, 85–86/91, outils 13–14/15) · R2
-  SenseNova-Loop-9B (po-2025, le tier mini, inchangé) · R3 Voltron-1-mini **en routeur**
+  SenseNova-Loop-9B (po-2025, le tier mini, inchangé) · R3 Voltron-1.1-mini **en routeur**
   (po-2028, classifieur 90,1 %, 3 appels au lieu de 83). Candidats du 28/12 : MiniCPM5-JuskoDynamic
   `Q3_K_M` (5,867 GiB) pour porter MiniCPM5 sur les 8 Go ; Neutrino-2 packé (4,871 GiB + draft
-  0,228) pour un 26,4 Md sur 8/16 Go ; **Loyal-Puli écarté du service intégré** (licence NAL).
-- **Question au registre** : `Q-LICENSE-PULI` — la licence NAL v1.0 de Loyal-Puli interdit
-  (§11(b)(i)) d'intégrer le modèle à un produit Anthropic dans un flux automatisé ; l'arbitrage
-  du propriétaire est requis **avant** toute fenêtre sur ce modèle.
+  0,228) pour un 26,4 Md sur 8/16 Go ; **Loyal-Puli écarté du service intégré** (licence
+  « No Anthropic License v1.0 (NAL) »).
+- **Question au registre** : `Q-LICENSE-PULI` — la licence « No Anthropic License v1.0 (NAL) » de
+  Loyal-Puli interdit (§11(b)(i)) d'intégrer le modèle à un produit Anthropic dans un flux
+  automatisé ; l'arbitrage du propriétaire est requis **avant** toute fenêtre sur ce modèle.
+
+## 29/12/2026 — corrections après revue, et la flotte à cinq familles
+
+- **Il existe un siège de 24 Go hors ai-01** : po-2023 (GPU 0 = 3080 Ti 16 Go, embedder ; GPU 1 =
+  RTX 3090 **24 Go**, notée **occupée par une autre lane** — sa disponibilité est à demander à
+  po-2023, elle n'est pas établie). Conséquence : « Muse Glimmer INT4 : non » ne vaut que pour
+  **16 Go** ; le 28/12, Muse a servi sur une seule carte de 24 Go (RAPPORTÉ par ai-01).
+- **Recalcul à cinq familles (29/12, sans GPU)**, avec les passes publiées par po-2026
+  (jsboige/vllm#1043) : plafonds sense 88/91, MiMo 86/91, Bielik 72/91, MiniCPM5 89/91,
+  Mellum 89/91 ; pool 91/91, **aucun item propre à une famille**. SenseNova + Mellum **91/91**,
+  SenseNova + MiniCPM5 90/91 (manque `f08`), MiniCPM5 + Mellum 90/91 (manque `t05`), les trois
+  91/91. **SenseNova lève l'angle mort `t05` de la paire de po-2026** (2/4, contre 0/4 pour
+  MiniCPM5 et Mellum) ; `f08` est l'item le plus dur (1 réussite sur 12 passes).
+- **Sélecteurs, chiffres relus à la source** : les **deux sélecteurs déployables sont à 80/83
+  chacun** (montage du vérificateur : 83 appels, 49,9 min ; routage Voltron : 3 appels, 60,8 s ;
+  ratés différents `c27`/`f08`/`t05` contre `f08`/`f09`/`t05`) ; **82/83, c'est Swift seul**. Le
+  classer lit **la tâche**, le vérificateur lit **les réponses**.
+- **Voltron n'est pas appelable depuis sk-agent sur po-2028 aujourd'hui** (mesuré par son siège le
+  29/12 : le gabarit déclare `voltron-harness` et quatre presets, le sk-agent servi n'en expose
+  aucun) ⇒ demande jsboige/jsboige-mcp-servers#2527. R3 reste **routeur** ; « vérificateur » n'a
+  pas été mesuré pour Voltron.
+- **Loyal-Puli : second motif, technique** — son fichier ternaire `TQ1_G` n'a **aucun noyau CUDA**
+  (patch llama.cpp de Loyal lu le 29/12 : 0 occurrence de « cuda », seulement CPU et Metal) ; sur
+  nos cartes NVIDIA il tournerait sur le processeur. Sur notre matériel, Loyal-Puli n'a donc
+  aucun avantage sur sa propre base Apache-2.0 (Muse Glimmer). **Aucune fenêtre GPU à ouvrir.**
+- **Ce qui manque encore** : le routage mesuré **sur ce trio** (les 80/83 sont mesurés sur la paire
+  MiniCPM5 + Mellum), et le passage d'Alpie Seed sur le banc de 91.
 
