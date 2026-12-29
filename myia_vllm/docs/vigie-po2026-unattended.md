@@ -10,11 +10,11 @@ operator's view.
 ## Where things are
 
 | What | Where |
-|---|---|
+| --- | --- |
 | task | `vigie-po2026-unattended`, every 15 min, user level (`InteractiveToken`, `LeastPrivilege`): it runs while the user is logged on and asks nothing |
 | copies the task runs | `%LOCALAPPDATA%\vigie-po2026\bin\`: the wrapper, the probe, the generated `vigie_unattended_task.ps1` and its `.launcher.vbs`; a copy that a new one replaces is kept in `bin\_previous\` under its sha256 |
 | state | `%LOCALAPPDATA%\vigie-po2026\state\vigie-unattended.json`, the probe's own `…json.probe.json`, the lock `…json.lock` |
-| journal | `%LOCALAPPDATA%\vigie-po2026\state\vigie-unattended.jsonl`: one JSON line per run |
+| journal | `%LOCALAPPDATA%\vigie-po2026\state\vigie-unattended.json.jsonl` (the state file's name plus `.jsonl`): one JSON line per run |
 | log | `%LOCALAPPDATA%\vigie-po2026\log\vigie.log`: the same lines, readable |
 
 The task's `LastTaskResult` is not a health signal: its launcher does not wait and always exits 0.
@@ -22,7 +22,7 @@ The journal is.
 
 ## Read it
 
-```
+```powershell
 python -I "%LOCALAPPDATA%\vigie-po2026\bin\vigie_po2026_unattended.py" --state "%LOCALAPPDATA%\vigie-po2026\state\vigie-unattended.json" --since 2026-12-29T17:25:00Z
 ```
 
@@ -36,7 +36,7 @@ the journal says so too.
 
 From the repository root; dry-run by default:
 
-```
+```powershell
 powershell -NoProfile -File myia_vllm\scripts\monitoring\register_vigie_unattended.ps1               # prints, writes nothing
 powershell -NoProfile -File myia_vllm\scripts\monitoring\register_vigie_unattended.ps1 -Apply         # stage 1: journal only
 powershell -NoProfile -File myia_vllm\scripts\monitoring\register_vigie_unattended.ps1 -Apply -Post   # stage 2: announcements on the dashboard
@@ -69,8 +69,7 @@ a day, against 12 for the agent's cycles at 2 h (6 at 4 h). The owner of the emb
 ## Not measured
 
 - The false alerts: the reason for stage 1.
-- Stage 2 end to end against the real store: the posting path is tested with fakes only.
-- Whether the RSM host accepts the `author` the wrapper sends; if it refuses, the post is sent again
-  without it and is stamped with the host's default identity.
+- Stage 2 end to end against the real store: the posting path is tested with fakes only. The
+  `author` the wrapper sends is the one the seat's hand-made posts carry, which the host accepts.
 
 Measures and incidents are on the seat's dashboard and in its memory.
