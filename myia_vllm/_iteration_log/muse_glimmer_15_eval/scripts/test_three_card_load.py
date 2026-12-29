@@ -41,6 +41,22 @@ class Cards(unittest.TestCase):
         self.assertEqual(t.readable(t.parse_cards(TWO + row)), {"01:00.0", "72:00.0"})
 
 
+def held_mib(slot1, slot2, slot3):
+    rows = zip((0, 1, 2), ("01", "02", "72"), (slot1, slot2, slot3))
+    return t.parse_cards("".join(f"{i}, GPU-{b}, 00000000:{b}:00.0, 4, 8, 25.0, 480.00, 30, 0, {m}\n" for i, b, m in rows))
+
+
+class FreeCard(unittest.TestCase):
+    def test_the_second_engine_takes_the_card_prod_does_not_use(self):
+        self.assertEqual(t.free_bus(held_mib(22318, 0, 21074)), "02:00.0")   # prod on slots 1 and 3 since 29 Dec
+        self.assertEqual(t.free_bus(held_mib(21748, 20662, 78)), "72:00.0")  # prod on slots 1 and 2 before
+
+    def test_no_choice_when_the_study_or_nobody_holds_the_cards(self):
+        self.assertIsNone(t.free_bus(held_mib(22318, 20500, 21074)))
+        self.assertIsNone(t.free_bus(held_mib(0, 0, 0)))
+        self.assertIsNone(t.free_bus(t.parse_cards(TWO)))
+
+
 class Verdict(unittest.TestCase):
     def test_held(self):
         self.assertEqual(t.verdict(samples(121), [], 120), (True, []))
@@ -84,8 +100,9 @@ class Verdict(unittest.TestCase):
 
 
 class Start(unittest.TestCase):
-    def run_start(self, rows, prod=True):
+    def run_start(self, rows, prod=True, study=()):
         t.read_cards, t.healthy = (lambda: (t.parse_cards(rows), "")), (lambda port: prod)
+        t.study_pids = lambda: None if study is None else list(study)
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             rc = t.cmd_start(argparse.Namespace(apply=False))
@@ -103,6 +120,15 @@ class Start(unittest.TestCase):
         self.assertEqual(self.run_start(TWO)[0], 1)                                     # a card is missing
         self.assertEqual(self.run_start(THREE)[0], 1)                                   # the free card is in use
         self.assertEqual(self.run_start(THREE.replace("20656", "78"), prod=False)[0], 1)  # prod is down
+
+    def test_the_study_of_gpu_1_must_be_over(self):
+        # Seen on 29 Dec 15:02Z: the study computes with 470 MiB on the card, so memory does not show it.
+        rows = THREE.replace("20900", "470")
+        self.assertEqual(self.run_start(rows)[0], 0)
+        rc, out = self.run_start(rows, study=("64568",))
+        self.assertEqual(rc, 1)
+        self.assertIn("STOP", out)
+        self.assertEqual(self.run_start(rows, study=None)[0], 1)   # unreadable is not « over »
 
 
 if __name__ == "__main__":
