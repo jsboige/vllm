@@ -12,7 +12,7 @@ oracle (one fresh kernel per run).  Windows memory counters carry the stop condi
     python -I f3_pass2.py prompts  --nb <notebook.ipynb> --oracle <oracle.json> --out <prompts.sha256> \
                                    [--reference <pass-1.jsonl>]
     python -I f3_pass2.py play     --nb <notebook.ipynb> --oracle <oracle.json> --prompts <prompts.sha256> \
-                                   --arm alpie-free|alpie-off --out <records.jsonl>
+                                   --arm <arm name> [--cells 30] --out <records.jsonl>
     python -I f3_pass2.py report   <records.jsonl> [<records.jsonl> ...] [--json <summary.json>]
     python -I f3_pass2.py selftest                      # scoring and payload checks, no call
 """
@@ -39,6 +39,7 @@ QUESTION = (
     "Quelle est la sortie console exacte de la cellule {n} ? Réponds uniquement par cette sortie."
 )
 ENV_MELLUM = r"C:\Production\vllm-po2026\mellum.env"  # holds VLLM_API_KEY; read in process, never printed
+SK_CONFIG = r"D:\Dev\roo-extensions\mcps\internal\servers\sk-agent\sk_agent_config.json"  # arm C route: read in process, never printed
 AVAIL_START_GIB = 4.0  # below, before the first call: the arm is deferred, no call
 AVAIL_FLOOR_GIB = 1.5  # below, before a call: the arm stops, the records already written stay
 CALL_TIMEOUT_S = 900
@@ -59,8 +60,37 @@ ARMS = {
         "max_tokens": 300,
         "enable_thinking": False,
     },
+    # Amendment A1 (29/12 16:35Z): cell 30 again, on a second loopback instance of the same GGUF
+    # with one slot of 32 768 tokens (:5031). Same learner, same arm settings as alpie-free/alpie-off.
+    "alpie-free-1slot": {
+        "learner": "alpie-seed-9b-q4_k_m",
+        "url": "http://127.0.0.1:5031",
+        "max_tokens": 4096,
+        "enable_thinking": None,
+    },
+    "alpie-off-1slot": {
+        "learner": "alpie-seed-9b-q4_k_m",
+        "url": "http://127.0.0.1:5031",
+        "max_tokens": 300,
+        "enable_thinking": False,
+    },
+    # Arm C, the F7 control: Muse Glimmer 1.5 30B on ai-01 :5002 (the fleet's engine), reached
+    # through the seat's route to it: the hub alias swift-1.5-27b, which has been this model
+    # since 21/12. Thinking as served (reasoning_effort medium by default). A cell whose prompt
+    # counts max_prompt_tokens or more on the engine's /tokenize is not asked.
+    "control-muse": {
+        "learner": "muse-glimmer-15-30b",
+        "url": "http://192.168.0.50:3000/v1",
+        "model": "swift-1.5-27b",
+        "max_tokens": 8192,
+        "enable_thinking": None,
+        "key_config": SK_CONFIG,
+        "key_entry": "qwen3.6-35b-a3b",
+        "max_prompt_tokens": 8000,
+    },
 }
-WALL_BUDGET_S = {"alpie-free": 1500, "alpie-off": 600}  # an arm stops before the call that would exceed it
+WALL_BUDGET_S = {"alpie-free": 1500, "alpie-off": 600, "alpie-free-1slot": 300, "alpie-off-1slot": 300,
+                 "control-muse": 3600}  # an arm stops before the call that would exceed it (control: loop guard)
 
 # rendering styles of the prompt: (markdown/raw cells, code cells, joiner, question joiner)
 MD_STYLES = ("asis", "strip")
@@ -491,6 +521,37 @@ def served_model(url, key):
     return (alpie or ids or [None])[0], ids, st
 
 
+def load_key(arm):
+    """The arm's key, read in process and never printed."""
+    if arm.get("key_config"):
+        with open(arm["key_config"], encoding="utf-8") as fh:
+            d = json.load(fh)
+        entries = d.get("models") or []
+        if isinstance(entries, dict):
+            entries = [dict(v, id=k) if isinstance(v, dict) else {"id": k} for k, v in entries.items()]
+        for e in entries:
+            if e.get("id") == arm["key_entry"]:
+                k = e.get("api_key") or ""
+                if k and "YOUR_" not in k and "<" not in k:
+                    return k
+        return ""
+    return load_env(ENV_MELLUM).get("VLLM_API_KEY", "")
+
+
+def token_count(url, key, model, prompt):
+    """Prompt tokens as the engine counts them (POST /tokenize on the chat messages); None if unreadable."""
+    st, body, _ = http("POST", url.rstrip("/") + "/tokenize",
+                       {"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+                       {"model": model, "messages": [{"role": "user", "content": prompt}]}, timeout=120)
+    if st != 200:
+        return None
+    try:
+        d = json.loads(body)
+        return d["count"] if isinstance(d.get("count"), int) else len(d.get("tokens") or [])
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def cmd_play(a):
     arm = ARMS[a.arm]
     nb, _ = load_nb(a.nb)
@@ -500,6 +561,12 @@ def cmd_play(a):
         raise SystemExit("REFUSED: oracle is not valid")
     pins = read_prompts(a.prompts)
     kept = [int(x) for x in oracle["kept"]]
+    if a.cells:
+        want = [int(x.strip()) for x in a.cells.split(",") if x.strip()]
+        outside = [x for x in want if x not in kept]
+        if outside:
+            raise SystemExit("REFUSED: cells %s are not kept cells %s" % (outside, kept))
+        kept = want
     prompts = {}
     for i in kept:
         p = render(cells, i, oracle["style"])
@@ -508,9 +575,9 @@ def cmd_play(a):
         prompts[i] = p
     if os.path.exists(a.out):
         raise SystemExit("REFUSED: output exists (one launch per arm): %s" % a.out)
-    key = load_env(ENV_MELLUM).get("VLLM_API_KEY", "")
+    key = load_key(arm)
     if not key:
-        raise SystemExit("REFUSED: no key in %s" % ENV_MELLUM)
+        raise SystemExit("REFUSED: no key for arm %s" % a.arm)
     m0 = mem()
     if m0["avail_gib"] < AVAIL_START_GIB:
         print("DEFERRED: seat Available %.2f GiB below %.1f GiB, no call" % (m0["avail_gib"], AVAIL_START_GIB))
@@ -518,6 +585,24 @@ def cmd_play(a):
     model, ids, st = served_model(arm["url"], key)
     if st != 200 or not model:
         raise SystemExit("REFUSED: /v1/models answered HTTP %s ids=%s" % (st, ids))
+    if arm.get("model"):
+        if arm["model"] not in ids:
+            raise SystemExit("REFUSED: model %s is not served by %s (ids=%s)" % (arm["model"], arm["url"], ids[:20]))
+        model = arm["model"]
+    skipped_prompt_tokens, prompt_token_counts = {}, {}
+    if arm.get("max_prompt_tokens"):
+        for i in list(kept):
+            n = token_count(arm["url"], key, model, prompts[i])
+            if n is None:
+                raise SystemExit("REFUSED: /tokenize unreadable for cell %d; the control is not asked" % i)
+            prompt_token_counts[i] = n
+            if n >= arm["max_prompt_tokens"]:
+                skipped_prompt_tokens[i] = n
+                kept.remove(i)
+        print("tokenize counts %s; not asked (>= %d tokens): %s" % (
+            prompt_token_counts, arm["max_prompt_tokens"], skipped_prompt_tokens), flush=True)
+        if not kept:
+            raise SystemExit("REFUSED: every asked cell is at or above %d prompt tokens" % arm["max_prompt_tokens"])
     meta = {
         "arm": a.arm,
         "learner": arm["learner"],
@@ -525,6 +610,7 @@ def cmd_play(a):
         "endpoint": arm["url"],
         "max_tokens": arm["max_tokens"],
         "enable_thinking": arm["enable_thinking"],
+        "cells": kept,
         "started": now(),
         "mem_start": m0,
         "wall_budget_s": WALL_BUDGET_S[a.arm],
@@ -533,6 +619,9 @@ def cmd_play(a):
         "records": 0,
         "stopped": None,
     }
+    if arm.get("max_prompt_tokens"):
+        meta["prompt_token_counts"] = prompt_token_counts
+        meta["skipped_prompt_tokens"] = skipped_prompt_tokens
     smp = Sampler()
     smp.start()
     rc = 0
@@ -587,6 +676,7 @@ def cmd_play(a):
                         exact, envelope, ratio = score(content, rec["oracle_stdout_norm"])
                         rec.update(
                             call_failed=False,
+                            response_model=d.get("model"),
                             answer_state=state,
                             learner_answer_raw=content,
                             match_exact=exact,
@@ -738,6 +828,13 @@ def cmd_selftest(_a):
     assert p["max_tokens"] == 4096 and "chat_template_kwargs" not in p and p["temperature"] == 0.0
     p = payload_for(ARMS["alpie-off"], "m", "x")
     assert p["max_tokens"] == 300 and p["chat_template_kwargs"] == {"enable_thinking": False}
+    # amendment A1 and arm C (added at c211 before their launch)
+    assert ARMS["alpie-free-1slot"]["url"] == "http://127.0.0.1:5031" and ARMS["alpie-free-1slot"]["max_tokens"] == 4096
+    assert ARMS["alpie-off-1slot"]["max_tokens"] == 300 and ARMS["alpie-off-1slot"]["enable_thinking"] is False
+    assert ARMS["alpie-off-1slot"]["url"] == "http://127.0.0.1:5031"
+    p = payload_for(ARMS["control-muse"], "swift-1.5-27b", "x")
+    assert p["max_tokens"] == 8192 and "chat_template_kwargs" not in p and p["model"] == "swift-1.5-27b"
+    assert ARMS["control-muse"]["max_prompt_tokens"] == 8000 and ARMS["control-muse"]["model"] == "swift-1.5-27b"
     assert norm("a\r\nb  \n\n") == "a\nb"
     print("selftest OK: scoring, envelope, line ratio, answer split, payloads, normalisation")
     return 0
@@ -760,6 +857,7 @@ def main():
     s.add_argument("--oracle", required=True)
     s.add_argument("--prompts", required=True)
     s.add_argument("--arm", required=True, choices=sorted(ARMS))
+    s.add_argument("--cells", default=None, help="comma-separated cell indexes to ask (default: every kept cell)")
     s.add_argument("--out", required=True)
     s = sub.add_parser("report")
     s.add_argument("files", nargs="+")

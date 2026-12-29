@@ -86,4 +86,30 @@ this learner thinking, the request has to ask for it; that is not registered her
   implements them, before the launch.
 - **Window**: cycle c211 (tir of 29/12 17:25Z). Dated end unchanged: the tir of 30/12 19:25Z.
 
+### Amendment A1 — launcher (written 2026-12-29T17:50Z, before the calls it allows)
+
+- **Runner**: `myia_vllm/_iteration_log/learner_f3_po2026/scripts/f3_pass2.py`, sha256 (LF)
+  `a9fb7d7a1dc9b2c256681b0610da98de745110160ed546894a4fc86a7fead50c`, 36 734 bytes. The previous
+  pin `bb16bd86…` was re-checked on the committed file before the edit. The diff adds two arm
+  variants, one control arm, a `--cells` filter, a key loader and a `/tokenize` pre-count; the
+  objects, the equality rule, the readings and the record fields of pass 2 are unchanged (a
+  record gains `response_model`).
+- **Arm variants** (same GGUF, same template defaults): `alpie-free-1slot` = A on `127.0.0.1:5031`,
+  max_tokens 4 096, no thinking setting; `alpie-off-1slot` = B on the same URL, max_tokens 300,
+  `enable_thinking=False`. Outputs `F3-PASS2/alpie-pass2-a1-armA.jsonl` and
+  `F3-PASS2/alpie-pass2-a1-armB.jsonl`. `--cells 30` keeps cell 30 only.
+- **Instance**: one `llama-server.exe` of build 13526 from `alpie-seed/llama-b13526-cuda/` on
+  `127.0.0.1:5031` (`-ngl 99 -c 32768 -np 1 --jinja -a alpie-seed-q4`), key given by
+  `--api-key-file` on the existing seat key file; loopback only; stopped by its own pid after
+  the calls; `:5027` (pid 8432) is not touched.
+- **Arm C** (`control-muse`, the F7 control): Muse Glimmer 1.5 30B as served, on the hub
+  `http://192.168.0.50:3000/v1`, alias `swift-1.5-27b`, key read in process from the sk-agent
+  config entry `qwen3.6-35b-a3b` (the LAN port `192.168.0.47:5002` answers `/health` 200 but
+  `/v1/models` 401 with this seat's keys: no engine key here). max_tokens 8 192, thinking as
+  served (`reasoning_effort` default medium). Output `F3-PASS2/muse-pass2-armC.jsonl`. Before
+  each cell the prompt is counted at `/tokenize`; a cell whose count is ≥ 8 000 tokens, or that
+  cannot be counted, is not asked and is listed in `meta.skipped_prompt_tokens`. A wall guard
+  of 60 min stops the loop; it is a guard, not a reading. Announced on workspace-vllm before the
+  calls; the capacity gate must not be red.
+
 Lane: myia-po-2026:vllm
