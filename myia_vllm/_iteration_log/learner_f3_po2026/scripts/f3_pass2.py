@@ -89,7 +89,7 @@ ARMS = {
         "max_prompt_tokens": 8000,
     },
 }
-WALL_BUDGET_S = {"alpie-free": 1500, "alpie-off": 600, "alpie-free-1slot": 300, "alpie-off-1slot": 300,
+WALL_BUDGET_S = {"alpie-free": 1500, "alpie-off": 600, "alpie-free-1slot": 1200, "alpie-off-1slot": 600,
                  "control-muse": 3600}  # an arm stops before the call that would exceed it (control: loop guard)
 
 # rendering styles of the prompt: (markdown/raw cells, code cells, joiner, question joiner)

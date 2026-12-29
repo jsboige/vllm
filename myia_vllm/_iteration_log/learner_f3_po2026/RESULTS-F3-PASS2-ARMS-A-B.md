@@ -89,11 +89,13 @@ this learner thinking, the request has to ask for it; that is not registered her
 ### Amendment A1 — launcher (written 2026-12-29T17:50Z, before the calls it allows)
 
 - **Runner**: `myia_vllm/_iteration_log/learner_f3_po2026/scripts/f3_pass2.py`, sha256 (LF)
-  `a9fb7d7a1dc9b2c256681b0610da98de745110160ed546894a4fc86a7fead50c`, 36 734 bytes. The previous
+  `680552ab3b724a4d005acd87f63025f9310b406fce8aedd9c5330a533971f9b0`, 36 735 bytes. The previous
   pin `bb16bd86…` was re-checked on the committed file before the edit. The diff adds two arm
   variants, one control arm, a `--cells` filter, a key loader and a `/tokenize` pre-count; the
   objects, the equality rule, the readings and the record fields of pass 2 are unchanged (a
-  record gains `response_model`).
+  record gains `response_model`). The pin `a9fb7d7a…` (commit `b515ab283f`) was replaced before
+  any call by a wall budget for the single-slot arms raised from 300 s to 1 200 s (A) and 600 s
+  (B): two passes of up to 4 096 tokens on one card. No other change.
 - **Arm variants** (same GGUF, same template defaults): `alpie-free-1slot` = A on `127.0.0.1:5031`,
   max_tokens 4 096, no thinking setting; `alpie-off-1slot` = B on the same URL, max_tokens 300,
   `enable_thinking=False`. Outputs `F3-PASS2/alpie-pass2-a1-armA.jsonl` and
