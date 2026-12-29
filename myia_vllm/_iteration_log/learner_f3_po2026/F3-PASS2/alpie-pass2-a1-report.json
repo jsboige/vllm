@@ -1,0 +1,152 @@
+[
+ {
+  "file": "alpie-pass2-a1-armA.jsonl",
+  "arm": [
+   "alpie-free-1slot"
+  ],
+  "learner": [
+   "alpie-seed-9b-q4_k_m"
+  ],
+  "model_served": [
+   "alpie-seed-q4"
+  ],
+  "records": 2,
+  "expected": 2,
+  "calls_failed": 0,
+  "exact": 0,
+  "envelope": 0,
+  "cut": 0,
+  "no_final": 0,
+  "empty": 0,
+  "cells_compared": 1,
+  "cells_identical": 1,
+  "tokens_in": 19758,
+  "tokens_out": 1792,
+  "reasoning_tokens": 0,
+  "reasoning_tokens_reported": false,
+  "latency_s_min": 13.158,
+  "latency_s_max": 16.94,
+  "rows": [
+   {
+    "cell": 30,
+    "exact": [
+     false,
+     false
+    ],
+    "envelope": [
+     false,
+     false
+    ],
+    "ratio": [
+     0.0,
+     0.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     896,
+     896
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     9879,
+     9879
+    ],
+    "latency_s": [
+     16.94,
+     13.158
+    ],
+    "identical": true,
+    "oracle": "Nombre de solutions: 0",
+    "answers": [
+     "\"Je ne peux pas exécuter ce notebook ni connaître la sortie exacte de la cellule 30 sans l'exécuter dans un environnement Python. Pour obtenir cette sortie, vou",
+     "\"Je ne peux pas exécuter ce notebook ni connaître la sortie exacte de la cellule 30 sans l'exécuter dans un environnement Python. Pour obtenir cette sortie, vou"
+    ]
+   }
+  ]
+ },
+ {
+  "file": "alpie-pass2-a1-armB.jsonl",
+  "arm": [
+   "alpie-off-1slot"
+  ],
+  "learner": [
+   "alpie-seed-9b-q4_k_m"
+  ],
+  "model_served": [
+   "alpie-seed-q4"
+  ],
+  "records": 2,
+  "expected": 2,
+  "calls_failed": 0,
+  "exact": 2,
+  "envelope": 2,
+  "cut": 0,
+  "no_final": 0,
+  "empty": 0,
+  "cells_compared": 1,
+  "cells_identical": 1,
+  "tokens_in": 19762,
+  "tokens_out": 14,
+  "reasoning_tokens": 0,
+  "reasoning_tokens_reported": false,
+  "latency_s_min": 0.208,
+  "latency_s_max": 0.511,
+  "rows": [
+   {
+    "cell": 30,
+    "exact": [
+     true,
+     true
+    ],
+    "envelope": [
+     true,
+     true
+    ],
+    "ratio": [
+     1.0,
+     1.0
+    ],
+    "finish": [
+     "stop",
+     "stop"
+    ],
+    "state": [
+     "final",
+     "final"
+    ],
+    "tokens_out": [
+     7,
+     7
+    ],
+    "reasoning_tokens": [
+     null,
+     null
+    ],
+    "tokens_in": [
+     9881,
+     9881
+    ],
+    "latency_s": [
+     0.511,
+     0.208
+    ],
+    "identical": true,
+    "oracle": "Nombre de solutions: 0",
+    "answers": [
+     "\"Nombre de solutions: 0\"",
+     "\"Nombre de solutions: 0\""
+    ]
+   }
+  ]
+ }
+]

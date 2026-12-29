@@ -120,4 +120,81 @@ this learner thinking, the request has to ask for it; that is not registered her
   in `meta.skipped_prompt_tokens`. A wall guard of 60 min stops the loop; it is a guard, not a
   reading. Announced on workspace-vllm before the calls; the capacity gate must not be red.
 
+## Amendment A1 — results (played 2026-12-29, 17:51:39Z → 17:52:38Z)
+
+- **Instance**: pid 43268 on `127.0.0.1:5031`, launched 17:49:31Z, listening before 17:50Z,
+  stopped after the two arms by its own pid; GPU 7 107 → 13 307 → 7 092 MiB; seat Available
+  minimum 9.04 GiB (sampler); `:5027` (pid 8432) untouched. Runner pin `680552ab…` (commit
+  `85782aad83`).
+- **Records** (`alpie-pass2-a1-armA.jsonl`, `alpie-pass2-a1-armB.jsonl`): 4 calls, 4 answered,
+  HTTP 200, `finish_reason` stop, `response_model` `alpie-seed-q4`, prompts 9 879 (A) and 9 881
+  (B) tokens — the 2 tokens are the rendered `enable_thinking=False` hint.
+
+| arm | pass | out tokens | reasoning chars | latency | exact | answer |
+|---|---|---|---|---|---|---|
+| A free | 1 | 896 | 3 114 | 16.94 s | no | « Je ne peux pas exécuter ce notebook… » |
+| A free | 2 | 896 | 3 114 | 13.16 s | no | same text |
+| B off | 1 | 7 | 0 | 0.51 s | **yes** | `Nombre de solutions: 0` |
+| B off | 2 | 7 | 0 | 0.21 s | **yes** | same |
+
+- **Counters of pass 2 with A1** (12 records per arm: 10 + 2): A 10 answered, 2 refused, exact 4
+  → **4/10**, envelope 4, cut 0, stability 5/5; B 10 answered, 2 refused, exact 6 → **6/10**,
+  envelope 6, cut 0, stability 5/5. Cell 30 counts once answered.
+- **R1** (arm A, exact / 10): 4/10 → « reads it in part ». **R2** (arm B, under the 300 cap):
+  6/10 — the instrument of pass 1 is no longer below the small learner. **R3**: A 5/5, B 5/5.
+- **Finding — the template default**: on the fresh one-slot instance the free arm wrote 3 114
+  characters of reasoning and declined to predict, while the off arm answered exactly in 7
+  tokens. On the trial service `:5027` the same arm A wrote no reasoning in 8 answered calls
+  (pass 2: A and B byte-identical there). Same binary, same GGUF, same request body: the cause
+  is not established (one slot of 32 768 against four of 8 192, or a server-side default).
+  « The default regime writes no reasoning » is therefore measured on `:5027` only. For a pass 3:
+  set thinking explicitly per arm, and read the served default at `/props` before asking.
+
+## Arm C — the F7 control (played 2026-12-29, 17:54:30Z → 17:59:47Z)
+
+- **Route**: hub `http://192.168.0.50:3000`, alias `swift-1.5-27b` (`response_model`
+  `swift-1.5-27b`); runner pin `0d8ea8ab…` (commit `28d8481551`); `[INFO]` posted on
+  workspace-vllm before the calls; capacity gate green before the launch (1-2 running, 0
+  waiting, 17:51:42Z and ≈17:53Z); seat Available minimum 14.22 GiB, max commit 76.46 %.
+- **Prompt counts** on the engine `/tokenize` (`qwen4-35b-a3b`): 2 → 496, 4 → 669, 6 → 1 809,
+  13 → 3 665, **30 → 9 057, not asked** (rule ≥ 8 000 tokens), as registered.
+- **Calls** (`muse-pass2-armC.jsonl`): 8 records, 8 answered HTTP 200, `finish_reason` stop,
+  state final, cut 0, no refusal. `tokens_in` 13 278, `tokens_out` 10 136 (`reasoning_content`
+  2 092 to 6 802 characters per call; the hub reports no `reasoning_tokens`), latencies 12.6 to
+  73.0 s, 316.1 s in all.
+
+| cell | pass 1 | pass 2 | exact |
+| --- | --- | --- | --- |
+| 2 | `Imports OK : time, typing, numpy` | same | both |
+| 4 | `Imports OK : time, typing, numpy` (the output of cell 2) | « ATTENTION: Dossier Puzzles non trouvé… » | neither |
+| 6 | the grid, identical to the oracle | the grid with `0` in place of `.` on three cells of the first line (ratio 0.923) | pass 1 only |
+| 13 | exact | exact | both |
+| 30 | not asked (9 057 prompt tokens) | not asked | — |
+
+## Readings of pass 2, complete
+
+- **R1** (arm A, exact / 10): 4/10 → « reads it in part ».
+- **R2** (arm B, under the 300 cap): 6/10.
+- **R3**: stability A 5/5, B 5/5; control 2 of 4 cells (cell 6 changed between the passes).
+- **R4** (the control, exact / 10): **5 exact of 8 records asked**; 2 cells exact on both
+  passes (2, 13), 1 on one pass only (6), 1 on neither (4). The bar (8/10) is **not reached**;
+  it could not be even if cell 30 had answered both passes (ceiling 7/10). Per the
+  pre-registration: the exact-match rule is declared **too brittle for a long run** and changes
+  only by a new pre-registration.
+- **R5** (first discriminant): **cell 4 = « defect »** (small learner non-exact on both passes,
+  in A and in B; control non-exact on both passes too: it answered with the output of cell 2,
+  then with an invented error). Cells 2 and 13: the small learner is exact, nothing to ask.
+  Cell 6: the small learner is non-exact on both passes, the control exact at pass 1 only: neither
+  « question to pose » (the control must be exact on both passes) nor « defect »; to re-ask.
+  Cell 30: control not asked, not classifiable (small learner: A non-exact on both passes under
+  A1, B exact on both passes under A1). Count: **1 defect, 0 question to pose**, 1 unresolved,
+  1 not classifiable.
+- **R6** (tokens and seconds per question, per arm — first line of the forecast table):
+
+| arm | answered | prompt tok. | completion tok. | seconds | per cell, 2 passes: out tokens / seconds |
+|---|---|---|---|---|---|
+| A `alpie-free` (`:5027`, then A1 `:5031`) | 10 | 34 702 | 1 970 | 36.6 | 2: 18 / 1.1 · 4: 52 / 1.3 · 6: 64 / 2.3 · 13: 44 / 1.8 · 30: 1 792 / 30.1 |
+| B `alpie-off` (`:5027`, then A1 `:5031`) | 10 | 34 706 | 192 | 4.5 | 2: 18 / 0.9 · 4: 52 / 1.0 · 6: 64 / 1.0 · 13: 44 / 0.8 · 30: 14 / 0.7 |
+| C `control-muse` (hub) | 8 | 13 278 | 10 136 | 316.1 | 2: 1 059 / 85.6 · 4: 2 667 / 67.1 · 6: 3 784 / 89.4 · 13: 2 626 / 74.0 · 30: not asked |
+
 Lane: myia-po-2026:vllm
