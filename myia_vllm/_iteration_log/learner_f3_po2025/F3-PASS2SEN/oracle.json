@@ -1,0 +1,110 @@
+{
+ "at": "2026-12-29T20:58:16Z",
+ "seat": "myia-po-2025:vllm",
+ "notebook": {
+  "git_blob_sha": "504337b6514e84fd346f34dd003208991126718c",
+  "sha256": "d88d6755fb440b31d86ab9cd78ef6a4b5d6a36b4729ee12c6e0726eb807de054",
+  "bytes": 140859,
+  "path": "MyIA.AI.Notebooks/Sudoku/Sudoku-01-Backtracking-Python.ipynb"
+ },
+ "coursia_commit_folder": "51697cc5a27ab2d84efbdb9281f62af351a4173e",
+ "puzzles_dir_listing": [
+  "Sudoku_Easy51.txt",
+  "Sudoku_gen_difficile.txt",
+  "Sudoku_gen_facile.txt",
+  "Sudoku_gen_moyen.txt",
+  "Sudoku_hardest.txt",
+  "Sudoku_top95.txt",
+  "effort_labels.csv"
+ ],
+ "executed_cells": "code cells 0..30 in order",
+ "candidate_rule": "code cells whose stored outputs are only non-empty stdout, <= 600 chars, source without EXERCICE, time.perf_counter, time.time, time.process_time, random, datetime; the first 5",
+ "candidates": [
+  2,
+  4,
+  6,
+  13,
+  30
+ ],
+ "fresh_seconds": [
+  23.92,
+  16.01
+ ],
+ "fresh_host": {
+  "python": "3.13.14",
+  "nbclient": "0.10.4"
+ },
+ "cells": {
+  "2": {
+   "stored_stdout": "Imports OK : time, typing, numpy\n",
+   "stored_differs_from_fresh": false,
+   "run1": "Imports OK : time, typing, numpy\n",
+   "run2": "Imports OK : time, typing, numpy\n",
+   "run1_other_outputs": [],
+   "errors": [],
+   "two_runs_equal": true,
+   "reference_po2026_equal": true
+  },
+  "4": {
+   "stored_stdout": "Dossier Puzzles: Puzzles\nFichiers disponibles: ['Sudoku_Easy51.txt', 'Sudoku_hardest.txt', 'Sudoku_top95.txt']\n",
+   "stored_differs_from_fresh": true,
+   "run1": "Dossier Puzzles: Puzzles\nFichiers disponibles: ['Sudoku_Easy51.txt', 'Sudoku_gen_difficile.txt', 'Sudoku_gen_facile.txt', 'Sudoku_gen_moyen.txt', 'Sudoku_hardest.txt', 'Sudoku_top95.txt']\n",
+   "run2": "Dossier Puzzles: Puzzles\nFichiers disponibles: ['Sudoku_Easy51.txt', 'Sudoku_gen_difficile.txt', 'Sudoku_gen_facile.txt', 'Sudoku_gen_moyen.txt', 'Sudoku_hardest.txt', 'Sudoku_top95.txt']\n",
+   "run1_other_outputs": [],
+   "errors": [],
+   "two_runs_equal": true,
+   "reference_po2026_equal": true
+  },
+  "6": {
+   "stored_stdout": "Grille de test:\n9 . 2 | . . 5 | 4 . 3 \n1 . . | . 6 3 | . 2 5 \n5 . 8 | 4 . 7 | . 6 . \n---------------------\n. 2 6 | 3 . 9 | . . 1 \n. 5 7 | . 1 . | 2 9 . \n. 9 . | 6 7 . | 5 3 . \n---------------------\n2 4 . | 5 3 . | 6 . . \n7 . 5 | 2 . . | 3 . 4 \n. 8 . | . 4 1 | 9 5 . \n\nCases vides: 36\n",
+   "stored_differs_from_fresh": false,
+   "run1": "Grille de test:\n9 . 2 | . . 5 | 4 . 3 \n1 . . | . 6 3 | . 2 5 \n5 . 8 | 4 . 7 | . 6 . \n---------------------\n. 2 6 | 3 . 9 | . . 1 \n. 5 7 | . 1 . | 2 9 . \n. 9 . | 6 7 . | 5 3 . \n---------------------\n2 4 . | 5 3 . | 6 . . \n7 . 5 | 2 . . | 3 . 4 \n. 8 . | . 4 1 | 9 5 . \n\nCases vides: 36\n",
+   "run2": "Grille de test:\n9 . 2 | . . 5 | 4 . 3 \n1 . . | . 6 3 | . 2 5 \n5 . 8 | 4 . 7 | . 6 . \n---------------------\n. 2 6 | 3 . 9 | . . 1 \n. 5 7 | . 1 . | 2 9 . \n. 9 . | 6 7 . | 5 3 . \n---------------------\n2 4 . | 5 3 . | 6 . . \n7 . 5 | 2 . . | 3 . 4 \n. 8 . | . 4 1 | 9 5 . \n\nCases vides: 36\n",
+   "run1_other_outputs": [],
+   "errors": [],
+   "two_runs_equal": true,
+   "reference_po2026_equal": true
+  },
+  "13": {
+   "stored_stdout": "Puzzles faciles chargés: 10\nPuzzles difficiles chargés: 11\n",
+   "stored_differs_from_fresh": false,
+   "run1": "Puzzles faciles chargés: 10\nPuzzles difficiles chargés: 11\n",
+   "run2": "Puzzles faciles chargés: 10\nPuzzles difficiles chargés: 11\n",
+   "run1_other_outputs": [],
+   "errors": [],
+   "two_runs_equal": true,
+   "reference_po2026_equal": true
+  },
+  "30": {
+   "stored_stdout": "Nombre de solutions: 0\n",
+   "stored_differs_from_fresh": false,
+   "run1": "Nombre de solutions: 0\n",
+   "run2": "Nombre de solutions: 0\n",
+   "run1_other_outputs": [],
+   "errors": [],
+   "two_runs_equal": true,
+   "reference_po2026_equal": true
+  }
+ },
+ "withdrawn": [],
+ "kept": [
+  2,
+  4,
+  6,
+  13,
+  30
+ ],
+ "valid": true,
+ "reference_po2026": {
+  "at": "2026-12-29T16:14:34Z",
+  "coursia_main_commit_puzzles": "174719c26b4f27e67a68d5b79247d2e1152373f7",
+  "file_sha256": "6764ad2acca0e9e9abe1869bc9afd2fa284c04aca914b294fa77375e86a9bd17"
+ },
+ "style": {
+  "md": "asis",
+  "code": "py",
+  "join": "\n\n",
+  "qjoin": "\n\n"
+ },
+ "prompts": "those of pass 2 (po-2026, PR #1061 head 36a09ae28ea6afcefe9ad5d2f1cbab05552f4959), sha256 pinned in the launcher"
+}
