@@ -111,3 +111,47 @@ for MiniCPM5 in a harness is a separate pre-registration.
 Measurement at the earliest in the cycle of the 09:25Z tir, at the latest in that of 13:25Z
 (29/12). If the window has not opened by then: a dated pause is written on #583. Any amendment is
 written, committed and pushed before the action it concerns, and numbered.
+
+## Amendment A1: outcome of the c207 launch; the service pass is « not measured » (URL error in this lane's runner); seeds 44–45 and the corrected service pass in the next window
+
+Written on 2026-12-29 in cycle c207, after reading the two seed passes and the service log of
+the c207 launch, before any further launch.
+
+**The two seed passes, as the registered rule reads them.** Seed 42: 84/91 (code 30/30, tools
+11/15, fr 13/15, qa 19/20, niah 11/11), truncated 1 (`t10`, at 8 192 tokens), 0 skipped,
+0 failed call, 11.2 min, 71 225 completion tokens. Seed 43: 85/91 (code 29/30, tools 13/15, fr
+12/15, qa 20/20, niah 11/11), 0 truncated, 0 skipped, 0 failed call, 12.1 min, 84 765 completion
+tokens. Both readable. Q = (84 + 85)/2 = **84.5/91**, T = (11 + 13)/2 = **12.0/15** (reference A:
+85.5 and 13.5). Q ≥ 84.0 holds, T ≥ 12.5 does not → **« below the Q4_K_M »**; Q ≥ 83.5 and
+T ≥ 11.5 → it is written **« within the attribution bound »** (drop of 1.0 item on Q, 1.5 on T;
+the quant is not blamed). Under the registered rule, seeds 44 and 45 are due in a later cycle.
+
+**The service pass: « not measured », by a fault of this lane's runner.** The runner passed
+`http://127.0.0.1:5031/v1` to `service_qual.py`, which appends `/v1/chat/completions` itself:
+every call went to `/v1/v1/chat/completions` and got `404 File Not Found` from the bench instance
+(S3 rate 404; S4 tools 0/8, http failed 8; S2 0/40, failed 40; 0.7 s in all). Log
+`.tmp/minicpm5-jusko-q3km/service_qual.log`; result
+`.tmp/s6/service_qual_minicpm5-jusko-q3km_20261229T103906Z.json`. Under the stop conditions
+(« a failed call makes its pass unreadable; the pass is not retried in this launch ») the service
+pass is not replayed in the c207 launch, and no second launch is made in this cycle. The fault is
+the instrument's, not the model's: nothing is concluded about MiniCPM5 on the 40-task pass.
+
+**Corrected runner.** `scripts/bench91_minicpm5.ps1` changed by two lines: the service pass now
+receives the server root `http://127.0.0.1:$Port` (the call of line 113), and a proof line
+`SERVICE url=… model=…` is printed before it. New LF sha256
+`29c7e1b660367298abaf0efba8f3f507a1712b7ce9c9ae7b4f31cecbe18c8efc` (0 CRLF); parse errors 0
+under PowerShell 7.6.11 and 5.1.26100.10248. Its previous version, the one that ran at c207, was
+`e94f0975…` (the pin above).
+
+**Next window: one launch = seeds 44 and 45 on v3c (`-Seeds @(44, 45)`, budget 75 min each),
+then the service pass, with the corrected runner** and the same pins, server arguments, host
+guard, « fits » reading, stop conditions, trial service `:5027` left up, no second launch in a
+cycle. Earliest: the cycle of the 11:25Z tir; latest: the cycle of the 13:25Z tir; if the window
+has not opened by then, dated pause on #583.
+
+**Reading with four seeds.** Q and T are the mean over the four seeds played (ok/91 and tools/15)
+at the bars registered above, unchanged (Holds: Q ≥ 84.0 and T ≥ 12.5; Below: 80 ≤ Q < 84.0 or
+Q ≥ 80 with T < 12.5; Far below: Q < 80; « within the attribution bound » while Q ≥ 83.5 and
+T ≥ 11.5). The two-seed reading (Q 84.5, T 12.0, « below, within the attribution bound ») stays
+the registered first reading and is reported next to it. The service pass reads S2 out of 40 and
+S4 out of 8 as registered.

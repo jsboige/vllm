@@ -110,7 +110,8 @@ try {
     $svc = 'D:\Dev\vllm\myia_vllm\_iteration_log\alpie_seed_eval_po2026\scripts\service_qual.py'
     if ((Test-Path $svc) -and ($commit -lt 96) -and ($ramGio -ge 1.5)) {
         $sw2 = [Diagnostics.Stopwatch]::StartNew()
-        & python -I $svc $Alias "http://127.0.0.1:$Port/v1" $Alias --workers 4 *> (Join-Path $OutDir 'service_qual.log')
+        Write-Output ("SERVICE url=http://127.0.0.1:{0} model={1} (service_qual.py appends /v1/chat/completions)" -f $Port, $Alias)
+        & python -I $svc $Alias "http://127.0.0.1:$Port" $Alias --workers 4 *> (Join-Path $OutDir 'service_qual.log')
         Write-Output ("SERVICE rc={0} wall_s={1}" -f $LASTEXITCODE, [math]::Round($sw2.Elapsed.TotalSeconds, 1))
     } else {
         Write-Output ('SERVICE skipped (script absent or host guard read commit_pct={0} ram_free_gio={1})' -f $commit, $ramGio)

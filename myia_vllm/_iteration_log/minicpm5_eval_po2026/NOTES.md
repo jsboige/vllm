@@ -328,3 +328,69 @@ of `content` for the non-streaming scorers; thinking-on answers can spend the wh
 in `reasoning_content`; `vllm serve --help` fails in a container without `--gpus` and its
 full form is `--help=all` in the nightly; the registered tool parser is `minicpm5` although
 its file is `minicpm5xml_tool_parser.py`.
+
+## Pass 8 — JuskoDynamic Q3_K_M on the versioned 91-item bench (played 2026-12-29, 10:15Z → 10:39Z): seeds 42 and 43 readable, « below the Q4_K_M, within the attribution bound »; service pass not measured (runner URL bug)
+
+Pre-registration: `PREREGISTRATION-8-juskodynamic.md` (commit `32a8a1c891`, written and pushed
+before the download and the first call) with amendment A1 of the same file; decision of record
+#583 comment `8175203540`. Candidate proposed by po-2025:vllm (28/12 21:22:50Z). **One launch**,
+no second launch in the cycle, no retry.
+
+**Weights**: `jackjusko/MiniCPM5-15B-A2.5B-JuskoDynamic-GGUF` revision `0ad2eec8…`, file
+`JuskoDynamic-MiniCPM5-15B-A2.5B-Q3_K_M.gguf`, 6 299 670 560 bytes (5.87 GiB), sha256
+`b682f7d8…` — downloaded at the pinned revision into `.tmp/models/minicpm5-jusko-q3km-c207/`
+(767 s, 8 range connections; the 8 part files were removed after the final sha256 matched;
+the runner re-checked the hash). Engine: `llama-server` b13526 (1.2.0-dev, `d2413cefa`),
+**no drafter**, on loopback `:5031` (pid 45324, one slot of 32 768 tokens,
+`-ngl 99 --jinja --reasoning-format deepseek --min-p 0`). Profile `sense_fleet` (thinking on),
+`max_tokens` 8192. Bench `mech_bench_v3c_20261203.py` through `bench91_wrap_v3c.py`. Smoke
+`q01` ok (99 tokens, 2.41 s). Runner: `scripts/bench91_minicpm5.ps1`.
+
+**Two families on one card — « fits »**: the instance reported ready at 10:15:41Z (GPU
+14 205 / 16 174 MiB used, 1 969 free — the trial service `:5027` plus the bench instance) and
+completed seed 42 while `:5027` answered 200 on `/health` before (10:14:34Z) and after (10:40Z;
+pid 8432 untouched). After the stop: GPU 7 075 / 9 099 MiB; nothing on `:5031`.
+
+| seed | wall | ok | code | tools | fr | qa | niah | truncated | skipped | completion tokens | per passed item |
+| :--: | --- | :--: | :--: | :--: | :--: | :--: | :--: | --- | :--: | --- | :--: |
+| 42 | 11.2 min (672.3 s) | **84/91** | 30/30 | 11/15 | 13/15 | 19/20 | 11/11 | 1 (`t10`, at 8 192) | 0 | 71 225 | 848 |
+| 43 | 12.1 min (727.2 s) | **85/91** | 29/30 | 13/15 | 12/15 | 20/20 | 11/11 | 0 | 0 | 84 765 | 997 |
+
+- Both passes **readable**: 91 records each, 0 failed call, 0 `skipped_budget`.
+- **Not passed, seed 42 (6 failed + 1 truncated)**: `t04` (`no tool + tokyo | calls=`), `t05`
+  (`no tool + 21 | calls=get_weather`), `t10` (truncated at 8 192), `t13`
+  (`lookup + reports missing | calls=lookup`), `f08` (grammar), `f09` (future tense), `q16`
+  (mismatch). **Seed 43 (6)**: `c19` (`duration_seconds("P2DT3H") == 183600` assertion), `t05`,
+  `t06` (`price + calc + 50 | calls=get_stock_price`), `f08` (grammar), `f09` (future tense),
+  `f14` (sorted decimals). `f08`, `f09` and `t05` fail on both seeds.
+- **Reading, rule of pre-registration 8** (two seeds): Q = (84 + 85)/2 = **84.5/91**, T =
+  (11 + 13)/2 = **12.0/15** (reference A, official Q4_K_M with drafter: 85.5 and 13.5).
+  Q ≥ 84.0 holds, T ≥ 12.5 does not → **« below the Q4_K_M »**; Q ≥ 83.5 and T ≥ 11.5 →
+  written **« within the attribution bound »** (drop of 1.0 item on Q, 1.5 on T; the quant is
+  not blamed: the weights differ from reference A by quant, build and drafter at once). Under
+  the rule, seeds 44 and 45 are due in a later cycle; amendment A1 registers them with the
+  four-seed mean as Q and T.
+- **Token cost** (descriptive, no bar): 848 and 997 completion tokens per passed item, mean
+  922.5 — ×1.30 the mean of the eight reference passes (712) and ×1.08 reference A (851.5).
+  Per item, seed 42 / seed 43: code 1 122 / 1 603, tools 854 (skewed by the 8 192-token `t10`)
+  / 464, fr 1 308 / 1 669, qa 208 / 200, niah 87 / 62. Wall 11.2 and 12.1 min against 9.3 and
+  8.9 min for reference A.
+- **Pair readings** (`bench_headroom.py --mode pair`, no threshold; Jusko seed 42 first):
+  against the four MiniCPM5 passes union 88–89/91, intersection 80–82; against the four Mellum
+  passes union 87–90/91, intersection 78–81. Seed 43 first: against MiniCPM5 union 86–88/91,
+  intersection 82–85; against Mellum union 88–90/91, intersection 79–81. Self over the two
+  passes: k=1 88/91, k=2 81/91; always 81, never 3 (`f08`, `f09`, `t05`), flaky 7 (`c19`, `f14`,
+  `q16`, `t04`, `t06`, `t10`, `t13`).
+- **Service pass: « not measured », by a fault of this lane's runner**. The runner passed
+  `http://127.0.0.1:5031/v1` to `service_qual.py`, which appends `/v1/chat/completions` itself:
+  every call went to `/v1/v1/chat/completions` → `404 File Not Found` (S3 rate 404; S4 0/8,
+  http failed 8; S2 0/40, failed 40; 0.7 s in all). Log `.tmp/minicpm5-jusko-q3km/service_qual.log`,
+  result `.tmp/s6/service_qual_minicpm5-jusko-q3km_20261229T103906Z.json`. Under the stop
+  conditions the pass is not retried in this launch; nothing is concluded about MiniCPM5 on
+  the 40-task pass (Alpie Seed 33/40 and 8/8 tools, Mellum 20/40 and 8/8). Corrected runner
+  (LF sha256 `29c7e1b6…`): URL = server root, plus a `SERVICE url=…` proof line. It is replayed
+  with seeds 44 and 45 in the next window (amendment A1).
+- **Exports**: `passes_20261229/minicpm5-jusko-q3km-s42.jsonl`, `-s43.jsonl` (verdicts only, no
+  model text), `passes_20261229/README.md`. Full passes stay in `.tmp/minicpm5-jusko-q3km/`.
+- **Not measured here**: service pass (URL bug), seeds 44–45, other quants (Q4_K_M not played),
+  drafters, 131 K context, throughput on this seat.
