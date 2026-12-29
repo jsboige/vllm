@@ -89,13 +89,18 @@ this learner thinking, the request has to ask for it; that is not registered her
 ### Amendment A1 — launcher (written 2026-12-29T17:50Z, before the calls it allows)
 
 - **Runner**: `myia_vllm/_iteration_log/learner_f3_po2026/scripts/f3_pass2.py`, sha256 (LF)
-  `680552ab3b724a4d005acd87f63025f9310b406fce8aedd9c5330a533971f9b0`, 36 735 bytes. The previous
+  `0d8ea8abcdb8908f20abedbdcfc90c37258d103280633a6ae1f64c56b79adb88`, 37 312 bytes. The previous
   pin `bb16bd86…` was re-checked on the committed file before the edit. The diff adds two arm
   variants, one control arm, a `--cells` filter, a key loader and a `/tokenize` pre-count; the
   objects, the equality rule, the readings and the record fields of pass 2 are unchanged (a
   record gains `response_model`). The pin `a9fb7d7a…` (commit `b515ab283f`) was replaced before
   any call by a wall budget for the single-slot arms raised from 300 s to 1 200 s (A) and 600 s
-  (B): two passes of up to 4 096 tokens on one card. No other change.
+  (B): two passes of up to 4 096 tokens on one card. The pin `680552ab…` (commit `85782aad83`)
+  was replaced before any arm C call, after a refused start (HTTP 404, no call made): the hub
+  URL carries no `/v1` (the runner appends `/v1/models` and `/v1/chat/completions`), and the
+  prompt count is read on the engine `http://192.168.0.47:5002/tokenize` (200 without a key,
+  model `qwen4-35b-a3b`) because the hub has no `/tokenize` route (404). A1 ran under the
+  680552ab… pin; its two outputs are those of that launch.
 - **Arm variants** (same GGUF, same template defaults): `alpie-free-1slot` = A on `127.0.0.1:5031`,
   max_tokens 4 096, no thinking setting; `alpie-off-1slot` = B on the same URL, max_tokens 300,
   `enable_thinking=False`. Outputs `F3-PASS2/alpie-pass2-a1-armA.jsonl` and
@@ -105,13 +110,14 @@ this learner thinking, the request has to ask for it; that is not registered her
   `--api-key-file` on the existing seat key file; loopback only; stopped by its own pid after
   the calls; `:5027` (pid 8432) is not touched.
 - **Arm C** (`control-muse`, the F7 control): Muse Glimmer 1.5 30B as served, on the hub
-  `http://192.168.0.50:3000/v1`, alias `swift-1.5-27b`, key read in process from the sk-agent
-  config entry `qwen3.6-35b-a3b` (the LAN port `192.168.0.47:5002` answers `/health` 200 but
-  `/v1/models` 401 with this seat's keys: no engine key here). max_tokens 8 192, thinking as
-  served (`reasoning_effort` default medium). Output `F3-PASS2/muse-pass2-armC.jsonl`. Before
-  each cell the prompt is counted at `/tokenize`; a cell whose count is ≥ 8 000 tokens, or that
-  cannot be counted, is not asked and is listed in `meta.skipped_prompt_tokens`. A wall guard
-  of 60 min stops the loop; it is a guard, not a reading. Announced on workspace-vllm before the
-  calls; the capacity gate must not be red.
+  `http://192.168.0.50:3000` (no `/v1`), alias `swift-1.5-27b`, key read in process from the
+  sk-agent config entry `qwen3.6-35b-a3b` (the LAN port `192.168.0.47:5002` answers `/health`
+  200 but `/v1/models` 401 with this seat's keys: no engine key here). max_tokens 8 192,
+  thinking as served (`reasoning_effort` default medium). Output
+  `F3-PASS2/muse-pass2-armC.jsonl`. Before each cell the prompt is counted on the engine's
+  `/tokenize` (`http://192.168.0.47:5002/tokenize`, model `qwen4-35b-a3b`, the name it serves);
+  a cell whose count is ≥ 8 000 tokens, or that cannot be counted, is not asked and is listed
+  in `meta.skipped_prompt_tokens`. A wall guard of 60 min stops the loop; it is a guard, not a
+  reading. Announced on workspace-vllm before the calls; the capacity gate must not be red.
 
 Lane: myia-po-2026:vllm

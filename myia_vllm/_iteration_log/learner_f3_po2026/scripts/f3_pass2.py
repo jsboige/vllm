@@ -80,13 +80,17 @@ ARMS = {
     # counts max_prompt_tokens or more on the engine's /tokenize is not asked.
     "control-muse": {
         "learner": "muse-glimmer-15-30b",
-        "url": "http://192.168.0.50:3000/v1",
+        "url": "http://192.168.0.50:3000",
         "model": "swift-1.5-27b",
         "max_tokens": 8192,
         "enable_thinking": None,
         "key_config": SK_CONFIG,
         "key_entry": "qwen3.6-35b-a3b",
         "max_prompt_tokens": 8000,
+        # the hub has no /tokenize (404): the prompt is counted on the engine itself, which
+        # answers that route without a key, under the name it serves (qwen4-35b-a3b = Muse).
+        "tokenize_url": "http://192.168.0.47:5002",
+        "tokenize_model": "qwen4-35b-a3b",
     },
 }
 WALL_BUDGET_S = {"alpie-free": 1500, "alpie-off": 600, "alpie-free-1slot": 1200, "alpie-off-1slot": 600,
@@ -592,7 +596,8 @@ def cmd_play(a):
     skipped_prompt_tokens, prompt_token_counts = {}, {}
     if arm.get("max_prompt_tokens"):
         for i in list(kept):
-            n = token_count(arm["url"], key, model, prompts[i])
+            n = token_count(arm.get("tokenize_url") or arm["url"], key,
+                            arm.get("tokenize_model") or model, prompts[i])
             if n is None:
                 raise SystemExit("REFUSED: /tokenize unreadable for cell %d; the control is not asked" % i)
             prompt_token_counts[i] = n
@@ -835,6 +840,9 @@ def cmd_selftest(_a):
     p = payload_for(ARMS["control-muse"], "swift-1.5-27b", "x")
     assert p["max_tokens"] == 8192 and "chat_template_kwargs" not in p and p["model"] == "swift-1.5-27b"
     assert ARMS["control-muse"]["max_prompt_tokens"] == 8000 and ARMS["control-muse"]["model"] == "swift-1.5-27b"
+    assert ARMS["control-muse"]["url"] == "http://192.168.0.50:3000"
+    assert ARMS["control-muse"]["tokenize_url"] == "http://192.168.0.47:5002"
+    assert ARMS["control-muse"]["tokenize_model"] == "qwen4-35b-a3b"
     assert norm("a\r\nb  \n\n") == "a\nb"
     print("selftest OK: scoring, envelope, line ratio, answer split, payloads, normalisation")
     return 0
