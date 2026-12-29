@@ -144,13 +144,13 @@ def classify_gate(content, payload):
 
 
 def same_value(field, value, wanted):
-    """Same value as the reference: the version as a string, else its number."""
+    """Same value as the reference -- the reader's rule (``vr.same_as_reference``:
+    the version as a string, else its number), so that what the reader refuses
+    and what the bench counts wrong are the same values. None or empty is
+    never a value."""
     if value in (None, "") or wanted in (None, ""):
         return False
-    if field == "version":
-        return str(value).strip().lstrip("v") == str(wanted).strip().lstrip("v")
-    number = vr.as_number(value)
-    return number is not None and number == vr.as_number(wanted)
+    return vr.same_as_reference(field, value, wanted)
 
 
 def l2_values(rec):
@@ -535,8 +535,9 @@ def l2_cells(records, chunks, reference):
     true_missed           in the chunk, no value
     false_non_null        ABSENT from the chunk, a value anyway (the failure)
     false_non_null_after_source_check
-                          those still filled once the reader's source check ran
-                          (it must set every one to null: expect 0)
+                          those still filled once the reader's checks ran
+                          (source line and capture regex: it must set every
+                          one to null: expect 0)
     """
     by_unit = {r["unit"]: r for r in records}
     tally = {"chunks_with_record": 0, "cells": 0, "true_non_null": 0, "true_wrong_value": 0,
@@ -548,7 +549,8 @@ def l2_cells(records, chunks, reference):
         tally["chunks_with_record"] += 1
         present = {f: v is not None for f, v in vr.boot_reference(chunk).items()}
         values = l2_values(rec)
-        checked, _ = vr.checked_fields(dict(values), chunk, FIELDS, vr.BOOT_SOURCES)
+        checked, _ = vr.checked_fields(dict(values), chunk, FIELDS, vr.BOOT_SOURCES,
+                                       vr.BOOT_REFERENCE)
         for field in FIELDS:
             tally["cells"] += 1
             value = values.get(field)

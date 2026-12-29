@@ -34,6 +34,14 @@ be on A source line of its own field) -- narrow the text first; and the
 service's gate being presence-based, this script's re-check is what refuses
 a value copied from another line, so do not use the mini's answer without it.
 
+Two fields can share one source line (``Model loading took 7.21 GiB memory
+and 88.70 seconds`` carries the memory and the seconds): the source check
+alone accepts them swapped (found in review of #1025). Where a capture regex
+reads something on the field's source lines, the value must be the same as
+what it read -- by the bench's rule (``same_as_reference``: the version as a
+string, anything else by its number; ``3.85 GiB`` ~ ``3.85``). A line the
+regex does not know gives no verdict here; the other checks decide.
+
 ``boot`` reads the LAST boot of the log (the last ``startup.py`` banner that
 carries a version to the 'Application startup complete' that follows it; a
 container's log keeps every boot since its creation), or the whole text when
@@ -249,9 +257,42 @@ def source_check(values, data, sources):
     return problems
 
 
-def checked_fields(values, data, fields, sources):
+def same_as_reference(field, value, reference):
+    """Same value as ``reference`` (what the capture regex read): the version
+    as a string (a leading ``v`` tolerated), anything else by its number
+    (``3.85 GiB`` ~ ``3.85``, ``111542`` ~ ``111,542``). The bench scores with
+    this rule: a value it refuses here is one the bench counts wrong."""
+    if field == "version":
+        return str(value).strip().lstrip("v") == str(reference).strip().lstrip("v")
+    number = as_number(value)
+    return number is not None and number == as_number(reference)
+
+
+def reference_check(values, data, sources, reference):
+    """{field: problem} for every non-null value that differs from what the
+    capture regex of ITS OWN field reads on a source line of that field.
+
+    The source check asks that a value be on the line of its field; two fields
+    can share that line and a swap then passes it. Where the capture regex
+    reads something on the field's source lines, the value must be the same.
+    Nothing captured (a format the regex does not know): no verdict here."""
+    hits = prefilter(data, sources)
+    problems = {}
+    for field, pattern in reference.items():
+        value = values.get(field)
+        if value is None or value == "":
+            continue
+        lines = [hit["text"] for hit in hits if field in hit["fields"]]
+        captures = [match.group(1) for line in lines for match in re.finditer(pattern, line)]
+        if captures and not any(same_as_reference(field, value, c) for c in captures):
+            problems[field] = "value differs from what its capture regex reads on its line"
+    return problems
+
+
+def checked_fields(values, data, fields, sources, reference):
     """``values`` with every field that fails a check set to null; the problems,
-    at most one per field (the first one met).
+    at most one per field (the first one met). ``reference``: the capture
+    regex per field (``{}`` when none is known), see ``reference_check``.
 
     An empty string counts as null: the service gate lets it through (it is in
     any data), it means "not found"."""
@@ -260,7 +301,11 @@ def checked_fields(values, data, fields, sources):
             values[name] = None
     problems = extract_gate(values, data, fields)
     refused = {p.split(":", 1)[0] for p in problems if ":" in p}
-    for field, why in source_check(values, data, sources).items():
+    found = source_check(values, data, sources)
+    if reference:
+        for field, why in reference_check(values, data, sources, reference).items():
+            found.setdefault(field, why)
+    for field, why in found.items():
         if field not in refused:
             problems.append("%s: %s" % (field, why))
         refused.add(field)
@@ -418,7 +463,8 @@ def read_boot_fields(client, log_text, max_stage="b"):
         out["problems"].append("answer is not a JSON object")
         out["exit"] = EXIT_UNTRUSTED
         return out
-    out["fields"], out["problems"] = checked_fields(values, data, BOOT_FIELDS, BOOT_SOURCES)
+    out["fields"], out["problems"] = checked_fields(values, data, BOOT_FIELDS, BOOT_SOURCES,
+                                                    BOOT_REFERENCE)
     out["exit"] = EXIT_OK if not out["problems"] else EXIT_UNTRUSTED
     return out
 
