@@ -155,7 +155,8 @@ def test_source_check_refuses_a_value_of_the_right_kind_but_the_wrong_line():
 
 def test_checked_fields_sets_the_refused_ones_to_null_and_counts_empty_as_null():
     values = dict(ANSWER, weights_load_seconds="12.3", graph_capture_memory="")
-    checked, problems = R.checked_fields(values, LOG + "\n" + NOISE, R.BOOT_FIELDS, R.BOOT_SOURCES)
+    checked, problems = R.checked_fields(values, LOG + "\n" + NOISE, R.BOOT_FIELDS, R.BOOT_SOURCES,
+                                         R.BOOT_REFERENCE)
     assert checked["weights_load_seconds"] is None
     assert checked["graph_capture_memory"] is None
     assert problems == ["weights_load_seconds: value not on a source line of its own"]
@@ -168,6 +169,55 @@ def test_numbers_and_as_number_read_units_and_separators():
     assert R.as_number(True) is None and R.as_number("none") is None
     assert R.as_number(7) == 7.0
     assert 111542.0 in R.numbers_in("GPU KV cache size: 111,542 tokens")
+
+
+# --- capture regex check: two fields on one line ------------------------------
+# The limit measured in review of #1025: one line carries two fields, and the
+# source check asks only that a value be on the line of its own field.
+SHARED = ("(EngineCore pid=77) INFO 12-27 13:46:22 [model_runner.py:449] "
+          "Model loading took 7.21 GiB memory and 88.70 seconds")
+SWAPPED = {"model_load_memory": "88.70", "model_load_seconds": "7.21"}
+DIFFERS = "value differs from what its capture regex reads on its line"
+
+
+def test_the_source_check_alone_accepts_two_values_swapped_on_a_shared_line():
+    """Why the reference check exists."""
+    assert R.source_check(SWAPPED, SHARED, R.BOOT_SOURCES) == {}
+    checked, problems = R.checked_fields(dict(SWAPPED), SHARED, list(SWAPPED), R.BOOT_SOURCES, {})
+    assert problems == [] and checked == SWAPPED
+
+
+def test_reference_check_refuses_two_values_swapped_on_a_shared_line():
+    problems = R.reference_check(SWAPPED, SHARED, R.BOOT_SOURCES, R.BOOT_REFERENCE)
+    assert problems == {"model_load_memory": DIFFERS, "model_load_seconds": DIFFERS}
+    right = {"model_load_memory": "7.21 GiB", "model_load_seconds": 88.7}
+    assert R.reference_check(right, SHARED, R.BOOT_SOURCES, R.BOOT_REFERENCE) == {}
+    checked, problems = R.checked_fields(dict(SWAPPED), SHARED, list(SWAPPED), R.BOOT_SOURCES,
+                                         R.BOOT_REFERENCE)
+    assert checked == {"model_load_memory": None, "model_load_seconds": None}
+    assert problems == ["model_load_memory: " + DIFFERS, "model_load_seconds: " + DIFFERS]
+
+
+def test_reference_check_reads_a_value_written_differently_and_stays_silent_without_a_capture():
+    """The mini may write a right value its own way (a number, a unit dropped);
+    a line the regex does not know gives no verdict."""
+    text = LOG + "\n(EngineCore pid=77) INFO torch version 2.9.0+cu128"
+    values = {"version": "0.34.0", "kv_cache_tokens": 111542, "max_concurrency": "3.40"}
+    assert R.reference_check(values, text, R.BOOT_SOURCES, R.BOOT_REFERENCE) == {
+        "version": DIFFERS}                        # a truncated version is not the version
+    values["version"] = "v2.9.0+cu128"              # the torch line is a version line too
+    assert R.reference_check(values, text, R.BOOT_SOURCES, R.BOOT_REFERENCE) == {}
+    flat = "INFO [model_runner.py:449] Model loading took 88 seconds flat"
+    assert R.reference_check({"model_load_memory": "88"}, flat, R.BOOT_SOURCES, R.BOOT_REFERENCE) == {}
+
+
+def test_same_as_reference_is_the_rule_the_bench_scores_with():
+    assert R.same_as_reference("version", "v0.34.0rc1", "0.34.0rc1")
+    assert not R.same_as_reference("version", "0.34.0rc1.dev2", "0.34.0rc1")
+    assert R.same_as_reference("kv_cache_tokens", 111542, "111,542")
+    assert R.same_as_reference("model_load_memory", "3.85 GiB memory", "3.85 GiB")
+    assert not R.same_as_reference("model_load_seconds", "7.21", "88.70 seconds")
+    assert not R.same_as_reference("init_engine_seconds", True, "7.59")
 
 
 # --- service client -----------------------------------------------------------
@@ -273,6 +323,18 @@ def test_read_boot_fields_sets_a_wrong_line_value_to_null():
     assert out["problems"] == ["weights_load_seconds: not copied from the data"]
 
 
+def test_read_boot_fields_sets_a_swapped_pair_on_a_shared_line_to_null():
+    """The repro of review #1025: both values are copied and on the line of
+    their field, only the capture regex of each field tells them apart."""
+    swapped = dict(ANSWER, model_load_memory="46.084332", model_load_seconds="3.85")
+    client = FakeClient(json.dumps(swapped))
+    out = R.read_boot_fields(client, LOG)
+    assert out["exit"] == R.EXIT_UNTRUSTED
+    assert out["fields"]["model_load_memory"] is None and out["fields"]["model_load_seconds"] is None
+    assert out["fields"]["version"] == ANSWER["version"]
+    assert out["problems"] == ["model_load_memory: " + DIFFERS, "model_load_seconds: " + DIFFERS]
+
+
 def test_read_boot_fields_reads_the_last_boot_and_numbers_the_lines_of_the_whole_log():
     earlier = "old version 0.33.0\nINFO Application startup complete\nnoise\n"
     client = FakeClient(json.dumps(ANSWER))
@@ -284,7 +346,7 @@ def test_read_boot_fields_reads_the_last_boot_and_numbers_the_lines_of_the_whole
 def test_checked_fields_nulls_a_value_that_fails_either_check():
     values = dict(ANSWER, weights_load_seconds="about 43 seconds",   # reformulated
                   graph_capture_memory=True, init_engine_seconds=["7.59"])
-    checked, problems = R.checked_fields(values, LOG, R.BOOT_FIELDS, R.BOOT_SOURCES)
+    checked, problems = R.checked_fields(values, LOG, R.BOOT_FIELDS, R.BOOT_SOURCES, R.BOOT_REFERENCE)
     assert checked["weights_load_seconds"] is None and checked["graph_capture_memory"] is None
     assert checked["init_engine_seconds"] is None and checked["version"] == ANSWER["version"]
     assert problems == ["weights_load_seconds: not copied from the data",
