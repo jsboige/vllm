@@ -373,3 +373,141 @@ container kept: rollback is `docker start po2026-mellum-awq` after stopping the 
 measures 26/12 09:34–09:36Z: thinking off → two-digit addition 6/6, `a*b+c` 0/10; thinking
 on (per request) `a*b+c` 3/3 in 7.9 s; one tool call 200; vigie VERTE once its seat check
 became a two-digit addition. Service doc: `docs/seats/po2026-local-model.md`, § "Alpie Seed".
+
+## Pass 7 — Alpie Seed on po-2025's frozen 91-item bench (played 2026-12-29, 04:02Z → 04:56Z): NOT READABLE
+
+Pre-registration: `PREREGISTRATION-7.md` (PR #1043, commit `bbaee7fb4c`, written before the first
+call). Purpose: put the seat's trial model on the fleet's common ruler, where MiniCPM5 (85.5) and
+Mellum (83.5) were measured on 06/12 and Alpie Seed never was. **This pass decides no adoption.**
+
+**Played**: second loopback llama-server `127.0.0.1:5031` (pid 45096, `n_slots = 1,
+n_ctx_slot = 32768, kv_unified = 'false'` — the shape of the MiniCPM5 llama.cpp passes), profile
+`sense_fleet`, seeds 42 and 43, `--budget-minutes 25`. Smoke `q01` ok in 7.9 s (555 tokens, 1 804
+reasoning characters kept out of `content`). With both instances on the card: 13 403 of 16 174 MiB
+used. The trial service `:5027` was neither stopped nor touched (after the pass: same pid 8432,
+health 200, 401 without key, 05:07Z; GPU back to 7 190 / 8 984 MiB; nothing left on `:5031`).
+
+**Outcome — « not readable » under the pre-registered rule** (a pass with five skipped items or
+more): neither seed reached the end of the 91 items.
+
+| seed | wall | played | ok | code | tools | fr | qa | niah | completion tokens |
+| :--: | --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- |
+| 42 | 25.3 min | 37 | 33 | 28/30 | 5/7 | — | — | — | 115 106 |
+| 43 | 28.6 min | 55 | 51 | 29/30 | 13/15 | 9/9 | — | — | 126 691 |
+
+- `c22` fails on both seeds (same wrong assertion, `is_valid_date("2024-4-01")` accepted); `c19`
+  truncated at 8 192 tokens on seed 42, passed on seed 43; `t05` fails on both (truncated at seed
+  42, a tool not called at seed 43); `t12` fails at seed 43.
+- **Why it stopped**: with thinking on, Alpie Seed writes **3 511 completion tokens per `code`
+  item on average** (3 295 at seed 43) for prompts of ~329 tokens — 375 404 reasoning characters
+  for 30 items. The speed is steady (115 requests: 72–81 tok/s, no slowdown with length; the
+  `code` section takes ≈ 23–24 min on one slot), so the 25-minute budget ran out inside `tools`
+  (seed 42) and inside `fr` (seed 43).
+- **A defect of the instrument, reported to its owner**: the frozen bench
+  `mech_bench_v3b_20261203.py` crashes on the first budget-skipped item (line 1323 prints
+  `rec['seconds']`, absent from the `skipped_budget` record → `KeyError: 'seconds'`, exit 1, no
+  summary line, the later sections never played). The reference passes never met it: they ran
+  under the bench's 75-minute default and finished in 4–9 min.
+- **What is said, without threshold**: on the sections played, the partials sit at the level of
+  the 06/12 references (code 28–30/30 there, tools 11–14/15). Pair readings over the 37 items
+  common to seed 42 and descriptive token figures are in `passes_20261229/README.md`; the
+  verdict-only partial passes are in `passes_20261229/`. They never enter a mean.
+- **Where Alpie Seed differs from the references**: token volume and wall. MiniCPM5 finished 91
+  items in 9.3 min; Alpie Seed needed 25 min for 37. On a mini tier meant to be cheap, long
+  default reasoning is a cost in latency, not in money (the card is local).
+- **Next**: `PREREGISTRATION-7b.md` — same arm, `--budget-minutes 75`, one seed per cycle
+  (c205: seed 42; c206: seed 43); dated end at c208.
+- **Left on disk**: `.tmp/alpie91/` (two partial passes ≈ 25 KiB each, logs, server log 224 KiB,
+  pid file), git-ignored.
+
+## Replay 7b, seed 42 — 75-minute budget (played 2026-12-29, 05:25Z → 06:06Z): COMPLETE, 82/91
+
+Pre-registration: `PREREGISTRATION-7b.md` (commit `91b32e3ee2`, registered 05:10Z, before the
+launch). Amendment A1 (`c06c5aab21`, 06:11Z) was registered before any record of this pass was
+read. Same arm and pins as pass 7, `--budget-minutes 75`. **This pass decides no adoption**; M
+and T wait for seed 43.
+
+**Played**: second loopback llama-server `127.0.0.1:5031` (pid 10896, one slot, 32 768 tokens),
+profile `sense_fleet`, seed 42. Smoke `q01` ok (555 tokens, 7.72 s). With both instances on the
+card: 13 399 of 16 174 MiB used. The trial service `:5027` was not touched: after the pass
+(06:19Z) same pid 8432, health 200, 401 without key; GPU back to 7 182 / 8 992 MiB; nothing
+listens on `:5031`.
+
+**Outcome of the pass — readable** (91 records, 0 skipped, 0 failed call, summary line, exit 0):
+
+| wall | ok | code | tools | fr | qa | niah | truncated | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- |
+| 40.9 min (2 456.8 s) | **82** | 28/30 | 9/15 | 14/15 | 20/20 | 11/11 | 3 | 179 589 |
+
+- Not passed, 9 items. Truncated at 8 192 tokens (3): `c19`, `f07`, and `t05` (tools, several
+  turns, 9 017 completion tokens in all). Failed (6): `c22` (same wrong assertion as in pass 7:
+  `is_valid_date("2024-4-01")` accepted) and five `tools` items: `t09`, `t10`, `t11`, `t12`,
+  `t15`.
+- **Tools are where it loses**: 9/15 against 11–14/15 for the 06/12 references. In pass 7's
+  partials, on the items played before the budget, the section read 5/7 (seed 42) and 13/15
+  (seed 43).
+- **Token cost, descriptive**: 2 190 completion tokens per passed item (all items' completion
+  tokens ÷ passed count) against 540–855 for the eight reference passes (mean 712): ×3.1 for
+  fewer items passed. By section, per item: `code` 3 511 (references 654–1 472), `tools` 1 179
+  (243–541), `fr` 2 558 (812–1 895), `qa` 492 (164–272), `niah` 761 (67–679).
+- **Pair readings** (`bench_headroom.py --mode pair`, no threshold; Alpie s42 first): against the
+  four MiniCPM5 passes, union 89/91 each time, intersection 78–79; against the four Mellum
+  passes, union 88–89/91, intersection 75–78. Alpie alone passes 3–7 items per pair (`f08` in
+  seven pairs of eight, `f15` in the four Mellum pairs); the reference alone passes 6–7 items
+  each time (against MiniCPM5: `c22`, `f07`, `t09`, `t10`, `t11`, `t12`, `t15`, with `c19` for
+  `f07` on llama.cpp seed 43; against Mellum: `c19`, `c22`, `f07` and three or four `tools`
+  items); `t05` fails in both members of all eight pairs.
+- **Next**: seed 43 at the c206 tir (29/12 07:25Z) on the versioned bench v3c under amendment
+  A1; dated end at the c208 tir. M and T are computed after it.
+- **Left on disk**: `.tmp/alpie91b-s42/` (`bench91-s42.jsonl`, log, server logs, pid file,
+  `smoke.jsonl`), git-ignored; the verdict-only export is `passes_20261229/alpie-7b-s42.jsonl`.
+
+## Replay 7b, seed 43 — on the versioned bench v3c (played 2026-12-29, 09:29Z → 10:11Z): COMPLETE, 87/91 — verdict of replay 7b
+
+Pre-registration `PREREGISTRATION-7b.md` with amendments A1 (`c06c5aab21`) and A2 (`3c20a28c17`);
+launched in the cycle of the 09:25Z tir (c207), the c206 window not having opened. Same arm and
+pins as seed 42, bench `mech_bench_v3c_20261203.py` (v3b + the line-1323 crash fix) through
+`scripts/bench91_wrap_v3c.py`, `--budget-minutes 75`. **This pass decides no adoption.**
+
+**Played**: second loopback llama-server `127.0.0.1:5031` (pid 39180, one slot, 32 768 tokens),
+profile `sense_fleet`, seed 43. Smoke `q01` ok (555 tokens, 7.94 s). With the trial service on the
+card: 13 304 of 16 174 MiB used at ready. The trial service `:5027` was not touched (same pid
+8432, health 200 before and after; nothing listens on `:5031` after 10:11:37Z).
+
+**Outcome of the pass — readable** (91 records, 0 skipped, 0 failed call, summary line, exit 0):
+
+| wall | ok | code | tools | fr | qa | niah | truncated | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- |
+| 41.4 min (2 484.3 s) | **87** | 29/30 | 13/15 | 14/15 | 20/20 | 11/11 | 0 | 173 081 |
+
+- Not passed, 4 items: `c22` (same wrong assertion as on seed 42 and pass 7:
+  `is_valid_date("2024-4-01")` accepted), `f15` (answer « clientes »), `t05` (detail
+  `no tool + 21 | calls=get_weather`) and `t12` (detail
+  `2 weather + 8+11 + 19 | calls=get_weather,get_weather,calculator`).
+- **Token cost, descriptive**: 1 989 completion tokens per passed item (173 081 ÷ 87); the two
+  passes give 2 090 on average against 540–855 for the eight 06/12 reference passes (mean 712),
+  ×2.9. By section, per item (seed 43): `code` 3 295 (references 654–1 472), `tools` 200
+  (243–541), `fr` 2 601 (812–1 895), `qa` 1 013 (164–272), `niah` 1 087 (67–679).
+- **M and T, cycle reading of the dated end (kept by A2)**: both passes readable,
+  M = (82 + 87)/2 = **84.5/91** (92.9 %), T = (9 + 13)/2 = **11.0/15**. M ≥ 84.2 and T < 13 →
+  **« clears on text, not on tools »**. On the text sections the two passes sit in the range of
+  the references (code 28–29/30, fr 14/15, qa 20/20, niah 11/11 against MiniCPM5 28–29/30,
+  12–13/15, 20/20, 11/11 and Mellum 28–30/30, 12–13/15, 19–20/20, 9–11/11; descriptive, no bar).
+  Tools stay below MiniCPM5 (mean 11.0 against 13–14 for the four MiniCPM5 passes; inside the
+  Mellum range of 11–12).
+- **Second reading, strict hour (amendment A2)**: read at the hour 09:25Z (the dated end's
+  mislabel), seed 43 was played after the dated end and M and T come from seed 42 alone:
+  M = 82/91, T = 9/15 → « below both references on the same ruler » (80 ≤ M < 84.2). Both go to
+  #583.
+- **Pair readings** (`bench_headroom.py --mode pair`, no threshold; Alpie seed 43 first): against
+  the four MiniCPM5 passes, union 90/91 each time, intersection 82–83; against the four Mellum
+  passes, union 88–89/91, intersection 80–83. Alpie s43 alone passes 4–7 items per pair (`f08` in
+  seven of eight pairs); the reference alone passes 1–3 items (`c22`, `f15`, `t12` against
+  MiniCPM5; `c22` alone or with `t12` against Mellum); both miss `t05` in all eight pairs (`f15`
+  and `t12` too in both Mellum s42/s43 pairs). Seed 42 first, for the record: against MiniCPM5
+  union 89/91, intersection 78–79; against Mellum union 88–89/91, intersection 75–78.
+- **Self reading over the two Alpie passes** (`--mode self`, 91 items): k=1 88/91, k=2 81/91;
+  always pass 81, never 3 (`c22`, `t05`, `t12`), flaky 7 (`c19:1`, `f07:1`, `f15:1`, `t09:1`,
+  `t10:1`, `t11:1`, `t15:1`) — six of the seven flaky items pass on seed 43 only.
+- **Left on disk**: `.tmp/alpie91b-s43/` (`bench91-s43.jsonl`, log, server logs, pid file,
+  `smoke.jsonl`), git-ignored; the verdict-only export is `passes_20261229/alpie-7b-s43.jsonl`.
