@@ -2,7 +2,7 @@
  "arm": "control-muse",
  "learner": "muse-glimmer-15-30b",
  "model_served": "swift-1.5-27b",
- "endpoint": "http://192.168.0.50:3000",
+ "endpoint": "$F3_HUB_URL",
  "max_tokens": 8192,
  "enable_thinking": null,
  "cells": [

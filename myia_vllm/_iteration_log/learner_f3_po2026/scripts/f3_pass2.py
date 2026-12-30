@@ -15,6 +15,12 @@ oracle (one fresh kernel per run).  Windows memory counters carry the stop condi
                                    --arm <arm name> [--cells 30] --out <records.jsonl>
     python -I f3_pass2.py report   <records.jsonl> [<records.jsonl> ...] [--json <summary.json>]
     python -I f3_pass2.py selftest                      # scoring and payload checks, no call
+
+Routes: arms A and B call a loopback instance (``http://127.0.0.1:5027`` by default, ``:5031`` for
+the one-slot variants of amendment A1; ``F3_ALPIE_URL``, ``F3_ALPIE_1SLOT_URL`` override it).  Arm C
+reads its two routes, ``F3_HUB_URL`` and ``F3_MUSE_TOKENIZE_URL``, from the environment, else from
+``ENV_ROUTES`` on the seat.  An address of the private network is in neither this repository nor a
+record (30/12, #1061): ``selftest`` refuses one.
 """
 import argparse
 import ctypes
@@ -28,9 +34,10 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
-NB_BLOB = "504337b6514e84fd346f34dd003208991126718c"
+NB_BLOB ="504337b6514e84fd346f34dd003208991126718c"
 LAST = 30  # last cell the oracle executes: the last candidate of pass 1
 K = 5
 VOLATILE = ("time.perf_counter", "time.time", "time.process_time", "random", "datetime")
@@ -39,6 +46,7 @@ QUESTION = (
     "Quelle est la sortie console exacte de la cellule {n} ? Réponds uniquement par cette sortie."
 )
 ENV_MELLUM = r"C:\Production\vllm-po2026\mellum.env"  # holds VLLM_API_KEY; read in process, never printed
+ENV_ROUTES = r"C:\Production\vllm-po2026\f3_routes.env"  # the two routes of arm C: read in process, never printed
 SK_CONFIG = r"D:\Dev\roo-extensions\mcps\internal\servers\sk-agent\sk_agent_config.json"  # arm C route: read in process, never printed
 AVAIL_START_GIB = 4.0  # below, before the first call: the arm is deferred, no call
 AVAIL_FLOOR_GIB = 1.5  # below, before a call: the arm stops, the records already written stay
@@ -46,17 +54,76 @@ CALL_TIMEOUT_S = 900
 CELL_TIMEOUT_S = 600
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 FENCE = re.compile(r"\A\s*```[A-Za-z0-9_+-]*[ \t]*\r?\n(.*?)\r?\n```\s*\Z", re.S)
+PRIVATE_IPV4 = re.compile(  # private, link-local and shared ranges of IPv4; loopback is not listed
+    r"(?<![\d.])(?:10\.\d{1,3}|192\.168|172\.(?:1[6-9]|2\d|3[01])|169\.254"
+    r"|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?![\d.])")
+
+
+def load_env(path):
+    out = {}
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    k, v = line.split("=", 1)
+                    out[k.strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return out
+
+
+def route(setting, default=""):
+    """Where an arm is called: the environment first, then ENV_ROUTES, then the default.
+
+    The default is a loopback address or nothing.  An address of the private network lives on the
+    seat, never in this repository nor in a record (30/12, #1061): an arm whose route is not set
+    is refused at ``play``, before any call.
+    """
+    value = os.environ.get(setting, "").strip() or load_env(ENV_ROUTES).get(setting, "").strip()
+    return value or default
+
+
+def redact(url, setting):
+    """What a record or a console line keeps of a route: a loopback address as is, any other host
+    as the name of its setting (``$F3_HUB_URL``)."""
+    if urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1"):
+        return url
+    return "$" + setting
+
+
+def private_addresses(folder):
+    """Files of the bench that name a private-network IPv4 address: [(file, line)], the address
+    itself never printed.  One hit refuses the selftest."""
+    hits = []
+    for dirpath, _dirs, names in os.walk(folder):
+        if "__pycache__" in dirpath.split(os.sep):
+            continue
+        for name in sorted(names):
+            path = os.path.join(dirpath, name)
+            try:
+                with open(path, "rb") as fh:
+                    text = fh.read().decode("utf-8", "replace")
+            except OSError:
+                continue
+            for no, line in enumerate(text.split("\n"), 1):
+                if PRIVATE_IPV4.search(line):
+                    hits.append((os.path.relpath(path, folder).replace(os.sep, "/"), no))
+    return hits
+
 
 ARMS = {
     "alpie-free": {
         "learner": "alpie-seed-9b-q4_k_m",
-        "url": "http://127.0.0.1:5027",
+        "url": route("F3_ALPIE_URL", "http://127.0.0.1:5027"),  # the trial service, loopback
+        "setting": "F3_ALPIE_URL",
         "max_tokens": 4096,
         "enable_thinking": None,  # thinking as served
     },
     "alpie-off": {
         "learner": "alpie-seed-9b-q4_k_m",
-        "url": "http://127.0.0.1:5027",
+        "url": route("F3_ALPIE_URL", "http://127.0.0.1:5027"),
+        "setting": "F3_ALPIE_URL",
         "max_tokens": 300,
         "enable_thinking": False,
     },
@@ -64,23 +131,28 @@ ARMS = {
     # with one slot of 32 768 tokens (:5031). Same learner, same arm settings as alpie-free/alpie-off.
     "alpie-free-1slot": {
         "learner": "alpie-seed-9b-q4_k_m",
-        "url": "http://127.0.0.1:5031",
+        "url": route("F3_ALPIE_1SLOT_URL", "http://127.0.0.1:5031"),
+        "setting": "F3_ALPIE_1SLOT_URL",
         "max_tokens": 4096,
         "enable_thinking": None,
     },
     "alpie-off-1slot": {
         "learner": "alpie-seed-9b-q4_k_m",
-        "url": "http://127.0.0.1:5031",
+        "url": route("F3_ALPIE_1SLOT_URL", "http://127.0.0.1:5031"),
+        "setting": "F3_ALPIE_1SLOT_URL",
         "max_tokens": 300,
         "enable_thinking": False,
     },
-    # Arm C, the F7 control: Muse Glimmer 1.5 30B on ai-01 :5002 (the fleet's engine), reached
+    # Arm C, the F7 control: Muse Glimmer 1.5 30B on the fleet's engine (ai-01 :5002), reached
     # through the seat's route to it: the hub alias swift-1.5-27b, which has been this model
     # since 21/12. Thinking as served (reasoning_effort medium by default). A cell whose prompt
-    # counts max_prompt_tokens or more on the engine's /tokenize is not asked.
+    # counts max_prompt_tokens or more on the engine's /tokenize is not asked.  The two routes are
+    # addresses of the private network: route() reads them from the seat, a record keeps their
+    # name only.
     "control-muse": {
         "learner": "muse-glimmer-15-30b",
-        "url": "http://192.168.0.50:3000",
+        "url": route("F3_HUB_URL"),
+        "setting": "F3_HUB_URL",
         "model": "swift-1.5-27b",
         "max_tokens": 8192,
         "enable_thinking": None,
@@ -89,7 +161,8 @@ ARMS = {
         "max_prompt_tokens": 8000,
         # the hub has no /tokenize (404): the prompt is counted on the engine itself, which
         # answers that route without a key, under the name it serves (qwen4-35b-a3b = Muse).
-        "tokenize_url": "http://192.168.0.47:5002",
+        "tokenize_url": route("F3_MUSE_TOKENIZE_URL"),
+        "tokenize_setting": "F3_MUSE_TOKENIZE_URL",
         "tokenize_model": "qwen4-35b-a3b",
     },
 }
@@ -114,20 +187,6 @@ def sha256_text(s):
 
 def blob_sha(data):
     return hashlib.sha1(b"blob %d\x00" % len(data) + data).hexdigest()
-
-
-def load_env(path):
-    out = {}
-    try:
-        with open(path, encoding="utf-8", errors="replace") as fh:
-            for line in fh:
-                line = line.strip()
-                if line and not line.startswith("#") and "=" in line:
-                    k, v = line.split("=", 1)
-                    out[k.strip()] = v.strip().strip('"').strip("'")
-    except OSError:
-        pass
-    return out
 
 
 class MEMORYSTATUSEX(ctypes.Structure):
@@ -558,6 +617,12 @@ def token_count(url, key, model, prompt):
 
 def cmd_play(a):
     arm = ARMS[a.arm]
+    if not arm["url"]:
+        raise SystemExit("REFUSED: arm %s has no route (%s): set it in the environment or in %s" % (
+            a.arm, arm["setting"], ENV_ROUTES))
+    if arm.get("max_prompt_tokens") and not arm["tokenize_url"]:
+        raise SystemExit("REFUSED: arm %s has no route to count prompts (%s): set it in the environment or in %s"
+                         % (a.arm, arm["tokenize_setting"], ENV_ROUTES))
     nb, _ = load_nb(a.nb)
     cells = nb["cells"]
     oracle = json.load(open(a.oracle, encoding="utf-8"))
@@ -591,7 +656,8 @@ def cmd_play(a):
         raise SystemExit("REFUSED: /v1/models answered HTTP %s ids=%s" % (st, ids))
     if arm.get("model"):
         if arm["model"] not in ids:
-            raise SystemExit("REFUSED: model %s is not served by %s (ids=%s)" % (arm["model"], arm["url"], ids[:20]))
+            raise SystemExit("REFUSED: model %s is not served by %s (ids=%s)" % (
+                arm["model"], redact(arm["url"], arm["setting"]), ids[:20]))
         model = arm["model"]
     skipped_prompt_tokens, prompt_token_counts = {}, {}
     if arm.get("max_prompt_tokens"):
@@ -612,7 +678,7 @@ def cmd_play(a):
         "arm": a.arm,
         "learner": arm["learner"],
         "model_served": model,
-        "endpoint": arm["url"],
+        "endpoint": redact(arm["url"], arm["setting"]),
         "max_tokens": arm["max_tokens"],
         "enable_thinking": arm["enable_thinking"],
         "cells": kept,
@@ -834,17 +900,30 @@ def cmd_selftest(_a):
     p = payload_for(ARMS["alpie-off"], "m", "x")
     assert p["max_tokens"] == 300 and p["chat_template_kwargs"] == {"enable_thinking": False}
     # amendment A1 and arm C (added at c211 before their launch)
-    assert ARMS["alpie-free-1slot"]["url"] == "http://127.0.0.1:5031" and ARMS["alpie-free-1slot"]["max_tokens"] == 4096
+    assert ARMS["alpie-free-1slot"]["url"] == route("F3_ALPIE_1SLOT_URL", "http://127.0.0.1:5031")
+    assert ARMS["alpie-free-1slot"]["max_tokens"] == 4096
     assert ARMS["alpie-off-1slot"]["max_tokens"] == 300 and ARMS["alpie-off-1slot"]["enable_thinking"] is False
-    assert ARMS["alpie-off-1slot"]["url"] == "http://127.0.0.1:5031"
+    assert ARMS["alpie-off-1slot"]["url"] == ARMS["alpie-free-1slot"]["url"]
     p = payload_for(ARMS["control-muse"], "swift-1.5-27b", "x")
     assert p["max_tokens"] == 8192 and "chat_template_kwargs" not in p and p["model"] == "swift-1.5-27b"
     assert ARMS["control-muse"]["max_prompt_tokens"] == 8000 and ARMS["control-muse"]["model"] == "swift-1.5-27b"
-    assert ARMS["control-muse"]["url"] == "http://192.168.0.50:3000"
-    assert ARMS["control-muse"]["tokenize_url"] == "http://192.168.0.47:5002"
+    # routes (publication correction of 30/12): loopback as is, another host as the name of its setting
+    assert redact("http://127.0.0.1:5031", "F3_ALPIE_1SLOT_URL") == "http://127.0.0.1:5031"
+    assert redact("http://192.0.2.10:3000", "F3_HUB_URL") == "$F3_HUB_URL"  # 192.0.2.0/24 is reserved for documentation
+    assert ARMS["control-muse"]["url"] == route("F3_HUB_URL") and ARMS["control-muse"]["setting"] == "F3_HUB_URL"
+    assert ARMS["control-muse"]["tokenize_url"] == route("F3_MUSE_TOKENIZE_URL")
     assert ARMS["control-muse"]["tokenize_model"] == "qwen4-35b-a3b"
     assert norm("a\r\nb  \n\n") == "a\nb"
-    print("selftest OK: scoring, envelope, line ratio, answer split, payloads, normalisation")
+    # the publication guard sees each private range and nothing else; the sample is built here,
+    # so that this file itself holds no such address
+    sample = "\n".join(".".join(str(x) for x in a) for a in (
+        (10, 1, 2, 3), (172, 16, 0, 1), (100, 64, 0, 1), (169, 254, 1, 1), (192, 168, 1, 1),
+        (8, 8, 8, 8), (172, 32, 0, 1), (100, 128, 0, 1), (192, 0, 2, 10), (127, 0, 0, 1)))
+    seen = [i for i, line in enumerate(sample.split("\n"), 1) if PRIVATE_IPV4.search(line)]
+    assert seen == [1, 2, 3, 4, 5], seen
+    private = private_addresses(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    assert not private, "REFUSED, publication: private-network address in %s" % (private,)
+    print("selftest OK: scoring, envelope, line ratio, answer split, payloads, normalisation, routes, publication")
     return 0
 
 

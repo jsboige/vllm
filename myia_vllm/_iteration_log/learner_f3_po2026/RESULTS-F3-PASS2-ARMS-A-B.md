@@ -98,7 +98,7 @@ this learner thinking, the request has to ask for it; that is not registered her
   (B): two passes of up to 4 096 tokens on one card. The pin `680552ab…` (commit `85782aad83`)
   was replaced before any arm C call, after a refused start (HTTP 404, no call made): the hub
   URL carries no `/v1` (the runner appends `/v1/models` and `/v1/chat/completions`), and the
-  prompt count is read on the engine `http://192.168.0.47:5002/tokenize` (200 without a key,
+  prompt count is read on the engine itself, at `/tokenize` on its own port (200 without a key,
   model `qwen4-35b-a3b`) because the hub has no `/tokenize` route (404). A1 ran under the
   680552ab… pin; its two outputs are those of that launch.
 - **Arm variants** (same GGUF, same template defaults): `alpie-free-1slot` = A on `127.0.0.1:5031`,
@@ -109,13 +109,14 @@ this learner thinking, the request has to ask for it; that is not registered her
   `127.0.0.1:5031` (`-ngl 99 -c 32768 -np 1 --jinja -a alpie-seed-q4`), key given by
   `--api-key-file` on the existing seat key file; loopback only; stopped by its own pid after
   the calls; `:5027` (pid 8432) is not touched.
-- **Arm C** (`control-muse`, the F7 control): Muse Glimmer 1.5 30B as served, on the hub
-  `http://192.168.0.50:3000` (no `/v1`), alias `swift-1.5-27b`, key read in process from the
-  sk-agent config entry `qwen3.6-35b-a3b` (the LAN port `192.168.0.47:5002` answers `/health`
-  200 but `/v1/models` 401 with this seat's keys: no engine key here). max_tokens 8 192,
-  thinking as served (`reasoning_effort` default medium). Output
+- **Arm C** (`control-muse`, the F7 control): Muse Glimmer 1.5 30B as served, on the hub (the
+  seat's route `F3_HUB_URL`, an address of the private network kept on the seat; no `/v1`), alias
+  `swift-1.5-27b`, key read in process from the sk-agent config entry `qwen3.6-35b-a3b` (the
+  engine's own port answers `/health` 200 but `/v1/models` 401 with this seat's keys: no engine
+  key here). max_tokens 8 192, thinking as served (`reasoning_effort` default medium). Output
   `F3-PASS2/muse-pass2-armC.jsonl`. Before each cell the prompt is counted on the engine's
-  `/tokenize` (`http://192.168.0.47:5002/tokenize`, model `qwen4-35b-a3b`, the name it serves);
+  `/tokenize` (route `F3_MUSE_TOKENIZE_URL`, the engine's own port; model `qwen4-35b-a3b`, the
+  name it serves);
   a cell whose count is ≥ 8 000 tokens, or that cannot be counted, is not asked and is listed
   in `meta.skipped_prompt_tokens`. A wall guard of 60 min stops the loop; it is a guard, not a
   reading. Announced on workspace-vllm before the calls; the capacity gate must not be red.
@@ -152,7 +153,7 @@ this learner thinking, the request has to ask for it; that is not registered her
 
 ## Arm C — the F7 control (played 2026-12-29, 17:54:30Z → 17:59:47Z)
 
-- **Route**: hub `http://192.168.0.50:3000`, alias `swift-1.5-27b` (`response_model`
+- **Route**: the hub (seat route `F3_HUB_URL`), alias `swift-1.5-27b` (`response_model`
   `swift-1.5-27b`); runner pin `0d8ea8ab…` (commit `28d8481551`); `[INFO]` posted on
   workspace-vllm before the calls; capacity gate green before the launch (1-2 running, 0
   waiting, 17:51:42Z and ≈17:53Z); seat Available minimum 14.22 GiB, max commit 76.46 %.
@@ -196,5 +197,25 @@ this learner thinking, the request has to ask for it; that is not registered her
 | A `alpie-free` (`:5027`, then A1 `:5031`) | 10 | 34 702 | 1 970 | 36.6 | 2: 18 / 1.1 · 4: 52 / 1.3 · 6: 64 / 2.3 · 13: 44 / 1.8 · 30: 1 792 / 30.1 |
 | B `alpie-off` (`:5027`, then A1 `:5031`) | 10 | 34 706 | 192 | 4.5 | 2: 18 / 0.9 · 4: 52 / 1.0 · 6: 64 / 1.0 · 13: 44 / 0.8 · 30: 14 / 0.7 |
 | C `control-muse` (hub) | 8 | 13 278 | 10 136 | 316.1 | 2: 1 059 / 85.6 · 4: 2 667 / 67.1 · 6: 3 784 / 89.4 · 13: 2 626 / 74.0 · 30: not asked |
+
+## Publication correction (2026-12-30T20:38Z)
+
+- **What was wrong**: the two routes of arm C — the hub and the engine's own port — are addresses
+  of the private network. On 29/12 they were written in the runner, in this document and in the
+  record of arm C (review of the PR, 30/12 16:27Z).
+- **What changes**: the runner reads them from the environment, else from a file of the seat
+  (`F3_HUB_URL`, `F3_MUSE_TOKENIZE_URL`), refuses the arm before any call when one is missing,
+  and writes the name of the route in a record (`$F3_HUB_URL`). This document and the record of
+  arm C now carry those names. The loopback addresses of arms A and B stay: they are the same on
+  every host. `selftest` refuses any private-network address in the files of the bench.
+- **What does not change**: the pre-registration (it named neither address), the 32 records of
+  the five arms, the three reports, the scoring. The runs of 29/12 were made under the runner pins
+  named above (`680552ab…`, `0d8ea8ab…`); those commits stay in the history of the branch, with
+  the addresses as written that day: the history is not rewritten.
+- **Checked after the correction**: `selftest` passes; with the record and this document still
+  carrying the addresses it refused and named their six lines (20:33Z); the three reports
+  replayed from the records are equal to those committed; `play` run on a transport that answers
+  in process (no call) writes `$F3_HUB_URL`. The seat file holds the two routes of the pinned
+  runner of 29/12, read and compared in process. **No model was called for this correction.**
 
 Lane: myia-po-2026:vllm
