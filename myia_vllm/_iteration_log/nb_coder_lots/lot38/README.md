@@ -108,3 +108,22 @@ and checked in the source (`origin/main`) before being written into the spec. Th
 
 Both verdicts were served by `MiniMax-M3.1-Flash`, fourth fallback of the `sonnet` cascade, as the ones of
 06:17Z-06:23Z.
+
+## Second passage of the two leaves (30/12 07:17Z → 08:09Z)
+
+Both leaves were re-offered after their specs were patched (`amend4.py`, 07:17Z). The critic served them at
+07:28Z and 07:44Z (`glm-5.3-critic`).
+
+- **#35825 (InformationTheory-04) — approved** at 07:28Z. The twin's prose now states « BCH (15,7) sur GF(2) »
+  as the source does, and the other code's field is left as the source's (« Reed-Solomon (15,11) sur GF(16) »).
+  The correction of the spec was enough; nothing else had to be changed.
+- **#35826 (GOL-08) — refused again**, 07:44Z, **minor on cell 15**: the cell ends with an isolated line
+  holding only `;`, a form the delivery conventions forbid. Everything else is verified by the critic — the 26
+  cells with their types and their order, the outputs of cells 1, 3, 5, 7, 15, 19, 21 and 23 identical to the
+  source's, the enumeration order of the combinations, the second combinatorial route for 381 and 68405, the
+  conditional verdict lines, the three exercise stubs. The spec was patched at 08:09:36Z (`amend6.py`): the
+  final unit-value block must end with `};` **on the same line**, or its result must be explicitly assigned.
+  The grain was re-offered at 08:09:42Z (`retry: 4`).
+
+**Rule measured twice**: a cause that the spec already forbade in general terms has to be forbidden **at the
+cell and on the exact shape** — the line that is only `;` was not forbidden anywhere in the previous spec.
