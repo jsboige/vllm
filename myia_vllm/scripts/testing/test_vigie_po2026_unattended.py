@@ -137,13 +137,14 @@ class Seat:
         return json.loads(self.journal.read_text(encoding='utf-8').splitlines()[-1])
 
 
-def feed(readings, start=None, remind_s=12 * 3600.0):
+def feed(readings, start=None, remind_s=12 * 3600.0, first=0):
     """Readings every 15 min through the pure rule: (the actions of each, the last state).
-    An `alert` or a `remind` is taken as announced (a run marks it so when the store took it)."""
+    An `alert` or a `remind` is taken as announced (a run marks it so when the store took it).
+    `first`: the rank of the first reading, to go on from a state read at `first * 15` min."""
     state = start or u.new_state()
     acts = []
     for i, (verdict, reasons) in enumerate(readings):
-        reading = at(15 * i)
+        reading = at(15 * (first + i))
         now_s = u.now_dt(reading).timestamp()
         actions, state, _ = u.decide(state, verdict, reasons, reading, now_s, remind_s)
         if state['alert'] and ('alert' in actions or 'remind' in actions):
@@ -244,6 +245,29 @@ def test_three_isolated_yellow_in_two_hours_are_an_unstable_episode():
                     ['watch'], ['watch'], ['watch'], ['recover']]
     assert state['last_closed']['unstable'] is True
     assert state['last_closed']['since'] == at(15)
+
+
+def test_a_closed_unstable_episode_is_not_reopened_by_the_readings_that_opened_it():
+    blip = ('JAUNE', ['vector-search-first-500'])
+    acts, state = feed([blip, V] * 9)              # a blip every 30 min for four hours and a half
+    # Three blips (their green confirmations at 15, 45 and 75 min) open an episode at 75 min. It
+    # stays open until 135 min, one window after its first reading, whatever it reads, and closes
+    # on the green of 135 min. Three new blips, confirmed at 165, 195 and 225 min, open the next
+    # episode at 225 min. Until 30 Dec the readings at 45 and 75 min were still counted once the
+    # episode had closed: the blip confirmed at 165 min opened a new episode on them.
+    assert acts == [['confirm'], ['isolated']] * 2 + [['confirm'], ['alert'], [], ['watch'], [], ['recover']] \
+        + [['confirm'], ['isolated']] * 2 + [['confirm'], ['alert'], [], ['watch']]
+    assert state['alert']['unstable'] is True and state['alert']['since'] == at(165)
+
+
+def test_an_announced_episode_leaves_the_isolated_readings_it_did_not_open():
+    blip = ('JAUNE', ['vector-search-first-500'])
+    acts, state = feed([blip, V, blip, V, J, J, V, V, blip, V])
+    # Two blips, then a confirmed episode (60 to 105 min) that did not come from them: they stay,
+    # and the blip confirmed at 135 min is the third isolated reading in two hours
+    assert acts == [['confirm'], ['isolated'], ['confirm'], ['isolated'], ['confirm'], ['alert'],
+                    ['watch'], ['recover'], ['confirm'], ['alert']]
+    assert state['alert']['unstable'] is True and state['alert']['since'] == at(15)
 
 
 def test_the_old_state_file_gets_the_new_fields():
@@ -576,22 +600,78 @@ def test_the_recovery_of_an_episode_never_announced_writes_nothing(tmp_path, mon
     assert len(seat.sent) == 2
 
 
-def test_the_daily_cap_stops_the_announcements(tmp_path, monkeypatch):
-    seat = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output()] * 2)
-    seat.run(T0, '--post', '--max-posts-per-day', '1')
-    code, entry = seat.run(at(15), '--post', '--max-posts-per-day', '1')
-    assert code == 0 and entry['actions'] == ['watch']
-    code, entry = seat.run(at(30), '--post', '--max-posts-per-day', '1')
+def test_the_daily_cap_stops_the_alerts_never_the_end_of_an_episode(tmp_path, monkeypatch):
+    yellow = [jaune_output()] * 2
+    cap = ('--max-posts-per-day', '1')
+    seat = Seat(tmp_path, monkeypatch, yellow + [probe_output()] * 2 + yellow + [probe_output()])
+    assert seat.run(T0, '--post', *cap)[1]['actions'] == ['confirm', 'alert']     # the day's one post
+    assert seat.run(at(15), '--post', *cap)[1]['actions'] == ['watch']
+    code, entry = seat.run(at(30), '--post', *cap)                # the cap is reached: still written
+    assert code == 0 and entry['actions'] == ['recover'] and entry['notes'] == []
+    assert [(p['kind'], p['outcome']) for p in entry['posts']] == [('recover', 'posted')]
+    assert len(seat.sent) == 2
+    # a second episode the same day: its alert is not announced, so its end is not written either
+    code, entry = seat.run(at(45), '--post', *cap)
+    assert code == 1 and entry['actions'] == ['confirm', 'alert'] and entry['posts'] == []
+    assert entry['notes'] == ['not announced (alert): the daily cap of 1 is reached']
+    code, entry = seat.run(at(60), '--post', *cap)
     assert code == 0 and entry['actions'] == ['recover'] and entry['posts'] == []
-    assert entry['notes'] == ['not announced (recover): the daily cap of 1 is reached']
-    assert len(seat.sent) == 1
+    assert entry['notes'] == ['recovered before the episode was announced: nothing to write']
+    assert len(seat.sent) == 2
+    assert json.loads(seat.state.read_text(encoding='utf-8'))['day']['posts'] == 1
     # the counter starts again on the next UTC day (a second seat: its own state file)
-    seat2 = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output()] * 2, name='day-change')
-    seat2.run('2026-12-29T23:50:00Z', '--post', '--max-posts-per-day', '1')
-    code, entry = seat2.run('2026-12-30T00:05:00Z', '--post', '--max-posts-per-day', '1')
-    assert code == 0 and entry['actions'] == ['watch']
-    code, entry = seat2.run('2026-12-30T00:20:00Z', '--post', '--max-posts-per-day', '1')
-    assert entry['actions'] == ['recover'] and len(seat2.sent) == 2
+    seat2 = Seat(tmp_path, monkeypatch, yellow + [probe_output()] * 2 + yellow + [probe_output()] * 2
+                 + yellow + [probe_output()], name='day-change')
+    seat2.run('2026-12-29T23:50:00Z', '--post', *cap)
+    assert seat2.run('2026-12-30T00:05:00Z', '--post', *cap)[1]['actions'] == ['watch']
+    assert seat2.run('2026-12-30T00:20:00Z', '--post', *cap)[1]['actions'] == ['recover']
+    assert seat2.run('2026-12-30T00:35:00Z', '--post', *cap)[1]['actions'] == ['confirm', 'alert']
+    assert seat2.run('2026-12-30T00:50:00Z', '--post', *cap)[1]['actions'] == ['watch']
+    assert seat2.run('2026-12-30T01:05:00Z', '--post', *cap)[1]['actions'] == ['recover']
+    code, entry = seat2.run('2026-12-30T01:20:00Z', '--post', *cap)
+    assert code == 1 and entry['posts'] == [] and len(seat2.sent) == 4
+    assert [s['tags'][0] for s in seat2.sent] == ['WARN', 'INFO', 'WARN', 'INFO']
+
+
+JOURNAL = HERE / 'corpus' / 'vigie_unattended_journal_20261229-30.json'
+# What the readings of that day announce: three episodes, each opened and closed. The first two are
+# the 8th and the 9th episode of the embeddings service; the third opens at 07:15Z on the isolated
+# readings confirmed at 06:15Z and 07:00Z.
+EXPECTED_POSTS = [
+    ('2026-12-29T23:45:02Z', 'alert'), ('2026-12-30T00:30:02Z', 'recover'),
+    ('2026-12-30T04:45:01Z', 'alert'), ('2026-12-30T05:45:02Z', 'recover'),
+    ('2026-12-30T07:15:02Z', 'alert'), ('2026-12-30T08:30:02Z', 'recover'),
+]
+
+
+def test_the_readings_of_29_and_30_december_give_three_closed_episodes(tmp_path, monkeypatch):
+    """The seat's first 24 h (29/12 20:08Z -> 30/12 20:30Z, 99 runs) played again through whole
+    runs, announcements posted to a fake store. The readings are handed to the rules as the journal
+    holds them: the trend of the counter is not replayed here. On the seat, the rule of that day
+    wrote 10 announcements (5 alerts, 4 of them `unstable`, three on readings already announced);
+    the rule of `main` without the correction writes 7 and drops the end of the third episode."""
+    monkeypatch.setattr(u, 'adjust', lambda verdict, reasons, *rest: (verdict, list(reasons), []))
+    seat = Seat(tmp_path, monkeypatch, [], store=lambda arguments: {})
+    for start, verdict, reasons, second in json.loads(JOURNAL.read_text(encoding='utf-8')):
+        seat.probe.outputs = [probe_output(verdict, reasons)]
+        more = []
+        if second:
+            seat.probe.outputs.append(probe_output(second[1], second[2]))
+            more = ['--confirm-wait', str(second[3])]
+        seat.run(start, '--post', *more)
+    lines = [json.loads(x) for x in seat.journal.read_text(encoding='utf-8').splitlines()]
+    assert len(lines) == 99 and sum(1 for e in lines if e['verdict'] == 'JAUNE') == 3
+    assert sum(1 for e in lines if 'isolated' in e['actions']) == 6
+    assert sum(1 for e in lines if 'alert' in e['actions']) == 3
+    assert sum(1 for e in lines if 'recover' in e['actions']) == 3
+    posts = [(e['ts'], p['kind']) for e in lines for p in e['posts']]
+    assert posts == EXPECTED_POSTS
+    assert {p['outcome'] for e in lines for p in e['posts']} == {'posted'}
+    assert [n for e in lines for n in e['notes'] if 'daily cap' in n] == []
+    state = json.loads(seat.state.read_text(encoding='utf-8'))
+    assert state['alert'] is None and len(state['isolated']) == 1          # the reading of 15:45Z
+    assert state['day'] == {'date': '2026-12-30', 'posts': 2} and not seat.lock.exists()
+    assert [s['tags'][0] for s in seat.sent] == ['WARN', 'INFO'] * 3
 
 
 def test_everything_after_the_separator_goes_to_the_probe(tmp_path, monkeypatch):
