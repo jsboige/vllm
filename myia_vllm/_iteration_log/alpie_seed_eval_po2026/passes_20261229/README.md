@@ -85,3 +85,17 @@ readable, M = (82 + 87)/2 = 84.5/91, T = (9 + 13)/2 = 11.0/15 → M ≥ 84.2 and
 after the dated end and seed 42 alone gives M = 82/91, T = 9/15 → « below both references on the
 same ruler ». Both readings are on #583. This pass decides no adoption. Full reading: `../NOTES.md`,
 section « Replay 7b, seed 43 ».
+
+## Replay 7c — seeds 44 and 45 in one launch (played 2026-12-30, 16:39Z → 18:01Z): COMPLETE, 84/91 and 85/91
+
+Under `PREREGISTRATION-7c.md` (commit `02d314fb13`), same arm and pins as replay 7b.
+
+| file | seed | ok | code | tools | fr | qa | niah | truncated | skipped | wall | completion tokens |
+| --- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | --- | :--: | --- | --- |
+| `alpie-7c-s44.jsonl` | 44 | **84** | 26/30 | 12/15 | 15/15 | 20/20 | 11/11 | 3 | 0 | 39.2 min | 172 365 |
+| `alpie-7c-s45.jsonl` | 45 | **85** | 27/30 | 12/15 | 15/15 | 20/20 | 11/11 | 1 | 0 | 41.8 min | 183 418 |
+
+**At four seeds: M = 84.5/91, T = 11.5/15 → « clears on text, not on tools »**; the first
+reading (two seeds) stays: M = 84.5/91, T = 11.0/15 → « clears on text, not on tools ». This
+pass decides no adoption. Files and full reading: `../passes_20261230/README.md`,
+`../NOTES.md` section « Replay 7c, seeds 44 and 45 ».
