@@ -1,0 +1,12 @@
+[
+ {"issue": 35840, "source_nb": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/GenAI/HumorDetection/Humor-01-humor-intro-Rust.ipynb"}},
+ {"issue": 35841, "source_nb": "MyIA.AI.Notebooks/GameTheory/GameTheory-11g-Microstructure-Ordres-Informes-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/GameTheory/GameTheory-02-NormalForm-Rust.ipynb"}},
+ {"issue": 35842, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-09-bsd-complete-varietes-abeliennes-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-08-bsd-rang-et-coefficient-directeur-Rust.ipynb"}},
+ {"issue": 35843, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-11-Vie-dans-la-vie-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-Rust.ipynb"}},
+ {"issue": 35844, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-06-bulles-minkowski-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-04-lemme-yoneda-categories-finies-Rust.ipynb"}}
+]
