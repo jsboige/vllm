@@ -68,9 +68,19 @@ Read before writing the rows, because lot 38 lost leaves on it:
    declares the Rust side of the cell absent: the cell where the source prints its imports.
 8. **A figure cell** is compared line by line, on its lines that carry a digit only, each one measure.
 9. **Durations** are anchors in presence only, by the harness itself; no row is needed for them.
-10. **`myia_nb`** is declared by `:dep myia_nb = { path = "../Config/rust/myia_nb" }` one level under
-    `MyIA.AI.Notebooks/` (`../../…` two levels), first line of the first code cell, once;
-    `wire_myia_nb.py --apply` writes it.
+10. **`myia_nb`** is declared, first line of the first code cell, once, by a `:dep myia_nb` line whose
+    `path` holds one `../` per directory between the notebook and `MyIA.AI.Notebooks/` (the crate lives at
+    `MyIA.AI.Notebooks/Config/rust/myia_nb`) ; `wire_myia_nb.py --apply` writes it. Measured on
+    `origin/main` at 06:45Z (`measure_dep.py`, 46 twins with the crate): one `../` for 18 twins one level
+    down, two for 21 twins two levels down, three for 6 twins three levels down.
+
+    **Correction of 06:46:42Z — the GOL-11 spec (#35843) had two `../` for a notebook three levels down**
+    (`SciencesCalcul/Informatique/Automata/`), where every twin on `main` has three; two levels up from that
+    folder is `MyIA.AI.Notebooks/SciencesCalcul/`, where no `Config/` exists. The body was patched by
+    `amend_35843.py` under the lane's GitHub App identity, three minutes after the grain had launched: the
+    coder read the wrong path at launch, and the spec also names `wire_myia_nb.py --apply`, which writes the
+    right one. Whether the grain needed the correction is not yet read. `check40.py` now compares the path
+    written in a spec with the depth of its target.
 
 ## Second passage of lot 38 (06:15-06:28Z)
 
@@ -86,6 +96,40 @@ the re-offer (`amend_lot39_38.py`, then `retry_grains.py 35824 35826` at 06:28:1
 Both verdicts were served by `MiniMax-M3.1-Flash`, fourth fallback of the `sonnet` cascade (HTTP 429 on
 the nominal attempt and on the first three fallbacks). Their findings held on reading. #35745 (SERRE-26,
 lot 36) was approved in the same interval.
+
+## Third passage: two refusals of the critic and one of the gate (30/12 06:49Z-07:08Z)
+
+Three leaves of this lot were refused between 06:49Z and 07:08Z. Each cause was read in the verdict
+(`verify-<n>.json`, the `answer` field) and checked in the source (`origin/main`) before being written into
+the spec; the three specs were patched at 07:17Z-07:20Z (`amend4.py`, `amend5.py`) and the grains were
+re-offered at 07:18:13Z and 07:20:47Z (`requeue4.py`, `retry: 1` for #35841 and #35842, `retry: 1` for
+the leaf SERRE-06). The two refusals of lot 38 of the same morning (#35825 and #35826) are in
+`lot38/README.md`.
+
+- **#35841 (GameTheory-11g), 06:51Z, major on cell 2** — the twin added an assertion comparing an
+  expression with its own algebraic rewriting: the two members are identical for every pair of bounds, so
+  the assertion can never fail. The source's cell 2 has **no assertion at all** (it prints two lines). The
+  spec now names the assertion and gives a property that can fail (`v_low <= (v_low + v_high) / 2.0 <=
+  v_high`).
+- **#35842 (LANGLANDS-09), 07:01Z, majors on cells 6 and 4** — three deviations from the source's algorithm,
+  all measured in the delivered notebook: `factoriser(d.abs())` where the source calls `factoriser(d)` (the
+  source's `factoriser` returns an empty dict for `n < 0`, so for `d < 0` no prime is additive); the branch
+  « add » forced to `0` where the source's `a_n_de` treats it like « bon » (`a_p = 0`, `a_{p^2} = -p`,
+  `a_{p^3} = 0`) — this is what changed the value of `d = 21` (the term `n = 9`); and `cache.lock().unwrap()`,
+  forbidden by the « Sorties » rule. The spec now states the three, and says that a tolerance covers the last
+  digit, never a change of algorithm.
+- **#35844 (SERRE-06), 07:07Z, the `rust-figures` gate on cell 7** — in the figure, the axis label « y »
+  overlaps the tick label « 0.0 » (blocking), and « -2.0 », « -1.5 », « -1.0 », « -0.5 » overlap too
+  (reserves). The spec now asks for the axis label to be offset like the annotations of the other figures
+  (4 points up, 6 points right).
+- **#35842 (LANGLANDS-09), the tolerance row itself** — the row of cell 6 declares « les lignes 2 à 19 : écart
+  toléré, un seul jeton numérique par ligne ». That counts a *token*, it does not bound a *value*: the
+  divergence of `d = -15` (0.588167423 against 0.753329662) passed the gate and was caught by the critic
+  alone. A declared tolerance is a rounding, not a licence.
+
+The compensated `sum()` of Python 3.12+ was checked, not assumed: running the source's own code on this
+seat (Python 3.14) reproduces the critic's reference values (`d = -3` → 1.682220533, `d = -15` → 0.588167423,
+`d = 21` → 7.050449328), so the twin's Neumaier sum is right and the spec's note on it stands.
 
 ## Not measured
 
