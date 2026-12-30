@@ -1,5 +1,5 @@
 {
-  "_doc": "Closed list of the upstream artefacts this seat (myia-po-2026:vllm; `Embeddings` until 2026-12-22) serves or waits on. A criterion is literal: every key of `keys` is compared with `baseline`; any difference is a wake. Baseline written 2026-12-13 after a clean SAME pass. `minicpm5-awq-eval` re-baselined 2026-12-14 after a qualified WAKE (README-only revision). 2026-12-26: the served checkpoint changed (Mellum -> Alpie Seed 9B Q4_K_M, trial of 7 days), `alpie-seed-served` added; the two `dory2-*` keys watch a candidate of the board jsboige/vllm#583 that no released engine loads yet.",
+  "_doc": "Closed list of the upstream artefacts this seat (myia-po-2026:vllm; `Embeddings` until 2026-12-22) serves or waits on. A criterion is literal: every key of `keys` is compared with `baseline`; any difference is a wake. Baseline written 2026-12-13 after a clean SAME pass. `minicpm5-awq-eval` re-baselined 2026-12-14 after a qualified WAKE (README-only revision). `alpie-seed-served` re-baselined 2026-12-28 and 2026-12-29 after qualified WAKEs (28/12: the Q4_K_M file changed, pre-tokenizer and chat template, compared with the served file; 29/12: README only). 2026-12-26: the served checkpoint changed (Mellum -> Alpie Seed 9B Q4_K_M, trial of 7 days), `alpie-seed-served` added; the two `dory2-*` keys watch a candidate of the board jsboige/vllm#583 that no released engine loads yet.",
   "_on_wake": "myia-po-2026:vllm posts the WAKE line on the workspace-vllm dashboard with the artefact id, qualifies it before any decision, and never updates the baseline in the same pass.",
   "artefacts": [
     {
@@ -14,7 +14,7 @@
         "sha": "27089ca421c27c0b6289c1317c10ec974a8254d7",
         "lastModified": "2026-10-19T16:53:56.000Z"
       },
-      "measured": "2026-12-28T21:42Z"
+      "measured": "2026-12-29T14:08Z"
     },
     {
       "id": "minicpm5-awq-eval",
@@ -28,7 +28,7 @@
         "sha": "5f1cb9bfee0a7fbb373f0afd1d17ab69c507ce42",
         "lastModified": "2026-12-14T09:02:43.000Z"
       },
-      "measured": "2026-12-28T21:42Z"
+      "measured": "2026-12-29T14:08Z"
     },
     {
       "id": "alpie-seed-served",
@@ -39,10 +39,10 @@
         "lastModified": "lastModified"
       },
       "baseline": {
-        "sha": "906f22100b4da433124f64e9aec851a6ebe84a9b",
-        "lastModified": "2026-12-28T14:31:48.000Z"
+        "sha": "cf175db8d6dade0e5cd13b74cb3de1d385a62b16",
+        "lastModified": "2026-12-29T12:31:13.000Z"
       },
-      "measured": "2026-12-28T21:42Z"
+      "measured": "2026-12-29T14:08Z"
     },
     {
       "id": "dory2-gguf",
@@ -56,7 +56,7 @@
         "sha": "c54007852fd390fc32b80d2174e755cc09a29484",
         "lastModified": "2026-12-28T19:37:49.000Z"
       },
-      "measured": "2026-12-28T21:42Z"
+      "measured": "2026-12-29T14:08Z"
     },
     {
       "id": "dory2-llamacpp-32766",
@@ -74,7 +74,7 @@
         "draft": true,
         "title": "Add Dory 2.0 support"
       },
-      "measured": "2026-12-28T21:42Z"
+      "measured": "2026-12-29T14:08Z"
     }
   ]
 }
