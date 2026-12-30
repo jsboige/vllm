@@ -57,3 +57,33 @@ writing), three refused. Each cause is corrected in the spec before the leaf goe
 Rust `std` twin. `GenAI/FallacyDetection/Fallacy-04` reads four sibling notebooks at run time, needs
 twelve regexes and a Unicode NFKD normalisation that `std` does not have, and its stored outputs
 carry notebook names that no longer exist. Read the page AND its imported modules before feeding it.
+
+## The second passage (06:15-06:28Z)
+
+Two leaves were refused by the critic, each for one cause read in its verdict, each corrected in the
+spec before the re-offer (`amend_lot39_38.py` in `lot39/`, then `retry_grains.py 35824 35826` at
+06:28:18Z, `retry: 2` on both):
+
+- **#35824 (Complexity-03q), 06:23Z, major on cell 1** — the prose still cites `fractions.Fraction`
+  (bandeau d'honnêteté) and `einsum(...)` (restriction d'un tenseur): Python identifiers that exist in
+  no Rust code of the notebook, and `fractions.Fraction` is even false there (the port announces and
+  uses its own `Fraction` type). The rule « Noms » applies to the prose as well: the mathematics is kept,
+  the two technical expressions are rewritten for Rust.
+- **#35826 (GOL-08), 06:17Z, major on cells 9 and 12** — the verdict lines are printed unconditionally
+  (`verdict    : AUCUN translateur …`, `Contrast : (2,0,3) vide par PHYSIQUE ; …`); with other
+  parameters the line stays false. The « Sorties » rule (« aucune sortie n'est écrite en dur : tout se
+  recalcule ») asks for a line derived from the certificate and its witnesses. For the source's own
+  parameters the printed text stays byte for byte the source's.
+
+Both verdicts were served by `MiniMax-M3.1-Flash`, fourth fallback of the `sonnet` cascade (HTTP 429 on
+the nominal attempt and on the first three fallbacks); the findings held on reading. #35745 (SERRE-26,
+lot 36) was approved in the same interval.
+
+**A note on the `non comparable` row of #35826.** Its first column names cells 5, 9 and 12 and its
+`Tolerance` column says « non comparable », which the gate reads as a *mask* row: a mask is consulted
+only once the strict comparison of the cell has failed, and it names a COLUMN, located from the end of
+its line. The durations of those cells are handled by the harness itself (anchors in presence only), so
+the row was never consulted and the leaf passed the gate — but a mask that does not apply is named
+beside the divergence, and a column label that no line carries cannot be found. The lot-39 specs avoid
+the trap: `durées : presence seule` is the duration contract, `invariants` the environment cell, and
+`lignes N … déclaré` the numeric lines (the vocabulary is read in `lot39/README.md`).

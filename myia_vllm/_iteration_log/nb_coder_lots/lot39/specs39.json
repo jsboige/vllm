@@ -1,0 +1,77 @@
+[
+ {
+  "file": "semantickernel00",
+  "title": "Spec portage Rust -- SemanticKernel-00 environnement et contrat de cles (lot Rust vllm n°39)",
+  "grain": "portage-rust/GenAI/SemanticKernel -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet SemanticKernel-00 (environnement et contrat de cles) : le dictionnaire `CONTRATS` (quatre familles de variables, la declaration d'ordre conservee), la fonction qui nomme les variables absentes ou vides d'une configuration, l'exemple a valeurs fictives et le cas d'exercice. La page n'importe rien, ne lit aucune variable d'environnement, ne trace aucune figure et ne tire aucun hasard (mesure) ; ses trois lignes imprimees se comparent a l'octet pres, listes Python comprises.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ },
+ {
+  "file": "gametheory11g",
+  "title": "Spec portage Rust -- GameTheory-11g microstructure ordres informes (lot Rust vllm n°39)",
+  "grain": "portage-rust/GameTheory -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/GameTheory/GameTheory-11g-Microstructure-Ordres-Informes-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/GameTheory/GameTheory-11g-Microstructure-Ordres-Informes-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet GameTheory-11g (microstructure : ordres informes ou bruites) : la table des quotes conditionnelles (Bayes sur une valeur a deux etats), les trois regimes d'information et la simulation Monte-Carlo de 100 000 ordres par regime et par graine, avec son erreur-type et son intervalle a 95 %. Les tirages de la source (MT19937 de CPython) sont rejoues tirage pour tirage par la crate locale `myia_nb` ; les trois cellules d'exercice restent des gabarits.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ },
+ {
+  "file": "langlands09",
+  "title": "Spec portage Rust -- LANGLANDS-09 BSD et varietes abeliennes (lot Rust vllm n°39)",
+  "grain": "portage-rust/SciencesCalcul/Mathematiques/Langlands -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-09-bsd-complete-varietes-abeliennes-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-09-bsd-complete-varietes-abeliennes-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet LANGLANDS-09 (conjecture BSD et varietes abeliennes) : les coefficients `a_p` des courbes 11a1 et 37a1, les valeurs L et L' par les formules de Mellin (somme compensee, `exp`, `log`, `sqrt`), les points de borne d'un cas limite et les series de Dirichlet contre les produits d'Euler. La page ne tire aucun hasard, ne trace aucune figure et ne lit rien : les valeurs sont comparees sur leur valeur, a leur dernier chiffre pres.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ },
+ {
+  "file": "gol11",
+  "title": "Spec portage Rust -- GOL-11 vie dans la vie (lot Rust vllm n°39)",
+  "grain": "portage-rust/SciencesCalcul/Informatique/Automata -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-11-Vie-dans-la-vie-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-11-Vie-dans-la-vie-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet GOL-11 (vie dans la vie) : le moteur B3/S23 sur grille booleenne, les trois figures d'attracteur (block, blinker, planeur) qui servent d'oracle, le semis aleatoire a 12 % sur 120x120 suivi sur 300 generations, la persistance mesuree jusqu'a 1200 generations et la reproductibilite des trajectoires. Les tirages de la source (PCG64 de NumPy) sont rejoues tirage pour tirage par la crate locale `myia_nb` ; les deux figures sont rejouees en SVG ecrit par le carnet.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ },
+ {
+  "file": "serre06",
+  "title": "Spec portage Rust -- SERRE-06 bulles de Minkowski (lot Rust vllm n°39)",
+  "grain": "portage-rust/SciencesCalcul/Mathematiques/Serre100 -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-06-bulles-minkowski-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-06-bulles-minkowski-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet SERRE-06 (bulles diaboliques de Minkowski) : les densites d'empilement carre, hexagonal et cubique a faces centrees, le theoreme de Minkowski verifie sur sa borne stricte, la preuve de Fermat par Minkowski executee sur les 29 premiers p = 1 mod 4, et le tableau des dimensions hautes (E8, Leech) avec l'ecart a la borne de Minkowski-Hlawka. La page ne tire aucun hasard ; les deux figures (empilement 2D, maille FCC en 3D) sont rejouees en SVG ecrit par le carnet ; les trois cellules d'exercice restent des gabarits.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ }
+]
