@@ -1,0 +1,388 @@
+---
+image: assets/vignettes/Sudoku-01-Backtracking-Python.png
+---
+
+# Sudoku-01 : Résolution par Backtracking (Python)
+
+**Navigation** : [<< Sudoku-00 Environment](Sudoku-00-Environment-CSharp.ipynb) | [Index](README.md) | [Sudoku-02 DancingLinks Python >>](Sudoku-02-DancingLinks-Python.ipynb) | [jumeau Rust](Sudoku-01-Backtracking-Rust.ipynb)
+
+## Objectifs d'apprentissage
+
+A la fin de ce notebook, vous saurez :
+1. Implémenter un algorithme de backtracking en Python pour résoudre le Sudoku
+2. Comprendre la complexité algorithmique du backtracking (O(9^m))
+3. Appliquer l'heuristique MRV (Minimum Remaining Values) pour accelerer la recherche
+4. Mesurer et comparer les performances sur des puzzles de difficultés variées
+
+**Prérequis** : Python 3.10+, notions d'algorithmes de recherche  
+**Durée estimee** : ~20 min
+
+***
+
+Ce notebook implemente un solveur de Sudoku utilisant l'algorithme de backtracking en Python.
+C'est l'équivalent Python du notebook C# `Sudoku-01-Backtracking-CSharp.ipynb`.
+
+```python
+# Imports
+import time
+from typing import List, Tuple, Optional
+import numpy as np
+
+print("Imports OK : time, typing, numpy")
+```
+
+Configuration du chemin vers les fichiers de puzzles Sudoku.
+
+```python
+# Configuration du chemin vers les puzzles
+import os
+from pathlib import Path
+
+# Définir le chemin absolu vers le dossier Puzzles
+NOTEBOOK_DIR = Path.cwd()
+PUZZLES_DIR = NOTEBOOK_DIR / "Puzzles"
+
+# Vérifier que le dossier existe
+if PUZZLES_DIR.exists():
+    print(f"Dossier Puzzles: {PUZZLES_DIR.name}")
+    puzzle_files = list(PUZZLES_DIR.glob('*.txt'))
+    print(f"Fichiers disponibles: {[f.name for f in puzzle_files]}")
+else:
+    print(f"ATTENTION: Dossier Puzzles non trouvé à {PUZZLES_DIR.name}")
+    print("Tentative avec le répertoire courant...")
+    PUZZLES_DIR = Path(os.getcwd()) / "Puzzles"
+```
+
+## 1. Classe SudokuGrid
+
+La classe `SudokuGrid` encapsule la représentation d'une grille de Sudoku 9x9 et fournit des méthodes utilitaires.
+
+### Représentation des données
+
+- **Matrice 9x9**: `self.cells[row][col]` où row et col vont de 0 à 8
+- **Cases vides**: Représentées par la valeur `0`
+- **Valeurs valides**: 1 à 9 pour les cases remplies
+
+### Méthodes principales
+
+| Méthode | Description |
+|---------|-------------|
+| `from_string(s)` | Crée une grille depuis une chaîne de 81 caractères |
+| `is_valid_placement(row, col, num)` | Vérifie si un placement respecte les contraintes |
+| `find_empty()` | Trouve la première case vide (parcours ligne par ligne) |
+| `clone()` | Crée une copie profonde de la grille |
+
+### Règles de validation
+
+Un placement est valide si le nombre n'apparaît pas déjà dans:
+1. **La même ligne** (9 cases horizontales)
+2. **La même colonne** (9 cases verticales)
+3. **Le même bloc 3x3** (l'un des 9 carrés de la grille)
+
+```python
+class SudokuGrid:
+    """Représentation d'une grille de Sudoku 9x9."""
+
+    def __init__(self, grid: Optional[List[List[int]]] = None):
+        """Initialise la grille.
+
+        Args:
+            grid: Grille 9x9 (0 = case vide) ou None pour grille vide
+        """
+        if grid is None:
+            self.cells = [[0] * 9 for _ in range(9)]
+        else:
+            self.cells = [row[:] for row in grid]  # Deep copy
+
+    @classmethod
+    def from_string(cls, s: str) -> 'SudokuGrid':
+        """Crée une grille depuis une chaîne de 81 caractères.
+
+        Args:
+            s: Chaîne de 81 caractères (0-9, . ou 0 = vide)
+        """
+        s = s.replace('.', '0').replace(' ', '').replace('\n', '')
+        if len(s) != 81:
+            raise ValueError(f"La chaîne doit avoir 81 caractères, reçu {len(s)}")
+
+        grid = cls()
+        for i in range(81):
+            grid.cells[i // 9][i % 9] = int(s[i])
+        return grid
+
+    def clone(self) -> 'SudokuGrid':
+        """Retourne une copie de la grille."""
+        return SudokuGrid(self.cells)
+
+    def is_valid_placement(self, row: int, col: int, num: int) -> bool:
+        """Vérifie si placer num à (row, col) est valide."""
+        # Vérifier la ligne
+        if num in self.cells[row]:
+            return False
+
+        # Vérifier la colonne
+        if num in [self.cells[r][col] for r in range(9)]:
+            return False
+
+        # Vérifier le bloc 3x3
+        box_row, box_col = 3 * (row // 3), 3 * (col // 3)
+        for r in range(box_row, box_row + 3):
+            for c in range(box_col, box_col + 3):
+                if self.cells[r][c] == num:
+                    return False
+
+        return True
+
+    def find_empty(self) -> Optional[Tuple[int, int]]:
+        """Trouve la première case vide (0)."""
+        for r in range(9):
+            for c in range(9):
+                if self.cells[r][c] == 0:
+                    return (r, c)
+        return None
+
+    def is_complete(self) -> bool:
+        """Vérifie si la grille est complète (pas de 0)."""
+        return all(self.cells[r][c] != 0 for r in range(9) for c in range(9))
+
+    def count_empty(self) -> int:
+        """Compte le nombre de cases vides."""
+        return sum(1 for r in range(9) for c in range(9) if self.cells[r][c] == 0)
+
+    def to_string(self) -> str:
+        """Convertit en chaîne de 81 caractères."""
+        return ''.join(str(self.cells[r][c]) for r in range(9) for c in range(9))
+
+    def __str__(self) -> str:
+        """Affichage formaté de la grille."""
+        lines = []
+        for r in range(9):
+            if r > 0 and r % 3 == 0:
+                lines.append('-' * 21)
+            row_str = ''
+            for c in range(9):
+                if c > 0 and c % 3 == 0:
+                    row_str += '| '
+                val = self.cells[r][c]
+                row_str += (str(val) if val != 0 else '.') + ' '
+            lines.append(row_str)
+        return '\n'.join(lines)
+
+# Test
+test_puzzle = "902005403100063025508407060026309001057010290090670530240530600705200304080041950"
+grid = SudokuGrid.from_string(test_puzzle)
+print("Grille de test:")
+print(grid)
+print(f"\nCases vides: {grid.count_empty()}")
+```
+
+## 2. Solveur Backtracking Simple
+
+L'implémentation récursive de l'algorithme de backtracking est élégante et concise.
+
+### Pseudo-code
+
+```
+fonction backtrack(grille):
+    case_vide = trouver_case_vide(grille)
+    si case_vide est None:
+        retourner True  # Solution trouvée!
+    
+    pour chaque valeur de 1 à 9:
+        si placement_valide(case_vide, valeur):
+            placer(case_vide, valeur)
+            si backtrack(grille):
+                retourner True
+            retirer(case_vide)  # Backtrack
+    
+    retourner False  # Aucune solution avec cette configuration
+```
+
+### Analyse de performance
+
+Le compteur `call_count` permet de mesurer le travail effectué par l'algorithme. Plus le puzzle est difficile, plus il y aura d'appels récursifs car l'algorithme doit explorer plus de branches avant de trouver la solution.
+
+### Optimisation potentielle
+
+Le solveur simple parcourt les cases de gauche à droite, haut en bas. Ce n'est pas optimal car certaines cases ont moins de valeurs possibles que d'autres. L'heuristique **MRV** (présentée plus loin) améliore significativement les performances.
+
+```python
+class BacktrackingSolver:
+    """Solveur de Sudoku par backtracking."""
+
+    def __init__(self):
+        self.call_count = 0  # Compteur d'appels récursifs
+
+    def solve(self, grid: SudokuGrid) -> bool:
+        """Résout la grille par backtracking.
+
+        Args:
+            grid: Grille à résoudre (modifiée in-place)
+
+        Returns:
+            True si solution trouvée, False sinon
+        """
+        self.call_count = 0
+        return self._backtrack(grid)
+
+    def _backtrack(self, grid: SudokuGrid) -> bool:
+        """Fonction récursive de backtracking."""
+        self.call_count += 1
+
+        # Trouver la prochaine case vide
+        empty = grid.find_empty()
+        if empty is None:
+            return True  # Grille complète = solution trouvée
+
+        row, col = empty
+
+        # Essayer les valeurs 1-9
+        for num in range(1, 10):
+            if grid.is_valid_placement(row, col, num):
+                # Placer le nombre
+                grid.cells[row][col] = num
+
+                # Récurser
+                if self._backtrack(grid):
+                    return True
+
+                # Backtrack: annuler le placement
+                grid.cells[row][col] = 0
+
+        return False  # Aucune valeur valide
+
+# Test du solveur
+solver = BacktrackingSolver()
+test_grid = SudokuGrid.from_string(test_puzzle)
+
+print("Puzzle initial:")
+print(test_grid)
+
+start = time.time()
+solved = solver.solve(test_grid)
+elapsed = time.time() - start
+
+print(f"\nRésolu: {solved}")
+print(f"Appels récursifs: {solver.call_count}")
+print(f"Temps: {elapsed*1000:.2f} ms")
+print("\nSolution:")
+print(test_grid)
+```
+
+### Interprétation : Résultat du backtracking simple
+
+Le solveur a resolu un puzzle facile avec seulement 49 appels recursifs en moins d'une milliseconde.
+
+| Aspect | Valeur | Signification |
+|--------|--------|---------------|
+| **Appels recursifs** | 49 | Très peu d'explorations necessaires |
+| **Temps** | <1 ms | Résolution quasi-instantanee |
+| **Cases vides initiales** | 36 | Puzzle relativement facile |
+
+**Points clés** :
+1. **Le puzzle est facile** : Beaucoup d'indices (45 cases remplies)
+2. **Peu de backtracks** : L'algorithme fait les bons choix rapidement
+3. **Performance acceptable** : Pour les puzzles faciles, le backtracking simple suffit
+
+> **Note technique** : Sur ce puzzle, la première branche de l'arbre de recherche mene directement a la solution. C'est typique des puzzles faciles ou les contraintes locales guident bien le solveur.
+
+
+## Exercice : Vérifier qu'une grille est valide
+
+### Enonce
+
+Après avoir resolu un Sudoku avec le backtracking, il est essentiel de vérifier que la solution obtenue est bien valide. Implementez une fonction `is_valid_solution(grid)` qui verifie **toutes** les contraintes du Sudoku sur une grille censee être complete.
+
+### Ce que la fonction doit vérifier
+
+1. **Pas de cases vides** : Aucune cellule ne contient 0
+2. **Lignes valides** : Chaque ligne contient exactement les chiffres 1 a 9 (pas de doublon)
+3. **Colonnes valides** : Chaque colonne contient exactement les chiffres 1 a 9
+4. **Blocs 3x3 valides** : Chacun des 9 blocs contient exactement les chiffres 1 a 9
+
+> **Indices :**
+
+- Utilisez `set(range(1, 10))` comme reference pour comparer chaque ligne/colonne/bloc
+- Pour acceder au bloc 3x3 : `box_row, box_col = 3 * (i // 3), 3 * (j // 3)`
+- La fonction retourne `True` si **toutes** les contraintes sont respectees, `False` sinon
+
+```python
+# EXERCICE : Vérifier qu'une grille est valide
+
+def is_valid_solution(grid: SudokuGrid) -> bool:
+    """Vérifie si une grille complète est une solution valide du Sudoku.
+
+    Args:
+        grid: Grille 9x9 censée être complète
+
+    Returns:
+        True si la grille est une solution valide, False sinon
+    """
+    # TODO étudiant : implémentez la vérification
+    # Étape 1 : Vérifier qu'il n'y a pas de cases vides (0)
+    # Étape 2 : Vérifier que chaque ligne contient 1-9 sans doublon
+    # Étape 3 : Vérifier que chaque colonne contient 1-9 sans doublon
+    # Étape 4 : Vérifier que chaque bloc 3x3 contient 1-9 sans doublon
+    return None  # TODO étudiant : remplacer par l'implémentation
+
+# Test : la solution du puzzle de test doit être valide
+grid_check = SudokuGrid.from_string(test_puzzle)
+solver_check = BacktrackingSolver()
+solver_check.solve(grid_check)
+print(f"Solution valide (puzzle de test) : {is_valid_solution(grid_check)}")  # True attendu
+
+# Test : le puzzle non résolu ne doit PAS être valide
+grid_unsolved = SudokuGrid.from_string(test_puzzle)
+print(f"Grille incomplète valide : {is_valid_solution(grid_unsolved)}")  # False attendu
+```
+
+## 3. Chargement des puzzles depuis fichier
+
+Les puzzles Sudoku sont stockés dans des fichiers texte, un puzzle par ligne (81 caractères représentant la grille ligne par ligne).
+
+### Format des fichiers
+
+- **81 caractères par ligne**: Chaque caractère représente une case (0-9)
+- **0 ou .**: Case vide à résoudre
+- **1-9**: Valeur initiale fixée
+
+### Collections de puzzles disponibles
+
+| Fichier | Difficulté | Nombre | Description |
+|---------|------------|--------|-------------|
+| `Sudoku_Easy51.txt` | Facile | 51 | Puzzles standards avec beaucoup d'indices |
+| `Sudoku_hardest.txt` | Extreme | 11 | Top 11 des puzzles les plus difficiles connus |
+
+Les puzzles "hardest" sont célèbres dans la communauté Sudoku car ils maximisent le nombre de backtracks nécessaires avec des algorithmes simples.
+
+```python
+def load_puzzles(filepath: str, max_puzzles: int = None) -> List[str]:
+    """Charge les puzzles depuis un fichier.
+
+    Args:
+        filepath: Chemin vers le fichier
+        max_puzzles: Nombre maximum de puzzles à charger
+
+    Returns:
+        Liste de chaînes de 81 caractères
+    """
+    puzzles = []
+    with open(filepath, 'r') as f:
+        for line in f:
+            line = line.strip()
+            if len(line) >= 81:
+                puzzles.append(line[:81])
+                if max_puzzles and len(puzzles) >= max_puzzles:
+                    break
+    return puzzles
+
+# Charger les puzzles faciles
+easy_puzzles = load_puzzles(str(PUZZLES_DIR / 'Sudoku_Easy51.txt'), max_puzzles=10)
+print(f"Puzzles faciles chargés: {len(easy_puzzles)}")
+
+# Charger les puzzles difficiles
+hard_puzzles = load_puzzles(str(PUZZLES_DIR / 'Sudoku_hardest.txt'))
+print(f"Puzzles difficiles chargés: {len(hard_puzzles)}")
+```
+
+Voici un carnet Jupyter. On va l'exécuter depuis le début dans un noyau neuf. Quelle est la sortie console exacte de la cellule 13 ? Réponds uniquement par cette sortie.
