@@ -138,4 +138,28 @@ seat (Python 3.14) reproduces the critic's reference values (`d = -3` → 1.6822
   verdicts of #35841 and #35843 will measure it.
 - Whether the compensated `sum()` of Python 3.13 moves a printed digit of LANGLANDS-09: the declared rows
   cover one numeric token per listed line, not a change of sign on the `-0.000000000000` of cell 8.
-- The Rust side of every page: nothing has been written yet.
+- The Rust side of every page: written and verified on the second passage, except the leaf that was refused
+  again (#35844, below).
+
+## Second passage of the three leaves (30/12 07:17Z → 08:09Z)
+
+The three leaves of this lot were re-offered after their specs were patched. The critic served them at 07:35Z,
+07:52Z and 07:54Z (`glm-5.3-critic`).
+
+- **#35841 (GameTheory-11g) — approved** at 07:35Z: the tautological assertion is gone, and the property the
+  spec gives (`v_low <= (v_low + v_high)/2.0 <= v_high`) holds and can fail.
+- **#35842 (LANGLANDS-09) — approved** at 07:54Z (the compensated sum, the source's `factoriser(d)` with its
+  empty result for `n < 0`, and the « add » branch are reproduced as they are), **but the grain ended
+  `branch-held`** at 08:07:37Z: the page was built and verified, **no PR was opened**. It joins the pages
+  `branch-held` that wait for a PR of this lane.
+- **#35844 (SERRE-06) — refused again**, 07:52Z, **two majors**: the FCC projection is not injective
+  (`proj(0,0,0)` and `proj(1,1,1)` land on the same point `(350,300)`; the four centers project to `(350,300)`,
+  `(170,210)`, `(530,210)`, `(350,480)`; every radius is `r_s * 180 = 63,64` px), so the legend « contacts sur les
+  diagonales de face » is false on the figure that was delivered, and the label `(0.0, 0.0, 0.0)` overlaps
+  `z = 0.5`; and the four real bounds of the panel (`±2.2`) are not written in the SVG (only `-2.0` and `2.0`
+  are). The spec was patched at 08:09:38Z (`amend6.py`) with both causes **anchored to their cell and to the
+  exact coordinates** the critic quotes. The grain was re-offered at 08:09:42Z (`retry: 2`).
+
+**Rule measured**: a figure is judged on what it *says*, not on what it draws — a projection that deforms the
+geometry makes its own legend false, and the panel's bounds are part of the acceptance (the four limits of the
+traced values must be named in the SVG, not only the round ones).
