@@ -131,3 +131,4 @@ Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 %
 ## Related Resources
 
 - [vLLM Documentation](https://docs.vllm.ai) · [Qwen4-35B-A3B QAT-HAWQ on HuggingFace](https://huggingface.co/cyankiwi/Qwen4-35B-A3B-QAT-HAWQ) · [Unsloth vLLM Guide](https://unsloth.ai/docs/basics/inference-and-deployment/vllm-guide)
+- [Mini-models leaderboard](myia_vllm/docs/mini-models-leaderboard.md) — table commune de la flotte (banc 91 recompté sur les exports, pack de service, harnais, banc apprenant ; v1 30/12) ; plan : `jsboige/vllm#1086` (plan Marshall du user, 5 chantiers C1-C5, jalons jusqu'au 07/01/2027)
