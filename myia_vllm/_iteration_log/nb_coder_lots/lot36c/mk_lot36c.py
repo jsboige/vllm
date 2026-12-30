@@ -378,7 +378,19 @@ def figure_note(k):
     "(`image/png`, produite par `matplotlib`) ; elle trace {trace}. {imprime} "
     "Le jumeau C# redessine cette figure en SVG écrit à la main, dans la MÊME cellule, avec la bibliothèque "
     "standard .NET seule — aucun paquet de tracé, aucun pont : mêmes données, mêmes libellés, mêmes axes, "
-    "même échelle, même légende, mêmes titres que la source. "
+    "même légende, mêmes titres que la source. "
+    "**ÉCHELLE (règle mesurée le 30/12 sur le siège, `matplotlib` 3.11.0)** : même type "
+    "d'échelle que la source — linéaire ou logarithmique — et des **limites de cadre "
+    "calculées comme `matplotlib` les prend par défaut** (`axes.xmargin` et `axes.ymargin` "
+    "valent `0.05`) : sur un axe linéaire, 5 % de l'étendue des valeurs tracées de part et "
+    "d'autre ; sur un axe logarithmique, 5 % de l'étendue de leurs logarithmes (en décades) "
+    "de part et d'autre ; sur l'histogramme en densité, la limite basse reste `0`. Deux "
+    "exemples relevés sur ce siège : des points de `10` à `100000` en échelle logarithmique "
+    "ont pour cadre `[6,3096 ; 158489,32]`, pas `[10 ; 100000]` ; des valeurs de `0,1` à "
+    "`1/6` ont pour cadre vertical `[0,096667 ; 0,170000]`. Le jumeau calcule ses quatre "
+    "limites par cette règle — les hauteurs des `vlines`, des barres et des courbes y "
+    "comptent comme des données tracées — et les **imprime en clair** dans la cellule de "
+    "figure : un cadre arrondi à la main (« de 0 à 0,25 ») n'est pas la même échelle. "
     "Le pattern de restitution est celui des cinq jumeaux C# à figure de la série, mesuré sur `origin/main` "
     "(SERRE-17, 18, 20, 20b, 20c : 5 jumeaux sur 15, chacun avec une seule sortie `image/svg+xml` dans la "
     "cellule de figure et 0 erreur) : `record PlotSvg(string Content);`, "
@@ -387,7 +399,7 @@ def figure_note(k):
     "première cellule de code (avec `using Microsoft.DotNet.Interactive;` et "
     "`using Microsoft.DotNet.Interactive.Formatting;`), puis `display(new PlotSvg(svg.ToString()));` dans la "
     "cellule de figure — jamais un SVG échappé dans une sortie texte, ni l'arbre `text/html` de l'objet. "
-    "Les valeurs que la figure trace sont CALCULÉES par la cellule et imprimées (et vérifiées par `Exige`), "
+    "Les valeurs que la figure trace sont CALCULÉES par la cellule et imprimées, et **chacune d'elles est vérifiée par `Exige`** — à une unité de son dernier chiffre imprimé, jamais plus lâche (une tolérance dix fois plus large est un rejet) — par une seconde voie de calcul (recomptage direct, formule fermée) ou par une identité que la source établit ; une valeur imprimée sans contrôle est un rejet ; "
     "jamais recopiées : c'est la règle du harnais pour les figures, et le précédent mesuré le dit (pour "
     "SERRE-17, 18 et 20, la cellule Python n'imprime rien et le jumeau imprime les valeurs tracées ; pour "
     "SERRE-20b et 20c, la cellule Python imprime et le jumeau reproduit ses lignes à l'identique)."
@@ -463,6 +475,19 @@ AMORCE_DOC = (
     "[`CultureInfo.InvariantCulture`](https://learn.microsoft.com/dotnet/api/system.globalization.cultureinfo) "
     "sur learn.microsoft.com ; le formateur de figure : le code du jumeau "
     "`SERRE-20-sylow-p-sous-groupes-CSharp.ipynb` sur `origin/main` (blob `44523be22b80`, cellules 2 et 22)."
+)
+STUB_ANCHOR = ("- Les exercices de la source deviennent des stubs compilables et exécutables sans "
+               "erreur volontaire, `// TODO etudiant`, sans solution et sans indice AJOUTÉ : les consignes et "
+               "les indices écrits dans la source sont conservés.\n")
+STUB_RULE = (
+    "- **Stub sans résultat, markdown et portée arithmétique (règle mesurée le 30/12 sur la page SERRE-02, "
+    "trois refus du critique)** : une fonction de la source dont le squelette rend `None` donne un stub C# "
+    "qui rend **`null`** — type nullable (`long?`, `BigInteger?`), jamais `0` ni une autre valeur inventée ; "
+    "la cellule markdown de l'exercice nomme les cases vides du carnet C# (« `null` »), jamais `None` ; les "
+    "**lignes imprimées** restent celles de la source, mot pour mot, y compris celles qui contiennent le mot "
+    "`None` ; et tout produit intermédiaire qui peut dépasser `long.MaxValue` (9,22×10^18) — par exemple deux "
+    "résidus modulo `p^N` quand `p^N` dépasse ≈ 3,04×10^9 — se calcule en `BigInteger` : un débordement "
+    "`long` est silencieux et donne un résultat faux.\n"
 )
 PLACEHOLDERS = (
     ("- Types centraux : <2 ou 3 déclarations (class, record, struct, alias de type) avec leur signature>",
@@ -550,6 +575,8 @@ for k in KEYS:
     assert tree.exists(RUST[k]), (k, "jumeau Rust absent")
     m.rust_on_ref = False           # le refus C# du generateur epingle ne connait pas le melange Rust/C# (#2457)
     body = B.render_body(spec, m, ctx)
+    if STUB_ANCHOR in body:            # regle du 30/12 (SERRE-02) : stub `null`, markdown `null`, `BigInteger`
+        body = body.replace(STUB_ANCHOR, STUB_ANCHOR + STUB_RULE)
     NAV_OLD = "Navigation : `[Version Python]` vers le carnet Python"
     NAV_NEW = "Navigation : `[jumeau Python]` vers le carnet Python"
     if NAV_OLD in body:
