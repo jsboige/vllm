@@ -23,8 +23,8 @@ if not REOFFER:
 BASE = Path("D:/vllm/.tmp/nbcoder/conveyor-20261203-reprise")
 LIVE = BASE / "queue.jsonl"
 STATE = BASE / "live" / "state.json"
-HARNESS = "D:/Production/nbcoder/harness-1a9ef9af/servers/sk-agent/harness/nb_coder"
-SCRATCH = Path("D:/vllm/.tmp/cyc30a")
+HARNESS = "D:/Production/nbcoder/harness-b348f6f3/servers/sk-agent/harness/nb_coder"
+SCRATCH = Path("D:/vllm/.tmp/cyc30b")
 TAG = "retry" + "-".join(str(n) for n in REOFFER)
 
 
