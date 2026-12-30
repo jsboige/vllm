@@ -1,0 +1,72 @@
+[
+ {
+  "file": "complexity03q",
+  "title": "Spec portage Rust -- Complexity-03q Strassen dualite conique tripode (lot Rust std · vllm n°38)",
+  "grain": "portage-rust/Informatique/Complexity -- lane myia-ai-01:vllm",
+  "parent": 35822,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Complexity/Complexity-03q-Strassen-Dualite-Conique-Tripode-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Complexity/Complexity-03q-Strassen-Dualite-Conique-Tripode-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust `std` du carnet Complexity-03q (Strassen, dualité conique et trépied) : le calcul matriciel de Strassen rejoué en Rust standard, la dualité conique et la lecture du trépied. Le portage compare chaque valeur imprimée à celle du jumeau Python, sans bibliothèque tierce.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du générateur est levé par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de référence d'idiomes à reprendre, la prose et les sorties viennent de la source seule)."
+  ]
+ },
+ {
+  "file": "informationtheory04",
+  "title": "Spec portage Rust -- InformationTheory-04 codes correcteurs modernes (lot Rust std · vllm n°38)",
+  "grain": "portage-rust/Informatique/InformationTheory -- lane myia-ai-01:vllm",
+  "parent": 35822,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/InformationTheory/InformationTheory-04-Codes-Correcteurs-Modernes-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/InformationTheory/InformationTheory-04-Codes-Correcteurs-Modernes-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust `std` du carnet InformationTheory-04 (codes correcteurs modernes) : encodage, syndromes et décodage repris en Rust standard, chaque valeur imprimée comparée à celle du jumeau Python.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du générateur est levé par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de référence d'idiomes à reprendre, la prose et les sorties viennent de la source seule)."
+  ]
+ },
+ {
+  "file": "gol08",
+  "title": "Spec portage Rust -- GOL-08 loi II traducteur Life (lot Rust std · vllm n°38)",
+  "grain": "portage-rust/Informatique/Automata -- lane myia-ai-01:vllm",
+  "parent": 35822,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-08-Loi-II-Translateur-Life-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-08-Loi-II-Translateur-Life-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust `std` du carnet GOL-08 (loi II, traducteur Life) : les règles de réécriture et le traducteur vers Life portés en Rust standard, la trace imprimée comparée à celle du jumeau Python.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du générateur est levé par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de référence d'idiomes à reprendre, la prose et les sorties viennent de la source seule)."
+  ]
+ },
+ {
+  "file": "serre05",
+  "title": "Spec portage Rust -- SERRE-05 table de caracteres (lot Rust std · vllm n°38)",
+  "grain": "portage-rust/Mathematiques/Serre100 -- lane myia-ai-01:vllm",
+  "parent": 35822,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-05-table-de-caracteres-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-05-table-de-caracteres-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust `std` du carnet SERRE-05 (table de caractères) : les tables de caractères et de produits scalaires en arithmétique exacte (rationnels), la figure du carnet reprise en SVG écrit par le carnet. Les valeurs imprimées sont des rationnels exacts, comparés numériquement et non par leur représentation Python.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du générateur est levé par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de référence d'idiomes à reprendre, la prose et les sorties viennent de la source seule)."
+  ]
+ },
+ {
+  "file": "echelles09",
+  "title": "Spec portage Rust -- Echelles-09 horizons cosmologiques (lot Rust std · vllm n°38)",
+  "grain": "portage-rust/Physique/Echelles -- lane myia-ai-01:vllm",
+  "parent": 35822,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-09-Horizons-Cosmologiques-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-09-Horizons-Cosmologiques-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust `std` du carnet Echelles-09 (horizons cosmologiques) : les échelles de temps et de distance de l'univers, l'intégrale de Simpson rejouée en Rust standard. Les valeurs sont des flottants : la comparaison porte sur la valeur, avec la tolérance déclarée dans la table « Tolerances ».",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du générateur est levé par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de référence d'idiomes à reprendre, la prose et les sorties viennent de la source seule)."
+  ]
+ }
+]

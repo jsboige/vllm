@@ -1,0 +1,27 @@
+{
+ "title": "[Rust std] Lot « Rust std · vllm n°38 » — cinq pages sans jumeau Rust ni C# (Complexity-03q, InformationTheory-04, GOL-08, SERRE-05, Echelles-09), auto-approvisionnement de la lane vllm",
+ "body": "Parent: #26510\n\n**Lot :** « Rust std · vllm n°38 » — portage Rust **sans crate** de cinq carnets Python sans jumeau Rust, préparés pour le tapis nb_coder. Suite des lots Rust std n°14 à n°31. Numéroté **n°38** : les n°32 à 37 sont les lots C# de la lane (les deux derniers : #35740 et #35751).\n\n**Le point de départ, mesuré.** Pré-vol de portabilité du 30/12 (`nb_coder_preflight.py`, lecture statique de la page, zéro jeton de modèle) : sur `origin/main`, **1 083** carnets `-Python.ipynb` sans jumeau Rust et inconnus du tapis ; **16** passent (SAFE), **1 067** portent au moins un drapeau de risque (tirages aléatoires, horloge, disque, bibliothèque sans équivalent std, moteur externe). **Aucun des 16 n'a de jumeau C# sur `main`** ; les **167** candidats qui en ont un portent tous un drapeau dur. Les cinq pages retenues sont celles des 16 dont les seuls drapeaux sont neutres (numpy pour le calcul, matplotlib pour une figure) :\n\n| Carnet source | Cellules de code | Caractères imprimés (sorties enregistrées) |\n|---|---:|---:|\n| `Informatique/Complexity/Complexity-03q-Strassen-Dualite-Conique-Tripode-Python.ipynb` | 10 | 2337 |\n| `Informatique/InformationTheory/InformationTheory-04-Codes-Correcteurs-Modernes-Python.ipynb` | 8 | 1394 |\n| `Informatique/Automata/GOL-08-Loi-II-Translateur-Life-Python.ipynb` | 10 | 2351 |\n| `Mathematiques/Serre100/SERRE-05-table-de-caracteres-Python.ipynb` | 16 | 4218 |\n| `Physique/Echelles/Echelles-09-Horizons-Cosmologiques-Python.ipynb` | 8 | 705 |\n\n@@LEAVES@@\n\n**Cinq pages sans jumeau C# : `allow_no_csharp`.** Le générateur de specs refuse un portage Rust dont la source n'a pas de jumeau C# — le premier portage a fait le travail d'adaptation. Ces cinq pages n'en ont jamais eu : chaque feuille lève le refus par `allow_no_csharp`, avec cette raison. Conséquence pour le porteur : pas de référence d'idiomes ; la prose, les noms et les sorties viennent de la source seule.\n\n**Chaque page a été lue avant d'être nourrie** (règle mesurée le 30/12 : dix grains nourris d'un lot de station sans spec par page ont donné 1 réussi pour 8 échoués, tous sur la porte `rust-conformance`). Les cinq pages ont été lues une par une : une lecture rend un verdict par page (tirages, horloge, disque, moteur, figures, exercices, valeurs dépendantes de la plateforme) et les lignes de tolérance que porte sa feuille.\n\n**Aucune collision.** Aucune issue ouverte du dépôt ne nomme l'une des cinq cibles (recherche par nom de fichier, 30/12 05:27Z : zéro résultat pour les cinq).\n",
+ "leaves": [
+  {
+   "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Complexity/Complexity-03q-Strassen-Dualite-Conique-Tripode-Rust.ipynb",
+   "short": "Complexity-03q — Strassen, dualité conique et trépied (10 cellules de code)"
+  },
+  {
+   "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/InformationTheory/InformationTheory-04-Codes-Correcteurs-Modernes-Rust.ipynb",
+   "short": "InformationTheory-04 — codes correcteurs modernes (8 cellules de code)"
+  },
+  {
+   "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-08-Loi-II-Translateur-Life-Rust.ipynb",
+   "short": "GOL-08 — loi II, traducteur Life (10 cellules de code)"
+  },
+  {
+   "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-05-table-de-caracteres-Rust.ipynb",
+   "short": "SERRE-05 — table de caractères (16 cellules de code, une figure)"
+  },
+  {
+   "target": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-09-Horizons-Cosmologiques-Rust.ipynb",
+   "short": "Echelles-09 — horizons cosmologiques (8 cellules de code)"
+  }
+ ],
+ "seen": []
+}

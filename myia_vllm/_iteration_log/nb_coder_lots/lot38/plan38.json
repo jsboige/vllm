@@ -1,0 +1,12 @@
+[
+ {"issue": 35824, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Complexity/Complexity-03q-Strassen-Dualite-Conique-Tripode-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Complexity/Complexity-03-HierarchieTemporelle-Rust.ipynb"}},
+ {"issue": 35825, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/InformationTheory/InformationTheory-04-Codes-Correcteurs-Modernes-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/InformationTheory/InformationTheory-03-Code-de-Hamming-Et-Decodage-Par-Syndrome-Rust.ipynb"}},
+ {"issue": 35826, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-08-Loi-II-Translateur-Life-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-Rust.ipynb"}},
+ {"issue": 35827, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-05-table-de-caracteres-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-04-lemme-yoneda-categories-finies-Rust.ipynb"}},
+ {"issue": 35828, "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-09-Horizons-Cosmologiques-Python.ipynb",
+  "extra": {"meta_from": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-06-Analyse-Dimensionnelle-Rust.ipynb"}}
+]
