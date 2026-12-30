@@ -160,11 +160,28 @@ def test_two_green_readings_command_nothing():
 
 
 def test_a_yellow_reading_is_confirmed_before_it_is_announced():
-    acts, state = feed([J, J, J, V])
-    assert acts == [['confirm'], ['alert'], [], ['recover']]
+    acts, state = feed([J, J, J, V, V])
+    assert acts == [['confirm'], ['alert'], [], ['watch'], ['recover']]
     assert state['alert'] is None
     assert state['last_closed']['level'] == 'JAUNE'
     assert state['last_closed']['first'] == ['lan-warm-latency-613ms']
+    assert (state['last_closed']['end'], state['last_closed']['closed']) == (at(45), at(60))
+
+
+def test_an_announced_episode_ends_on_the_second_green_only():
+    """30 Dec 00:15Z: one green reading closed an episode 75 s before a yellow one."""
+    acts, state = feed([J, J, V, J, V, V])
+    assert acts == [['confirm'], ['alert'], ['watch'], [], ['watch'], ['recover']]
+    assert state['last_closed']['end'] == at(60) and state['last_closed']['closed'] == at(75)
+    assert state['last_closed']['vert'] == at(60)          # the yellow in between forgot the first one
+
+
+def test_an_episode_never_announced_ends_on_the_first_green():
+    acts, state, _ = u.decide(u.new_state(), *J, at(0), 0.0, 1e9)
+    acts, state, _ = u.decide(state, *J, at(2), 120.0, 1e9)
+    acts, state, _ = u.decide(state, *V, at(17), 1020.0, 1e9)
+    assert acts == ['recover'] and state['alert'] is None
+    assert (state['last_closed']['end'], state['last_closed']['closed']) == (at(17), at(17))
 
 
 def test_one_yellow_between_two_green_is_written_not_announced():
@@ -181,16 +198,23 @@ def test_two_isolated_yellow_more_than_two_hours_apart_stay_isolated():
     assert len(state['isolated']) == 1 and state['alert'] is None
 
 
-def test_red_is_announced_at_once_and_ends_on_the_first_green():
-    acts, state = feed([R, V])
-    assert acts == [['alert'], ['recover']]
+def test_red_is_announced_at_once_and_ends_on_the_second_green():
+    acts, state = feed([R, V, V])
+    assert acts == [['alert'], ['watch'], ['recover']]
     assert state['last_closed']['level'] == 'ROUGE'
+    assert (state['last_closed']['end'], state['last_closed']['closed']) == (at(15), at(30))
 
 
 def test_an_announced_yellow_that_turns_red_is_announced_again():
-    acts, state = feed([J, J, R, V])
-    assert acts == [['confirm'], ['alert'], ['alert'], ['recover']]
+    acts, state = feed([J, J, R, V, V])
+    assert acts == [['confirm'], ['alert'], ['alert'], ['watch'], ['recover']]
     assert state['last_closed']['level'] == 'ROUGE' and state['last_closed']['worse'] is True
+
+
+def test_an_episode_opened_after_a_closed_one_follows_the_same_rule():
+    acts, state = feed([J, J, V, V, R, V, V])
+    assert acts == [['confirm'], ['alert'], ['watch'], ['recover'], ['alert'], ['watch'], ['recover']]
+    assert state['last_closed']['level'] == 'ROUGE' and 'worse' not in state['last_closed']
 
 
 def test_an_announced_episode_is_recalled_after_the_delay_only():
@@ -415,6 +439,11 @@ def test_post_shape_red_green_and_reminder():
     assert back['content'].startswith('[INFO] myia-po-2026:vllm — surveillance sans modèle : vigie du siège de retour au vert\n\n'
                                      "L'épisode jaune ouvert le 29/12 à 19:00Z est terminé : la vigie a lu VERT à 20:15Z, "
                                      '1 h 15 après son début.')
+    state['last_closed'] = dict(state['alert'], end=at(60), closed=at(75))
+    twice = u.build_post('recover', state, lines, at(75), [], 'myia-po-2026', 'vllm', 120.0)
+    assert ("L'épisode jaune ouvert le 29/12 à 19:00Z est terminé : la vigie a lu VERT à 20:00Z, "
+            'puis à 20:15Z, 1 h après son début.') in twice['content']
+    assert twice['messageId'] == 'po2026-vllm-unattended-recover-20261229t201500z'
 
 
 def test_post_is_signed_then_unsigned_on_that_refusal_only():
@@ -473,7 +502,7 @@ def test_a_green_run_journals_one_line_and_leaves_no_lock(tmp_path, monkeypatch)
 
 
 def test_a_confirmed_yellow_is_posted_once_then_the_return_to_green(tmp_path, monkeypatch):
-    seat = Seat(tmp_path, monkeypatch, [jaune_output(lan_warm=613)] * 3 + [probe_output()])
+    seat = Seat(tmp_path, monkeypatch, [jaune_output(lan_warm=613)] * 3 + [probe_output()] * 2)
     code, entry = seat.run(T0, '--post')
     assert code == 1 and entry['actions'] == ['confirm', 'alert'] and seat.sleeps == [120.0]
     assert entry['run1']['verdict_read'] == 'JAUNE' and entry['run2']['ts'] == '2026-12-29T19:02:00Z'
@@ -482,12 +511,19 @@ def test_a_confirmed_yellow_is_posted_once_then_the_return_to_green(tmp_path, mo
     code, entry = seat.run(at(15), '--post')                 # still yellow: nothing more
     assert code == 1 and entry['actions'] == [] and entry['posts'] == [] and len(seat.sent) == 1
     assert entry['notes'] == ['still degraded: JAUNE announced, JAUNE now (lan-warm-latency-613ms)']
-    code, entry = seat.run(at(30), '--post')                 # green again: one line
+    code, entry = seat.run(at(30), '--post')                 # first green: written, not announced
+    assert code == 0 and entry['actions'] == ['watch'] and entry['posts'] == [] and len(seat.sent) == 1
+    assert entry['notes'] == ['first VERT since the announcement: JAUNE announced, the episode stays '
+                              'open until the next reading']
+    assert json.loads(seat.state.read_text(encoding='utf-8'))['alert']['vert'] == at(30)
+    code, entry = seat.run(at(45), '--post')                 # green twice: one line
     assert code == 0 and entry['actions'] == ['recover']
     assert seat.sent[-1]['tags'] == ['INFO'] and 'de retour au vert' in seat.sent[-1]['content']
-    assert '20:30Z' not in seat.sent[-1]['content'].split('\n')[0]
+    assert 'la vigie a lu VERT à 19:30Z, puis à 19:45Z, 30 min après son début.' in seat.sent[-1]['content']
+    assert '20:45Z' not in seat.sent[-1]['content'].split('\n')[0]
+    assert json.loads(seat.state.read_text(encoding='utf-8'))['alert'] is None
     assert not seat.lock.exists()
-    assert seat.journal.read_text(encoding='utf-8').count('\n') == 3
+    assert seat.journal.read_text(encoding='utf-8').count('\n') == 4
 
 
 def test_journal_only_mode_writes_what_would_have_been_posted(tmp_path, monkeypatch):
@@ -541,16 +577,20 @@ def test_the_recovery_of_an_episode_never_announced_writes_nothing(tmp_path, mon
 
 
 def test_the_daily_cap_stops_the_announcements(tmp_path, monkeypatch):
-    seat = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output(), probe_output()])
+    seat = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output()] * 2)
     seat.run(T0, '--post', '--max-posts-per-day', '1')
+    code, entry = seat.run(at(15), '--post', '--max-posts-per-day', '1')
+    assert code == 0 and entry['actions'] == ['watch']
     code, entry = seat.run(at(30), '--post', '--max-posts-per-day', '1')
     assert code == 0 and entry['actions'] == ['recover'] and entry['posts'] == []
     assert entry['notes'] == ['not announced (recover): the daily cap of 1 is reached']
     assert len(seat.sent) == 1
     # the counter starts again on the next UTC day (a second seat: its own state file)
-    seat2 = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output()], name='day-change')
+    seat2 = Seat(tmp_path, monkeypatch, [jaune_output()] * 2 + [probe_output()] * 2, name='day-change')
     seat2.run('2026-12-29T23:50:00Z', '--post', '--max-posts-per-day', '1')
     code, entry = seat2.run('2026-12-30T00:05:00Z', '--post', '--max-posts-per-day', '1')
+    assert code == 0 and entry['actions'] == ['watch']
+    code, entry = seat2.run('2026-12-30T00:20:00Z', '--post', '--max-posts-per-day', '1')
     assert entry['actions'] == ['recover'] and len(seat2.sent) == 2
 
 

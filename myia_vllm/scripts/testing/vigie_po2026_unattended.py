@@ -20,8 +20,10 @@ What one run does
          gives the same reading `--freeze-readings` times is a stall (`trend-frozen-<n>min`); in
          `--quiet-cadence` (the nightly snapshot, where the counter is expected to freeze) neither
          is decided;
-       - an announced episode ends on the first VERT (one line) and is recalled at most once every
-         `--remind-after-h` hours while it lasts; an announcement that failed is retried next run;
+       - an announced episode ends on the second VERT in a row: the first keeps it open, written
+         only (30 Dec 00:15Z, one green reading closed an episode 75 s before a yellow one); an
+         episode never announced ends on the first VERT; while it lasts the episode is recalled at
+         most once every `--remind-after-h` hours; an announcement that failed is retried next run;
   4. appends one JSON line to the journal, whatever the verdict. The agent reads them at each tir:
        python -I vigie_po2026_unattended.py --state <file.json> --since 2026-12-29T17:25:00Z
   5. with `--post` only: writes the announcement on the workspace dashboard (ROUGE also on the
@@ -302,8 +304,9 @@ def decide(state, verdict, reasons, reading, now_s, remind_after_s):
 
     `confirm`: a second run decides. `isolated`: one JAUNE between two VERT, written only.
     `alert`: announce -- also again when the episode gets worse or was never announced.
-    `watch`: an unstable episode stays open on a VERT reading. `remind`: recall it.
-    `recover`: the first VERT ends the episode.
+    `watch`: an unstable episode stays open on a VERT reading, and so does an announced episode on
+    its first VERT (`alert['vert']` holds that reading). `remind`: recall it.
+    `recover`: the second VERT in a row ends an announced episode, the first ends one never announced.
     """
     st = json.loads(json.dumps(state))
     st.setdefault('isolated', [])
@@ -318,9 +321,15 @@ def decide(state, verdict, reasons, reading, now_s, remind_after_s):
                 notes.append('unstable episode opened at %s: VERT at %s, it stays open until %s'
                              % (alert['since'], reading, stamp(now_dt(alert['since'])
                                 + dt.timedelta(seconds=ISOLATED_WINDOW_S))))
+            elif alert.get('posted_s') is not None and not alert.get('unstable') \
+                    and not alert.get('vert'):
+                acts.append('watch')        # announced: one green reading does not end the episode
+                alert['vert'] = reading
+                notes.append('first VERT since the announcement: %s announced, the episode stays open '
+                             'until the next reading' % alert['level'])
             else:
                 acts.append('recover')
-                st['last_closed'] = dict(alert, end=reading)
+                st['last_closed'] = dict(alert, end=alert.get('vert') or reading, closed=reading)
                 st['alert'] = None
         elif pending:
             st['isolated'] = [t for t in st['isolated'] if t >= now_s - ISOLATED_WINDOW_S] + [now_s]
@@ -340,6 +349,7 @@ def decide(state, verdict, reasons, reading, now_s, remind_after_s):
     else:
         st['pending'] = None
         if alert:
+            alert.pop('vert', None)         # a reading that is not VERT cancels the first green
             if verdict == 'ROUGE' and alert['level'] != 'ROUGE':
                 acts.append('alert')
                 notes.append('gets worse: %s announced, ROUGE now' % alert['level'])
@@ -441,12 +451,15 @@ def build_post(kind, state, lines, reading, reasons, machine, workspace, confirm
         closed = state['last_closed']
         began = now_dt(closed['since'])
         what = ('rouge' if closed['level'] == 'ROUGE' else 'jaune') + (', instable,' if closed.get('unstable') else '')
+        again = closed.get('closed', reading) != closed.get('end', reading)
+        read = 'la vigie a lu VERT à %s%s' % (
+            clock(now_dt(closed.get('end', reading))), ', puis à %s' % clock(moment) if again else '')
         arguments.update(tags=['INFO'], content=(
             '[INFO] %s — surveillance sans modèle : vigie du siège de retour au vert\n\n'
-            "L'épisode %s ouvert le %s à %s est terminé : la vigie a lu VERT à %s, %s après son début.\n"
+            "L'épisode %s ouvert le %s à %s est terminé : %s, %s après son début.\n"
             'Motifs à l\'ouverture : %s.\n%s\n%s'
-            % (lane, what, day(began), clock(began), clock(moment),
-               hours_words(minutes_between(closed['since'], reading)),
+            % (lane, what, day(began), clock(began), read,
+               hours_words(minutes_between(closed['since'], closed.get('end', reading))),
                ' ; '.join(explain(r) for r in closed['first']), measured, footer)))
         return arguments
     alert = state['alert']
