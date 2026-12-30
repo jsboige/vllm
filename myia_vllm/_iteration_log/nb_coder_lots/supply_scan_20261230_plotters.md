@@ -41,9 +41,8 @@ Modules tiers vus sur ces pages : `matplotlib` (835), `numpy` (1 012) et, sur le
 Écartées de la réserve, et pourquoi (chiffres du même balayage) : `SERRE-05/06/23/30/27`, `GOL-11`,
 `InformationTheory-04`, `Echelles-08`, `GOL-08`, `Dynamiques-04`, `Echelles-07`, `Search-03g` portent
 **1 à 3 revendications** sur le nom de leur jumeau Rust (PR ouvertes de cette lane, grains retenus, ou
-revendication d'une autre lane) ; les 29 autres pages de la réserve ont une revendication sur leur jumeau
-**C#** (les jumeaux C# sont dans les PR #35928 / #35929, dont la fusion conditionne la spec Rust de la
-page).
+revendication d'une autre lane) ; chacune des 29 autres pages porte au moins une revendication, sur le nom
+de son jumeau Rust ou sur celui de son jumeau C#.
 
 ## 3. Les quatre règles `plotters` (mesurées le 30/12, sonde compilée et exécutée)
 
@@ -59,7 +58,7 @@ Comptages faits sur le SVG émis.
 
 1. **Taille de zone d'étiquettes** : sans `.x_label_area_size(..)` et `.y_label_area_size(..)`, plotters
    n'écrit **ni graduation ni titre d'axe** (les 2 ou 3 `<text>` restants sont la légende et
-   l'annotation). Leconstructeur doit porter les deux tailles (précédent du corpus :
+   l'annotation). Le constructeur doit porter les deux tailles (précédent du corpus :
    `GameTheory-11c-Global-Games-Rust`, `.x_label_area_size(45).y_label_area_size(65)`).
 2. **Pas de grille** : la source Python ne trace aucune grille (ni `ax.grid`, ni `plt.grid`) alors que
    plotters en trace par défaut (114 et 125 lignes de maille, opacité 0,1 et 0,2). Terminer
@@ -79,7 +78,7 @@ Ouvrir le lot de cinq sur les pages libres de § 2 (les trois pages les plus cou
 règles ci-dessus dans chaque spec. Chaque twin : une entrée `rust_conformance.d`, une entrée de registre,
 une attestation de parité à la main, puis le rejeu de la conformité.
 
-**Gaston** (le `README.md` de la famille et la fiche de paire) et la **décision de racine de tracé** du
-30/12 13:10Z ne sont pas des blocages pour cette voie : la voie `plotters` est déjà publiée dans le
-corpus (`GameTheory-11c-Global-Games-Rust`) et le lot #35957 / spec #35958 l'a créée pour
-`Echelles-08`.
+**La décision de racine de tracé** demandée le 30/12 à 13:10Z à po-2025:roo-extensions porte sur la lane
+C# ; elle ne bloque pas cette voie : `plotters` est déjà publié dans le corpus
+(`GameTheory-11c-Global-Games-Rust`), et le lot #35957 / la spec #35958 l'ont utilisé pour `Echelles-08`.
+Reste à faire page par page, à l'ouverture du lot : le `README.md` de la famille et la fiche de paire.
