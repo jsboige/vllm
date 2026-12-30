@@ -1,4 +1,4 @@
-# Mini-models leaderboard — v1 (po-2026, 30/12/2026)
+# Mini-models leaderboard — v2 (po-2026, 30/12/2026)
 
 Une table pour les trois lanes de la flotte vllm et pour le user. Elle répond à trois questions :
 un modèle vaut-il seul, un harnais de plusieurs modèles gagne-t-il, et un modèle lit-il un carnet
@@ -15,10 +15,10 @@ Chaque case porte sa valeur, sa date et son pointeur. Un chiffre sans pointeur n
 ## 0. Ce que dit la table aujourd'hui
 
 1. **Seuls, les mini-modèles sont mesurés, mais pas classés.** Sur le banc de 91 items, cinq
-   passages de po-2026 tiennent dans 2,5 points (83,5 à 86,0), alors que deux graines d'un même
-   modèle s'écartent de 1 à 5 points. Ce banc ne sépare pas ces modèles. Ce qui les sépare : les
-   outils (11,0 à 14,0 sur 15), le coût en jetons (×2,9 entre Alpie Seed et MiniCPM5 sur vLLM) et
-   la durée (×8 à ×10).
+   passages de po-2026 tiennent dans 2,5 points (83,5 à 86,0), alors que les graines d'un même
+   modèle s'écartent jusqu'à 5 points entre elles. Ce banc ne sépare pas ces modèles. Ce qui les
+   sépare : les outils (11,5 à 14,0 sur 15), le coût en jetons (×2,95 entre Alpie Seed et MiniCPM5
+   sur vLLM) et la durée (×8 à ×10).
 2. **Aucun harnais de plusieurs modèles n'est qualifié en condition réelle.** L'appointeur a
    gagné son banc (31/55 contre 7/55) puis n'a pas conclu sur de vrais agents (réussite 20 contre
    21). Le routeur et le vérificateur rendent 80/83, sous Swift seul (82/83).
@@ -30,10 +30,10 @@ Chaque case porte sa valeur, sa date et son pointeur. Un chiffre sans pointeur n
 
 Banc figé de po-2025 (`mech_bench_v3c_20261203.py`, profil `sense_fleet`, raisonnement allumé,
 température 1,0), 30 items de code, 15 d'outils, 15 de français, 20 de questions, 11 de lecture
-longue. Toujours sur la même carte (RTX 3080 Ti Laptop, 16 384 MiB). Les 14 passes ont été jouées
-les 06/12 et 29/12/2026. **Les chiffres de cette table ont été recomptés le 30/12/2026, item par
-item, dans les 14 exports de verdicts** de la branche de la PR #1043 (tête `083adc4134`) ; aucun
-n'est recopié d'un résumé.
+longue. Toujours sur la même carte (RTX 3080 Ti Laptop, 16 384 MiB). Les 16 passes ont été jouées
+les 06/12, 29/12 et 30/12/2026. **Les chiffres de cette table ont été recomptés le 30/12/2026,
+item par item, dans les 16 exports de verdicts** de la branche de la PR #1043 (tête `70ca766e20`) ;
+aucun n'est recopié d'un résumé.
 
 | Modèle (moteur) | graines | score par graine | moyenne /91 | outils /15 | code /30 | fr /15 | qa /20 | lecture /11 | union | jamais réussi | jetons par item réussi | durée d'une passe |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -41,28 +41,32 @@ n'est recopié d'un résumé.
 | MiniCPM5-15B-A2.5B AWQ (vLLM) | 2 (42, 43) | 86, 86 | 86,0 | 14,0 | 28,0 | 13,0 | 20,0 | 11,0 | 88 | `c19`, `t05`, `f08` | 710 | 4,1 / 5,0 min |
 | MiniCPM5-15B-A2.5B JuskoDynamic Q3_K_M (llama.cpp) | 4 (42 à 45) | 84, 85, 87, 86 | 85,5 | 13,0 | 29,5 | 12,2 | 19,8 | 11,0 | 89 | `t05`, `f08` | 954 | 10,3 à 13,0 min |
 | Mellum 2.1 12B AWQ (vLLM) | 4 (42 à 45) | 84, 83, 85, 82 | 83,5 | 11,5 | 29,5 | 12,5 | 19,8 | 10,2 | 89 | `t05`, `f15` | 643 | 4,2 à 5,7 min |
-| Alpie Seed 9B Q4_K_M (llama.cpp, un slot) | 2 (42, 43) | 82, 87 | 84,5 | 11,0 | 28,5 | 14,0 | 20,0 | 11,0 | 88 | `c22`, `t05`, `t12` | 2 090 | 40,9 / 41,4 min |
+| Alpie Seed 9B Q4_K_M (llama.cpp, un slot) | 4 (42 à 45) | 82, 87, 84, 85 | 84,5 | 11,5 | 27,5 | 14,5 | 20,0 | 11,0 | 89 | `c22`, `t12` | 2 097 | 39,2 à 41,8 min |
 
 Sources : `../_iteration_log/minicpm5_eval_po2026/passes_20261206/README.md`,
-`../_iteration_log/minicpm5_eval_po2026/passes_20261229/README.md` et
-`../_iteration_log/alpie_seed_eval_po2026/passes_20261229/README.md` (les trois sur la branche de
+`../_iteration_log/minicpm5_eval_po2026/passes_20261229/README.md`,
+`../_iteration_log/alpie_seed_eval_po2026/passes_20261229/README.md` et
+`../_iteration_log/alpie_seed_eval_po2026/passes_20261230/README.md` (les quatre sur la branche de
 la PR #1043). Pour croiser deux passes :
 `python -I myia_vllm/scripts/testing/bench_headroom.py --mode pair "A=<passe>.jsonl" "B=<passe>.jsonl"`.
 
 Ce que la table ne dit pas tout seule :
 
-- **Deux passes seulement pour deux modèles.** MiniCPM5 Q4_K_M et Alpie Seed ont deux graines,
-  les autres quatre. Alpie Seed s'écarte de 5 points entre ses deux graines (82 et 87) : sa
-  moyenne de 84,5 est la moins sûre de la table.
+- **Deux passes seulement pour un modèle.** MiniCPM5 Q4_K_M a deux graines, les autres quatre :
+  Alpie Seed est passée de deux à quatre le 30/12 (rejeu 7c, un lancement). Entre ses
+  quatre graines (82 à 87), elle s'écarte de 5 points : sa moyenne de 84,5 se lit avec cet écart.
 - **Les deux passes « llama.cpp » de MiniCPM5 portent un drafter** (DSpark, lu dans le nom des
   fichiers ; le journal ne couvre qu'une passe). Les deux passes vLLM ont eu un plafond de
-  16 384 jetons, les douze autres 8 192 ; aucun item ne passe grâce à cet écart (vérifié dans les
+  16 384 jetons, les quatorze autres 8 192 ; aucun item ne passe grâce à cet écart (vérifié dans les
   notes du 06/12).
 - **« jetons par item réussi »** = tous les jetons de complétion de la passe, divisés par le nombre
-  d'items réussis. Alpie Seed écrit beaucoup de raisonnement : 2 090, contre 710 pour MiniCPM5 sur
+  d'items réussis. Alpie Seed écrit beaucoup de raisonnement : 2 097, contre 710 pour MiniCPM5 sur
   vLLM.
-- **`t05`** (un item d'outils) n'est réussi par aucune des 14 passes de po-2026. SenseNova le
-  réussit 2 fois sur 4 (RAPPORTÉ, #663).
+- **`t05`** (un item d'outils) n'est réussi par aucune des douze passes des quatre autres modèles ;
+  Alpie Seed le réussit dans deux de ses quatre passes (graines 44 et 45, 30/12). **`c22`** (un item
+  de code), à l'inverse : les douze passes des quatre autres modèles le réussissent, les quatre
+  d'Alpie Seed le manquent. Aucun item n'est manqué par les seize passes. SenseNova réussit `t05` 2
+  fois sur 4 (RAPPORTÉ, #663).
 
 ## 2. Seuls — pack de service, 40 tâches (MESURÉ par po-2026)
 
@@ -135,7 +139,6 @@ avant la question, des plafonds d'au moins 8 192 jetons.
 
 | case | raison | porteur | date |
 | --- | --- | --- | --- |
-| Alpie Seed, graines 44 et 45 (banc 91) | 41 min par graine, une par cycle, instance à côté du service d'essai | po-2026 | 31/12 et 01/01 |
 | MiniCPM5 Q4_K_M, graines 44 et 45 (llama.cpp et vLLM) | deux graines seulement ; poids et service à rouvrir | po-2026 | 01/01 |
 | MiniCPM5-JuskoDynamic Q4_K_M (banc 91) | jamais joué ; demandé par po-2025 après la Q3 | po-2026 | après les deux lignes ci-dessus |
 | loyal-6gb, SmolSwarm-9B (banc 91, outils) | joués sur le pack seulement | po-2026 | 06/01 |
@@ -154,13 +157,17 @@ lues sur #1086.
 - Une case s'écrit depuis un export de verdicts ou un commentaire daté, jamais depuis mémoire.
 - Les cases de po-2026 se recomptent par script dans les exports avant publication.
 - Une case d'un autre siège garde sa marque RAPPORTÉ et son pointeur.
-- Version suivante (v2) : le script de recompte entre dans le dépôt, à côté de
-  `bench_headroom.py`.
+- Version suivante (v3) : le script de recompte entre dans le dépôt, à côté de
+  `bench_headroom.py` — promesse déjà écrite pour la v2, non tenue le 30/12.
 
 ## Corrections
 
 - 30/12/2026, v1 : le plan #1086 donne à Alpie Seed « 82, 87, 87, 86 → 85,5, outils 13,0 ». Ces
   quatre graines sont celles de MiniCPM5-JuskoDynamic Q3_K_M. Alpie Seed a deux graines lisibles,
   82 et 87, soit 84,5, outils 11,0. La correction est posée sur #1086.
+- 30/12/2026, v2 : Alpie Seed a joué ses graines 44 et 45 (rejeu 7c, PR #1043).
+  Ses quatre passes lisibles donnent 82, 87, 84, 85, soit 84,5, outils 11,5 ; chiffres recomptés
+  dans les exports de la branche (tête `70ca766e20`). Lecture enregistrée du rejeu : « clears on
+  text, not on tools » ; la première lecture (deux graines) reste « clears on text, not on tools ».
 
 Lane: myia-po-2026:vllm
