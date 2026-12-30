@@ -16,6 +16,8 @@ What one run does
        - ROUGE is announced at once; JAUNE only after a second JAUNE run (`--confirm-wait` seconds
          later, same invocation). One JAUNE between two VERT is an isolated reading, written to the
          journal as such -- except three of them in 2 h: the service is unstable, that is announced;
+         that episode spends the three readings: closed, the count starts again (until 30 Dec each
+         new isolated reading opened a new episode on the readings of the last one);
        - `cadence-*` and `counter-decreased` follow 2 h of points, never 15 min; a counter that
          gives the same reading `--freeze-readings` times is a stall (`trend-frozen-<n>min`); in
          `--quiet-cadence` (the nightly snapshot, where the counter is expected to freeze) neither
@@ -27,7 +29,9 @@ What one run does
   4. appends one JSON line to the journal, whatever the verdict. The agent reads them at each tir:
        python -I vigie_po2026_unattended.py --state <file.json> --since 2026-12-29T17:25:00Z
   5. with `--post` only: writes the announcement on the workspace dashboard (ROUGE also on the
-     global one), at most `--max-posts-per-day` times a day. The post goes through the fleet's one
+     global one), at most `--max-posts-per-day` times a day -- the end of an announced episode is
+     always written and is not counted: an alert would else stay open without its end (30 Dec, the
+     journal replayed with the cap of 6). The post goes through the fleet's one
      dashboard transport (roo-extensions `detect-approval-stalls.py`); the seat's organ env file is
      read in process: no secret is printed and none is on a command line.
 
@@ -307,6 +311,8 @@ def decide(state, verdict, reasons, reading, now_s, remind_after_s):
     `watch`: an unstable episode stays open on a VERT reading, and so does an announced episode on
     its first VERT (`alert['vert']` holds that reading). `remind`: recall it.
     `recover`: the second VERT in a row ends an announced episode, the first ends one never announced.
+    An unstable episode spends the isolated readings that opened it: closed, they are not counted
+    again (until 30 Dec each new isolated reading opened a new episode on the readings of the last one).
     """
     st = json.loads(json.dumps(state))
     st.setdefault('isolated', [])
@@ -331,6 +337,8 @@ def decide(state, verdict, reasons, reading, now_s, remind_after_s):
                 acts.append('recover')
                 st['last_closed'] = dict(alert, end=alert.get('vert') or reading, closed=reading)
                 st['alert'] = None
+                if st['last_closed'].get('unstable'):
+                    st['isolated'] = []     # the episode accounted for the readings that opened it
         elif pending:
             st['isolated'] = [t for t in st['isolated'] if t >= now_s - ISOLATED_WINDOW_S] + [now_s]
             notes.append('isolated: JAUNE at %s (%s), VERT at %s'
@@ -670,7 +678,7 @@ def run(args, journal, extra):
         if kind == 'recover' and state['last_closed'].get('posted_s') is None:
             entry['notes'].append('recovered before the episode was announced: nothing to write')
             continue
-        if state['day']['posts'] >= args.max_posts_per_day:
+        if kind != 'recover' and state['day']['posts'] >= args.max_posts_per_day:
             entry['notes'].append('not announced (%s): the daily cap of %d is reached'
                                   % (kind, args.max_posts_per_day))
             continue
@@ -690,9 +698,9 @@ def run(args, journal, extra):
         if outcome == 'failed':
             error = '%s not announced: %s' % (kind, why)
         else:
-            if outcome != 'dry':
-                state['day']['posts'] += 1
-            if kind != 'recover':
+            if kind != 'recover':         # the end of an episode closes what a post opened: never capped
+                if outcome != 'dry':
+                    state['day']['posts'] += 1
                 state['alert']['posted_s'] = last_s
         entry['posts'].append(record)
     state['last_verdict'] = final
@@ -720,7 +728,8 @@ def main(argv=None):
     ap.add_argument('--remind-after-h', type=float, default=12.0,
                     help='an announced episode is recalled after this many hours (default 12)')
     ap.add_argument('--max-posts-per-day', type=int, default=6,
-                    help='announcements per UTC day at most, all kinds together (default 6)')
+                    help='alerts and reminders per UTC day at most (default 6); the end of an '
+                         'announced episode is always written and is not counted')
     ap.add_argument('--min-cadence', type=float, default=100.0,
                     help='pts/h, the floor of the 2 h trend (default 100)')
     ap.add_argument('--quiet-cadence', default='01:10-06:40',
