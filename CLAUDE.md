@@ -93,6 +93,8 @@ State of the engine, the belt, the host, the access log and the condensation in 
 
 Sampling and OWUI wrappers, the logging middleware (disabled in prod: −40-65 % throughput), the sk-agent MCP server: [`sampling-middleware-sk-agent.md`](myia_vllm/docs/history/sampling-middleware-sk-agent.md).
 
+**Vigie without a model** (seat po-2026, built 29 Dec): the seat's probe every 15 min from a user-level task — journal only in stage 1, dashboard announcements in stage 2 (`-Post`); the agent reads its journal at each tir with `vigie_po2026_unattended.py --state <state> --since <UTC time>` before writing « no episode »: [vigie-po2026-unattended.md](myia_vllm/docs/vigie-po2026-unattended.md).
+
 **Mini appoint** (seat po-2026, measured 28 Dec): the mini tier does not answer, it points — one call names the 5 files a big model should read first after a code search (right file among the first 3 for 31/55 needs, search order 7/55; 1 311.5 prompt tokens on the mini, 0 on the big model; saving on real agents not measured): [mini-appoint.md](myia_vllm/docs/mini-appoint.md), allowance `myia_vllm/configs/mini_appoint_allowance.json`, scheduler complementary to nb_coder `myia_vllm/scripts/testing/mini_appoint_scheduler.py`, tables `myia_vllm/_iteration_log/mini_appoint_rerank/RESULTS_20261228.md`.
 
 ## Current State (30 Dec, 16:15Z)
