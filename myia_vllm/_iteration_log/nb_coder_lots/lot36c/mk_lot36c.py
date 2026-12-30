@@ -489,6 +489,25 @@ STUB_RULE = (
     "résidus modulo `p^N` quand `p^N` dépasse ≈ 3,04×10^9 — se calcule en `BigInteger` : un débordement "
     "`long` est silencieux et donne un résultat faux.\n"
 )
+FORMAT_RULE = (
+    "- **Format scientifique : l'exposant se réécrit (règle mesurée le 30/12 sur le siège, page SERRE-07)** : "
+    "quand la source imprime un nombre en notation scientifique (`:.1e`, `:.0e`, `:.3e`…), le jumeau C# ne "
+    "s'en remet pas au format `\"E\"` de .NET, qui écrit l'exposant sur **trois chiffres** (`1.7E-009`, "
+    "`3.2E-015`, `4E-015`, `1E-014` — mesuré : .NET 10, culture invariante) alors que Python l'écrit sur "
+    "**deux chiffres au moins**, en minuscule (`1.7e-09`, `3.2e-15`, `4e-15`, `1e-14`) : le jumeau sépare "
+    "mantisse et exposant et réécrit l'exposant (deux chiffres au moins, `+` devant un exposant positif, "
+    "lettre `e`) ; un remplissage de zéros ne suffit pas. Les lignes imprimées sont EXACTEMENT celles de "
+    "la source, et le formateur est vérifié par un `Exige` sur un exposant à un seul chiffre significatif.\n"
+)
+CONSTANT_RULE = (
+    "- **Aucune constante recopiée de la sortie du jumeau Python (règle mesurée le 30/12 sur le siège, page "
+    "SERRE-30)** : la valeur que la source affiche n'apparaît NULLE PART dans le carnet C# — ni dans une "
+    "comparaison (`x == 190569292`), ni dans un `Exige`/`ExigeProche`, ni comme valeur par défaut ; une "
+    "tolérance de mesure (`1e-5`) reste permise. Le contrôle d'une valeur affichée passe par une **seconde "
+    "voie calculée** (autre algorithme, formule fermée) ou par une **propriété mathématique** (signe, "
+    "monotonie, ordre de grandeur) ; sans seconde route, la valeur est calculée et affichée, et rien "
+    "d'autre.\n"
+)
 PLACEHOLDERS = (
     ("- Types centraux : <2 ou 3 déclarations (class, record, struct, alias de type) avec leur signature>",
      lambda k: "- Types centraux : " + AMORCE_TYPES[k]),
@@ -576,7 +595,8 @@ for k in KEYS:
     m.rust_on_ref = False           # le refus C# du generateur epingle ne connait pas le melange Rust/C# (#2457)
     body = B.render_body(spec, m, ctx)
     if STUB_ANCHOR in body:            # regle du 30/12 (SERRE-02) : stub `null`, markdown `null`, `BigInteger`
-        body = body.replace(STUB_ANCHOR, STUB_ANCHOR + STUB_RULE)
+        body = body.replace(STUB_ANCHOR, STUB_ANCHOR + STUB_RULE
+                                 + FORMAT_RULE + CONSTANT_RULE)      # regles 5 et 6 du 30/12
     NAV_OLD = "Navigation : `[Version Python]` vers le carnet Python"
     NAV_NEW = "Navigation : `[jumeau Python]` vers le carnet Python"
     if NAV_OLD in body:

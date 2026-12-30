@@ -127,6 +127,57 @@ ajoutée chacun, aucune retirée.
 d'écriture et la règle n'y serait pas suivie ; si l'une est rejetée, la puce lui est ajoutée
 avant sa ré-offre.
 
+## Passe opérateur (30/12 02:52-02:59Z) — SERRE-07, SERRE-30 et SERRE-27, trois causes mesurées
+
+Trois feuilles du lot n°37 ont été rejetées, pour trois causes **différentes**, toutes deux
+mesurées sur le verdict du critique et, pour les deux premières, sur ce siège :
+
+1. **SERRE-07 (`#35752`)** — `verify-reject` du 30/12 02:40:39Z (run `issue-35752-8fa2cbda`),
+   constat c2 (majeur) : la correction de `Sci` est incomplète. Le format `"E"` de .NET écrit
+   l'exposant sur **trois chiffres** (`1.7E-009`, `3.2E-015`, `4E-015`, `1E-014` — mesuré sur ce
+   siège à 02:47Z, pwsh 7.6.11 / .NET 10.0.16, culture invariante) alors que Python l'écrit sur
+   **deux chiffres au moins**, en minuscule (`1.7e-09`, `3.2e-15`, `4e-15`, `1e-14`, `1.23e+100` —
+   mesuré, Python 3.14.3) ; les lignes de la source (`3.2e-15`, `1.7e-09`, `4e-15`, `1e-15`,
+   `9.2e-10`, relevées dans la source) sortaient donc `3.2e-015`, `1.7e-009`, `4e-015`,
+   `1e-014`. **Règle** : le jumeau sépare mantisse et exposant et réécrit l'exposant (deux
+   chiffres au moins, `+` devant un exposant positif, lettre `e`) ; un remplissage de zéros ne
+   suffit pas, .NET fournit déjà trois chiffres ; le formateur est vérifié par un `Exige` sur
+   un exposant à un seul chiffre significatif.
+2. **SERRE-30 (`#35755`)** — `verify-reject` du 30/12 02:33:37Z (run `issue-35755-1e2b47ae`),
+   constats c13 et c15 (majeurs) : des **constantes recopiées de la sortie du jumeau Python**
+   restaient dans le carnet (`vals[0] == 1`, `vals[100] == 190569292`, `maxVal == 190569292` ;
+   trois `ExigeProche` à `6.54`, `4.57`, `3.20`), alors que l'Acceptation l'interdit déjà.
+   **Règle** : la valeur que la source affiche n'apparaît nulle part dans le carnet C# (ni
+   comparaison, ni `Exige`, ni valeur par défaut) ; le contrôle d'une valeur affichée passe par
+   une **seconde voie calculée** ou par une **propriété mathématique** ; une tolérance de mesure
+   (`1e-5`) reste permise.
+
+3. **SERRE-27 (`#35754`)** — `verify-reject` du 30/12 02:47:30Z (run `issue-35754-e4a79922`),
+   constat c19 (majeur) : la cellule de figure calcule ses quatre limites et ses 90 points,
+   mais n'imprime que les cinq records du tableau final ; ni les quatre limites, ni les 85
+   autres valeurs tracées ne sortent. Mesuré sur la source (cellule 19) : `d` de 2 à 100, les
+   carrés exclus — 99 valeurs moins 9 carrés = **90 points** —, axe vertical logarithmique,
+   annotations en `xytext=(6, 4)`. Deux mineurs : l'annotation part vers le bas au lieu de
+   vers le haut ; l'indice de l'exercice 2 garde `composer(u, (3, 2), 2)`, qui n'existe pas en
+   C# (`composer(Solution, Solution, BigInteger)`). **Règle** : la figure imprime **toutes**
+   les valeurs qu'elle trace et **ses quatre limites** — un tableau récapitulatif n'en tient
+   pas lieu ; un indice qui nomme une construction Python nomme son équivalent C#
+   (`composer(u, new Solution(3, 2), 2)`).
+
+Les trois feuilles ont reçu en plus la règle des stubs du 30/12 (`null`, markdown `null`,
+`BigInteger`) : elles avaient été publiées avant qu'elle ne soit mesurée.
+
+`amend_35752_35755.py --apply` (02:52:07Z et 02:52:10Z) et `amend_35754.py --apply`
+(02:58:34Z) insèrent les puces après celle des stubs, corps relus identiques ;
+`retry_35752_35755.py` et `retry_grains.py 35754` remettent les trois grains en file
+(`"retry": 1` ; sha256 de la file `7b22f95b67256335` → `ca5e7c828421b26d` → `8e995c1b1bb7414f`,
+390 lignes) ; SERRE-07 et SERRE-30 étaient relancées à 02:56Z.
+`patch_makers_rules5_6.py` porte les règles 1 et 2 dans les générateurs des lots n°36 et n°37 :
+contrôle en relisant les cinq brouillons du lot n°37 — deux lignes ajoutées chacune, aucune
+retirée, `lot37c.json` et `lot37c_measure.json` inchangés. La règle 3 est déjà celle du
+générateur pour les figures ; elle est rappelée ici parce qu'un producteur peut n'imprimer
+qu'un résumé.
+
 ## Ordre des gestes
 
 ```bash
