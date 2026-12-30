@@ -283,12 +283,8 @@ function Invoke-Failover([string]$reason, [string]$tag) {
     try { [System.IO.File]::WriteAllText($lostPath, "$(Stamp) [$tag] $reason", $utf8) } catch { }
     $up = Start-Pair $tag
     $h = Get-Health
-    $gates = 'not run'
-    if ($up) {
-        $g = Run $py ('-I "' + $here + '\prod_gates_muse.py" --container ' + $pair + ' --out "' + $root + '\gates_failover.json"') 600
-        $gates = "exit $($g.Code) (metrics, log, sidecars and shm fail by design on the pair)"
-    }
     $mins = [int]([DateTime]::UtcNow - $t0).TotalMinutes
+    # the alert goes out before the gates: they take about 4 min, the news is that :5002 is back
     $id = 'vllm-muse15-failover-' + [DateTime]::UtcNow.ToString('yyyyMMddTHHmmss')
     if ($tag -eq 'DRILL') {
         $head = "[INFO][MUSE-FAILOVER] ${machine}:vllm : EXERCICE du garde de bascule de Muse (aucune panne). Signal joue : $reason."
@@ -297,13 +293,20 @@ function Invoke-Failover([string]$reason, [string]$tag) {
         $head = "[ERROR][MUSE-FAILOVER] ${machine}:vllm : Muse est passee sur les GPUs 0 et 2 (conteneur de secours). Cause : $reason."
     }
     $text = $head + "`r`n" +
-        "- Bascule faite par le garde a $($t0.ToString('HH:mm'))Z, en $mins min ; :5002 repond $h ; portes : $gates.`r`n" +
+        "- Bascule faite par le garde a $($t0.ToString('HH:mm'))Z, en $mins min ; :5002 repond $h.`r`n" +
         "- GPU 1 est laissee hors service : ne rien lancer dessus. Un redemarrage de l'hote l'a fait revenir deux fois (28 et 29/12) ; il se decide avec CoursIA, jamais par le garde.`r`n" +
         "- La carte 2 (pretee par CoursIA) est occupee par Muse jusqu'au retour sur les GPUs 0 et 1.`r`n" +
         "- Retour (5 min de coupure, apres annonce) : muse_back_on_01.sh --apply, puis muse_failover_guard.ps1 -Arm.`r`n" +
         "- Journal : D:\vllm\.tmp\muse15-guard\guard.log"
     $posted = Post-Alert $id $text
-    Write-Log "$tag done in $mins min : health $h, gates $gates, alert posted $posted"
+    Write-Log "$tag alert posted $posted at $($mins) min, health $h"
+    $gates = 'not run'
+    if ($up) {
+        $g = Run $py ('-I "' + $here + '\prod_gates_muse.py" --container ' + $pair + ' --out "' + $root + '\gates_failover.json"') 600
+        $gates = "exit $($g.Code) (metrics, log, sidecars and shm fail by design on the pair)"
+        Write-Log "$tag gates $gates"
+    }
+    Write-Log "$tag done in $mins min : health $h, gates $gates"
     if ($up) { return 0 }
     return 2
 }
