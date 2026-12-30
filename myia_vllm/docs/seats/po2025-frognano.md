@@ -528,3 +528,11 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
 - **Ce qui manque encore** : le routage mesuré **sur ce trio** (les 80/83 sont mesurés sur la paire
   MiniCPM5 + Mellum), et le passage d'Alpie Seed sur le banc de 91.
 
+## 30/12/2026 — le compteur de jetons relus dans les réponses
+
+- **`--enable-prompt-tokens-details` ajouté au profil** (demande de po-2025:claudish) : le cache de
+  préfixe relit déjà, mais la réponse ne portait pas `prompt_tokens_details`, donc le hub inscrivait
+  0 % pour ce moteur. Option acceptée par le parseur de la 0.32.0 servie (vérifié dans le
+  conteneur, sans redémarrage). **Pas encore en service** : effet à la prochaine recréation du
+  conteneur (`compose up -d`), annoncée sur `global` avant.
+

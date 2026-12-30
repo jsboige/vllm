@@ -86,6 +86,12 @@ services:
 
     ipc: host
 
+    # 30/12/2026 (demande de po-2025:claudish) : `--enable-prompt-tokens-details` ajoute
+    # `usage.prompt_tokens_details.cached_tokens` aux réponses de complétion. Le cache de
+    # préfixe relit déjà (compteurs moteur, 30/12 : 48 960 jetons relus sur 66 252), mais
+    # sans ce champ le hub inscrit 0 % pour ce moteur. Option acceptée par le parseur de la
+    # 0.32.0 servie (vérifié dans le conteneur, sans redémarrage). Effet à la prochaine
+    # RECRÉATION du conteneur (`compose up -d`), pas à un simple `restart`.
     command: >
       /checkpoint
       --served-model-name sensenova-9b mini frognano-4b
@@ -100,6 +106,7 @@ services:
       --tool-call-parser qwen3_coder
       --override-generation-config '{"temperature":1.0,"top_p":0.95,"top_k":20,"min_p":0.0}'
       --default-chat-template-kwargs '{"enable_thinking": true}'
+      --enable-prompt-tokens-details
 
     deploy:
       resources:
