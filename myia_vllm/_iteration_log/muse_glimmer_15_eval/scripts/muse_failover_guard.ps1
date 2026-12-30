@@ -18,6 +18,10 @@
 #             first loss; the second loss had none before it; 3-27 Dec had none); 1 or 2: one WARN an hour
 #   restarts  the prod container started 3 times or more in 30 min (a restart of Docker itself does not count)
 #   dead      :5002 has not answered 200 for 12 min
+#   While the fallback card (GPU 2) has 2048 MiB or more in use (a job of the CoursIA lane), fatal, errors,
+#   restarts and dead are NOT acted on: the pair could not land, and stopping prod would only add an outage.
+#   Only lost goes through: prod does not survive the loss of GPU 1, and a later pass relaunches the pair once
+#   the card is free.
 # The failover stops the watchdog and telemetry containers, then the prod container; starts the pair by
 # serve_muse_pair_wsl.sh through Ubuntu (the engine of Docker Desktop reached from WSL, with the cards passed by
 # /dev/dxg: the NVIDIA hook, which fails while a card is lost, is not in the way); writes GPU1_LOST, removes ARMED
@@ -47,6 +51,8 @@ $here = 'D:\vllm\myia_vllm\_iteration_log\muse_glimmer_15_eval\scripts'
 $root = 'D:\vllm\.tmp\muse15-guard'
 $wslScripts = '/mnt/d/vllm/myia_vllm/_iteration_log/muse_glimmer_15_eval/scripts'
 $gpu1 = 'GPU-c6b0177a-aa40-b1af-11fe-67084c48189c'
+$gpu2 = 'GPU-b2d7d542-280b-79f8-2d92-56e57409784d'   # the fallback card (CoursIA's)
+$gpu2BusyMiB = 2048                                 # from this much in use, the pair could not land on it
 $prod = 'myia_vllm-medium-muse-glimmer-15'
 $side = @('myia_vllm-watchdog-muse-glimmer-15', 'myia_vllm-wedge-telemetry-muse15')
 $ours = @($prod) + $side
@@ -129,6 +135,13 @@ function Get-Smi {
     $lines = @()
     foreach ($l in ($r.Out -split "`n")) { $l = $l.Trim(); if ($l) { $lines += $l } }
     return [pscustomobject]@{ Code = $r.Code; Lines = $lines; Text = (($r.Out + ' ' + $r.Err).Trim()) }
+}
+function Get-Gpu2Used {
+    # MiB in use on the fallback card, by UUID ; -1 when the card cannot be read (absent, driver mute)
+    $r = Run $smiExe ('--query-gpu=memory.used --format=csv,noheader,nounits --id=' + $gpu2) 45
+    $t = ("$($r.Out)").Trim()
+    if (($r.Code -ne 0) -or ($t -notmatch '^\d+$')) { return -1 }
+    return [int]$t
 }
 function Get-Running {
     # running containers of Docker Desktop, "name|ports"
@@ -319,6 +332,8 @@ function Invoke-SelfTest([bool]$doPost) {
     $lines += "nvidia-smi -L : exit $($r.Code) in $($r.Secs) s"
     foreach ($l in ($r.Out -split "`n")) { $l = $l.Trim(); if ($l) { $lines += "  $l" } }
     if (($r.Code -ne 0) -or ("$($r.Out)" -notmatch [regex]::Escape($gpu1))) { $ok = $false; $lines += '  GPU 1 NOT SEEN' }
+    $g2 = Get-Gpu2Used
+    $lines += "GPU 2 memory used (the fallback card) : $g2 MiB (a failover waits while it has $gpu2BusyMiB MiB or more)"
     $h = Get-Health
     $lines += "health : $h"
     if ($h -ne '200') { $ok = $false }
@@ -520,6 +535,7 @@ try {
     $muteMin = 0
     $m = ToDate $state.mute_since
     if ($m) { $muteMin = [int]($now - $m).TotalMinutes }
+    $gpu2Used = Get-Gpu2Used
 
     $gpu1Seen = @($smi.Lines | Where-Object { $_ -match [regex]::Escape($gpu1) }).Count -gt 0
     $mode = 'none'
@@ -547,6 +563,11 @@ try {
         if (($run.Code -ne 0) -and (-not $lost)) { $blocked = "docker.exe does not answer (exit $($run.Code)) and the card is on the bus" }
         elseif ($foreign.Count -gt 0) { $blocked = 'another profile runs (' + ((@($foreign | ForEach-Object { ($_ -split '\|')[0] })) -join ', ') + '): the guard stays out' }
         elseif ($pairRunning -and ($sim -eq '')) { $blocked = 'the fallback pair runs while armed: back on GPUs 0 and 1, then -Arm again' }
+        # a failover that cannot land is never started: while the fallback card is taken, only the loss of GPU 1 goes
+        # through (prod does not survive it, and a later pass relaunches the pair once the card is free)
+        if (($blocked -eq '') -and ($why -ne '') -and ($gpu2Used -ge $gpu2BusyMiB) -and (-not ($lost -or ($sim -eq 'lost')))) {
+            $blocked = "the fallback card (GPU 2) is taken, $gpu2Used MiB in use : the pair could not land"
+        }
 
         if (($why -ne '') -and ($blocked -eq '')) {
             $verdict = 'FAILOVER: ' + $why
@@ -622,9 +643,9 @@ try {
     if ($gpu1Seen) { $g1 = 'present' }
     if ($smi.Code -ne 0) { $g1 = 'error' }
     $stampNow = Stamp
-    $summary = "$stampNow armed=$([int]$armed) mode=$mode gpu1=$g1 health=$health mute_min=$muteMin errors60=$err60 fatal=$fatalN restarts30=$restarts30 pair=$([int]$pairRunning) prod=$($prodI.State) docker=$($run.Code) : $verdict"
+    $summary = "$stampNow armed=$([int]$armed) mode=$mode gpu1=$g1 health=$health mute_min=$muteMin errors60=$err60 fatal=$fatalN restarts30=$restarts30 pair=$([int]$pairRunning) prod=$($prodI.State) docker=$($run.Code) gpu2=$gpu2Used : $verdict"
     if (-not $DryRun) { try { [System.IO.File]::WriteAllText("$root\last_pass.txt", $summary + "`r`n", $utf8) } catch { } }
-    $sig = "$armed|$mode|$g1|$($health -eq '200')|$([int]($err60 -gt 0))|$($foreign.Count -gt 0)|$([int]($restarts30 -gt 0))|$lostMark"
+    $sig = "$armed|$mode|$g1|$($health -eq '200')|$([int]($err60 -gt 0))|$($foreign.Count -gt 0)|$([int]($restarts30 -gt 0))|$lostMark|$([int]($gpu2Used -ge $gpu2BusyMiB))"
     $hb = ToDate $state.last_heartbeat
     $logIt = ($sig -ne $state.sig) -or (-not $hb) -or (($now - $hb).TotalMinutes -ge 15)
     if ($logIt) {

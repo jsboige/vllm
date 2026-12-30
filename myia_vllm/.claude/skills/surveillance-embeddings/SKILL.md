@@ -20,6 +20,14 @@ description: Surveillance 12h du service d'embeddings (vLLM + Qdrant + indexatio
 > cache de préfixe), cadence comparée au run précédent (état local
 > `myia_vllm/.tmp/vigie_state.json`), et il couvre aussi Qdrant et Mellum. L'étape 6
 > (rapport) se rédige à partir de sa sortie.
+>
+> **Entre deux cycles (depuis le 29/12).** `scripts/testing/vigie_po2026_unattended.py` relance la
+> même sonde toutes les 15 min depuis une tâche planifiée de l'utilisateur, sans modèle : elle
+> journalise d'abord (stade 1), annonce sur le dashboard ensuite (stade 2, `-Post`). Au cycle, lire
+> son journal avant d'écrire « aucun épisode » — ce mot ne vaut, sinon, que pour les deux passes du
+> cycle : `python -I myia_vllm/scripts/testing/vigie_po2026_unattended.py --state
+> "%LOCALAPPDATA%\vigie-po2026\state\vigie-unattended.json" --since <heure UTC du cycle précédent>`.
+> Lecture, mise en service, retour arrière : `../../docs/vigie-po2026-unattended.md`.
 
 Surveillance sémantique et équilibrée du service d'embeddings myia-po-2026, exécutée
 depuis le siège vllm (`myia_vllm/`). **Source unique de vérité** : ce skill, invoqué

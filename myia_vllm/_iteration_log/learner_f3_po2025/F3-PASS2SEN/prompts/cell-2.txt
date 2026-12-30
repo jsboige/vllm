@@ -1,0 +1,34 @@
+---
+image: assets/vignettes/Sudoku-01-Backtracking-Python.png
+---
+
+# Sudoku-01 : Résolution par Backtracking (Python)
+
+**Navigation** : [<< Sudoku-00 Environment](Sudoku-00-Environment-CSharp.ipynb) | [Index](README.md) | [Sudoku-02 DancingLinks Python >>](Sudoku-02-DancingLinks-Python.ipynb) | [jumeau Rust](Sudoku-01-Backtracking-Rust.ipynb)
+
+## Objectifs d'apprentissage
+
+A la fin de ce notebook, vous saurez :
+1. Implémenter un algorithme de backtracking en Python pour résoudre le Sudoku
+2. Comprendre la complexité algorithmique du backtracking (O(9^m))
+3. Appliquer l'heuristique MRV (Minimum Remaining Values) pour accelerer la recherche
+4. Mesurer et comparer les performances sur des puzzles de difficultés variées
+
+**Prérequis** : Python 3.10+, notions d'algorithmes de recherche  
+**Durée estimee** : ~20 min
+
+***
+
+Ce notebook implemente un solveur de Sudoku utilisant l'algorithme de backtracking en Python.
+C'est l'équivalent Python du notebook C# `Sudoku-01-Backtracking-CSharp.ipynb`.
+
+```python
+# Imports
+import time
+from typing import List, Tuple, Optional
+import numpy as np
+
+print("Imports OK : time, typing, numpy")
+```
+
+Voici un carnet Jupyter. On va l'exécuter depuis le début dans un noyau neuf. Quelle est la sortie console exacte de la cellule 2 ? Réponds uniquement par cette sortie.

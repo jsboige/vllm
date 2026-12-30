@@ -1,0 +1,9 @@
+# F3 pass 2 prompts of po-2026, replayed by myia-po-2025:vllm - notebook git blob 504337b6514e84fd346f34dd003208991126718c
+# style {"md": "asis", "code": "py", "join": "\n\n", "qjoin": "\n\n"}
+# source: myia_vllm/_iteration_log/learner_f3_po2026/F3-PASS2/prompts.sha256 (PR #1061 head 36a09ae28ea6afcefe9ad5d2f1cbab05552f4959)
+# cell_index sha256(prompt utf-8) chars
+2 b2678043203d8d1dbf320b0a1089a9bca938aac93d44e6877d541afdcfcd1383 1311
+4 fcab9996a640668b5515a456b4aafc18bf7f81c3c52a950a64f16b71895c49b2 1992
+6 8e14604daf1bf165c404dfc078460d94cdc75799955d7112b33e91fbc824c757 6138
+13 fd0fb70ff3336a258c24f47253c4e490eb4c05989c7701502fe0116b554da118 13590
+30 2872b6dc0dea09c8173586bff31145ffbb8bde89e237860502c28963604373c9 34611

@@ -2,6 +2,22 @@
 
 Fenêtres de déploiement, mesures et incidents depuis octobre 2026. L'état courant vit dans `CLAUDE.md` § Current State.
 
+### 2026-12-30 16:50Z — #35929 et séries Rust 9-11 : détail retiré de CLAUDE.md
+
+**#35929's two CI reds had one measured cause** (`No SVG empty-display defect`, `Static validation H.1/H.3/C.1`): the header cell of SERRE-07 and SERRE-30 is executed **without output** (the grain's Acceptance imposes it) and it named `PlotSvg` — the repo gate reads a chart-builder name in an empty-output executed cell as a blank figure. Fixed by moving the restitution type and its two `Formatter` calls into the cell that displays the figure (corpus precedent `GameTheory-03-CSharp`); both notebooks **re-executed on the `.net-csharp` kernel, zero output difference** (11 and 20 code cells), so no output was rewritten — head `6173daabe1`; on that head the CI read at 13:04Z has 126 green checks, 13 skipped, 7 neutral and one red, the `PR gate` `DWELL` timer (floor 120 min, elapses 15:07:00Z). Recipe and pitfalls: memory fiche `gotcha-csharp-series-publication-20261230`.
+
+**Séries Rust 9-11 (#35908, #35909, #35911)** — both commits pushed at 11:11-11:32Z; on the attested heads **every check was green at 11:42Z** (no red, none in progress).
+
+**Première lecture du profil prod après son retour** : **The prod profile under today's traffic is not read yet** (16:12Z, 5 min after the boot: KV 27.8 %, 6 running, 2 waiting, 0 preemption, prefix hit 0.3 % — a cold cache, not a figure).
+
+**#35645 à 16:33Z** : **#35645 (series Rust 6) is still open**: `main` was merged into its branch at 14:03Z (head `3be2b632774`), the eleven links of the Lean-20 Rust twin were fixed and pushed at 16:33Z (head `edc4d669ef`); the two attestations the coordinator named (Lean-20 C#, MIMO-01 C#) are still to be redone by hand.
+
+### 2026-12-30 16:45Z — detail CoursIA comprime (deplace de CLAUDE.md le 30/12 a 16:50Z)
+
+**Fusions de la journee** : entre 21:40Z le 29/12 et 14:19Z le 30/12, #35406, #35524, #35528, #35532, #35537, #35548, #35571, #35581, #35584. **Trois des quatre PR non fusionnables sont redevenues fusionnables** entre 11:47Z et 11:50Z : #35575 (tete `824fabbf6d96`), #35645 (`28c2fb75aab0`), #35655 (`96ac53d268a4`) — `main` fusionne en un commit chacun, le tableau du README resolu par `readme_reapply` (texte de `main`, lignes de la PR reappliquees), **aucun carnet de leur lane ne change de blob**, 142 a 151 controles verts ; leur `PR gate` n'est rouge que par son minuteur de 120 minutes (`DWELL`, pas un defaut de code ; `main` n'est pas rouge, donc pas de label `merge-dwell-waived`).
+
+**#35645** : `main` fusionne a 14:03Z (ANALYSE-14d deplace vers `SciencesCalcul/Mathematiques/Analyse` : Rust place la, liens repris, ancien `Lean/Analyse/README.md` supprime, `rust_conformance.d` et `twin_pairs.d` au nouveau chemin, attestation `0012` ; `--check` OK semantique), tete `3be2b632774`, fusionnable, controles en cours (commentaire 8223386572). Mesure a 16:30Z : la PR est **ouverte, jamais fusionnee** (`mergedAt` vide), tete `3be2b632774` ; le correctif des onze liens du jumeau Rust de Lean-20 est pousse a 16:33Z (tete `edc4d669ef`, avance rapide).
+
 ### 2026-12-30 16:08Z — retour de GPU 1 en prod (déplacé de CLAUDE.md le 30/12 à 16:20Z)
 
 Le retour a été exécuté pour de vrai : paire arrêtée 16:06:53Z, `:5002` à 200 à 16:08:27Z (coupure de 94 s), les neuf portes vertes, garde `vllm-muse15-failover` armée à 16:09:06Z. Bloc déplacé tel quel :

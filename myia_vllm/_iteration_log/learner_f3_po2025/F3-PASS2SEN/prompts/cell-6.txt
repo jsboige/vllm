@@ -1,0 +1,179 @@
+---
+image: assets/vignettes/Sudoku-01-Backtracking-Python.png
+---
+
+# Sudoku-01 : Résolution par Backtracking (Python)
+
+**Navigation** : [<< Sudoku-00 Environment](Sudoku-00-Environment-CSharp.ipynb) | [Index](README.md) | [Sudoku-02 DancingLinks Python >>](Sudoku-02-DancingLinks-Python.ipynb) | [jumeau Rust](Sudoku-01-Backtracking-Rust.ipynb)
+
+## Objectifs d'apprentissage
+
+A la fin de ce notebook, vous saurez :
+1. Implémenter un algorithme de backtracking en Python pour résoudre le Sudoku
+2. Comprendre la complexité algorithmique du backtracking (O(9^m))
+3. Appliquer l'heuristique MRV (Minimum Remaining Values) pour accelerer la recherche
+4. Mesurer et comparer les performances sur des puzzles de difficultés variées
+
+**Prérequis** : Python 3.10+, notions d'algorithmes de recherche  
+**Durée estimee** : ~20 min
+
+***
+
+Ce notebook implemente un solveur de Sudoku utilisant l'algorithme de backtracking en Python.
+C'est l'équivalent Python du notebook C# `Sudoku-01-Backtracking-CSharp.ipynb`.
+
+```python
+# Imports
+import time
+from typing import List, Tuple, Optional
+import numpy as np
+
+print("Imports OK : time, typing, numpy")
+```
+
+Configuration du chemin vers les fichiers de puzzles Sudoku.
+
+```python
+# Configuration du chemin vers les puzzles
+import os
+from pathlib import Path
+
+# Définir le chemin absolu vers le dossier Puzzles
+NOTEBOOK_DIR = Path.cwd()
+PUZZLES_DIR = NOTEBOOK_DIR / "Puzzles"
+
+# Vérifier que le dossier existe
+if PUZZLES_DIR.exists():
+    print(f"Dossier Puzzles: {PUZZLES_DIR.name}")
+    puzzle_files = list(PUZZLES_DIR.glob('*.txt'))
+    print(f"Fichiers disponibles: {[f.name for f in puzzle_files]}")
+else:
+    print(f"ATTENTION: Dossier Puzzles non trouvé à {PUZZLES_DIR.name}")
+    print("Tentative avec le répertoire courant...")
+    PUZZLES_DIR = Path(os.getcwd()) / "Puzzles"
+```
+
+## 1. Classe SudokuGrid
+
+La classe `SudokuGrid` encapsule la représentation d'une grille de Sudoku 9x9 et fournit des méthodes utilitaires.
+
+### Représentation des données
+
+- **Matrice 9x9**: `self.cells[row][col]` où row et col vont de 0 à 8
+- **Cases vides**: Représentées par la valeur `0`
+- **Valeurs valides**: 1 à 9 pour les cases remplies
+
+### Méthodes principales
+
+| Méthode | Description |
+|---------|-------------|
+| `from_string(s)` | Crée une grille depuis une chaîne de 81 caractères |
+| `is_valid_placement(row, col, num)` | Vérifie si un placement respecte les contraintes |
+| `find_empty()` | Trouve la première case vide (parcours ligne par ligne) |
+| `clone()` | Crée une copie profonde de la grille |
+
+### Règles de validation
+
+Un placement est valide si le nombre n'apparaît pas déjà dans:
+1. **La même ligne** (9 cases horizontales)
+2. **La même colonne** (9 cases verticales)
+3. **Le même bloc 3x3** (l'un des 9 carrés de la grille)
+
+```python
+class SudokuGrid:
+    """Représentation d'une grille de Sudoku 9x9."""
+
+    def __init__(self, grid: Optional[List[List[int]]] = None):
+        """Initialise la grille.
+
+        Args:
+            grid: Grille 9x9 (0 = case vide) ou None pour grille vide
+        """
+        if grid is None:
+            self.cells = [[0] * 9 for _ in range(9)]
+        else:
+            self.cells = [row[:] for row in grid]  # Deep copy
+
+    @classmethod
+    def from_string(cls, s: str) -> 'SudokuGrid':
+        """Crée une grille depuis une chaîne de 81 caractères.
+
+        Args:
+            s: Chaîne de 81 caractères (0-9, . ou 0 = vide)
+        """
+        s = s.replace('.', '0').replace(' ', '').replace('\n', '')
+        if len(s) != 81:
+            raise ValueError(f"La chaîne doit avoir 81 caractères, reçu {len(s)}")
+
+        grid = cls()
+        for i in range(81):
+            grid.cells[i // 9][i % 9] = int(s[i])
+        return grid
+
+    def clone(self) -> 'SudokuGrid':
+        """Retourne une copie de la grille."""
+        return SudokuGrid(self.cells)
+
+    def is_valid_placement(self, row: int, col: int, num: int) -> bool:
+        """Vérifie si placer num à (row, col) est valide."""
+        # Vérifier la ligne
+        if num in self.cells[row]:
+            return False
+
+        # Vérifier la colonne
+        if num in [self.cells[r][col] for r in range(9)]:
+            return False
+
+        # Vérifier le bloc 3x3
+        box_row, box_col = 3 * (row // 3), 3 * (col // 3)
+        for r in range(box_row, box_row + 3):
+            for c in range(box_col, box_col + 3):
+                if self.cells[r][c] == num:
+                    return False
+
+        return True
+
+    def find_empty(self) -> Optional[Tuple[int, int]]:
+        """Trouve la première case vide (0)."""
+        for r in range(9):
+            for c in range(9):
+                if self.cells[r][c] == 0:
+                    return (r, c)
+        return None
+
+    def is_complete(self) -> bool:
+        """Vérifie si la grille est complète (pas de 0)."""
+        return all(self.cells[r][c] != 0 for r in range(9) for c in range(9))
+
+    def count_empty(self) -> int:
+        """Compte le nombre de cases vides."""
+        return sum(1 for r in range(9) for c in range(9) if self.cells[r][c] == 0)
+
+    def to_string(self) -> str:
+        """Convertit en chaîne de 81 caractères."""
+        return ''.join(str(self.cells[r][c]) for r in range(9) for c in range(9))
+
+    def __str__(self) -> str:
+        """Affichage formaté de la grille."""
+        lines = []
+        for r in range(9):
+            if r > 0 and r % 3 == 0:
+                lines.append('-' * 21)
+            row_str = ''
+            for c in range(9):
+                if c > 0 and c % 3 == 0:
+                    row_str += '| '
+                val = self.cells[r][c]
+                row_str += (str(val) if val != 0 else '.') + ' '
+            lines.append(row_str)
+        return '\n'.join(lines)
+
+# Test
+test_puzzle = "902005403100063025508407060026309001057010290090670530240530600705200304080041950"
+grid = SudokuGrid.from_string(test_puzzle)
+print("Grille de test:")
+print(grid)
+print(f"\nCases vides: {grid.count_empty()}")
+```
+
+Voici un carnet Jupyter. On va l'exécuter depuis le début dans un noyau neuf. Quelle est la sortie console exacte de la cellule 6 ? Réponds uniquement par cette sortie.

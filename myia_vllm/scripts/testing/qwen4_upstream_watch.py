@@ -270,7 +270,8 @@ def main():
                   "a WAKE the next passes will not report — qualify each one before committing")
         return 0
     if _retries_used:
-        print(f"retries={_retries_used}  (reads that succeeded only over IPv4, one line each above)")
+        print(f"retries={_retries_used}  (retries over IPv4, one line each above; "
+              "every extra attempt counts, the one that fails too)")
     return 2 if errors else 1 if wakes else 0
 
 

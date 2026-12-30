@@ -1,0 +1,65 @@
+{
+ "arm": "sensenova-free",
+ "learner": "sensenova-loop-9b",
+ "model_served": "sensenova-9b",
+ "served_entry": {
+  "id": "sensenova-9b",
+  "object": "model",
+  "created": 1798578038,
+  "owned_by": "vllm",
+  "root": "/checkpoint",
+  "parent": null,
+  "max_model_len": 65536,
+  "permission": [
+   {
+    "id": "modelperm-8042234231e5ba4c",
+    "object": "model_permission",
+    "created": 1798578038,
+    "allow_create_engine": false,
+    "allow_sampling": true,
+    "allow_logprobs": true,
+    "allow_search_indices": false,
+    "allow_view": true,
+    "allow_fine_tuning": false,
+    "organization": "*",
+    "group": null,
+    "is_blocking": false
+   }
+  ]
+ },
+ "endpoint": "http://127.0.0.1:5003",
+ "max_tokens": 4096,
+ "enable_thinking": null,
+ "cells": [
+  2,
+  4,
+  6,
+  13,
+  30
+ ],
+ "started": "2026-12-29T21:00:39Z",
+ "mem_start": {
+  "avail_gib": 13.777027130126953,
+  "commit_pct": 69.22295449458862
+ },
+ "engine_started_at": "2026-12-29T12:11:04.059793003Z",
+ "engine_busy_at_start": 0,
+ "wall_budget_s": 1500,
+ "stop_conditions": {
+  "avail_start_gib": 4.0,
+  "avail_floor_gib": 1.5,
+  "commit_max_pct": 90.0
+ },
+ "launcher_sha256": "1bbe2581691ace82820d0006f20933f95f085665051585f69885d02fc3411abd",
+ "oracle_sha256": "6c0b70a976be9d2ae7a4514ce7fb3b92b63f708efacb9ac4f769149abf56aec3",
+ "prompts_sha256": "04f9d13bdb8f776ee36783fc01da78fd27f359408d58b0dc931363f94d14e50e",
+ "records": 10,
+ "stopped": null,
+ "ended": "2026-12-29T21:13:52Z",
+ "sampler": {
+  "n": 1565,
+  "min_avail_gib": 7.59,
+  "max_commit_pct": 71.63
+ },
+ "rc": 0
+}
