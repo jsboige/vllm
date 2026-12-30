@@ -87,3 +87,24 @@ the row was never consulted and the leaf passed the gate — but a mask that doe
 beside the divergence, and a column label that no line carries cannot be found. The lot-39 specs avoid
 the trap: `durées : presence seule` is the duration contract, `invariants` the environment cell, and
 `lignes N … déclaré` the numeric lines (the vocabulary is read in `lot39/README.md`).
+
+## Second passage of lot 38 (06:55Z-06:56Z)
+
+Two leaves were refused again, one cause each, read in the verdict (`verify-<n>.json`, the `answer` field)
+and checked in the source (`origin/main`) before being written into the spec. The two bodies were patched at
+07:17Z (`amend4.py`, under the lane's GitHub App identity) and the two grains were re-offered at 07:18:13Z
+(`requeue4.py`, `retry: 2` for #35825, `retry: 3` for #35826).
+
+- **#35825 (InformationTheory-04), 06:55Z, major on cell 0** — the prose of the objective was altered: the
+  twin wrote « un code BCH (15,7) sur GF(16) » where the source announces « construire un code BCH (15,7) sur
+  GF(2) » and, for the other code, « un code Reed-Solomon (15,11) sur GF(16) ». The source is not
+  inconsistent, it is not to be corrected. The spec now gives the two lines of the source and says that no
+  word of the prose is corrected, even when the computation of the page uses the other field.
+- **#35826 (GOL-08), 06:56Z, major on cell 5** — a comment of the twin reads « comme itertools.combinations »:
+  a Python API named in a comment, which the « Parité » rule forbids (« ni commentaire “comme en Python” »).
+  The spec now says that no module and no function of Python is named, in the code as in the comments, and
+  gives the wording to use (« ordre lexicographique des combinaisons »), with the enumeration order the
+  source's.
+
+Both verdicts were served by `MiniMax-M3.1-Flash`, fourth fallback of the `sonnet` cascade, as the ones of
+06:17Z-06:23Z.

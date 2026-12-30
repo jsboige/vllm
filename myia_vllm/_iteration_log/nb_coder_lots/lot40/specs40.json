@@ -1,0 +1,17 @@
+[
+ {
+  "file": "serre23",
+  "title": "Spec portage Rust -- SERRE-23 E8 et la borne de Viazovska (lot Rust vllm n°40)",
+  "grain": "portage-rust/SciencesCalcul/Mathematiques/Serre100 -- lane myia-ai-01:vllm",
+  "parent": 99999,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-23-e8-viazovska-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Serre100/SERRE-23-e8-viazovska-Rust.ipynb",
+  "lang": "rust",
+  "objet": "Jumeau Rust du carnet SERRE-23 (la borne de Viazovska pour E8) : l'enumeration des points de E8 dans la boite [-3,3]^8 et le compte des 240 racines (112 dans D8, 128 dans le coset), la norme carree minimale, la sonde du rayon de couverture sur 20 000 points tires, la chaine des covolumes (Z8, D8, E8) et la densite comparee a pi^4/384, la serie theta de E8 mise en regard des coefficients de E4 (240 sigma_3(n)), et la reenumeration de la section 2. Le carnet tire au hasard une seule fois (cellule 8) ; il ne trace aucune figure et ne lit aucun fichier.",
+  "allow_no_csharp": true,
+  "notes": [
+   "Jumeau C# absent de `origin/main` pour cette page : le refus du generateur est leve par `allow_no_csharp` (le carnet n'a jamais eu de jumeau C# ; il n'y a donc pas de reference d'idiomes a reprendre, la prose et les sorties viennent de la source seule).",
+   "Registre des jumeaux Rust (regle du coordinateur du 30/12) : la PR de livraison cree la fiche de paire qui declare ce carnet par la cle `rust:` -- `python scripts/notebook_tools/rust_twin_registry.py write --rust <chemin du carnet> --note \"<phrase mesuree>\"` ; la phrase `known_differences` est mesuree dans les deux carnets, jamais un gabarit. Sans fiche, la garde est rouge."
+  ]
+ }
+]
