@@ -290,7 +290,24 @@ class RetryTests(unittest.TestCase):
                     contextlib.redirect_stdout(out):
                 code = self.w.main()
         self.assertEqual(code, 0)
-        self.assertEqual((out.getvalue().count("RETRY"), "retries=1" in out.getvalue()), (1, True))
+        self.assertEqual((out.getvalue().count("RETRY"), "retries=1  (retries over IPv4" in out.getvalue()),
+                          (1, True))
+
+    def test_the_retries_line_counts_attempts_a_cut_source_included(self):
+        self.w = _load()
+        out = Out()
+        art = {"id": "t", "url": "models?x", "keys": {"ids": "ids"}, "baseline": {"ids": "a/b c/d"}}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "m.json")
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
+                json.dump({"artefacts": [art]}, f)
+            with mock.patch.object(self.w, "_fetch", side_effect=[self.CUT, self.CUT, self.CUT]), \
+                    mock.patch("sys.argv", ["qwen4_upstream_watch.py", "--manifest", path]), \
+                    contextlib.redirect_stdout(out):
+                code = self.w.main()
+        self.assertEqual(code, 2)
+        self.assertIn("ERR", out.getvalue())
+        self.assertIn("retries=2  (retries over IPv4", out.getvalue())
 
 
 if __name__ == "__main__":
