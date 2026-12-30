@@ -1,0 +1,551 @@
+{
+ "tree": "0626a7fd7f",
+ "leaves": {
+  "s02": {
+   "cells": 36,
+   "code": 14,
+   "libs": "`fractions`, `math`, `matplotlib.pyplot`",
+   "noms": [
+    "bernoulli",
+    "frac_mod",
+    "inv_mod",
+    "premiers",
+    "zeta_p",
+    "zeta_p2",
+    "zeta_p3"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "`math.comb` → fonction nommee `Comb` (coefficient binomial)",
+     1
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     1
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     1
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     1
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     1
+    ],
+    [
+     "`int()` → `long` (entier 64 bits)",
+     1
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     1
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     1
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     4
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     13
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     24
+    ]
+   ],
+   "premiere": "from math import comb",
+   "figures": [
+    24
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Valeurs zêta multiples finies : l'anneau des adèles du pauvre"
+  },
+  "s09": {
+   "cells": 25,
+   "code": 9,
+   "libs": "`math`, `matplotlib`, `matplotlib.pyplot`",
+   "noms": [
+    "c_binomial",
+    "densite_zeros",
+    "est_premier",
+    "fois",
+    "premier_depassement",
+    "produit_e",
+    "sigma_k",
+    "tau_rapide"
+   ],
+   "collisions": [
+    "out"
+   ],
+   "traps": [
+    [
+     "`math.comb` → fonction nommee `Comb` (coefficient binomial)",
+     3
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     3
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     3
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     3
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     3
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     3
+    ],
+    [
+     "`math.gcd` → fonction nommee `Gcd`",
+     6
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     6
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     6
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     6
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     9
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     9
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     9
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     15
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     17
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     17
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     20
+    ]
+   ],
+   "premiere": "N = 600  # horizon de calcul : tous les tau(n) pour n <= N",
+   "figures": [
+    12
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "τ de Ramanujan : congruences, borne de Deligne et lacunarité"
+  },
+  "s21": {
+   "cells": 39,
+   "code": 15,
+   "libs": "`fractions`, `math`, `matplotlib`, `matplotlib.pyplot`",
+   "noms": [
+    "cdf_sato_tate",
+    "cdf_uniforme",
+    "choisir_positions",
+    "coordonnees",
+    "dim_M_formule",
+    "dim_S_deux_routes",
+    "dimensions_jusqua",
+    "distance_sup",
+    "distance_sup_sur",
+    "diviseurs",
+    "est_premier",
+    "forme_niveau",
+    "hecke",
+    "hecke_entier",
+    "matmul",
+    "matrice_hecke",
+    "matrice_hecke_poids_28",
+    "monomes",
+    "mul",
+    "multiplicativite_tau",
+    "produit_eta_carre",
+    "produit_euler",
+    "recurrence_tau",
+    "table_sigma",
+    "tronque",
+    "verifie_hecke_niveau_11",
+    "verifie_multiplicativite"
+   ],
+   "collisions": [
+    "out"
+   ],
+   "traps": [
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     3
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     3
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     3
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     3
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     3
+    ],
+    [
+     "`list()` → `List<T>`",
+     3
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     6
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     9
+    ],
+    [
+     "`math.comb` → fonction nommee `Comb` (coefficient binomial)",
+     10
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     13
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     13
+    ],
+    [
+     "`math.gcd` → fonction nommee `Gcd`",
+     16
+    ],
+    [
+     "`.items()` → paires `(cle, valeur)` parcours ensemble (jamais un `Dictionary` indexe par une cle de type valeur)",
+     16
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     16
+    ],
+    [
+     "`int()` → `long` (entier 64 bits)",
+     16
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     16
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     17
+    ],
+    [
+     "`tuple()` → type nomme du carnet (egalite par valeur) ou tableau",
+     17
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     19
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     19
+    ],
+    [
+     "`math.sqrt` → `Math.Sqrt` (double)",
+     26
+    ],
+    [
+     "`math.pi` / `math.e` → constantes `double` du carnet",
+     29
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     37
+    ]
+   ],
+   "premiere": "N_MAX = 800  # degre maximal conserve dans les q-developpements",
+   "figures": [
+    34
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Les opérateurs de Hecke, calculés"
+  },
+  "s25": {
+   "cells": 36,
+   "code": 13,
+   "libs": "`cmath`, `collections`, `fractions`, `itertools`, `math`, `matplotlib.pyplot`",
+   "noms": [
+    "candidats",
+    "degres_facteurs",
+    "disc_int",
+    "est_carre",
+    "est_carre_libre",
+    "est_paire",
+    "est_resoluble",
+    "est_transitif",
+    "etiquette",
+    "exo1_cubique",
+    "exo2_quartique",
+    "exo3_longueur_derivee",
+    "facteurs_exhaustifs",
+    "fermeture",
+    "groupe_derive",
+    "identifier",
+    "perm_inv",
+    "perm_mul",
+    "poly_gcd",
+    "polydiv",
+    "polymod",
+    "polymul",
+    "polypowmod",
+    "premiers",
+    "racines_cardano_cubique",
+    "racines_durand_kerner",
+    "racines_rationnelles",
+    "resolvante_cubique",
+    "serie_derivee",
+    "signature_groupe",
+    "sous_groupe_engendre",
+    "sous_groupes",
+    "type_cycle",
+    "type_x3_moins_2"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "`math.isqrt` → fonction nommee `Isqrt` (racine entiere, exacte)",
+     2
+    ],
+    [
+     "`math.gcd` → fonction nommee `Gcd`",
+     2
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     2
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     2
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     2
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     2
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     2
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     2
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     2
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     2
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     2
+    ],
+    [
+     "`tuple()` → type nomme du carnet (egalite par valeur) ou tableau",
+     2
+    ],
+    [
+     "`.items()` → paires `(cle, valeur)` parcours ensemble (jamais un `Dictionary` indexe par une cle de type valeur)",
+     5
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     5
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     8
+    ],
+    [
+     "`list()` → `List<T>`",
+     8
+    ],
+    [
+     "`zip` → deux suites parcourues ensemble (LINQ `Zip`)",
+     11
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     11
+    ],
+    [
+     "`int()` → `long` (entier 64 bits)",
+     14
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     14
+    ],
+    [
+     "`str.join` → `string.Join`",
+     17
+    ],
+    [
+     "`str()` → `ToString` (jamais l'interpolation sans format)",
+     17
+    ],
+    [
+     "`float()` → `double`",
+     19
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     19
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    11
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Le groupe de Galois calculé : l'étau des types de décomposition"
+  },
+  "s26": {
+   "cells": 30,
+   "code": 11,
+   "libs": "`fractions`, `math`, `matplotlib.pyplot`",
+   "noms": [
+    "carres_mod2k",
+    "excluded",
+    "exo1_jamais_trois_toujours_quatre",
+    "exo2_profondeurs_familles",
+    "exo3_pont_classe_3_mod_8",
+    "formes_reduites",
+    "hurwitz_H",
+    "mersenne_trois_carres",
+    "plus_petit_k_refusant",
+    "r3",
+    "r3_bug_break",
+    "r3_bug_signes",
+    "r3_par_classes",
+    "solvable_brute",
+    "solvable_mod2k"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "`math.isqrt` → fonction nommee `Isqrt` (racine entiere, exacte)",
+     2
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     2
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     2
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     2
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     2
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     2
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     2
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     5
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     5
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     5
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     5
+    ],
+    [
+     "`math.gcd` → fonction nommee `Gcd`",
+     11
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     11
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     17
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    13
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Le théorème des trois carrés de Legendre"
+  }
+ }
+}
