@@ -1,0 +1,528 @@
+{
+ "tree": "ef495470b7",
+ "leaves": {
+  "s07": {
+   "cells": 52,
+   "code": 20,
+   "libs": "`cmath`, `fractions`, `math`, `matplotlib.pyplot`",
+   "noms": [
+    "N_dirichlet",
+    "N_rvm",
+    "Z",
+    "Z_beta",
+    "Z_beta_h",
+    "amplitude_bosse",
+    "bernoulli_2k",
+    "beta_dirichlet",
+    "beta_hurwitz",
+    "gaps_normalises",
+    "hurwitz",
+    "loggamma_stirling",
+    "theta",
+    "wigner",
+    "zeros_de",
+    "zeta_em"
+   ],
+   "collisions": [
+    "out"
+   ],
+   "traps": [
+    [
+     "`math.comb` → fonction nommee `Comb` (coefficient binomial)",
+     4
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     4
+    ],
+    [
+     "`float()` → `double`",
+     4
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     4
+    ],
+    [
+     "`math.factorial` → fonction nommee `Factorial`",
+     6
+    ],
+    [
+     "`math.pi` / `math.e` → constantes `double` du carnet",
+     6
+    ],
+    [
+     "`cmath.exp` / `cmath.log` → `Complex.Exp` / `Complex.Log`",
+     6
+    ],
+    [
+     "`.imag` → `Complex.Imaginary`",
+     6
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     6
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     6
+    ],
+    [
+     "`int()` → `long` (entier 64 bits)",
+     6
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     6
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     6
+    ],
+    [
+     "litteral imaginaire de Python (`2j`, `17.3j`) → `Complex` (`new Complex(0, 2)`, `Complex.ImaginaryOne * t`)",
+     9
+    ],
+    [
+     "`math.log` → `Math.Log` (double)",
+     12
+    ],
+    [
+     "`.real` → `Complex.Real`",
+     12
+    ],
+    [
+     "`str.join` → `string.Join`",
+     14
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     16
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     25
+    ],
+    [
+     "`list()` → `List<T>`",
+     25
+    ],
+    [
+     "`zip` → deux suites parcourues ensemble (LINQ `Zip`)",
+     32
+    ],
+    [
+     "`math.exp` → `Math.Exp` (double)",
+     37
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     39
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     39
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     41
+    ],
+    [
+     "`dict()` → `Dictionary<K, V>`",
+     41
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    41
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Zéros de fonctions L, gaps et statistique GUE"
+  },
+  "s16": {
+   "cells": 47,
+   "code": 17,
+   "libs": "`cmath`, `itertools`, `math`, `matplotlib.pyplot`",
+   "noms": [
+    "L1_ferme_impair",
+    "L1_ferme_pair",
+    "L_partielle",
+    "caracteres",
+    "conducteur",
+    "course_exo3",
+    "crible",
+    "est_reel",
+    "fmt",
+    "identite_gauss_exo2",
+    "ordre",
+    "ordre_du_caractere",
+    "pi_qa",
+    "produit_eulerien",
+    "table_gauss",
+    "table_gauss_exo1",
+    "tau",
+    "val"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "`math.gcd` → fonction nommee `Gcd`",
+     3
+    ],
+    [
+     "`math.pi` / `math.e` → constantes `double` du carnet",
+     3
+    ],
+    [
+     "`cmath.exp` / `cmath.log` → `Complex.Exp` / `Complex.Log`",
+     3
+    ],
+    [
+     "litteral imaginaire de Python (`2j`, `17.3j`) → `Complex` (`new Complex(0, 2)`, `Complex.ImaginaryOne * t`)",
+     3
+    ],
+    [
+     "`.imag` → `Complex.Imaginary`",
+     3
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     3
+    ],
+    [
+     "`zip` → deux suites parcourues ensemble (LINQ `Zip`)",
+     3
+    ],
+    [
+     "comprehension de dictionnaire → table ordonnee par cle (jamais un `Dictionary` dont l'ordre n'est pas promis)",
+     3
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     3
+    ],
+    [
+     "chaine f avec separateur de milliers `:,` → `ToString(\"N0\", CultureInfo.InvariantCulture)` (VIRGULE, culture invariante)",
+     3
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     3
+    ],
+    [
+     "`abs()` → `Math.Abs`",
+     3
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     3
+    ],
+    [
+     "`list()` → `List<T>`",
+     3
+    ],
+    [
+     "`dict()` → `Dictionary<K, V>`",
+     3
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     3
+    ],
+    [
+     "`str.join` → `string.Join`",
+     5
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     5
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     5
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     8
+    ],
+    [
+     "`int()` → `long` (entier 64 bits)",
+     8
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     8
+    ],
+    [
+     "`bytearray` du crible → `bool[]` (jamais un `byte` signe) ; la tranche `es[p * p::p]` → une boucle qui vide les multiples",
+     8
+    ],
+    [
+     "`.real` → `Complex.Real`",
+     10
+    ],
+    [
+     "`.conjugate()` → `Complex.Conjugate`",
+     20
+    ],
+    [
+     "`math.sqrt` → `Math.Sqrt` (double)",
+     22
+    ],
+    [
+     "`math.log` → `Math.Log` (double)",
+     22
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     35
+    ],
+    [
+     "`.items()` → paires `(cle, valeur)` parcours ensemble (jamais un `Dictionary` indexe par une cle de type valeur)",
+     37
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    27
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Fonctions L de Dirichlet et théorème des progressions arithmétiques"
+  },
+  "s27": {
+   "cells": 36,
+   "code": 13,
+   "libs": "`math`, `matplotlib.pyplot`",
+   "noms": [
+    "composer",
+    "convergents_sqrt",
+    "est_carre",
+    "est_premier",
+    "exo1_parcours",
+    "exo2_puissances",
+    "exo3_critere_legendre",
+    "exo3_plus_petit_compose",
+    "facteurs_premiers",
+    "pell_balayage",
+    "pell_minimale",
+    "periode_sqrt"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "`math.isqrt` → fonction nommee `Isqrt` (racine entiere, exacte)",
+     2
+    ],
+    [
+     "puissance `**` → `PowInt` (jamais `Math.Pow`, qui rend un `double`)",
+     2
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     2
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     2
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     5
+    ],
+    [
+     "`str.join` → `string.Join`",
+     5
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     5
+    ],
+    [
+     "`str()` → `ToString` (jamais l'interpolation sans format)",
+     5
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     8
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     8
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     14
+    ],
+    [
+     "`any` / `all` → `Any` / `All` (LINQ)",
+     14
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     19
+    ],
+    [
+     "`.sort(reverse=True)` → `OrderByDescending` (tri descendant explicite)",
+     31
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    19
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Pell-Fermat : l'équation x² − d·y² = 1, fractions continues et unité fondamentale"
+  },
+  "s30": {
+   "cells": 24,
+   "code": 11,
+   "libs": "`math`, `matplotlib.pyplot`",
+   "noms": [
+    "asymptotic_gap",
+    "check_product_identity",
+    "hardy_ramanujan",
+    "partitions_dp",
+    "partitions_pentagonal",
+    "pentagonal_numbers",
+    "pentagonal_p"
+   ],
+   "collisions": [
+    "out"
+   ],
+   "traps": [
+    [
+     "`str.join` → `string.Join`",
+     3
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     3
+    ],
+    [
+     "`//` de Python → `FloorDiv` (division entiere, signe du diviseur)",
+     6
+    ],
+    [
+     "`sorted` → `OrderBy` (ordre stable, cle de tri explicite si besoin)",
+     6
+    ],
+    [
+     "`%` de Python → `Mod` (reste au signe du diviseur)",
+     8
+    ],
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     8
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     8
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     8
+    ],
+    [
+     "ensemble → `HashSet<T>`",
+     8
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     13
+    ],
+    [
+     "`list()` → `List<T>`",
+     13
+    ],
+    [
+     "`math.sqrt` → `Math.Sqrt` (double)",
+     15
+    ],
+    [
+     "`math.exp` → `Math.Exp` (double)",
+     15
+    ],
+    [
+     "`math.pi` / `math.e` → constantes `double` du carnet",
+     15
+    ]
+   ],
+   "premiere": "import math",
+   "figures": [
+    13
+   ],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "La fonction de partition p(n) par le théorème des nombres pentagonaux"
+  },
+  "s30b": {
+   "cells": 17,
+   "code": 7,
+   "libs": "`functools`",
+   "noms": [
+    "gap2",
+    "lhs_series",
+    "parts_mod",
+    "qbinv",
+    "rec"
+   ],
+   "collisions": [],
+   "traps": [
+    [
+     "comprehension de liste → `List<T>` construite cellule par cellule",
+     4
+    ],
+    [
+     "booleens Python → `true` / `false` (jamais `1` / `0`)",
+     4
+    ],
+    [
+     "`None` → `null` pour une reference, `int?` pour une valeur",
+     4
+    ],
+    [
+     "`enumerate` → index et valeur, parcours ensemble",
+     4
+    ],
+    [
+     "`range` → boucle `for` sur un index (jamais un `Range` LINQ pour un index brut)",
+     4
+    ],
+    [
+     "`min` / `max` → `Math.Min` / `Math.Max`",
+     4
+    ],
+    [
+     "`sum` → `Sum` (LINQ sur `long` / `double`)",
+     4
+    ],
+    [
+     "`@lru_cache` → table de memoisation explicite du carnet (`Dictionary<(long, long), long>`), jamais un attribut .NET",
+     4
+    ],
+    [
+     "`str.join` → `string.Join`",
+     6
+    ]
+   ],
+   "premiere": "from functools import lru_cache",
+   "figures": [],
+   "alea": {
+    "cells": [],
+    "seeds": []
+   },
+   "titre": "Identités de Rogers–Ramanujan : partitions espacées contre résidus prescrits"
+  }
+ }
+}
