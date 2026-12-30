@@ -58,6 +58,16 @@
 #   docker compose -f medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d
 # (Swift-1.5-27B + RAM/fs tiers on vllm-openai-v0340-fsadmit:v1, ~4.5 min boot).
 #
+# THE PIN IS A LOCAL-ONLY ARTIFACT SINCE 2026-12-30 09:34:31Z. The repository's history
+# was squashed ("Super-squash branch 'main'", its only commit) and `main` now holds a
+# different checkpoint (7 shards, an MTP head, four model-ple-fp8 files; none of its 11
+# weight hashes is one of ours). The Hub answers 404 to the pinned revision. Measured
+# 10:53Z in the image, cache mounted read-only: huggingface_hub 2.7.0 still resolves
+# `--revision dce1f6df…` from the cache (snapshot_download returns the local snapshot,
+# 11 weights, 0 byte read from the Hub). So the cache is the only copy: never prune
+# models--cyankiwi--Qwen4-35B-A3B-QAT-HAWQ nor the shared blobs/ store beside it, and
+# never move the pin to `main`. NOT measured: a boot in this state (needs GPUs 0/1).
+#
 # ⚠ Operator traps: --env-file myia_vllm/.env on EVERY compose command · NO '#'
 # inside the backslash-continued command block · a new image = a cold compile
 # (10-25 min, health=000 meanwhile is normal) · start the engine alone first
@@ -87,8 +97,12 @@ services:
         done
         echo "[shm-orphan purge] done: $$(df -h /dev/shm | tail -1)"
         ok=0; big=0
+        # -L since 2026-12-30: huggingface_hub >= 1.0 keeps each blob behind a symlink
+        # (blobs/ab/abcd…), which `-type f` alone never follows. Without it this guard
+        # passed only through another model's blobs (measured 10:56Z: 0 of this model's
+        # nine weights above 4 G seen; all nine with -L).
         for i in $$(seq 1 36); do
-          big=$$(find /root/.cache/huggingface -type f -size +4G -printf '%s\n' 2>/dev/null | sort -rn | head -1); big=$${big:-0}
+          big=$$(find -L /root/.cache/huggingface -type f -size +4G -printf '%s\n' 2>/dev/null | sort -rn | head -1); big=$${big:-0}
           if [ "$$big" -gt 4000000000 ]; then ok=1; break; fi
           echo "[hf-mount-guard] largest blob $$big bytes (<4G), waiting for WSL HF bind ($$i/36)..."; sleep 5
         done
