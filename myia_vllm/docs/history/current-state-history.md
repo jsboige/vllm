@@ -2,6 +2,12 @@
 
 Fenêtres de déploiement, mesures et incidents depuis octobre 2026. L'état courant vit dans `CLAUDE.md` § Current State.
 
+### 2026-12-30 16:45Z — detail CoursIA comprime (deplace de CLAUDE.md le 30/12 a 16:50Z)
+
+**Fusions de la journee** : entre 21:40Z le 29/12 et 14:19Z le 30/12, #35406, #35524, #35528, #35532, #35537, #35548, #35571, #35581, #35584. **Trois des quatre PR non fusionnables sont redevenues fusionnables** entre 11:47Z et 11:50Z : #35575 (tete `824fabbf6d96`), #35645 (`28c2fb75aab0`), #35655 (`96ac53d268a4`) — `main` fusionne en un commit chacun, le tableau du README resolu par `readme_reapply` (texte de `main`, lignes de la PR reappliquees), **aucun carnet de leur lane ne change de blob**, 142 a 151 controles verts ; leur `PR gate` n'est rouge que par son minuteur de 120 minutes (`DWELL`, pas un defaut de code ; `main` n'est pas rouge, donc pas de label `merge-dwell-waived`).
+
+**#35645** : `main` fusionne a 14:03Z (ANALYSE-14d deplace vers `SciencesCalcul/Mathematiques/Analyse` : Rust place la, liens repris, ancien `Lean/Analyse/README.md` supprime, `rust_conformance.d` et `twin_pairs.d` au nouveau chemin, attestation `0012` ; `--check` OK semantique), tete `3be2b632774`, fusionnable, controles en cours (commentaire 8223386572). Mesure a 16:30Z : la PR est **ouverte, jamais fusionnee** (`mergedAt` vide), tete `3be2b632774` ; le correctif des onze liens du jumeau Rust de Lean-20 est pousse a 16:33Z (tete `edc4d669ef`, avance rapide).
+
 ### 2026-12-30 16:08Z — retour de GPU 1 en prod (déplacé de CLAUDE.md le 30/12 à 16:20Z)
 
 Le retour a été exécuté pour de vrai : paire arrêtée 16:06:53Z, `:5002` à 200 à 16:08:27Z (coupure de 94 s), les neuf portes vertes, garde `vllm-muse15-failover` armée à 16:09:06Z. Bloc déplacé tel quel :
