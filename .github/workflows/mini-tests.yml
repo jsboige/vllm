@@ -54,6 +54,7 @@ jobs:
           myia_vllm/tests/test_harness_budget.py
           myia_vllm/tests/test_muse_parser_check.py
           myia_vllm/tests/test_profile_api_key.py
+          myia_vllm/tests/test_key_guard.py
           myia_vllm/tests/monitoring/test_fstier_pruner.py
           myia_vllm/tests/monitoring/test_fstier_cap.py
           myia_vllm/tests/monitoring/test_cycle_check.py
