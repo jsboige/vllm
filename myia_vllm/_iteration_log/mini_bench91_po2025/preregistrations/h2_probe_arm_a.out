@@ -1,0 +1,10 @@
+hub key read from d:\dev\vllm\myia_vllm\.env: len=66 (not printed)
+bench items: 91 {'code': 30, 'fr': 15, 'niah': 11, 'qa': 20, 'tools': 15}; model=voltron-harness@voltron-harness; hub=http://127.0.0.1:3000/v1
+probe items: ['c01', 'q01', 'n01'] (max_stage=a)
+-- c01 HTTP 200 dt=0.57s
+{"ok": true, "stage": "a", "answer": "{\"classe\": \"code\", \"ligne_cle\": \"Ecris une fonction Python `add` : Renvoie la somme de a et b.\"}", "detail": "", "turns": 2, "dt_s": 0.49}
+-- q01 HTTP 200 dt=0.23s
+{"ok": true, "stage": "a", "answer": "{\"classe\": \"qa\", \"ligne_cle\": \"Combien font 17 × 23 ? Réponds uniquement par le nombre.\"}", "detail": "", "turns": 2, "dt_s": 0.19}
+-- n01 HTTP 200 dt=1.03s
+{"ok": true, "stage": "a", "answer": "{\"classe\": \"niah\", \"ligne_cle\": \"Note importante : le code d'accès du coffre est AVALON-7392.\"}", "detail": "", "turns": 2, "dt_s": 0.99}
+exit=0
