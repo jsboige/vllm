@@ -216,6 +216,53 @@ The producers on fresh passes (H8), a task that is both code and tools, the rout
 task that carries no section label, Muse alone on the bench, R1 after 03/01, the lot route and its
 three calls, the cost of the producers in tokens on a live routed run.
 
-## Addendum A1 — (empty; written before the first call of each arm)
+## Addendum A1 — arm (a), the primary arm, written before its 91 calls
 
-Probe reply, request shape as sent, sha256 of the router caller, clock of the first call.
+**Clock.** The probe's three calls ran on 2026-12-31 between **20:53:57Z and 20:53:58Z** (the
+probe's own log file closed at 20:53:58Z). The 91 calls of arm (a) start after this addendum is
+committed.
+
+**Router caller** — `../scripts/h2_router_caller.py`, sha256 of the committed blob (LF, read
+through `git show`): **`feb63cd3175bf662e37515b0926071b8181bd1d472bdd542aecf7a4b7a2d6580`** (commit
+`9d9b723168`, written before the probe). The caller loads the bench
+`mech_bench_v3c_20261203.py` (91 items: 30 `code`, 20 `qa`, 15 `tools`, 15 `fr`, 11 `niah`) and
+borrows the texts, the five class definitions and the class parser of
+`myia_vllm/scripts/testing/voltron_router_run.py`, as pinned above.
+
+**Request shape as sent** — one call per item, one call in flight:
+
+```http
+POST http://127.0.0.1:3000/v1/chat/completions
+Authorization: Bearer <the hub's key, read from this seat's untracked .env, never printed>
+Content-Type: application/json; charset=utf-8
+User-Agent: po2025-vllm-h2/1.0
+X-Voltron-Caller: po2025-vllm-h2
+X-Voltron-Probe: 1                 <- the probe of three items only, never the 91 calls
+
+{"model": "voltron-harness@voltron-harness", "stream": false,
+ "messages": [{"role": "user", "content":
+   "{\"type\": \"classify\", \"data\": \"<the item's routing text>\", \"classes\": [\"code\", \"tools\", \"fr\", \"qa\", \"niah\"], \"class_definitions\": {\"code\": \"...\", \"tools\": \"...\", \"fr\": \"...\", \"qa\": \"...\", \"niah\": \"...\"}, \"max_stage\": \"a\"}"}]}
+```
+
+The task carries `max_stage` = `"a"` (the hub's field, 10/12 #663): the engine's local stage
+alone, no second reader, no stage `c`.
+
+**Probe reply** — the three items the fiche names (one short `code`, one `qa`, one `niah`),
+`max_stage: "a"`, three HTTP 200, **3/3 classes equal to the bench's own section**:
+
+| item | HTTP | `ok` | `stage` | `answer` | `turns` | `dt_s` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `c01` | 200 | true | `a` | `{"classe": "code", "ligne_cle": "Ecris une fonction Python \`add\` : Renvoie la somme de a et b."}` | 2 | 0.49 |
+| `q01` | 200 | true | `a` | `{"classe": "qa", "ligne_cle": "Combien font 17 × 23 ? Réponds uniquement par le nombre."}` | 2 | 0.19 |
+| `n01` | 200 | true | `a` | `{"classe": "niah", "ligne_cle": "Note importante : le code d'accès du coffre est AVALON-7392."}` | 2 | 0.99 |
+
+**The shape, as read** — the façade answers `choices[0].message.content` with a **JSON string**
+holding the result object: `{"ok": true, "stage": "a", "answer": "<json string>", "detail": "",
+"turns": 2, "dt_s": 0.49}`. The `answer` is itself a JSON string `{"classe": ..., "ligne_cle":
+...}`; the pinned parser of 07/12 (`answer_class`) reads it — it parses the string as JSON, then
+takes the `classe` key, and falls back on the class names of the taxonomy when the value is not
+JSON. `detail` is empty on a gated success and carries the gate's motive on a capped failure.
+
+**What the probe does not settle.** It says the route is open, that `max_stage: "a"` answers at
+stage `a` without a second reader, and that the three classes are right. It says nothing about
+the 88 other items, about the items the gate refuses, nor about the wall time of the arm.
