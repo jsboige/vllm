@@ -31,14 +31,22 @@ How the recount was made and checked:
    and kept since in the seat's scratch.
 4. `bench_pass_export.py` (`myia_vllm/scripts/testing/`) writes the 24 exports of this folder
    (verdicts only, no model text). `../scripts/c1_table.py` recomputes the table below from them
-   and stops on a file whose summary line disagrees with its item records.
+   and stops on a file whose summary line disagrees with its item records. An arm is keyed by
+   the served name, the profile and the token ceiling of the export header. An export whose
+   three fields are not those of one of the eight arms below (another seat's folder, given with
+   `--dir`) gets a row labelled from its own header, never from a model the table knows.
+   **Defect found and fixed on 31/12:** until then the key was the profile and the ceiling
+   alone, so on po-2026's MiniCPM5 passes (`minicpm5_eval_po2026/passes_20261229/`, same
+   profile `sense_fleet`, same ceiling 8 192) the script printed the label « SenseNova-Loop-9B
+   AWQ, reasoning on, ceiling 8 192 (05/12) » over MiniCPM5's figures. The table below is
+   unchanged below its header line (the two runs diffed).
 5. The `qa` verdicts of the 24 exports were replayed with the **versioned** oracles v2
    (`mech_bench_v3c_20261203.py`) on the recorded answers: 480 verdicts compared, **0 mismatch**.
    The two passes of 05/12 are therefore on v2 as well.
 
 ## The table
 
-| Arm (profile, token ceiling) | passes (seeds) | score per seed | mean /91 | tools /15 | code /30 | fr /15 | qa /20 | niah /11 | union | never passed | tokens per passed item | wall | no verdict | exports |
+| Arm (served name, profile, token ceiling) | passes (seeds) | score per seed | mean /91 | tools /15 | code /30 | fr /15 | qa /20 | niah /11 | union | never passed | tokens per passed item | wall | no verdict | exports |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | ---: | --- |
 | SenseNova-Loop-9B AWQ, reasoning on, ceiling 2 048 (the profile served since 03/12) | 4 (42, 43, 44, 45) | 84, 83, 85, 82 | 83.5 | 13.75 | 26.75 | 12 | 20 | 11 | 90 | `f08` | 258 | 7.3 to 8.2 min | 6 (6 cut) | `sense42`, `sense43`, `sense44`, `sense45` |
 | SenseNova-Loop-9B AWQ, reasoning on, ceiling 16 384 | 4 (42, 43, 44, 45) | 85, 87, 85, 80 | 84.25 | 14 | 27 | 12.5 | 19.75 | 11 | 91 | none | 320 | 8.0 to 11.2 min | 0 (0 cut) | `sense16k42`, `sense16k43`, `sense16k44`, `sense16k45` |

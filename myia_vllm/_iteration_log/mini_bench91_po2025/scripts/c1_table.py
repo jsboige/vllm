@@ -3,8 +3,11 @@
 
 Reads the ``*.jsonl`` files of ``../passes_v2_20261231/`` (written by
 ``bench_pass_export.py``: a header line, 91 item records, a summary line) and
-prints one row per arm. An arm groups the passes that share the bench profile and
-the token ceiling.
+prints one row per arm. An arm groups the passes that share the served name, the
+bench profile and the token ceiling — the three fields the export header carries.
+An export whose triple is not one of the known arms (another seat's folder, for
+instance) is placed in a generic arm labelled from its own header: the script
+never guesses the model behind a pass.
 
 Definitions are those of ``myia_vllm/docs/mini-models-leaderboard.md``:
 
@@ -44,17 +47,18 @@ EXPECTED_IDS = sorted(
     f"{PREFIX[section]}{number:02d}" for section, size in SIZES.items() for number in range(1, size + 1)
 )
 
-# Arms in reading order: (profile, max_tokens) -> (thinking switch read in the header, label).
-# ``None``: the profile does not pass ``enable_thinking``.
+# Arms in reading order: (served name, profile, max_tokens) -> (thinking switch read in the
+# header, label). The served name is the service or container the pass ran against, as the
+# export header records it. ``None``: the profile does not pass ``enable_thinking``.
 ARMS = [
-    (("sense_fleet", 2048), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 2 048 (the profile served since 03/12)"),
-    (("sense", 16384), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 16 384"),
-    (("sense_fleet", 8192), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 8 192 (05/12)"),
-    (("sense_prod", 16384), False, "SenseNova-Loop-9B AWQ, reasoning off, ceiling 16 384"),
-    (("frog", 16384), False, "FrogNano-4B, no reasoning, ceiling 16 384 (the model served before SenseNova)"),
-    (("mimo", 16384), True, "MiMo-V2.6-Distill-Qwen-9B, reasoning on, ceiling 16 384"),
-    (("mimo_nothink", 16384), False, "MiMo-V2.6-Distill-Qwen-9B, reasoning off, ceiling 16 384"),
-    (("bielik", 16384), None, "Bielik-11B-v3.2-Instruct-AWQ, reasoning off, ceiling 16 384"),
+    (("sensenova-9b", "sense_fleet", 2048), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 2 048 (the profile served since 03/12)"),
+    (("sensenova-test", "sense", 16384), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 16 384"),
+    (("sensenova-9b", "sense_fleet", 8192), True, "SenseNova-Loop-9B AWQ, reasoning on, ceiling 8 192 (05/12)"),
+    (("sensenova-9b", "sense_prod", 16384), False, "SenseNova-Loop-9B AWQ, reasoning off, ceiling 16 384"),
+    (("frognano-4b", "frog", 16384), False, "FrogNano-4B, no reasoning, ceiling 16 384 (the model served before SenseNova)"),
+    (("mimo-test", "mimo", 16384), True, "MiMo-V2.6-Distill-Qwen-9B, reasoning on, ceiling 16 384"),
+    (("mimo-test", "mimo_nothink", 16384), False, "MiMo-V2.6-Distill-Qwen-9B, reasoning off, ceiling 16 384"),
+    (("bielik-test", "bielik", 16384), None, "Bielik-11B-v3.2-Instruct-AWQ, reasoning off, ceiling 16 384"),
 ]
 
 
@@ -146,6 +150,22 @@ def arm_row(label, passes):
     return cells
 
 
+def generic_label(key, passes):
+    """Label of an arm this table does not know: read from the headers, nothing guessed."""
+    served, profile, ceiling = key
+    switches = {thinking_of(header) for header, _, _ in passes}
+    if switches == {True}:
+        reasoning = "reasoning on"
+    elif switches == {False}:
+        reasoning = "reasoning off"
+    elif switches == {None}:
+        reasoning = "no reasoning switch passed"
+    else:
+        reasoning = "reasoning switch varies"
+    ceiling_text = f"{ceiling:,}".replace(",", " ")
+    return f"{served} (profile `{profile}`), {reasoning}, ceiling {ceiling_text}"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dir", default=DEFAULT_DIR, help="folder holding the exports")
@@ -156,24 +176,26 @@ def main():
         return 1
     arms = {key: [] for key, _, _ in ARMS}
     known = {key: (switch, label) for key, switch, label in ARMS}
+    others = {}  # a (served, profile, max_tokens) the table does not know -> its passes
     problems = []
     for path in paths:
         name = os.path.basename(path)
         try:
             header, items, summary = load(path)
-            key = (header["profile"], int(header["max_tokens"]))
-            if key not in known:
-                raise ValueError(f"no arm for profile {key[0]} at ceiling {key[1]}")
-            if thinking_of(header) != known[key][0]:
+            served = header.get("served")
+            if not served:
+                raise ValueError("the header carries no served name")
+            key = (served, header["profile"], int(header["max_tokens"]))
+            if key in known and thinking_of(header) != known[key][0]:
                 raise ValueError(f"thinking switch {thinking_of(header)}, the arm says {known[key][0]}")
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"{name}: {exc}")
         else:
-            arms[key].append((header, items, summary))
+            (arms if key in known else others).setdefault(key, []).append((header, items, summary))
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
-    print("| Arm (profile, token ceiling) | passes (seeds) | score per seed | mean /91 | "
+    print("| Arm (served name, profile, token ceiling) | passes (seeds) | score per seed | mean /91 | "
           + " | ".join(f"{section} /{SIZES[section]}" for section in SIZES)
           + " | union | never passed | tokens per passed item | wall | no verdict | exports |")
     print("| --- | --- | --- | ---: | " + " | ".join("---:" for _ in SIZES)
@@ -181,7 +203,9 @@ def main():
     for key, _, label in ARMS:
         if arms[key]:
             print("| " + " | ".join(arm_row(label, arms[key])) + " |")
-    placed = sum(len(passes) for passes in arms.values())
+    for key in sorted(others, key=lambda triple: (str(triple[0]), str(triple[1]), triple[2])):
+        print("| " + " | ".join(arm_row(generic_label(key, others[key]), others[key])) + " |")
+    placed = sum(len(passes) for passes in arms.values()) + sum(len(passes) for passes in others.values())
     print(f"{len(paths)} export(s) read, {placed} placed in an arm", file=sys.stderr)
     return 0 if placed == len(paths) else 1
 
