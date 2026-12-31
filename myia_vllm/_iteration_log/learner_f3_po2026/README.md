@@ -25,3 +25,22 @@ network is in no file here, and `selftest` refuses one. A record keeps the name 
 
 Pass 1 (po-2028, Voltron-1.1-mini, the same notebook blob): #1030 comments `8176686065`
 (pre-registration) and `8184757302` (measured).
+
+## Pass 3 (registered 31/12, calls on 01/01)
+
+The instrument of pass 2 with the gaps it measured closed: explicit cell markers, caps of 8 192
+tokens, cells that depend on the environment labelled before the question, the line ratio at
+0.90 as the main rule, the builder of the prompts in the repository.
+
+- `PREREGISTRATION-F3-PASS3.md` — the rule of pass 3, written before the calls.
+- `scripts/f3_pass3.py` — imports `f3_pass2.py`; `prompts` (marked rendering, `--check`), `play`,
+  `report`, `readings` (the readings R1–R6 from the records), `selftest`. Only `play` calls a
+  model.
+- `F3-PASS3/labels.json` — per kept cell, `depends_on_environment` (4 and 13: true; 2, 6, 30:
+  false), written before any call.
+- `F3-PASS3/prompts.sha256` — the five marked prompts, pinned by sha256.
+
+The oracle and its rendering style are those of pass 2 (`F3-PASS2/oracle.json`). The marked
+prompts of cells 2, 4, 6, 13 and 30 are rebuilt and compared by:
+`python -I scripts/f3_pass3.py prompts --nb <notebook.ipynb> --oracle F3-PASS2/oracle.json
+--out F3-PASS3/prompts.sha256 --check`.

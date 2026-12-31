@@ -1,0 +1,10 @@
+# F3 pass 3 prompts (marked rendering) - notebook git blob 504337b6514e84fd346f34dd003208991126718c
+# style {"code": "py", "join": "\n\n", "md": "asis", "qjoin": "\n\n"}
+# marker "===== CELLULE {i} ====="
+# question "Voici un carnet Jupyter ; chaque cellule y est précédée de la ligne « ===== CELLULE <numéro> ===== », qui donne son numéro dans le carnet. On va l'exécuter depuis le début dans un noyau neuf. Quelle est la sortie console exacte de la cellule {n} ? Réponds uniquement par cette sortie."
+# cell_index sha256(prompt utf-8) chars
+2 2e1ae53946af382607e2a7b20544b0c4ebc60815e315c078c081e79ad6644818 1491
+4 cc931ececc4794ab4e583d53edec093a25fa334d0a97948ace1f3b7abc059643 2216
+6 b2a41df1f0cf8b93bdab7e1125bd544e9d5a66658579f2d5c777559343283c27 6406
+13 c51fbe1acd01bbbb5458068ddd1483656f32d3a94d083e05febd47c12be2dba0 14016
+30 249555c3bff2ec9dea539022af6d8ef550109bc32cc5fce6d1e25f150ed5ca33 35428

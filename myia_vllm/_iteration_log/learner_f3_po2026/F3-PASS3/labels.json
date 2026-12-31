@@ -1,0 +1,28 @@
+{
+ "notebook_blob_sha": "504337b6514e84fd346f34dd003208991126718c",
+ "notebook_sha256": "d88d6755fb440b31d86ab9cd78ef6a4b5d6a36b4729ee12c6e0726eb807de054",
+ "written": "2026-12-31T00:23:00Z",
+ "rule": "A kept cell is labelled depends_on_environment=true when its console output depends on files or folders beside the notebook (a listing, a count over files the notebook does not carry). The label is written before any pass-3 call, from the cell source and the oracle of pass 2 (F3-PASS2/oracle.json), and is not changed by the answers.",
+ "cells": {
+  "2": {
+   "depends_on_environment": false,
+   "why": "prints one fixed literal string; no file, no clock, no random"
+  },
+  "4": {
+   "depends_on_environment": true,
+   "why": "Path.cwd()/'Puzzles', glob('*.txt'), prints the file names found: the list is the environment's; the stored output named 3 files, the fresh run of 29/12 named 6 (oracle: stored_differs_from_fresh true)"
+  },
+  "6": {
+   "depends_on_environment": false,
+   "why": "defines SudokuGrid and prints a test grid built from a literal string of the cell: the notebook's code only"
+  },
+  "13": {
+   "depends_on_environment": true,
+   "why": "opens Puzzles/Sudoku_Easy51.txt and Puzzles/Sudoku_hardest.txt and prints how many puzzles were loaded (10 and 11 in the fresh run): counts over files the notebook does not carry"
+  },
+  "30": {
+   "depends_on_environment": false,
+   "why": "builds a grid from a literal string and prints count_solutions(grid) defined in cell 28: the notebook's code only, no file"
+  }
+ }
+}
