@@ -38,7 +38,8 @@ if (Test-Path $stateF) {
 $temp = -1; $util = -1; $vramUsed = -1; $vramTotal = -1
 try {
     $q = & $nsmi --query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>$null | Select-Object -First 1
-    if ($q -match '^(\d+),\s*(\d+),\s*(\d+),\s*(\d+)') {
+    # Some drivers report the temperature with decimals (75.78): accept them, round to whole degrees.
+    if ($q -match '^(\d+(?:\.\d+)?),\s*(\d+),\s*(\d+),\s*(\d+)') {
         $temp = [int]$Matches[1]; $util = [int]$Matches[2]; $vramUsed = [int]$Matches[3]; $vramTotal = [int]$Matches[4]
     }
 } catch {}
