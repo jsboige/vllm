@@ -51,6 +51,30 @@ Les 10 autres (19 au total) : `GameTheory-13g-Ataraxos-Organe-Natif` (20/8), `PT
 - Le critère de #32250 ouvre 806 pages, dont 108 sans bibliothèque non qualifiée et 9 immédiatement admissibles ; le goulot n'est plus l'approvisionnement mais le **claim** et le **niveau de portage** (une page `pandas` se réécrit en `polars`, une page `scipy` se porte fonction par fonction).
 - Un carnet qui utilise `numpy.random` reste exclu par défaut : le flux `PCG64` de NumPy n'est pas reproductible en Rust sans port ; la règle est « graine fixe, source déterministe ».
 
+## Les 43 pages, classées page par page (31 Dec 2026, 00:20Z → 01:50Z)
+
+Lecture statique du code des cellules des 43 pages (`crate_class.py`, sur `origin/main` tête `662aa62cbf`, arbre `a3819e89df`) :
+
+| Classe | Pages | Ce qui les marque | Suite |
+|---|---|---|---|
+| **Lisent ou écrivent le disque** | **30** | `pathlib`, `open(`, `read_csv`, `read_text`, `json.load`, `savefig`, `subprocess`, `np.load` | un portage Rust doit fournir les données ; hors périmètre d'un jumeau `std` |
+| **Solveur ou intégration adaptative** | **5** | `linprog` (Probas-03, SERRE-10) · `solve_ivp` + `np.linalg.lstsq` (PhysiqueML-03) · `svd`/`eig`/`fft` (PhysiqueML-02) · PhysiqueML-01 | le sommet rendu par HiGHS n'est pas unique ; les chiffres imprimés dépendent du solveur |
+| **Ni l'un ni l'autre — déjà tenues** | **6** | `GOL-08` (#36092) · `InformationTheory-04` (#35909) · `SERRE-05` (#35908) · `SERRE-06` (#35844) · `Echelles-08` (revendiquée par `myia-ai-01:CoursIA-2` depuis le 30/12 16:08:39Z) · `Lean-15` (lot #35258 d'une autre lane) | ne pas reproposer |
+| **Ni l'un ni l'autre — libres** | **2** | **`PT-01-intro_post_training`** (22 cellules, 8 de code — lot Rust n°42, `jsboige/CoursIA#36099`) · **`QCProjet-01-QC-Top4-OOS-Extension`** (3 cellules de code : deux tableaux et des lignes littérales ; ses flottants et son index nommé demandent leur propre amorce) | PT-01 est en cours ; QCProjet-01 est la candidate suivante |
+
+**Sept pages ont en outre été lues dans leur code** (31/12 01:34Z-01:50Z) : PT-06 (un `plt.savefig`, donc une écriture sur le disque), PhysiqueML-02 (5 000 pas de Boltzmann sur réseau, SVD, valeurs propres), PhysiqueML-03 (intégration RK45 à `rtol=1e-10` : les six chiffres imprimés dépendent du solveur), Probas-03 et SERRE-10 (un programme linéaire : le sommet rendu par HiGHS n'est pas unique), KNOTS-01 (six `savefig`, deux lectures de fichier).
+
+**Règles de portabilité, mesurées** :
+
+- `numpy.random` : **exclu par défaut** — le flux `PCG64` n'est pas reproductible en Rust sans port ; la règle est « graine fixe, source déterministe ».
+- `random.Random` (MT19937) : reproductible seulement en réimplémentant l'algorithme (précédent ICT-03b Rust) — une page qui tire n'est pas « portable en `std` » par défaut.
+- **Appels LLM vivants** : une page qui appelle un service n'est pas jumeable (`GameTheory-16e` §10 : 480 tentatives HTTP, 29 355 jetons, 120 valides / 120 erreurs réseau).
+- **Disque** : une page qui lit un fichier a besoin de son amorce (les données du dépôt ne sont pas dans le carnet).
+
+**Réserve sur l'instrument** : la regex `solver` de `cs_census.py` se termine par `|` et matche donc une chaîne vide — **ses compteurs de solveurs sont sans valeur et ont été ignorés** ; la classification ci-dessus vient de `crate_class.py`.
+
+**Correction à la source** : le corps de l'issue du lot n°42 a été corrigé à 02:36:07Z — il additionnait « 30 + 5 + 13 » pour 43 pages.
+
 ## Reproduire
 
 - Recensement : `git grep` sur `origin/main` (arbre `01307e8e649`) + appariement des jumeaux par nom de base.
