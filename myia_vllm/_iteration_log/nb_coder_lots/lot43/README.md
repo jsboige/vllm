@@ -109,7 +109,54 @@ Corrected on 31/12: the earlier reading of this file said 18 code cells; the enu
   `gametheory-16e-populations-othman-sandholm-c.yaml` exists (`native-both`) and is extended by the
   delivery.
 
+## First verdicts and the operator repair of the 16e (31/12, 05:28Z on)
+
+**`15g` — `verify-error` at 05:28Z; not a defect of the port.** The harness's critic call came back
+as a 429 (`RateLimitError`, « Usage limit reached »): the model budget of the five-hour window was
+spent. The scheduler re-offered the grain by itself: attempt 2 **running since 05:47:38Z**.
+
+**`16e` — `verify-reject` at 05:39Z, then `needs-operator`, reason `contested-major-maintained`
+(round 2).**
+
+- Three `major` findings, all true, one cause in the code. The builder had **weakened the §0 freeze**
+  — cell 4 no longer held the source's six assertions but size and bound checks (`SEEDS.len() >= 4`,
+  distinctness of the seeds, `N_PAIRS >= 20`: eight assertions instead of six) — and changed the
+  **arity** of the source's functions in cell 1 (`theta_uniform(rng, profils)`, the four
+  `pop_*(rng, profils)`, `run_population(pop_name, seed, profils)`; cell 12 was the only other call
+  site). Both were explicit clauses of the spec (« Les assertions de la source sont conservées — y
+  compris leurs messages » ; « sous le même nom et la même arité minimale »).
+- Cells 27 and 28 then **stated a truth the delivered code no longer had** (« assertion du §0 :
+  `assert_eq!(N_PAIRS, 50)` »). The builder contested eight prose cells (26, 28, 36, 38, 40, 42, 44,
+  45: the §10 and v2 removals). The critic **upheld the eight** — the removals were prescribed — and
+  **maintained the `major` on cell 28**.
+
+**Repair by operator, no coder turn paid (`revise_rounds: 0`).** The ruling repairs the **code**,
+not the prose: with cell 4 restored, the sentences of cells 27 and 28 are true again.
+
+| Cell | Payload |
+| --- | --- |
+| 1 | the source's arities restored: `theta_uniform(rng)`, the four `pop_*(rng)`, `pop_fn(pop_name, rng)`, `run_population(pop_name, seed)` — `PROFILS_VRAIS` is a constant of the cell |
+| 4 | the source's six assertions, same order and messages (`Seeds gelees.`, `N gele.`, `4 profils vrais.`, …) |
+| 12 | `run_population(pop, *s)` |
+
+**Verified twice on the seat**, kernel `rust`, cwd `…/GameTheory`: the three repaired cells alone
+first (same outputs as the built notebook), then the **whole repaired notebook — 16 / 16 code cells
+identical** to the built notebook's outputs, no error: no later cell depended on a binding of the
+old cells.
+
+Recipe, each step validated before the next:
+
+1. the ready `queue_line` is in the trace's `needs_operator` block (`revise_from`, `operator_cells`,
+   `revise_rounds: 0`, `max_stage: 5`); add `"hold_pr": true`;
+2. validate with the production loaders on a copy: `load_queue` (416 grains, no duplicate key) and
+   `load_operator_cells` (valid, cells 1, 4, 12);
+3. replace the grain's old line **in place** (line 414 of 416) — the scheduler only reads
+   `queue.jsonl` and refuses a whole queue on a duplicate `grain_key`;
+4. the harness applies the payload whole or not at all and re-executes the notebook in a fresh
+   kernel.
+
 ## Not measured yet
 
-- The two grains themselves (built, verified, approved, PRs) — they were fed at 04:51Z;
+- The two grains' end: `15g` on its second attempt, `16e` on the repaired line (relaunch by the
+  scheduler awaited at 06:05Z);
 - the parity of the delivered twins and the registry entries the delivery PR writes.
