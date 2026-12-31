@@ -135,6 +135,7 @@ docker run -d --name "$CNAME" \
   -e VLLM_FLOAT32_MATMUL_PRECISION=high \
   -e VLLM_ALLOW_LONG_MAX_MODEL_LEN=1 \
   -e MYIA_FS_ADMIT_MIN_HITS=2 \
+  -e KEY_GUARD_MUSE15="${KEY_GUARD_MUSE15:-1}" \
   -e OMP_NUM_THREADS=1 \
   -e VLLM_WORKER_MULTIPROC_METHOD=spawn \
   -e PYTHONPATH=/middleware:/opt/kv_tier \

@@ -30,6 +30,14 @@ else
   echo "SECOURS: pas de tier de KV (KV_GB=0) -- tout le KV reste sur la carte"
 fi
 
+# Garde de cle (key_guard.py, 31/12) : sans elle /invocations et /tokenize
+# repondent sans cle (mesure du 31/12 sur la prod). Le drapeau est REPETE, une
+# valeur chacun : avec un seul --middleware, la seconde valeur est lue comme le
+# tag du modele et perdue (mesure dans l'image servi, 31/12). KEY_GUARD_MUSE15=0
+# = le repli (pas de second --middleware).
+GUARD="--middleware key_guard.KeyGuard"
+if [ "${KEY_GUARD_MUSE15:-1}" = "0" ]; then GUARD=""; fi
+
 exec vllm serve \
   --host 0.0.0.0 \
   --port "$PORT" \
@@ -52,4 +60,5 @@ exec vllm serve \
   --reasoning-parser-plugin /middleware/muse_answer_constraint.py \
   --default-chat-template-kwargs '{"reasoning_effort":"medium"}' \
   --middleware error_source_capture.ErrorSourceCapture \
+  $GUARD \
   $TIER ${EXTRA_FLAGS:-}

@@ -54,6 +54,13 @@
 # nb_coder, nbaudit, condensation, the watchdog probe, students) keeps working
 # unchanged. Drop an alias only once no consumer references it.
 #
+# KEY GUARD (since 2026-12-31): vLLM's --api-key covers only /v1, /v2, /inference
+# and /cohere; --middleware key_guard.KeyGuard (mounted read-only beside
+# error_source_capture) refuses every other route without a Bearer key, except
+# /health, /ping and /metrics. Checked on this image in a throwaway container
+# (parser and middleware stack, 31/12 21:20Z); a boot of this profile with it is
+# not measured. Way back: KEY_GUARD_QWEN4=0 then recreate.
+#
 # ROLLBACK (armed, warm compile cache): compose down this profile, then
 #   docker compose -f medium-swift15-27b-fstier.yml --env-file myia_vllm/.env up -d
 # (Swift-1.5-27B + RAM/fs tiers on vllm-openai-v0340-fsadmit:v1, ~4.5 min boot).
@@ -126,6 +133,12 @@ services:
           OPTS="--config $$KEYS"
           echo "[api-key] two keys accepted: the current one and the previous one"
         fi
+        # Key guard (middleware/key_guard.py, 31/12): the flag is REPEATED, one value each.
+        # Measured in this image (throwaway container, 31/12 21:20Z): with one --middleware,
+        # a second value is read as the model tag and dropped. KEY_GUARD_QWEN4=0 = the way
+        # back (no second --middleware). Not measured: a boot of this profile with it.
+        GUARD="--middleware key_guard.KeyGuard"
+        if [ "$${KEY_GUARD_QWEN4:-1}" = "0" ]; then GUARD=""; fi
         exec vllm serve \
           --host 0.0.0.0 \
           --port ${VLLM_PORT_GLM:-5002} \
@@ -157,7 +170,7 @@ services:
           --speculative-config '${VLLM_SPEC_CONFIG_QWEN4:-null}' \
           --distributed-executor-backend mp \
           --middleware error_source_capture.ErrorSourceCapture \
-          $$OPTS
+          $$GUARD $$OPTS
     labels:
       - "autoheal=False"
     ipc: host
@@ -172,6 +185,7 @@ services:
       - HUGGING_FACE_HUB_TOKEN=${HUGGING_FACE_HUB_TOKEN}
       - VLLM_API_KEY=${VLLM_API_KEY_MEDIUM} # read by vLLM itself, so it stays off the command line
       - VLLM_API_KEY_OLD=${VLLM_API_KEY_MEDIUM_OLD:-} # unset/empty = one key
+      - KEY_GUARD_QWEN4=${KEY_GUARD_QWEN4:-1} # 1 = key_guard.KeyGuard on every route but /health, /ping, /metrics; 0 = off (way back)
       - NVIDIA_VISIBLE_DEVICES=0,1
       - CUDA_VISIBLE_DEVICES=0,1
       - CUDA_DEVICE_ORDER=PCI_BUS_ID
