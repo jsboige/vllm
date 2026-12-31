@@ -20,6 +20,10 @@ ENGINES = {
     "medium-swift15-27b-fstier.yml": "vllm-medium-swift15-27b",
 }
 SH = shutil.which("sh")
+# The key guard (middleware/key_guard.py, 31/12): on the Muse profile only for now.  The two
+# rollbacks and the failover pair still answer /invocations and /tokenize without a key.
+GUARDED = {"medium-muse-glimmer-15.yml"}
+CAPTURE = "error_source_capture.ErrorSourceCapture"
 pytestmark = [
     pytest.mark.skipif(SH is None, reason="needs a POSIX shell"),
     pytest.mark.parametrize("profile", ENGINES),
@@ -82,11 +86,33 @@ def _args(done) -> list[str]:
 def test_one_key_stays_out_of_the_command_line(profile, tmp_path):
     done = _boot(profile, tmp_path, VLLM_API_KEY="k-current")
     assert done.returncode == 0, done.stderr
-    assert _args(done)[-1] == "error_source_capture.ErrorSourceCapture"
+    tail = ["--middleware", CAPTURE]
+    if profile in GUARDED:
+        tail += ["--middleware", "key_guard.KeyGuard"]
+    assert _args(done)[-len(tail):] == tail
     assert "k-current" not in done.stdout
     assert "--api-key" not in done.stdout
     assert "--config" not in done.stdout
     assert not (tmp_path / "vllm_keys.yaml").exists()
+
+
+def test_the_key_guard_follows_and_can_be_switched_off(profile, tmp_path):
+    # The flag is repeated, one value each: with one --middleware, the engine's parser reads
+    # a second value as its model tag (measured in the served image, 31/12).
+    if profile not in GUARDED:
+        pytest.skip("rollbacks and failover pair not guarded yet")
+    (tmp_path / "on").mkdir()
+    (tmp_path / "off").mkdir()
+    done = _boot(profile, tmp_path / "on", VLLM_API_KEY="k-current")
+    assert done.returncode == 0, done.stderr
+    args = _args(done)
+    at = args.index("--middleware")
+    assert args[at:at + 4] == ["--middleware", CAPTURE, "--middleware", "key_guard.KeyGuard"]
+    off = _boot(profile, tmp_path / "off", VLLM_API_KEY="k-current", KEY_GUARD_MUSE15="0")
+    assert off.returncode == 0, off.stderr
+    assert "key_guard" not in off.stdout
+    assert _args(off)[-1] == CAPTURE
+    assert "- KEY_GUARD_MUSE15=${KEY_GUARD_MUSE15:-1} " in _service(profile)
 
 
 def test_the_previous_key_is_accepted_during_a_change(profile, tmp_path):
