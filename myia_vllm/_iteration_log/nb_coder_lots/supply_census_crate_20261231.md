@@ -48,7 +48,7 @@ Les 10 autres (19 au total) : `GameTheory-13g-Ataraxos-Organe-Natif` (20/8), `PT
 ## Ce que le critère change
 
 - L'ancien filtre « portable en `std` » ne comptait que les pages sans bibliothèque tierce : le vivier libre était vide (six pages lues dans leur code le 30/12, non portables).
-- Le critère de #32250 ouvre 806 pages, dont 168 sans bibliothèque non qualifiée et 9 immédiatement admissibles ; le goulot n'est plus l'approvisionnement mais le **claim** et le **niveau de portage** (une page `pandas` se réécrit en `polars`, une page `scipy` se porte fonction par fonction).
+- Le critère de #32250 ouvre 806 pages, dont 108 sans bibliothèque non qualifiée et 9 immédiatement admissibles ; le goulot n'est plus l'approvisionnement mais le **claim** et le **niveau de portage** (une page `pandas` se réécrit en `polars`, une page `scipy` se porte fonction par fonction).
 - Un carnet qui utilise `numpy.random` reste exclu par défaut : le flux `PCG64` de NumPy n'est pas reproductible en Rust sans port ; la règle est « graine fixe, source déterministe ».
 
 ## Reproduire
