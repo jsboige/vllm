@@ -1,0 +1,127 @@
+[SPEC-DRAFT] VERIF-05-Coherence-et-Temoin : portage C# (jumeau `.net-csharp`, BCL seule)
+
+Cible : `MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-05-Coherence-et-Temoin-CSharp.ipynb`
+
+Spec portage C# -- VERIF-05 — Cohérence et témoin : de Finetti construit le livre qui paie, vNM légitime l'affine (lot C# · vllm n°40)
+Grain: MED/notebook-dotnet -- lane myia-ai-01:vllm -- prev: MED/notebook-dotnet #35362
+
+Parent : #36118
+
+## Objet
+
+Jumeau C# du carnet VERIF-05-Coherence-et-Temoin : la cohérence de de Finetti et son témoin (le Dutch Book que le formalisme construit quand les prix ne sont pas additifs), puis la partie vNM (l'affine est légitime, le carré ne l'est pas). Le carnet Python calcule **en arithmétique exacte** — `fractions.Fraction` — et n'importe que deux racines : `fractions` et `itertools` (mesuré, cellule 3). Il ne trace **aucune figure**, ne tire pas au hasard, ne lit pas de fichier et n'accède pas au réseau (mesuré, cellule par cellule). Le jumeau C# refait le même parcours — mêmes sections, mêmes deux démonstrations, mêmes trois exercices, mêmes tableaux — avec la **bibliothèque standard .NET seule** : aucun `#r`, aucun paquet NuGet, aucun pont Python.NET — et rend les **mêmes sorties, caractère par caractère**.
+
+La difficulté propre de cette page est **la forme imprimée d'une fraction rationnelle**. Python rend `str(Fraction(3, 10))` = `3/10`, `str(Fraction(4, 10))` = `2/5` (**réduit**), `str(Fraction(6, 1))` = `6` (**dénominateur 1 absent**), `repr(Fraction(1, 1))` = `Fraction(1, 1)` ; un booléen rend `True`/`False` ; un tuple de flottants rend `(0.0, 0.3, 0.7)` — **avec le zéro décimal** ; une liste de chaînes rend `['AB', 'Ab', 'aB', 'ab']` — **avec les simples quotes**. Ces formes passent par des **fonctions nommées** du carnet ; le `ToString()` implicite d'un type composite n'est JAMAIS une sortie.
+
+Prose reprise intégralement, à six exceptions, chacune mesurée sur le jumeau Rust de la même page (sur `origin/main`) : (1) cellule markdown 2 — « en arithmétique exacte (`fractions.Fraction`) » devient « (`Fraction`) », le nom du type du jumeau ; (2) cellule markdown 6 — « Le générateur Python l'exhibe » devient « Le générateur C# l'exhibe » ; (3) cellule markdown 7 — « Pour le voir en Python » devient « Pour le voir en C# » ; (4) en-tête de la table, cellule markdown 9 — « Générateur Python » devient « Générateur C# » ; (5) cellule markdown 17 — « Vérifiez avec `est_dutch_book` » devient « Vérifiez avec `EstDutchBook` », la méthode C# du carnet ; (6) l'indication commentée de la cellule 22 (`# import math`, `# EXP_U = tuple(F(math.exp(x)).limit_denominator(10**9) …)`) est réécrite en objets C# (`Math.Exp`, le type `Fraction`) — **jamais** une API Python dans un commentaire. Le carnet garde au plus UNE phrase de conclusion sur sa fidélité au jumeau ; la parité vit HORS du carnet (attestation de paire).
+
+- Source Python : `MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-05-Coherence-et-Temoin-Python.ipynb` (23 cellules, 8 code — mesuré sur `origin/main` = `ff853449d9ee4ce6a78e41141a799d7f62175459`, blob `45516a308ea29e6f11009ae923bface59a5c294c`, introduit par le commit `2be737f01b856e3f5d197dd406f9bbc4ae166956`)
+- Cible C# : `MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-05-Coherence-et-Temoin-CSharp.ipynb` (à créer)
+- Noyau canonique : `.net-csharp` ; toutes cellules code exécutées.
+
+## Cellules à porter
+
+| Index source | Première ligne (verbatim) | Archétype | Équivalent .NET attendu |
+|---|---|---|---|
+| 3 | `from fractions import Fraction as F` | type central | le type `Fraction` du carnet (`BigInteger`, réduction par PGCD) et la classe `Moteur` (tickets, états, indicatrices, gain, Dutch book) ; les deux lignes imprimées sont identiques |
+| 5 | `PRIX_INCOHERENTS = {'A': F(3, 10), 'B': F(4, 10), 'AB': F(1, 10), 'AU': F(85, 100)}` | démonstration | les quatre prix **calculés**, les quatre mises, l'écart d'inclusion–exclusion, le tableau des gains par état ; **huit** lignes imprimées, identiques |
+| 8 | `PRIX_COHERENTS = dict(PRIX_INCOHERENTS)` | démonstration + énumération | le système réparé, le gain nul partout, puis le **balayage exhaustif** des mises entières dans `[-12, 12]^4` (390 625 combinaisons) ; dix lignes imprimées, identiques |
+| 11 | `def loteries_simplexe(pas=10):` | calcul | le simplexe à pas 1/10, les utilités `u`, `v = 3u+2`, `w = u^2`, les comparaisons par paires ; cinq lignes imprimées, identiques |
+| 13 | `# Defaut 1 : indifferents sous u, ordonnes sous w` | contre-exemples | les **deux** paires exhibées, dans l'ordre de parcours des paires ; huit lignes imprimées, identiques |
+| 18 | `# Exercice 1 a completer : vos prix, vos mises, votre tableau de gains.` | exercice | stub compilable, `// TODO etudiant`, résultat `null`, une ligne imprimée identique |
+| 20 | `# Exercice 2 a completer : construire le systeme piege, montrer le livre cache,` | exercice | stub compilable, `// TODO etudiant`, `null` + la chaîne vide de la source, une ligne imprimée identique |
+| 22 | `# Exercice 3 a completer : w = exp(u), compter les divergences u vs exp(u),` | exercice | stub compilable, `// TODO etudiant`, résultat `null`, une ligne imprimée identique |
+
+Les quinze cellules markdown sont reprises telles quelles, aux six exceptions de « Objet ». La cellule 1 (barre de navigation) reçoit le lien entrant ; les cellules 17 et 21 (énoncés des exercices 1 et 3) sont rescrites en objets C# ; la cellule 19 (énoncé de l'exercice 2) est reprise mot pour mot (elle ne nomme aucune API Python).
+
+## Amorce du spécifieur
+
+Écrite et exécutée une fois sous `.net-csharp` par le spécifieur, **avant** que la page parte au codeur ; une page sans amorce exécutée ne part pas au codeur (spec de portage, ligne 6 bis).
+
+- `#r` de tête, épinglés : sans objet — BCL seule.
+- Types centraux : **un type nouveau est nécessaire** — `Fraction`. C'est la seule page du lot où la source calcule en rationnels exacts. L'amorce retient la forme déjà livrée par deux jumeaux C# du dépôt (mesuré sur `origin/main`) : `record struct Fraction` (GameTheory-04i) et `struct Rational : IEquatable<Rational>` (Droit-04) — `BigInteger` pour numérateur et dénominateur, dénominateur positif, **PGCD retiré à la construction**, opérateurs `+ - *` et unaire `-`, comparaison par produits croisés, `ToString()` = `n/d` ou `n`. VERIF-05 ajoute les deux formes Python qui manquent ailleurs : `Str()` (forme `str` : `7/10`, `13`) et `Repr()` (forme `repr` : `Fraction(1, 1)`).
+- La classe `Moteur` regroupe le moteur de la source : les quatre tickets, les quatre états, l'indicatrice `Ind`, le gain `Gain`, le test `EstDutchBook`, plus les fonctions de forme `Booleen`, `ListeDeChaines`, `TupleDeFractions`, `TupleDeFlottants`, `EntierAvecSeparateur`. Le `raise ValueError(mot)` de la source (cellule 3) devient une exception explicite sur un ticket hors des quatre.
+- Sortie observée (exécutée le 31/12 sur le siège ai-01, noyau `.net-csharp`, SDK .NET 10.0.116, dotnet-interactive 1.0.712001, runtime .NET 10.0.16, culture forcée à `InvariantCulture`) — **les huit cellules comparées sont identiques, caractère par caractère, aux sorties commitées de la source** (comparaison faite après normalisation `\r\n` → `\n`, comme la garde `check_rust_conformance.py` ligne 153) :
+  ```
+  Moteur charge : 4 etats, ['AB', 'Ab', 'aB', 'ab']
+  ieGain/IsIEArbitrage portes en arithmetique exacte (Fraction).
+
+  Inclusion-exclusion : q(A)+q(B) = 7/10   q(AB)+q(AU) = 19/20
+  Violation : 7/10 != 19/20  (ecart 1/4)
+
+  Mises : A +1, B +1, AB -1 (vendu), AU -1 (vendu)
+  Cout net du livret a l instant 0 : 1/4 (ventes 19/20 - achats 7/10 : net encaisse 1/4)
+
+  etat      gain   detail par ticket
+  AB         1/4   A:1*(1-3/10)=7/10  B:1*(1-2/5)=3/5  AB:-1*(1-1/10)=-9/10  AU:-1*(1-17/20)=-3/20
+  Ab         1/4   A:1*(1-3/10)=7/10  B:1*(0-2/5)=-2/5  AB:-1*(0-1/10)=1/10  AU:-1*(1-17/20)=-3/20
+  aB         1/4   A:1*(0-3/10)=-3/10  B:1*(1-2/5)=3/5  AB:-1*(0-1/10)=1/10  AU:-1*(1-17/20)=-3/20
+  ab         1/4   A:1*(0-3/10)=-3/10  B:1*(0-2/5)=-2/5  AB:-1*(0-1/10)=1/10  AU:-1*(0-17/20)=17/20
+  Dutch book (gain > 0 partout) : True
+
+  Systeme reprare : q(A)+q(B) = 7/10 = q(AB)+q(AU) = 7/10  -> additif
+  Livret (1,1,-1,-1) sur le systeme reprare :
+    AB    gain = 0
+    Ab    gain = 0
+    aB    gain = 0
+    ab    gain = 0
+  Dutch book ? False
+  Balayage exhaustif des mises entieres dans [-12,12]^4 (390,625 combinaisons, gains x10 exacts en entiers) :
+  Livres trouves : AUCUN
+
+  66 loteries sur le simplex a pas 1/10  (u = (Fraction(1, 1), Fraction(2, 1), Fraction(4, 1)),  v = 3u+2 = (Fraction(5, 1), Fraction(8, 1), Fraction(14, 1)),  w = u^2 = (Fraction(1, 1), Fraction(4, 1), Fraction(16, 1)))
+  Comparaisons : 2145 paires ordonnees, deux fois
+  u vs v=3u+2 (affine)  : 0 divergences
+  u vs w=u^2 (non affine): 124 divergences
+
+  Defaut 1 - indifference fabriquee :
+    p = (0.0, 0.3, 0.7)   E_p[u] = 17/5   E_p[w] = 62/5
+    q = (0.2, 0.0, 0.8)   E_q[u] = 17/5   E_q[w] = 13
+    sous u : INDIFFERENT (17/5 = 17/5) ; sous w : preferer q de 3/5
+  Defaut 2 - ordre inverse :
+    p = (0.0, 0.4, 0.6)   E_p[u] = 16/5   E_p[w] = 56/5
+    q = (0.3, 0.0, 0.7)   E_q[u] = 31/10   E_q[w] = 23/2
+    sous u : p > q (16/5 > 31/10) ; sous w : p < q (56/5 < 23/2)  -> le classement S'INVERSE
+  ```
+- Les **trois cellules d'exercice** (18, 20, 22) impriment chacune sa ligne, verbatim :
+  ```
+  Exercice 1 a completer : systeme incoherent + livre qui paie partout.
+  Exercice 2 a completer : la paire complementaire nonnormalizee.
+  Exercice 3 a completer : divergences de exp(u) vs u sur le simplex.
+  ```
+- Ce que l'amorce **prouve** : (1) les **formes** — `str` d'une fraction réduite (`2/5` et non `4/10`, `17/20` et non `85/100`, `13` et non `13/1`), `repr` (`Fraction(1, 1)`), booléen `True`, liste `['AB', 'Ab', 'aB', 'ab']`, tuple de flottants `(0.0, 0.3, 0.7)` ; (2) la **mise en page** — colonne `etat` sur 5 caractères, `gain` aligné à droite sur 8, séparateur de milliers `390,625` ; (3) les **comptes** `66`, `2145`, `124` et `0` — **recalculés**, jamais recopiés — et l'énumération des 390 625 combinaisons, qui s'exécute et ne trouve aucun livre ; (4) l'**ordre de parcours des paires** : la première paire indifférente et la première paire inversée **exhibées par le jumeau sont les mêmes que celles de la source**, parce que les boucles C# (`i` extérieur, `j` intérieur, `j > i`) reproduisent l'ordre de `combinations`.
+- Ce que l'amorce **ne prouve pas** (à faire par le codeur) : la cellule 22 (indication réécrite en objets C#), les liens entrants, la ligne du README, la relecture des quinze cellules markdown.
+
+## Acceptation
+
+- Rejouer les MÊMES entrées que la source et retrouver les MÊMES valeurs : chaque quantité affichée est CALCULÉE et AFFICHÉE par la cellule du jumeau, jamais comparée en dur à une valeur du jumeau Python. Aucun échafaudage de parité dans le carnet (CoursIA#31679) : pas d'assertion contre une sortie du jumeau, pas de renvoi à un numéro de cellule de la source, pas de `throw` de contrôle qui empêcherait l'apprenant de changer un paramètre. La parité vit HORS du carnet — attestation `scripts/notebook_tools/twin_pairs.d/` et garde `twin-parity-changed`.
+- ALÉA (mesuré) : aucun appel de générateur aléatoire dans la source ; aucun tirage dans le jumeau.
+- Figures (mesuré) : la source ne trace aucune figure — **la règle d'échelle en nombre et la règle des quatre limites sont sans objet**, et le jumeau n'ajoute aucune figure. Le pendant de la règle « la figure imprime toutes ses valeurs » est ici **le tableau des gains** : la cellule 5 imprime les QUATRE gains et, pour chaque état, le détail des QUATRE tickets — rien de tronqué, rien de résumé.
+- Fratrie (mesuré) : **premier C# de la série `Verification/`** — le dossier ne contient aucun `-CSharp.ipynb` (mesuré : 8 carnets `-Python`, 1 `-Rust` — celui de cette page —, 3 `-Lean`) ; les conventions viennent des jumeaux C# des dossiers voisins (`Compression/`, `Automata/`, `GameTheory/Coalitions/`).
+- Bibliothèque standard .NET seule : aucun `#r`, aucun paquet NuGet, aucun pont Python.NET, aucun réseau, aucun Lean, aucune lecture de fichier. Les racines d'import de la source (`fractions`, `itertools`, mesuré) n'ont aucun équivalent NuGet à qualifier (carte `docs/reference/dotnet-ecosystem-map.md`, CoursIA #34786) : ce portage est une **accretion from scratch**.
+- **La forme des fractions (le cœur de la page)** — le type `Fraction` impose, et l'amorce l'a vérifié : (a) dénominateur strictement positif, signe porté par le numérateur ; (b) **réduction par PGCD à la construction** — `4/10` s'affiche `2/5`, `85/100` s'affiche `17/20` ; (c) **dénominateur 1 absent** — `13`, `1`, `-1`, `0` ; (d) `Str()` rend la forme `str` de Python (`n/d` ou `n`), `Repr()` la forme `repr` (`Fraction(n, d)`, **une espace** après la virgule) ; (e) `ToString()` délègue à `Str()`. `Fraction` est en `BigInteger` : la source ne dépasse pas `long`, mais le type exact coûte peu et la règle « un produit qui peut dépasser `long.MaxValue` se calcule en `BigInteger` » s'applique sans exception de la page.
+- **Les formes composées** : liste de chaînes `['AB', 'Ab', 'aB', 'ab']` (simples quotes, `, `), tuple de fractions `(Fraction(1, 1), Fraction(2, 1), Fraction(4, 1))`, tuple de flottants `(0.0, 0.3, 0.7)` — les trois par des **fonctions nommées** du carnet, jamais par l'interpolation d'un type composite.
+- **La forme d'un flottant** : .NET écrit `0` pour zéro là où Python écrit `0.0`, et son format `"R"` peut rendre `1E-05` là où Python écrit `1e-05` (règle 5 des jumeaux C#, mesurée le 30/12). La fonction de forme du carnet rend le flottant comme Python : `"R"` en culture invariante, puis suffixe `.0` ajouté si le texte ne porte ni point, ni `E`, ni `N`, ni `I`. Les huit flottants affichés sont des dixièmes — aucun ne tombe dans le cas de l'exposant, mais la règle s'applique quand même.
+- **Aucune constante recopiée d'une sortie Python** : `7/10`, `19/20`, `1/4`, `2/5`, `9/10`, `3/20`, `17/20`, `390,625`, `66`, `2145`, `124`, `0`, `17/5`, `62/5`, `13`, `16/5`, `56/5`, `31/10`, `23/2`, `3/5`, `0.0`, `0.3`, `0.7`, `0.2`, `0.8`, `0.4`, `0.6` sont des **SORTIES** : jamais des constantes, jamais des valeurs d'un contrôle, jamais des valeurs par défaut. Les seules constantes du carnet sont celles **citées** par la source : les quatre prix incohérents (`3/10`, `4/10`, `1/10`, `85/100`), le prix réparé (`6/10`), les quatre mises (`1`, `1`, `-1`, `-1`), la borne du balayage (`12`), le pas du simplexe (`10`), les utilités `(1, 2, 4)`, l'affine (`3u+2`) et le carré (`u^2`).
+- **Seconde route pour chaque valeur imprimée** (écrite en clair dans les cellules de démonstration, sous la forme `// Exige : …`) : *cellule 5* — écart d'inclusion–exclusion non nul, vérifié par **multiplications croisées** (et non par la soustraction affichée) ; les quatre gains **égaux** et **strictement positifs** ; chaque gain recalculé par la seconde route `somme s_i·ind_i + cout_net` ; les quatre valeurs de détail d'une ligne ont pour somme le gain de la ligne. *Cellule 8* — additivité vérifiée par multiplications croisées ; identité `1_A + 1_B = 1_AB + 1_AU` vérifiée **état par état** ; gain du livret nul dans les quatre états ; balayage **exhaustif**, le nombre de tuples testés comparé au nombre de combinaisons `(2B+1)^4` — et non à une valeur recopiée. *Cellule 11* — compte des loteries vérifié par la **formule fermée** `(pas+1)(pas+2)/2` ; nombre de paires comparées comparé à `n(n-1)/2` ; l'affine préserve l'ordre sur **chacune** des paires, l'identité `E_p[3u+2] = 3E_p[u]+2` vérifiée par paire ; compte des divergences du carré **recalculé par une seconde formule** (produits croisés au lieu de comparaison des signes), les deux comptes devant coïncider. *Cellule 13* — la paire exhibée est bien indifférente sous `u` et strictement ordonnée sous `w` ; la paire du défaut 2 est bien **inversée** ; parité des espérances vérifiée par produits croisés. Aucun contrôle ne compare le jumeau à une sortie du jumeau Python : tous comparent deux routes **du jumeau**, et aucun n'empêche l'apprenant de changer un paramètre (les cellules de démonstration n'ont pas de paramètre d'apprenant ; les cellules d'exercice n'ont **aucun** contrôle).
+- **Ordre de parcours des paires** : la cellule 13 exhibe la **première** paire indifférente et la **première** paire inversée ; le jumeau doit énumérer les paires dans l'ordre de la source (`combinations` : indice extérieur croissant, indice intérieur croissant et strictement plus grand) — un ordre différent exhiberait d'autres paires et romprait la parité. Vérifié par l'amorce.
+- **Énumération du balayage** : le jumeau doit énumérer les quatre mises dans l'ordre de la source (`product` : la dernière mise varie le plus vite) ; le compte affiché `390,625` est le produit `(2B+1)^4` **calculé** puis formaté par `x.ToString("N0", CultureInfo.InvariantCulture)`. Le gain de chaque état est calculé **en entier** (prix × 10), la comparaison de signe est alors exacte — c'est ce que la source appelle « gains x10 exacts en entiers ».
+- Culture (mesuré sur le siège ai-01 le 31/12) : la première cellule de code pose `CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;` et `CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.InvariantCulture;` ; chaque formatage passe `CultureInfo.InvariantCulture` explicitement ; chaque cellule qui utilise `CultureInfo` porte `using System.Globalization;`. Le séparateur de milliers passe par `x.ToString("N0", CultureInfo.InvariantCulture)` ; l'alignement du tableau par `PadRight(5)` / `PadLeft(8)` — jamais par une suite d'espaces en dur.
+- Exercices : squelette compilable, `// TODO etudiant`, sans solution ni indice AJOUTÉ ; consignes et indices de la source conservés, réécrits en objets C#. Les cellules 18, 20 et 22 exposent `result_exo1`, `result_exo2` + `extension_moteur`, `result_exo3` — **nommés comme la source**. Un stub **sans résultat** rend `null` — jamais `0` : les trois `result_exo*` sont des types **nullables** (`(Moteur.Table? prix, Moteur.Table? mises, Dictionary<string, Fraction>? gainParEtat)?` et ses analogues). `extension_moteur` vaut la **chaîne vide** dans la source (mesuré : `extension_moteur = ""`) : le jumeau le rend `string extension_moteur = "";` — la règle « jamais `0` » vise un zéro numérique, pas une chaîne, et la valeur de la source est conservée. Les **lignes imprimées** restent celles de la source, mot pour mot.
+- **Commentaires de stub — trois réécritures ancrées, ni une de plus** : (a) cellule 18, `# mon_prix = {'A': ..., 'B': ..., 'AB': ..., 'AU': ...}` devient `// Moteur.Table mon_prix = ...  // quatre prix : A, B, AB, AU` et `# mes_mises = {'A': ..., 'B': ..., 'AB': ..., 'AU': ...}` devient `// Moteur.Table mes_mises = ...  // quatre mises : A, B, AB, AU` (aucun littéral de dictionnaire Python ne subsiste) ; `# result_exo1 = None  # TODO etudiant : (mon_prix, mes_mises, gain_par_etat)` devient `// result_exo1 = null  // TODO etudiant : (mon_prix, mes_mises, gain_par_etat)` ; (b) cellule 20, `# result_exo2 = None          # TODO etudiant : (prix_pieges, mises, explication)` devient `// result_exo2 = null          // TODO etudiant : (prix_pieges, mises, explication)` et `# extension_moteur = ""       # TODO etudiant` devient `// extension_moteur = ""       // TODO etudiant` ; (c) cellule 22, `# import math` disparaît et `# EXP_U = tuple(F(math.exp(x)).limit_denominator(10**9) for x in U)  # approx rationnelle` devient `// EXP_U : les utilites e, e^2, e^4 en rationnel approche (Math.Exp, puis Fraction)  // approx rationnelle` ; `# result_exo3 = None   # TODO etudiant : (nb_divergences, exemple_flip, conclusion)` devient `// result_exo3 = null   // TODO etudiant : (nb_divergences, exemple_flip, conclusion)`. Les identifiants `result_exo1`, `result_exo2`, `extension_moteur` et `result_exo3` sont conservés (identifiants C# valides) ; `None` devient `null` ; aucune construction Python ne subsiste dans un commentaire.
+- Énoncés et commentaires de stub : ils nomment les objets C# que le carnet fournit déjà (`Fraction`, `Moteur`, `Ind`, `Gain`, `EstDutchBook`, `LoteriesSimplexe`, `Esperance`, `PairesDivergentes`, `Math.Exp`) — jamais une construction Python (`lambda`, `range(`, `len(`, `def `, `dict(`, f-string) ni un identifiant absent du code C#. Une consigne qui dit `return None` dans la source dit `return null` dans le jumeau.
+- Structure : mêmes cellules que la source, mêmes indices et mêmes types (le portage ne peut ni ajouter ni retirer de cellule, scellé par twin-parity) ; les `using`, les constantes de formatage, le type `Fraction` et la classe `Moteur` s'écrivent dans la **première cellule de code**, avant leur premier usage, sans produire de sortie propre. Chaque nom de haut niveau est déclaré **UNE fois** (le noyau `.net-csharp` partage un seul espace de noms entre toutes les cellules — mesuré par sonde le 31/12 : un type déclaré en cellule 0 est visible en cellule 1, une variable locale déclarée en cellule 2 lisible en cellule 3).
+- Avertissements nullable : aucune sortie ne porte `CS8632` ; toute cellule qui annote un type référence avec `?` commence par `#nullable enable`.
+- Fins de ligne : le noyau `.net-csharp` écrit `\r\n` (mesuré), comme tous les jumeaux C# déjà livrés sur `origin/main` ; la garde `check_rust_conformance.py` normalise `\r\n` → `\n` et `strip` (ligne 153). Le jumeau ne doit surtout pas convertir les sorties en `\n` à la main.
+- Liens entrants (mesuré sur `origin/main`) : (1) barre de navigation du carnet Python source (cellule 1, markdown seul) : à la suite du lien `| [jumeau Rust](VERIF-05-Coherence-et-Temoin-Rust.ipynb)`, ajouter ` | [jumeau C#](VERIF-05-Coherence-et-Temoin-CSharp.ipynb)` — la casse suit le lien voisin (`[jumeau Rust]`, mesuré) et la forme du lot n°39 (« le lien entrant s'écrit `[jumeau C#]`, comme la barre de la série écrit `[jumeau Rust]` ») ; (2) barre de navigation du jumeau C# lui-même (cellule 1, markdown seul) : **la forme mesurée sur le jumeau Rust de CETTE page** (cellule 1, mesurée) — la ligne de navigation est identique (`**Navigation** : [<< Lean-24b Confiance des preuves](VERIF-01-Confiance-Preuves-Lean.ipynb) | [Index](../../../SymbolicAI/Lean/README.md) | [Lean-26 Munkres >>](../../../SymbolicAI/Lean/Lean-26-Munkres-Tribute-Lean.ipynb)`), et la source se nomme sur la ligne séparée, sous la même forme : `**Python — source du portage** : [VERIF-05-Coherence-et-Temoin-Python.ipynb](VERIF-05-Coherence-et-Temoin-Python.ipynb)` ; (3) le jumeau **Rust** de cette page n'est pas dans le périmètre du portage (mesuré : sa cellule 1 porte la ligne de navigation sans lien de jumeau, puis la ligne séparée « Python — source du portage » ; forme du lot n°39 : la barre du jumeau Rust de Compression-11 est inchangée) : on n'y ajoute rien ; (4) `README.md` du dossier `SciencesCalcul/Informatique/Verification/` : la ligne 15 (mesurée) `| [VERIF-05-Coherence-et-Temoin-Python](VERIF-05-Coherence-et-Temoin-Python.ipynb) · [jumeau Rust](VERIF-05-Coherence-et-Temoin-Rust.ipynb) | …` gagne ` · [jumeau C#](VERIF-05-Coherence-et-Temoin-CSharp.ipynb)` **à la suite du lien du jumeau Rust**, dans la même phrase — un lien seul, aucune autre ligne ajoutée ni déplacée ; la forme ` · [jumeau C#](…)` est celle des lignes 72, 76, 104 et 119 du README de `Compression/` (mesurée).
+- Fiche de paire (schéma des entrées nouvelles, #34219) : `parity_level: semantic`, `bridge_verdict: SOTA-OK`, `engines:` par côté (`engine: "code du carnet"` ; `entry` : Python « bibliothèque standard seule », C# « bibliothèque standard .NET seule », Rust « bibliothèque standard seule »), `implementation_independence: independent-rewrite` — la forme de `scripts/notebook_tools/twin_pairs.d/chaines-02-born-unitarite-incertitude.yaml` sur `origin/main`. `known_differences` nomme les écarts d'idiomes : les fractions rendues par deux fonctions nommées (`Str()`, `Repr()`) au lieu de `str`/`repr`, les booléens `True`/`False`, le `repr` des tuples et des listes reconstruit par des fonctions nommées, l'insertion des groupes de milliers.
+- Tolérances : **aucune** — toutes les valeurs imprimées par cette page sont **exactes** (rationnels, entiers, ou dixièmes dont l'affichage est court). Aucune comparaison approchée.
+- La comparaison est EXÉCUTÉE et ses données sont NON VIDES : une cellule de code dont la sortie dit « non mesuré », « non attesté », « non recalculé » ou « aucune comparaison exécutée » est un rejet, sans exception. Exécution intégrale `.net-csharp`, zéro erreur, `git diff --check` propre, aucun avertissement nullable introduit ; `CATALOG-STATUS` conservé. Le grain est clos sur une PR vérifiée, pas sur une tentative.
+
+Dépendances mesurées : `fractions` (Fraction), `itertools` (combinations, product)
+
+---
+
+*Depot depuis la spec a blanc (mandat user 20/11) : inventaire de cellules extrait VERBATIM du carnet source (blob `45516a308ea29e6f11009ae923bface59a5c294c`, introduit par le commit `2be737f01b856e3f5d197dd406f9bbc4ae166956` ; arbre `origin/main` = `ff853449d9ee4ce6a78e41141a799d7f62175459` au moment de la relecture) ; ce depot n'affirme aucune valeur numerique par lui-meme (celles des titres et des notes sont recopiees de la source). Archetype = classification indicative, equivalents C# a affiner par le producteur.*
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
