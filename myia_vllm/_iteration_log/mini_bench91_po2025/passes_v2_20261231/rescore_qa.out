@@ -1,0 +1,49 @@
+ref16-frog-s42.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+ref16-frog-s43.jsonl: qa recorded 17/20 | v1 recomputed 17/20 | v2 recomputed 17/20 | v1 drift from recording: NONE
+ref16-frog-s44.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+ref16-frog-s45.jsonl: qa recorded 17/20 | v1 recomputed 17/20 | v2 recomputed 17/20 | v1 drift from recording: NONE
+ref16-frog-s46.jsonl: qa recorded 17/20 | v1 recomputed 17/20 | v2 recomputed 17/20 | v1 drift from recording: NONE
+ref16-frog-s47.jsonl: qa recorded 16/20 | v1 recomputed 16/20 | v2 recomputed 17/20 | v1 drift from recording: NONE
+  FLIP q17 v1=fail -> v2=pass | answer: "Pour calculer la probabilité d'obtenir une somme de 7 avec deux dés équilibrés à six faces, nous devons d'abor"
+p1-sense-t10.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: '## Solution  **Énumération des cas favorables** pour une somme de 7 :  | Dés 1 | Dés 2 | |-------|-------| | 1'
+p-sense-s43.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: "# Probabilité d'obtenir une somme de 7  ## Dénominateur total  Le nombre total de résultats possibles avec deu"
+p-sense-s44.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 19/20 | v1 drift from recording: NONE
+  FLIP q17 v1=fail -> v2=pass | answer: '## Résolution  **Combinaisons favorables (somme = 7) :**  | Dés | Dés | |-----|-----| | 1   | 6   | | 2   | 5 '
+p-sense-s45.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: '## Résolution  Le nombre total de résultats possibles en lançant deux dés à six faces est : $6 \\times 6 = 36$ '
+p1-bielik.jsonl: qa recorded 19/20 | v1 recomputed 19/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+  FLIP q07 v1=pass -> v2=fail | answer: '2'
+p1-mimo.jsonl: qa recorded 19/20 | v1 recomputed 19/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+  FLIP q07 v1=pass -> v2=fail | answer: '2'
+p-mimo-s43.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: "Lorsqu'on lance deux dés équilibrés à six faces, chaque dé peut tomber sur une valeur de 1 à 6. Le nombre tota"
+p-mimo-s44.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+  FLIP q07 v1=pass -> v2=fail | answer: '2'
+  FLIP q17 v1=fail -> v2=pass | answer: 'Un dé équilibré à six faces a 6 issues possibles : 1, 2, 3, 4, 5, 6.  Deux dés donnent donc \\(6 \\times 6 = 36\\'
+p-mimo-s45.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 19/20 | v1 drift from recording: NONE
+  FLIP q17 v1=fail -> v2=pass | answer: "Lorsque l'on lance deux dés équilibrés à six faces, il y a \\(6 \\times 6 = 36\\) issues possibles.  Les paires d"
+p-sense-prod-s42.jsonl: qa recorded 16/20 | v1 recomputed 16/20 | v2 recomputed 17/20 | v1 drift from recording: NONE
+  FLIP q17 v1=fail -> v2=pass | answer: "Pour calculer la probabilité d'obtenir une somme de 7 quand on lance deux dés équilibrés à six faces, suivez l"
+p-sense-prod-s43.jsonl: qa recorded 17/20 | v1 recomputed 17/20 | v2 recomputed 18/20 | v1 drift from recording: NONE
+  FLIP q17 v1=fail -> v2=pass | answer: '## Solution  ### Énumération des cas favorables  Pour obtenir une somme de 7 avec deux dés, les paires \\((d_1,'
+p-sense-fleet-s42.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: '## Solution  **Énumération des cas favorables** pour une somme de 7 :  | Dés 1 | Dés 2 | |-------|-------| | 1'
+p-sense-fleet-s43.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: "# Probabilité d'obtenir une somme de 7  ## Nombre total de résultats possibles  Chaque dé a 6 faces, donc le n"
+p-sense-fleet-s44.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: '## Résolution  **Combinaisons favorables (somme = 7) :**  | Dés | Dés | |-----|-----| | 1   | 6   | | 2   | 5 '
+p-sense-fleet-s45.jsonl: qa recorded 18/20 | v1 recomputed 18/20 | v2 recomputed 20/20 | v1 drift from recording: NONE
+  FLIP q07 v1=fail -> v2=pass | answer: '1'
+  FLIP q17 v1=fail -> v2=pass | answer: '## Solution  **Dénominateur (cases totaux) :** 6 × 6 = **36** résultats possibles.  **Numérateur (favorables) '
+
+DRIFT = the re-scoring instrument disagrees with the recorded verdicts. Any FLIP above is then unusable.
+exit=0

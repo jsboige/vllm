@@ -1,0 +1,26 @@
+PASS sense42                84/91  code 27/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=['f11']
+PASS frog42                 81/91  code 27/30 fr 12/15 niah 10/11 qa 18/20 tools 14/15  truncated=[]
+PASS frog43                 75/91  code 23/30 fr 12/15 niah 10/11 qa 17/20 tools 13/15  truncated=[]
+PASS frog44                 78/91  code 25/30 fr 12/15 niah 10/11 qa 18/20 tools 13/15  truncated=[]
+PASS frog45                 74/91  code 22/30 fr 12/15 niah 10/11 qa 17/20 tools 13/15  truncated=[]
+PASS frog46                 74/91  code 24/30 fr 9/15 niah 10/11 qa 17/20 tools 14/15  truncated=[]
+PASS frog47                 74/91  code 23/30 fr 11/15 niah 10/11 qa 17/20 tools 13/15  truncated=[]
+PASS mimo42                 82/91  code 26/30 fr 12/15 niah 11/11 qa 18/20 tools 15/15  truncated=[]
+PASS bielik42               71/91  code 24/30 fr 10/15 niah 10/11 qa 18/20 tools 9/15  truncated=[]
+
+PAIR sense42 + frog42: union 90/91  intersection 75
+     only sense42=['c17', 'c29', 'c30', 'f07', 'f14', 'n10', 'q02', 'q07', 't09']  only frog42=['c09', 'c19', 'c23', 'f08', 'f09', 't05']  both fail=['f11']
+PAIR sense42 + frog43: union 87/91  intersection 72
+     only sense42=['c05', 'c14', 'c17', 'c26', 'f07', 'f14', 'n10', 'q02', 'q07', 'q16', 't09', 't11']  only frog43=['f08', 'f09', 't05']  both fail=['c09', 'c19', 'c23', 'f11']
+PAIR sense42 + frog44: union 89/91  intersection 73
+     only sense42=['c05', 'c17', 'c22', 'c30', 'f10', 'f14', 'n10', 'q02', 'q07', 't09', 't11']  only frog44=['c09', 'c19', 'f08', 'f09', 't05']  both fail=['c23', 'f11']
+PAIR sense42 + frog45: union 89/91  intersection 69
+     only sense42=['c03', 'c05', 'c14', 'c17', 'c21', 'c22', 'c30', 'f06', 'f14', 'n10', 'q02', 'q07', 'q16', 't09', 't12']  only frog45=['c09', 'c23', 'f08', 'f09', 't05']  both fail=['c19', 'f11']
+PAIR sense42 + frog46: union 89/91  intersection 69
+     only sense42=['c05', 'c17', 'c21', 'c22', 'c26', 'f03', 'f06', 'f07', 'f10', 'f14', 'n10', 'q02', 'q07', 'q16', 't09']  only frog46=['c09', 'c23', 'f08', 'f09', 't05']  both fail=['c19', 'f11']
+PAIR sense42 + frog47: union 87/91  intersection 71
+     only sense42=['c05', 'c14', 'c17', 'c29', 'c30', 'f06', 'f14', 'n10', 'q02', 'q07', 'q16', 't09', 't12']  only frog47=['c09', 'f09', 't05']  both fail=['c19', 'c23', 'f08', 'f11']
+PAIR sense42 + mimo42: union 89/91  intersection 77
+     only sense42=['c06', 'c14', 'f06', 'f07', 'f14', 'q07', 'q16']  only mimo42=['c09', 'f08', 'f09', 'f11', 't05']  both fail=['c19', 'c23']
+PAIR sense42 + bielik42: union 87/91  intersection 68
+     only sense42=['c05', 'c22', 'c25', 'c26', 'f07', 'f14', 'f15', 'n10', 'q07', 'q16', 't06', 't09', 't10', 't11', 't12', 't13']  only bielik42=['c09', 'f08', 't05']  both fail=['c19', 'c23', 'f09', 'f11']

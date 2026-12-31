@@ -1,0 +1,12 @@
+PASS sense42                84/91  code 27/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=['f11']
+PASS sense43                83/91  code 27/30 fr 12/15 niah 11/11 qa 20/20 tools 13/15  truncated=['c08', 'f10', 't01']
+PASS sense44                85/91  code 28/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=['c19', 'f07']
+PASS sense45                82/91  code 25/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=[]
+
+SELF-CONSISTENCY over 4 passes: an item passes with at least k of them
+  k=1: 90/91
+  k=2: 88/91
+  k=3: 84/91
+  k=4: 72/91
+  always pass 72, never pass 1: ['f08']
+  flaky (18): ['c02:3', 'c08:3', 'c09:3', 'c12:3', 'c14:2', 'c19:1', 'c21:3', 'c23:1', 'f06:3', 'f07:2', 'f09:2', 'f10:3', 'f11:3', 'f14:3', 't01:3', 't05:2', 't13:3', 't14:3']
