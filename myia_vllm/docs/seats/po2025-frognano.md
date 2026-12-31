@@ -574,3 +574,43 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
   7 lignes (champs ts, method, path, status, client, user_agent ; aucune clé).
 - **Retour arrière** : retirer la ligne `--middleware key_guard.KeyGuard` et recréer. Le profil de
   repli `mini-frognano-4b-po2025.yml` n'est pas gardé.
+
+## 31/12/2026 (21:10Z–21:48Z) — la famine de mémoire a atteint l'échelon hôte : convoyeur arrêté
+
+- **Ce qui a coupé le convoyeur** : à **21:10:57Z** la passe 4 de `mini_tests` a été coupée net —
+  la **garde de famine de Maintenance** (`C:\ProgramData\maint-scripts\guard_commit_famine.ps1`,
+  journal `guard_commit_famine.log`, **heure locale**) a mesuré la mémoire disponible de l'hôte sous
+  2,8 Go deux passes de suite et a **redémarré la VM WSL** : moteur et hub tombés de **21:10:23Z à
+  21:12:50Z (≈ 2 min 30)**, puis le moteur est revenu seul (`StartedAt` 21:10:52Z, hub 21:10:55Z,
+  `RestartCount` 0). **Ce n'est ni Docker ni le GPU** : c'est le **commit mémoire de l'hôte**. La
+  garde appartient à la lane `myia-po-2025:Maintenance` — **rien touché de son infra**.
+- **La mémoire ne revient pas à l'hôte (VÉRIFIÉ, lecture seule, 21:32Z)** : dans la VM
+  (`wsl -d docker-desktop -e sh -c "grep … /proc/meminfo"` — `/proc/meminfo` est **commun au noyau**,
+  une lecture dans n'importe quelle distro vaut pour la VM entière) : totale 31,35 Gio, **libre 10,75,
+  disponible 26,7**, cache de fichiers 13,3, anonymes ≈ 5 Go. **La VM n'est pas pleine** : elle tient
+  ≈ 6 Go de vraie charge et ne rend ni son libre ni son cache à Windows (`.wslconfig` du 29/12 :
+  `memory=32GB`, `autoMemoryReclaim=gradual`, lu, non touché). Un redémarrage de VM ne gagne qu'une
+  vingtaine de minutes. Hôte à 21:33Z (mémoire privée) : vmmemWSL 35,18 Go, Code 20,96, Firefox 4,89,
+  `python3.13` 4,30 (17 noyaux Jupyter), `node` 4,25, `claude` 3,21, `python` 2,57.
+- **Deux tirs à l'échelon HÔTE** (journal de la garde) : **21:29:50Z** — 8 processus du groupe
+  `Code.exe|vscode-pylance` tués (6,8 Go) ; **21:33:51Z** — 8 autres du même groupe (3,4 Go) ; VS Code
+  les relance, la garde les retue. Disponible : 4,05 Go (21:26:48Z) → **1,39 Go (21:33:58Z)** → 5,52 Go
+  (21:36:59Z) → ≈ 8 Go (22:48 locales). **Aucune session de ce siège n'a été coupée.**
+- **Convoyeur arrêté par la lane à 21:26Z** (passe 5, pid 41696, dernière ligne
+  `2026-12-31T21:25:38Z waiting: free RAM 4.4 GiB`) : vmmem monté de 25,8 Go (21:17Z) à 33,7 Go
+  (21:25Z) en 9 minutes, disponible tombé à 4,0 Go ; **0** processus `conveyor.py`/`driver.py` et **0**
+  conteneur `myia=mini-tests` vérifiés après l'arrêt.
+- **Règle de lane, à appliquer avant toute relance** : **aucun travail en conteneur** (convoyeur, bac
+  à sable `mini-tests-sandbox`, rejeu Docker) **tant que la mémoire disponible est sous 8 Go ou vmmem
+  au-dessus de 30 Go** ; et **lire la dernière ligne de `guard_commit_famine.log`**
+  (`Get-Content -Force`, dossier caché) **avant** de relancer — le pilote (`queue.po2025.hub.json`,
+  `min-free-gb` = 7) attend 7 Go, la garde tire à 3 Go et tue alors **l'hôte** (VS Code), pas la VM.
+  Le rejeu d'un lot se fait alors **sur l'hôte seul**, et **ce qui n'a pas été rejoué en bac à sable se
+  dit** dans le rapport de livraison.
+- **Escalade** : `[WARN]` workspace-vllm (21:32Z), **`[ERROR]` tableau machine `myia-po-2025` (21:36Z,
+  recopié sur `global`)**, DM à **`myia-po-2025:Maintenance`**. Outils vus dans
+  `C:\ProgramData\maint-scripts\` : `reclaim_wsl_memory.ps1`, `check_wsl_swap_return.ps1`.
+- **Effet sur les livraisons** : le lot roo-extensions #10 (PR #6045) a été vérifié **sans bac à
+  sable** — le mutant survivant a été tué par un test écrit à la main et injecté sur l'hôte ; **le
+  rejeu du dossier généré entier en bac à sable n'a pas été fait** : à refaire quand l'hôte le
+  permettra, sinon à dire tel quel.
