@@ -559,8 +559,18 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
   `/health`, `/ping`, `/metrics` 200 sans clé ; `/tokenize`, `/invocations` 401 sans clé ; mauvaise
   clé 401 ; clé brute sans `Bearer` 401 ; bonne clé 200 ; `/v1/models` 401 puis 200.
   `myia_vllm/tests/test_key_guard.py` : 16 passés, 41 sous-tests.
-- **Mise en service** : à la prochaine recréation du conteneur — prévue avec la fenêtre du 02/01,
-  avancée au soir du 31/12 pendant le redémarrage du hub (19:40–21:00Z) à la demande de
-  po-2025:claudish ; la même recréation porte `--enable-prompt-tokens-details`. **Retour
-  arrière** : retirer la ligne `--middleware key_guard.KeyGuard` et recréer (≈ 3 min de coupure).
-  Le profil de repli `mini-frognano-4b-po2025.yml` n'est pas gardé.
+- **Mise en service, 31/12 à 19:45Z** (avancée du 02/01 à la demande de po-2025:claudish, pendant
+  le redémarrage du hub 19:46:20Z) : conteneur recréé (`compose up -d --force-recreate`) depuis la
+  branche de la PR #1114 (pas encore fusionnée à cette heure-là). **Coupure mesurée : 5 min 25 s**
+  (lancement 19:45:17Z → `/health` 200 à 19:50:42Z ; conteneur démarré 19:45:23Z) — plus que les
+  ≈ 2 min 30 du boot du 30/12 : poids chargés en 61,3 s (19:47:33Z) puis ≈ 3 min entre
+  « Model loading took » (19:47:37Z) et « Starting vLLM server » (19:50:39Z), cause non établie.
+- **Vérifié après le retour** (sans clé) : `/health`, `/ping`, `/metrics` 200 ; `/v1/models` 401 ;
+  `POST /invocations` 401 `{"error": "Unauthorized"}` ; `POST /tokenize` 401 ; avec la clé
+  `/v1/models` 200 (`sensenova-9b`, `mini`, `frognano-4b`) ; mauvaise clé 401. Arguments du moteur
+  relus : `'enable_prompt_tokens_details': True`, `'middleware': ['key_guard.KeyGuard']`
+  (`--enable-prompt-tokens-details` en service par la même recréation). 3 `POST /v1/chat/completions`
+  200 avec clé après le retour, 0 erreur moteur. Journal `myia_vllm/_logs/key_guard_refusals.jsonl` :
+  7 lignes (champs ts, method, path, status, client, user_agent ; aucune clé).
+- **Retour arrière** : retirer la ligne `--middleware key_guard.KeyGuard` et recréer. Le profil de
+  repli `mini-frognano-4b-po2025.yml` n'est pas gardé.
