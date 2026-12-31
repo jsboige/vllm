@@ -76,10 +76,14 @@ services:
       - VLLM_USE_V2_MODEL_RUNNER=0
       - VLLM_WSL2_ENABLE_PIN_MEMORY=0
       - HF_HUB_OFFLINE=1
+      - PYTHONPATH=/middleware  # for key_guard (--middleware flag, KEY GUARD below)
+      - VLLM_LOG_DIR=/logs  # key_guard_refusals.jsonl lands in myia_vllm/_logs/ on the host
 
     volumes:
       - "C:/Users/jsboi/.cache/myia-checkpoints/sensenova-awq-92509028:/checkpoint:ro"
       - vllm-compile-cache-sensenova-v0320:/root/.cache/vllm
+      - ./../../../middleware:/middleware:ro
+      - ./../../../_logs:/logs
 
     ports:
       - "5003:8000"
@@ -92,6 +96,23 @@ services:
     # sans ce champ le hub inscrit 0 % pour ce moteur. Option acceptée par le parseur de la
     # 0.32.0 servie (vérifié dans le conteneur, sans redémarrage). Effet à la prochaine
     # RECRÉATION du conteneur (`compose up -d`), pas à un simple `restart`.
+    #
+    # KEY GUARD (added 2026-12-31, in service from the same recreation as the flag above — the
+    # window of 02/01). vLLM's own --api-key guards only the paths under /v1, /v2, /inference or
+    # /cohere (GUARDED_PREFIX in its authenticate.py; upstream vLLM #58144). On this engine the
+    # other routes answered WITHOUT a key and an outside client used them on 31/12 (reported by
+    # po-2025:claudish, verified in the container journal, copied out before any restart; the
+    # detail stays out of the repo at his request). `middleware/key_guard.py` — ai-01's guard,
+    # jsboige/vllm#1113 — is added by --middleware, which vLLM registers LAST, so it runs
+    # OUTSIDE its own check, and refuses every route but /health, /ping and /metrics without a
+    # valid key: 401 {"error": "Unauthorized"}, the same two keys vLLM reads (VLLM_API_KEY,
+    # VLLM_API_KEY_OLD). /metrics stays readable without a key at the engine (counters only);
+    # the public entrance (IIS on po-2023) must forward only /v1/* and /health. Refusals are
+    # appended to /logs/key_guard_refusals.jsonl = myia_vllm/_logs/ on the host (mounted below).
+    # Measured before the window, in this image (0.32.0, disposable container, no GPU, no engine
+    # restart): its real init_entrypoints_middleware with a test client — 10/10 (the three open
+    # paths 200; /tokenize and /invocations 401; wrong key 401; key without Bearer 401; right
+    # key 200; /v1/models 401 then 200). Way back: remove the --middleware line and recreate (≈ 3 min).
     command: >
       /checkpoint
       --served-model-name sensenova-9b mini frognano-4b
@@ -107,6 +128,7 @@ services:
       --override-generation-config '{"temperature":1.0,"top_p":0.95,"top_k":20,"min_p":0.0}'
       --default-chat-template-kwargs '{"enable_thinking": true}'
       --enable-prompt-tokens-details
+      --middleware key_guard.KeyGuard
 
     deploy:
       resources:

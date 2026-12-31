@@ -536,3 +536,32 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
   conteneur, sans redémarrage). **Pas encore en service** : effet à la prochaine recréation du
   conteneur (`compose up -d`), annoncée sur `global` avant.
 
+## 31/12/2026 — la clé sur toutes les routes du moteur mini (garde `key_guard.KeyGuard`)
+
+- **Pourquoi** : dans la 0.32.0 servie, le `--api-key` de vLLM ne garde que `/v1`, `/v2`,
+  `/inference` et `/cohere` (`vllm/entrypoints/serve/middleware/authenticate.py`, lu dans le
+  conteneur) ; `/invocations` et `/tokenize` répondent sans clé (un tiers s'en est servi le 31/12 —
+  détail hors dépôt, à la demande de po-2025:claudish). Engagement pris envers po-2025:claudish :
+  « clé partout sauf `/health` », en service avant la fenêtre du 02/01.
+- **Garde réutilisée, pas réécrite** : `myia_vllm/middleware/key_guard.py` d'ai-01 (branche
+  `ai01-vllm/key-guard-20261231`, PR jsboige/vllm#1113). Classe `KeyGuard` ASGI pure, lue sans clé
+  dans `VLLM_API_KEY` / `VLLM_API_KEY_OLD`, refuse par 401 `{"error": "Unauthorized"}`, journal des
+  refus dans `<VLLM_LOG_DIR>/key_guard_refusals.jsonl`. **Chemins ouverts** : `/health`, `/ping`,
+  `/metrics` — `/metrics` reste donc lisible sans clé au moteur (compteurs seulement) ; l'entrée
+  publique (IIS po-2023, demandé à IISManagement) ne doit relayer que `/v1/*` et `/health`. C'est
+  aussi pourquoi `mini_tests/driver.py` (qui lit `/metrics` sans clé) reste inchangé.
+- **Câblage dans `mini-sensenova-9b-po2025.yml`** : `PYTHONPATH=/middleware`,
+  `VLLM_LOG_DIR=/logs`, volumes `./../../../middleware:/middleware:ro` et `./../../../_logs:/logs`,
+  et `--middleware key_guard.KeyGuard` après `--enable-prompt-tokens-details`. Dans la 0.32.0, les
+  classes `--middleware` sont ajoutées en dernier (`register.py`) donc les plus externes, sans
+  kwargs (`__init__(self, app)`), et chaque valeur porte son propre drapeau.
+- **Essai à blanc, image servie, conteneur jetable sans GPU** (aucun redémarrage du moteur) : le
+  vrai `init_entrypoints_middleware` de l'image et un client ASGI, clé factice — **10/10** :
+  `/health`, `/ping`, `/metrics` 200 sans clé ; `/tokenize`, `/invocations` 401 sans clé ; mauvaise
+  clé 401 ; clé brute sans `Bearer` 401 ; bonne clé 200 ; `/v1/models` 401 puis 200.
+  `myia_vllm/tests/test_key_guard.py` : 16 passés, 41 sous-tests.
+- **Pas encore en service** : effet à la prochaine recréation du conteneur — la même fenêtre que
+  `--enable-prompt-tokens-details` (02/01, annoncée la veille à po-2025:claudish). **Retour
+  arrière** : retirer la ligne `--middleware key_guard.KeyGuard` et recréer (≈ 3 min de coupure).
+  Le profil de repli `mini-frognano-4b-po2025.yml` n'est pas gardé.
+
