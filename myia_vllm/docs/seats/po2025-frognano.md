@@ -540,11 +540,10 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
 
 - **Pourquoi** : dans la 0.32.0 servie, le `--api-key` de vLLM ne garde que `/v1`, `/v2`,
   `/inference` et `/cohere` (`vllm/entrypoints/serve/middleware/authenticate.py`, lu dans le
-  conteneur) ; `/invocations` et `/tokenize` répondent sans clé (un tiers s'en est servi le 31/12 —
-  détail hors dépôt, à la demande de po-2025:claudish). Engagement pris envers po-2025:claudish :
-  « clé partout sauf `/health` », en service avant la fenêtre du 02/01.
-- **Garde réutilisée, pas réécrite** : `myia_vllm/middleware/key_guard.py` d'ai-01 (branche
-  `ai01-vllm/key-guard-20261231`, PR jsboige/vllm#1113). Classe `KeyGuard` ASGI pure, lue sans clé
+  conteneur) ; `/invocations` et `/tokenize` répondaient sans clé, comme sur le moteur Muse
+  (#1113). Demande de po-2025:claudish : une clé sur toutes les routes sauf `/health`.
+- **Garde réutilisée, pas réécrite** : `myia_vllm/middleware/key_guard.py` d'ai-01 (PR
+  jsboige/vllm#1113, fusionnée sur `main` le 31/12 à `9bdff7d3e0`). Classe `KeyGuard` ASGI pure, lue sans clé
   dans `VLLM_API_KEY` / `VLLM_API_KEY_OLD`, refuse par 401 `{"error": "Unauthorized"}`, journal des
   refus dans `<VLLM_LOG_DIR>/key_guard_refusals.jsonl`. **Chemins ouverts** : `/health`, `/ping`,
   `/metrics` — `/metrics` reste donc lisible sans clé au moteur (compteurs seulement) ; l'entrée
@@ -560,8 +559,8 @@ Référence c1 vLLM à comparer : **43,9 tok/s en N=1** (05/12, contexte
   `/health`, `/ping`, `/metrics` 200 sans clé ; `/tokenize`, `/invocations` 401 sans clé ; mauvaise
   clé 401 ; clé brute sans `Bearer` 401 ; bonne clé 200 ; `/v1/models` 401 puis 200.
   `myia_vllm/tests/test_key_guard.py` : 16 passés, 41 sous-tests.
-- **Pas encore en service** : effet à la prochaine recréation du conteneur — la même fenêtre que
-  `--enable-prompt-tokens-details` (02/01, annoncée la veille à po-2025:claudish). **Retour
+- **Mise en service** : à la prochaine recréation du conteneur — prévue avec la fenêtre du 02/01,
+  avancée au soir du 31/12 pendant le redémarrage du hub (19:40–21:00Z) à la demande de
+  po-2025:claudish ; la même recréation porte `--enable-prompt-tokens-details`. **Retour
   arrière** : retirer la ligne `--middleware key_guard.KeyGuard` et recréer (≈ 3 min de coupure).
   Le profil de repli `mini-frognano-4b-po2025.yml` n'est pas gardé.
-
