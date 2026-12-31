@@ -266,3 +266,35 @@ JSON. `detail` is empty on a gated success and carries the gate's motive on a ca
 **What the probe does not settle.** It says the route is open, that `max_stage: "a"` answers at
 stage `a` without a second reader, and that the three classes are right. It says nothing about
 the 88 other items, about the items the gate refuses, nor about the wall time of the arm.
+
+### Addendum A1 — arm (b), the secondary arm, written before its 91 calls
+
+**Clock.** The probe's three calls ran on 2026-12-31 at about **20:55:46Z** (its log file closed
+at 20:55:48Z), after the 91 calls of arm (a) (20:54Z, 37.1 s). The 91 calls of arm (b) start after
+this addendum is committed.
+
+**Router caller** — the same file, `../scripts/h2_router_caller.py`, sha256 of the committed blob
+unchanged: `feb63cd3175bf662e37515b0926071b8181bd1d472bdd542aecf7a4b7a2d6580`. **Request shape as
+sent** — the same as arm (a), with `"max_stage": "b"` in the task: the engine's local stage, then
+the façade's second reader on the items the gate refuses. That reader is the hub's `frognano-4b`,
+this seat's own engine: **R2 doubles as router on the items it settles.** Stage `c` stays out of
+reach.
+
+**Probe reply** — the same three items, `max_stage: "b"`: three HTTP 200, **3/3 classes equal to
+the bench's own section**, each answered at **stage `a`** (the second reader was not needed on
+these three), `turns` 2, `dt_s` 0.54 / 0.19 / 1.04:
+
+| item | HTTP | `ok` | `stage` | `classe` |
+| --- | --- | --- | --- | --- |
+| `c01` | 200 | true | `a` | `code` |
+| `q01` | 200 | true | `a` | `qa` |
+| `n01` | 200 | true | `a` | `niah` |
+
+**Read after arm (a), before arm (b)'s 91 calls** (the scorer's output on
+`h2-results-arm-a.json`, kept in this folder): arm (a) gated **87 of 91** at stage `a`; the four
+refusals are `c11` (an empty class), `f09`, `q20`, `n08` (a cited line not found word for word).
+**Written before the call — what arm (b) should look like if the gate refuses the same four:**
+the second reader settles those four; three of the four ungated drafts carry the right class
+(`f09`, `q20`, `n08`). The primary line of arm (b) can then differ from arm (a) on those items
+only. The wall time will carry the second reader's calls (this seat's engine, which the same
+seat's conveyor is loading at the same time: the wall is reported with that said).
