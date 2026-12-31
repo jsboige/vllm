@@ -218,6 +218,15 @@ def test_same_as_reference_is_the_rule_the_bench_scores_with():
     assert R.same_as_reference("model_load_memory", "3.85 GiB memory", "3.85 GiB")
     assert not R.same_as_reference("model_load_seconds", "7.21", "88.70 seconds")
     assert not R.same_as_reference("init_engine_seconds", True, "7.59")
+    # a capture that holds no number (a name, a path): compared as a string,
+    # the reference check of a grain's string field could not work before
+    assert R.same_as_reference("container", "voltron-harness", "voltron-harness")
+    assert R.same_as_reference("organ", "alpha", "alpha")
+    assert not R.same_as_reference("organ", "lane", "alpha")
+    assert not R.same_as_reference("organ", None, "alpha")
+    assert R.same_as_reference("path", "file2.py", "file2.py")
+    assert not R.same_as_reference("path", "other2.py", "file2.py")
+    assert not R.same_as_reference("commit", "xy12", "ab12")
 
 
 # --- service client -----------------------------------------------------------

@@ -1,0 +1,17 @@
+{
+  "name": "gate_refusal_digest",
+  "about": "Le décompte des refus de gate du journal du service :5029 (lignes « gate-refusal » de #1017), rédigé en un rapport chiffré par le mini. Seuls les comptes sont envoyés : les motifs ne quittent pas le siège.",
+  "repo": "vllm",
+  "source": {"kind": "file", "path_env": "VOLTRON_SERVER_LOG"},
+  "narrow": [
+    {"lines": {"keep": ["gate-refusal type="], "tail": 5000}},
+    {"digest": {"title": "Refus de gate du journal du service", "pattern": "gate-refusal type=(?P<type>\\S+) stage=(?P<stage>\\S+) turn=(?P<turn>\\d+)", "count": ["type", "stage"]}}
+  ],
+  "contract": {
+    "type": "numbers",
+    "report_prompt": "Rédige un rapport de deux phrases en français : combien de tours le service a refusés au total, combien par type de tâche et combien par étage."
+  },
+  "max_stage": "b",
+  "budget": {"max_tasks": 1, "min_tasks": 1},
+  "admission": {"verdict": "MEASURE", "why": "pas encore mesuré : le mini récite les comptes d'un digest, à chiffrer (#1026)"}
+}
