@@ -20,9 +20,16 @@ ENGINES = {
     "medium-swift15-27b-fstier.yml": "vllm-medium-swift15-27b",
 }
 SH = shutil.which("sh")
-# The key guard (middleware/key_guard.py, 31/12): on the Muse profile only for now.  The two
-# rollbacks and the failover pair still answer /invocations and /tokenize without a key.
-GUARDED = {"medium-muse-glimmer-15.yml"}
+# The key guard (middleware/key_guard.py, 31/12): on every engine profile of this host since
+# 31/12 (Muse first, then the two rollbacks, each checked on its own image in a throwaway
+# container).  The knob that switches it off is per profile.
+GUARDED = set(ENGINES)
+KNOB = {
+    "medium-muse-glimmer-15.yml": "KEY_GUARD_MUSE15",
+    "medium-qwen4-35b-a3b.yml": "KEY_GUARD_QWEN4",
+    "medium-swift15-27b-fstier.yml": "KEY_GUARD_SWIFT15",
+}
+FAILOVER = Path(__file__).resolve().parents[1] / "_iteration_log" / "muse_glimmer_15_eval" / "scripts"
 CAPTURE = "error_source_capture.ErrorSourceCapture"
 pytestmark = [
     pytest.mark.skipif(SH is None, reason="needs a POSIX shell"),
@@ -99,8 +106,6 @@ def test_one_key_stays_out_of_the_command_line(profile, tmp_path):
 def test_the_key_guard_follows_and_can_be_switched_off(profile, tmp_path):
     # The flag is repeated, one value each: with one --middleware, the engine's parser reads
     # a second value as its model tag (measured in the served image, 31/12).
-    if profile not in GUARDED:
-        pytest.skip("rollbacks and failover pair not guarded yet")
     (tmp_path / "on").mkdir()
     (tmp_path / "off").mkdir()
     done = _boot(profile, tmp_path / "on", VLLM_API_KEY="k-current")
@@ -108,11 +113,24 @@ def test_the_key_guard_follows_and_can_be_switched_off(profile, tmp_path):
     args = _args(done)
     at = args.index("--middleware")
     assert args[at:at + 4] == ["--middleware", CAPTURE, "--middleware", "key_guard.KeyGuard"]
-    off = _boot(profile, tmp_path / "off", VLLM_API_KEY="k-current", KEY_GUARD_MUSE15="0")
+    off = _boot(profile, tmp_path / "off", VLLM_API_KEY="k-current", **{KNOB[profile]: "0"})
     assert off.returncode == 0, off.stderr
     assert "key_guard" not in off.stdout
     assert _args(off)[-1] == CAPTURE
-    assert "- KEY_GUARD_MUSE15=${KEY_GUARD_MUSE15:-1} " in _service(profile)
+    assert f"- {KNOB[profile]}=${{{KNOB[profile]}:-1}} " in _service(profile)
+
+
+def test_the_failover_pair_carries_the_guard(profile):
+    # The pair (GPU 0 + GPU 2, used when GPU 1 falls) is a shell script, not a compose
+    # profile: same guard, same knob, so a failover does not reopen the hole measured on
+    # 31/12 (17 generations without a key through /invocations).  `profile` is unused:
+    # the module mark parametrizes every test of this file.
+    entry = (FAILOVER / "serve_muse_single_card_entrypoint.sh").read_text(encoding="utf-8")
+    launcher = (FAILOVER / "serve_muse_single_card_wsl.sh").read_text(encoding="utf-8")
+    assert 'GUARD="--middleware key_guard.KeyGuard"' in entry
+    assert "$GUARD" in entry
+    assert 'if [ "${KEY_GUARD_MUSE15:-1}" = "0" ]; then GUARD=""; fi' in entry
+    assert '-e KEY_GUARD_MUSE15="${KEY_GUARD_MUSE15:-1}"' in launcher
 
 
 def test_the_previous_key_is_accepted_during_a_change(profile, tmp_path):
