@@ -1,0 +1,22 @@
+PASS sense42                84/91  code 27/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=['f11']
+PASS sense43                83/91  code 27/30 fr 12/15 niah 11/11 qa 20/20 tools 13/15  truncated=['c08', 'f10', 't01']
+PASS sense44                85/91  code 28/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=['c19', 'f07']
+PASS sense45                82/91  code 25/30 fr 12/15 niah 11/11 qa 20/20 tools 14/15  truncated=[]
+PASS mimo42                 82/91  code 26/30 fr 12/15 niah 11/11 qa 18/20 tools 15/15  truncated=[]
+PASS mimo43                 79/91  code 22/30 fr 13/15 niah 11/11 qa 20/20 tools 13/15  truncated=[]
+PASS mimo44                 76/91  code 23/30 fr 12/15 niah 11/11 qa 18/20 tools 12/15  truncated=[]
+PASS mimo45                 77/91  code 22/30 fr 15/15 niah 11/11 qa 19/20 tools 10/15  truncated=[]
+PASS bielik42               71/91  code 24/30 fr 10/15 niah 10/11 qa 18/20 tools 9/15  truncated=[]
+
+SELF-CONSISTENCY over 9 passes: an item passes with at least k of them
+  k=1: 91/91
+  k=2: 89/91
+  k=3: 89/91
+  k=4: 88/91
+  k=5: 86/91
+  k=6: 81/91
+  k=7: 77/91
+  k=8: 69/91
+  k=9: 49/91
+  always pass 49, never pass 0: []
+  flaky (42): ['c02:8', 'c05:7', 'c06:8', 'c08:8', 'c09:8', 'c12:8', 'c13:8', 'c14:3', 'c17:7', 'c18:7', 'c19:1', 'c20:8', 'c21:7', 'c22:8', 'c23:1', 'c24:8', 'c25:7', 'c26:8', 'c27:8', 'c29:8', 'c30:7', 'f06:5', 'f07:4', 'f08:4', 'f09:6', 'f10:8', 'f11:7', 'f14:5', 'f15:8', 'n10:8', 'q07:5', 'q16:6', 't01:8', 't03:8', 't05:5', 't06:6', 't09:5', 't10:8', 't11:8', 't12:8', 't13:7', 't14:6']
