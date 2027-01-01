@@ -57,9 +57,22 @@ The README of `Probas/PyMC/` (line 62) and the `Echelles` README (line 82, the k
 
 The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion-parametre` when a **named constant** is compared to a literal, and when a `.len()` is compared to an integer literal **≥ 100**; `assertion-recalcul` when both sides of an assertion are the same computation; `assertion-identique` when a side is compared to itself. The four pages are therefore written with **named constants** (`const HISTOIRES_L4: usize = 30;`) instead of frozen literals — the form that answered the refusal of lot 43 (« l'assertion fige `SEEDS` à `[0, 1, 7, 42, 99]` »).
 
+## The critic, as measured at 09:00Z
+
+| Grain | Run | Verdict | Findings | What followed |
+|---|---|---|---|---|
+| Echelles-10 | `issue-36437-e116213e` | **approve**, 08:52:28Z (39.3 s) | none | — |
+| Compression-06d | `issue-36437-764889e0` | **reject** 08:54:22Z → **approve** 08:56:49Z (48.0 s) | round 1: major cell 0 (`**Noyau** : `python3`` replaced by `rust`), minor « Les two »; round 2: one minor, non-blocking (cell 13 `Option::None`) | repaired in-run; spec **v3** aligns: the `Noyau` line is kept as the source's in both notebooks, the third exception is cell 13 — [note](critique/compression_06d_r1.md) |
+| PyMC-07b | `issue-36437-3a138046` | **reject** 08:42:30Z, then **reject** 08:49:33Z (39.5 s, `prior_round 3`) | round 3: major — the `sig_w_new == sig_l_new` assertion is absent; major — the variance assertion compares the result to its own rewritten formula | spec **v3** names the forbidden rewrite and the expected assertions; **re-offered** with `"retry": 1` at 08:59:54Z — [note](critique/py_mc07b_r3.md) |
+| CSP-08b | `issue-36437-c7d1fe40` | not rendered at 09:00Z (last build 08:57:23Z) | — | — |
+
+- PyMC-07b's rounds ran on the **version 1** of its spec: the v2 patch landed at 08:43:58Z while the grain (started 08:34:26Z) was repairing with the text already in its prompt. The critic reads the live comment, so it judged with v2 while the build carried none of it.
+- A `verify-reject` is a **content verdict**, not transient: the feeder's `auto_retry` never re-offers it (`nb_coder_feeder.py`, `TRANSIENT_VERDICTS`); the lane re-offers by depositing a line with `"retry": 1` in `pending.jsonl` (`outils/feed_pymc_retry.py`, line accepted by the scheduler's loader, sha256 `15cff2637810`).
+- All four verdicts were served by `glm-5.3-critic` under the claudish failover (MiniMax-M3.1-Flash, then DeepSeek Flash PAYG) — noted in each run file, not an error.
+
 ## Not measured
 
-- The **verdicts of the four grains** (they left the feeder between 08:33:35Z and 08:34:38Z): the critic's findings, the repairs, and the branches pushed for the four series.
+- The **verdict of CSP-08b**, the second attempt of PyMC-07b, and the branches pushed for the approved twins.
 - The **delivery**: one PR per series (`hold_pr`: the harness pushes the branch, the lane opens the PR with `Refs #36437`), the two `twin_pairs.d` fiches, the first-hand parity attestations (`check_twin_parity.py --update --pair "<nom>" --by <lane>`, **after** the commit of the notebook), and the `rust_conformance.d` entries with one measurement per compared cell.
 - The **fifth target**, Resharp-01 (the RE# welcome page): the page is mine to write, the twin needs a regex engine with lookarounds, and the crate must be in the local cargo cache — nothing is claimed about it here.
 
@@ -76,9 +89,10 @@ The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion
 
 ## Files
 
-- `specs/spec_*.md` — the four specs, as posted (the two first ones after the patch).
+- `specs/spec_*.md` — the four specs, as posted (the two first ones after the patch; PyMC-07b and Compression-06d at **v3**, the text live on their comments at 09:00Z).
+- `critique/` — the critic verdicts and the spec corrections they forced: `py_mc07b_r1.md` (round 1), `py_mc07b_r3.md` (second verdict + v3), `compression_06d_r1.md` (reject → approve + v3).
 - `lot46_body.md` — the issue body as it stands; `claim_1.md`, `claim_2.md` — the two claim comments.
 - `amorce/<page>/cell_*.rs` — the reference cells of the amorce, one file per code cell (the pages themselves are delivered by the belt, not by the lane).
-- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines).
+- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines), `feed_pymc_retry.py` (the `retry: 1` re-offer of PyMC-07b).
 
 **Not versioned**: the executed notebooks and the kernel replay logs of this lot hold the local addresses of the seat.
