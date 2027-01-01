@@ -81,6 +81,47 @@ Les indices sont ceux du carnet source, à partir de 0. Ce verdict est tombé su
 6. **Aucun nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` dans une cellule markdown** (porte `prose-counts` du dépôt, qui a arrêté un jumeau de la série Grothendieck le 01/01 à 18:05Z).
 
 
+## Rectifications exigées (01/01, cinquième passage — constats du critique, 20:30:52Z)
+
+Les indices sont ceux du carnet source, à partir de 0. Ce passage corrige quatre refus **majeurs**
+portés sur le carnet construit avec la spec du quatrième passage ; il **précise** le point 1 de ce
+quatrième passage (la lecture chiffrée) et **confirme** ses points 2 à 6.
+
+0. **Règle générale — un chiffre cité est cité au chiffre près.** Une note markdown ne remplace
+   jamais un nombre de la source par une formulation qualitative (« les taux cités sont
+   inférieurs », « ~1,1 token/mot », « environ ») ni par un arrondi. Le nombre de la source est
+   écrit tel quel, avec ses décimales, ses virgules décimales et son unité (« tokens/mot »).
+   Un compte, un taux, un surcoût ou une plage de la prose source **reste dans la note** ; il
+   n'est ni retiré, ni résumé, ni arrondi.
+
+1. **Note 21 (lecture chiffrée de WordPiece et d'Unigram).** Elle doit contenir, écrits au
+   chiffre près, les deux taux de la source : « 3,274 contre 3,676 » pour WordPiece et
+   « 2,716 contre 2,843 » pour Unigram. La formulation « les taux cités … sont inférieurs » est
+   un refus : elle supprime les deux nombres. Les trois comptes déjà conservés (812, 979 et 871
+   tokens) restent dans la note, à côté des deux taux.
+
+2. **Note 26 (lecture chiffrée finale).** Elle doit contenir la plage du taux de Qwen
+   « 1,08-1,17 tokens/mot » — et non « ~1,1 token/mot », qui est un arrondi — ainsi que les trois
+   surcoûts avec leurs comptes : « 13 contre 30, ×2,31 », « 14 contre 35, ×2,50 » et
+   « 14 contre 36, ×2,57 ». Les trois comptes (13, 14, 14) sont conservés ; les trois
+   multiplicateurs aussi.
+
+3. **Cellule 11 — la largeur des champs est 10.** La source écrit `f"{piece!r:<10}usage {c}"` : la
+   pièce est calée à gauche sur **10** caractères, donc **sept** espaces avant « usage » pour une
+   pièce de trois caractères comme `'r'`. Le code Rust doit être
+   `println!("  {:<10}usage {}", format!("'{}'", piece), c)` — largeur 10, **pas 11** ; la largeur 11
+   ajoute une espace et fait diverger chaque ligne de la sortie stockée. L'annexe des empreintes
+   est calculée sur une exécution réelle : elle n'annonce aucune empreinte identique à celle de
+   la source, et elle ne contredit pas la largeur imposée.
+
+4. **Note 35 — le commentaire de fidélité est retiré.** La phrase « Ce carnet rejoue le même fil
+   pédagogique que le jumeau Python » doit disparaître : la prose du carnet ne parle ni du
+   jumeau Python, ni de la parité, ni de la vérification (« comme en Python », « le jumeau
+   Python », « registre de conformité » sont interdits). Aucune note, aucun commentaire et
+   aucune cellule de ce carnet ne mentionne le carnet Python ; la note 35 décrit ce que la
+   cellule 35 fait, comme les autres notes décrivent la cellule qui les suit.
+
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.

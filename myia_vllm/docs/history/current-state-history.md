@@ -1058,3 +1058,23 @@ Le récit, les comptes et les gestes sont dans `myia_vllm/_iteration_log/nb_code
 #### Texte remplacé — lots C# (première passe, 18:50Z)
 
 **Lots C# n°41, n°42, n°45** (mesuré le 01/01 à 07:20Z, non remesuré depuis) : n°42 livré (`CoursIA#36423`), n°45 deux jumeaux livrés (`#36417`, VERIF-10 différé), n°41 quatre grains approuvés et **sa PR de série à publier** ; grain Rust `PT-01` (#36099) approuvé et tenu ; `#35958` revendiqué par `myia-ai-01:CoursIA-2`. **Alternance due : un lot C#** (`Compression-05d`, puis `Image-05-0f`/`0g`). Détail et PR de séries : [historique](myia_vllm/docs/history/current-state-history.md).
+
+### Texte remplacé — cycle 15 (01/01, 21:50Z)
+
+**Prod** : `:5002` à 200, moteur recréé le 01/01 16:57:25Z, `RestartCount` 0 ; GPU 0 22 332 et GPU 1 21 444 MiB de 24 564 ; KV 21,4 % ; 0 préemption ; hit 92,7 % ; sur 47 min : premier jeton p50 2,7 s / p95 18,3 s / p99 65,3 s ; 174 tok/s en sortie (mesuré à 21:46Z par `cycle_check.py`). La garde de bascule est armée (réarmée à 19:57:07Z), aucun `held` ni redémarrage depuis 19:57Z.
+
+**Tapis à 21:46Z** : 5 grains en vol + 1 différé, **0 en attente** → le frein est l'approvisionnement, pas le moteur. Les `held` de 21:24-21:32Z étaient `gate-yellow`, raison `disk` (D: à 14,9 % libres contre le seuil jaune de 15 %) ; D: revenu à 143 Gio libres à 21:46Z, porte verte, hôte VERT (35,2 Go).
+
+**Disque (mesuré)** : D: = 932 Go, 139 Gio libres ; `D:/vllm/.tmp` = 108,8 Go, dont nbcoder 31,4 Go (worktrees 28,4 Go) ; les vieux scratch (`actu29` 10,2 Go, `prs_*` ~3,8 Go, `lot40_3012` 3,75 Go, `lot25_2512` 2,96 Go, `cyc29r` 1,9 Go, `wt15d` 1,92 Go, `lot29fix_2712` 1,85 Go…) portent des worktrees de `D:/Production/nbcoder/coursia-tapis` — **lecture seule pour cette lane** : leur suppression est un geste harnais, pas un `rm` local.
+
+**Vivier C# remesuré** (01/01 21:3xZ, clone en lecture seule `D:/Production/nbcoder/coursia-tapis`, `origin/main` = `73ee3a6af409`) : 1 670 pages Python, **969 sans jumeau C#** après filtrage des titres de PR ouvertes ; 124 cibles déjà revendiquées par les lots de la lane. Restriction mesurée : **9 pages** seulement sont en bibliothèque standard seule **et** sans figure **et** sans exercice — c'est de là que sont tirées les cinq cibles du lot C# n°52.
+
+**Lot Rust n°51** (`CoursIA#36541`) : publié 20:49Z, cinq jumeaux Rust (Fallacy-01, Fallacy-03, Lean-38, Geometry-05, GOL-06), specs en commentaires 8290693146 à 8290703785, cinq lignes de file déposées 20:54:10Z, `queue_line_check.py` 5/5.
+
+**Règle du 31/12 appliquée en vol** (PR de série C# du lot n°41, `CoursIA#36550`) : `FormeBooleen` et `FormeMatriceFractions` supprimés, les huit sites `FormeBooleen(x)` déballés en booléen brut, `FormeMatriceFractions` rend les lignes jointes par `"; "` (mise en page .NET). Rejeu local par `dotnet-script` (SDK 10.0.116) : 0 erreur, stderr vide. **Piège mesuré** : le noyau `.net-csharp` écrit **un bloc `stream` par instruction d'affichage** (cellule 6 : 12 blocs ; cellule 12 : 23 ; cellule 19 : 44 ; cellule 24 : 17) — un rejeu de carnet entier qui fusionne stdout en un bloc ne reproduit **pas** la forme du noyau ; il faut reconstruire les blocs d'origine et ne réécrire que le texte. Attestations de parité réémises (`analyse-14…/0005`, `complexity-03p…/0002`) après le déplacement des `content_csharp_sha`, puis `--check` → `OK=1 DRIFT=0`.
+
+**Corps de PR** : 24 fichiers (21 avant), section « Réparation de mise en page (règle du 31/12) » ajoutée ; `prev:` corrigé de `#36371` (une **issue** → `PREV-NOT-PR`) vers `#35362` (PR C# fusionnée de la même lane) ; garde locale → `{"guard_pass": true, …, "prev_targets_accepted": [35362]}`.
+
+**Spec RAG-04 corrompue** : le `[SPEC-DRAFT]` publié à 21:13:57Z (commentaire 8291080592) avait le bloc de quatrième passage inséré **au milieu** d'une phrase de deuxième passage ; le fichier local était identique au publié (comparaison octet à octet), donc la corruption était dans la spec publiée. Réparée depuis `git show HEAD:…` (bloc réinséré comme section propre avant `## Tolerances`), puis **republiée** en commentaire 8291542095 (21:38:28Z) — la règle « une spec se republie **avant** toute re-offre » tient.
+
+**Lot C# n°52** : cinq cibles (GameTheory-04l, SERRE-11, App-25b, SC-07b, Audio-06-3), une amorce `.csx` par cible rejouée par `dotnet-script`, une spec `[SPEC-DRAFT]` par cible, `[CLAIMED]`, cinq lignes de file.

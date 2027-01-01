@@ -131,3 +131,36 @@ fait sur la branche de la série, avant l'ouverture de la PR** : rendre à .NET 
 - Si les quatre grains passent le critique et les portes : les verdicts ne sont pas lus au moment de ce fichier.
 - Le démarrage effectif des grains : subordonné au verdict mémoire de l'organe de Maintenance (ROUGE au moment de
   l'alimentation de la file) — la file est prête, le démarrage n'est pas acquis.
+
+## Annexe du cycle 15 (01/01, 21:50Z) — la règle du 31/12 appliquée, PR de série publiée
+
+**La PR de série du lot n°41 est ouverte** : `jsboige/CoursIA#36550` (branche `ai01-vllm/series-csharp-41`), **24 fichiers**
+(21 avant la réparation). Son corps a été réécrit : le compte « N fichiers » correspond à la liste réelle
+(`check_pr_perimeter.py`), une section « Réparation de mise en page (règle du 31/12) » décrit les trois changements,
+et les preuves de rejeu local y sont citées.
+
+**La règle du 31/12, appliquée aux deux jumeaux encore fautifs** (« les nombres et les verdicts sont ceux du Python,
+pas la mise en page ») :
+
+- `ANALYSE-14` — la classe `Formes` (qui réimprimait `True`/`False`, le `repr` d'un dictionnaire, la forme d'une
+  liste) est **supprimée** ; les booléens sont rendus par .NET.
+- `Complexity-03p` — `FormeBooleen` (idem) et `FormeMatriceFractions` (le `repr` d'une liste de listes) sont
+  **supprimés** ; la matrice est rendue à la .NET (lignes jointes par `"; "`), les huit sites `FormeBooleen(x)`
+  sont déballés en booléen brut. `FormeFlottant` reste : c'est un **format** de nombre, pas une réimpression de
+  structure Python.
+
+**Rejeu local** (`dotnet-script`, SDK .NET 10.0.116, runtime 10.0.16) : 0 erreur, stderr vide. **Piège mesuré** : le
+noyau `.net-csharp` écrit **un bloc `stream` par instruction d'affichage** (cellule 6 : 12 blocs ; cellule 12 : 23 ;
+cellule 19 : 44 ; cellule 24 : 17) ; un rejeu de carnet entier qui fusionne stdout en **un** bloc ne reproduit pas la
+forme du noyau — la reconstruction conserve les blocs d'origine et ne réécrit que le texte.
+
+**Attestations** : `analyse-14-euler-navier-stokes/0005-2027-01-01-myia-ai-01-vllm.yaml` et
+`complexity-03p-troiscorps-pspace-reductiontqbf-c/0002-2027-01-01-myia-ai-01-vllm.yaml` réémises après le déplacement
+des `content_csharp_sha` ; `check_twin_parity.py --check` → `OK=1 DRIFT=0` sur les deux paires.
+
+**`prev:`** : le corps portait `prev: MED/notebook-dotnet #36371` — un **numéro d'issue**, refusé par
+`scripts/ci/variation_prev_guard.py` (`PREV-NOT-PR`). Remplacé par `#35362`, une PR C# fusionnée de la même lane ;
+garde locale rejouée → `{"guard_pass": true, "prev_targets_accepted": [35362]}`.
+
+**Commits** : `7e80d42156f` (réparation de `Complexity-03p`), `6aa84254b1e` (attestations) ; poussée
+`9cf37d38cc9..6aa84254b1e`.

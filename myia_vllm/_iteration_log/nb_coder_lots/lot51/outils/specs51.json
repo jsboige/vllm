@@ -1,0 +1,47 @@
+[
+ {
+  "file": "Fallacy-01-taxonomy-intro-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : Fallacy-01-taxonomy-intro (six exemples étiquetés, lecture de la taxonomie Argumentum, comptage des feuilles, table comparative)",
+  "grain": "portage-rust/FallacyDetection -- lane myia-ai-01:vllm",
+  "parent": 36541,
+  "source": "MyIA.AI.Notebooks/GenAI/FallacyDetection/Fallacy-01-taxonomy-intro-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/GenAI/FallacyDetection/Fallacy-01-taxonomy-intro-Rust.ipynb"
+ },
+ {
+  "file": "Fallacy-03-taxonomy-coverage-gap-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : Fallacy-03-taxonomy-coverage-gap (union des classes académiques, familles de la taxonomie, écart de couverture, profondeur des feuilles)",
+  "grain": "portage-rust/FallacyDetection -- lane myia-ai-01:vllm",
+  "parent": 36541,
+  "source": "MyIA.AI.Notebooks/GenAI/FallacyDetection/Fallacy-03-taxonomy-coverage-gap-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/GenAI/FallacyDetection/Fallacy-03-taxonomy-coverage-gap-Rust.ipynb"
+ },
+ {
+  "file": "Lean-38-Capstone-Geometry-Lean-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : Lean-38-Capstone-Geometry-Lean (distances du milieu de l'hypoténuse, calcul numérique et symbolique, non-droiture, enoncés du lac)",
+  "grain": "portage-rust/Geometry -- lane myia-ai-01:vllm",
+  "parent": 36541,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Lean-38-Capstone-Geometry-Lean-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Lean-38-Capstone-Geometry-Lean-Rust.ipynb"
+ },
+ {
+  "file": "Geometry-05-Pont-Formel-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : Geometry-05-Pont-Formel (base de Gröbner, certificat de l'égalité des distances, énoncé faux, rotation et cisaillement)",
+  "grain": "portage-rust/Geometry -- lane myia-ai-01:vllm",
+  "parent": 36541,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Geometry-05-Pont-Formel-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Geometry-05-Pont-Formel-Rust.ipynb"
+ },
+ {
+  "file": "GOL-06-Translateur-Life-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : GOL-06-Translateur-Life (recherche exhaustive des translateurs de Life, orbite du glider, certificat d'évolution)",
+  "grain": "portage-rust/Automata -- lane myia-ai-01:vllm",
+  "parent": 36541,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-06-Translateur-Life-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-06-Translateur-Life-Rust.ipynb"
+ }
+]

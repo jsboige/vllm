@@ -64,6 +64,17 @@ Les indices sont ceux du carnet source, à partir de 0.
 3. **Cellule 26.** Aucun identifiant `request` n'existe dans le carnet Rust. La cellule dit qu'aucune requête externe n'est reçue et que la partie de démonstration est traitée ici ; elle ne dit pas « `request` vaut `None` ».
 4. **Aucun nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` dans une cellule markdown** (porte `prose-counts` du dépôt, qui a arrêté un jumeau de la série Grothendieck le 01/01 à 18:05Z).
 
+## Rectifications exigées (01/01, cinquième passage — constats du critique, 19:33:35Z)
+
+Les indices sont ceux du carnet source, à partir de 0. Les deux premiers constats sont `major` : chacun suffit à refuser le jumeau.
+
+1. **Cellule 16 — sous evcxr, la liaison est précoce.** Une fonction compilée dans une cellule appelle pour toujours la version de la fonction qu'elle nomme telle qu'elle existait **au moment de sa compilation**. `appliquer_match_en_ligne` (cellule 11) continuera donc d'appeler le `match_update_draw` PROVISOIRE défini dans cette même cellule, même après que la cellule 16 a redéfini `match_update_draw`. Dans le jumeau refusé, la machinerie stable de la section 4 (`moments_bande`, `integrale_bande`, `moments_nul`, `v_draw`, `w_draw` et le `match_update_draw` stable) n'était **jamais exécutée** : le chemin câblé du match nul prenait la forme directe. **Ce qui est exigé** : dans la cellule 16, après le `match_update_draw` stable, **redéfinir `appliquer_match_en_ligne` à corps identique** — elle masque la première, et tout ce qui suit (la démonstration de la cellule 16, le traitement des parties de la cellule 25) passe par la forme stable. **Et le prouver sans rien imprimer** : un `assert!` silencieux dans la cellule 16 contrôle que le chemin du match nul exécute la forme stable — sur deux joueurs très éloignés dont l'écart type est très faible (là où la forme directe produit des moments non finis), les moments rendus par la forme stable sont finis. Les sorties des cellules 16 et 25 restent à l'identique de la source. Règle générale pour ce carnet : une fonction qui en appelle une autre ne la voit changer que si l'appelante est redéfinie **après** l'appelée, dans la même cellule ou dans une cellule postérieure.
+2. **Cellule 25 — les assertions, écrites une par une.** Le quatrième passage exigeait un `assert!` silencieux ; le jumeau refusé n'en contenait **aucun**. La cellule 25 contient, dans cet ordre, des `assert!` silencieux qui contrôlent que :
+   - le lecteur JSON de la cellule **échoue** sur `1-2`, sur `+1` et sur `01` ;
+   - le traitement d'une partie aux rangs `1.5`, puis aux rangs `1e2`, rend le statut `invalid`, avec le motif de la source (« rang entier >= 1 »).
+   La cellule n'imprime toujours que sa ligne de la source.
+3. **Cellule 24 — prose.** « Hors démonstration, elle fait une démonstration locale » se contredit, et « Elle répond en JSON » ne répond à rien. Écrire : « Sans requête externe, elle fait une démonstration locale et la compare au calcul de la section 2. »
+
 
 ## Tolerances
 
