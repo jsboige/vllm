@@ -1,0 +1,19 @@
+France (user + ecoles EPITA/ECE/ESGF/EPF) (FR) : EXCLUDED (European Union) — usage NON autorise, licence commerciale requise
+Allemagne (DE) : EXCLUDED (European Union) — usage NON autorise, licence commerciale requise
+Royaume-Uni (GB) : EXCLUDED (United Kingdom) — usage NON autorise, licence commerciale requise
+Etats-Unis (US) : EXCLUDED (United States of America) — usage NON autorise, licence commerciale requise
+Coree du Sud (KR) : EXCLUDED (Republic of Korea) — usage NON autorise, licence commerciale requise
+Chine (CN) : Applicable Territory — usage autorise sous la Community License
+Japon (JP) : Applicable Territory — usage autorise sous la Community License
+Bresil (BR) : Applicable Territory — usage autorise sous la Community License
+=== Modeles utilisables en UE (pas de restriction territoriale UE) ===
+  - Wan 2.1/2.2      | Apache 2.0 (permissive)
+  - LTX-2            | LTX-2 Community License (permissive UE)
+  - OpenAI Sora      | API fermee (ToS OpenAI)
+
+=== Modeles avec audio natif synchronise ===
+  MiniMax H3, LTX-2, OpenAI Sora
+
+=== Alternatives UE a H3 pour le cas 'video + audio natif' ===
+  - LTX-2            | res 1080p | notebook 02-5 (executable, audiovisuel conjoint)
+  - OpenAI Sora      | res 1080p | notebook 04-3 (API cloud, sous quota/cout)

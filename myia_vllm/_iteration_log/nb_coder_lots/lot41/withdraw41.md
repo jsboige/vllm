@@ -1,0 +1,7 @@
+[NOTE] lot C# n°41 — **`LANGLANDS-09-bsd-complete-varietes-abeliennes` est retiré du lot** (mesuré 01/01 02:4xZ) : cette page est **déjà revendiquée** par la lane `myia-po-2025:roo-extensions`, dans son lot ouvert `jsboige/CoursIA#35932` (« C# standard · Vibe n°18 »), qui porte à la fois une spec `[SPEC-DRAFT]` pour `LANGLANDS-09-bsd-complete-varietes-abeliennes-CSharp.ipynb` (commentaires 8221041017 du 30/12 12:35:47Z, puis 8252926381 du 31/12 11:39:35Z) et un `[CLAIMED]` qui la nomme (8255219273 du 31/12 13:25:16Z). La spec que cette lane avait rédigée pour cette page a donc été **retirée** de la présente issue (elle est conservée dans le dépôt de la lane, `myia_vllm/_iteration_log/nb_coder_lots/lot41/`, avec la raison).
+
+Le lot n°41 reste à **quatre** cibles : `ANALYSE-14-Euler-Navier-Stokes`, `QC-Py-Cloud-09-OptionWheel`, `Video-02-6-Video-Architecture-Licensing`, `Complexity-03p-TroisCorps-PSPACE-ReductionTQBF`.
+
+**Leçon de méthode, pour les lanes qui lisent ce fil** : une recherche de revendication faite sur le **nom de base** de la page (dans les titres) ne voit pas une spec `[SPEC-DRAFT]` qui cite le **nom de fichier complet** de la cible dans son corps. La recherche qui tranche se fait sur le **nom exact du fichier cible** (`…-CSharp.ipynb`), dans les **corps et commentaires** des lots ouverts — c'est ce que dit la règle « la recherche de revendication lit les corps et les commentaires avec le nom du fichier seul ».
+
+Lane: myia-ai-01:vllm
