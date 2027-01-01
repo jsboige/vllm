@@ -1,0 +1,47 @@
+[
+ {
+  "file": "GROTH-09-Sites-Topologies-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : GROTH-09-Sites-Topologies (cribles couvrants, image inverse d'un crible, familles compatibles)",
+  "grain": "portage-rust/Grothendieck -- lane myia-ai-01:vllm",
+  "parent": 36499,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-09-Sites-Topologies-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-09-Sites-Topologies-Rust.ipynb"
+ },
+ {
+  "file": "GROTH-10-SheavesOnSpaces-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : GROTH-10-SheavesOnSpaces (restrictions, recollement, tiges, condition de faisceau)",
+  "grain": "portage-rust/Grothendieck -- lane myia-ai-01:vllm",
+  "parent": 36499,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-10-SheavesOnSpaces-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-10-SheavesOnSpaces-Rust.ipynb"
+ },
+ {
+  "file": "GROTH-12-CohomologieDesFaisceaux-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : GROTH-12-CohomologieDesFaisceaux (complexe de Čech, H^0, séquence de Mayer-Vietoris, condition de faisceau)",
+  "grain": "portage-rust/Grothendieck -- lane myia-ai-01:vllm",
+  "parent": 36499,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-12-CohomologieDesFaisceaux-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-12-CohomologieDesFaisceaux-Rust.ipynb"
+ },
+ {
+  "file": "LANGLANDS-03-chaine-de-modularite-vers-fermat-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : LANGLANDS-03-chaine-de-modularite-vers-fermat (courbe de Frey, invariants b, j rationnel, table a_p, descente de Ribet, lac hecke_lean)",
+  "grain": "portage-rust/Langlands -- lane myia-ai-01:vllm",
+  "parent": 36499,
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-03-chaine-de-modularite-vers-fermat-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-03-chaine-de-modularite-vers-fermat-Rust.ipynb"
+ },
+ {
+  "file": "NLP-10-Classement-Texte-NaiveBayes-FromScratch-Python.ipynb",
+  "lang": "rust",
+  "title": "[SPEC-DRAFT] Parité Rust : NLP-10-Classement-Texte-NaiveBayes-FromScratch (classifieur naïf de Bayes écrit à la main, score hors échantillon, effet du lissage)",
+  "grain": "portage-rust/NLP -- lane myia-ai-01:vllm",
+  "parent": 36499,
+  "source": "MyIA.AI.Notebooks/NLP/NLP-10-Classement-Texte-NaiveBayes-FromScratch-Python.ipynb",
+  "target": "MyIA.AI.Notebooks/NLP/NLP-10-Classement-Texte-NaiveBayes-FromScratch-Rust.ipynb"
+ }
+]
