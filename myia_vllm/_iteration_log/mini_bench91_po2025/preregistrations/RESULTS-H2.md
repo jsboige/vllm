@@ -19,23 +19,49 @@ less than one item over the best member alone.** That is the figure written befo
 
 ## What was run (VÉRIFIÉ)
 
-| | clock (UTC) | calls | wall | errors |
-| --- | --- | --- | --- | --- |
-| probe, arm (a), `max_stage: "a"` | 20:53:57Z | 3 | — | 0 |
-| 91 calls, arm (a) | after 20:54:38Z (addendum A1 committed) | 91 | 37.1 s (0.41 s per call) | 0 |
-| probe, arm (b), `max_stage: "b"` | about 20:55:46Z | 3 | — | 0 |
-| 91 calls, arm (b) | after 20:56:05Z (addendum A1 committed) | 91 | 47.7 s (0.52 s per call) | 0 |
+| | the caller's clock (UTC) | the hub's journal: first .. last request (UTC) | requests | wall | errors |
+| --- | --- | --- | --- | --- | --- |
+| probe, arm (a), `max_stage: "a"` | 20:53:57Z | 20:53:57Z, .12 .. .87 | 3 | — | 0 |
+| 91 items, arm (a) | after 20:54:38Z (addendum A1 committed) | 20:54:41Z .. 20:55:17Z | 91 | 37.1 s (0.41 s per item) | 0 |
+| probe, arm (b), `max_stage: "b"` | about 20:55:46Z | 20:55:46Z, .28 .. 20:55:47Z, .11 | 3 | — | 0 |
+| 91 items, arm (b) | after 20:56:05Z (addendum A1 committed) | 20:56:10Z .. 20:56:56Z | 91 | 47.7 s (0.52 s per item) | 0 |
 
-**188 calls to the router — the registered maximum —, 0 producer call, 0 big-model call by this
-seat.** No stop condition fired: no 401 or 403, no stage `c` (stages read: `a` 91 on arm (a);
-`a` 87 and `b` 4 on arm (b)), the probe's reply was the documented contract, no transport error,
-no item refused for its length.
+**188 calls to the router — the registered maximum (2 probes × 3 + 2 arms × 91) —, 0 producer
+call, 0 big-model call by this seat.** No stop condition fired: no 401 or 403, no stage `c` (stages
+read: `a` 91 on arm (a); `a` 87 and `b` 4 on arm (b)), the probe's reply was the documented
+contract, no transport error, no item refused for its length.
 
-Caller: `../scripts/h2_router_caller.py`, committed before the probe (`9d9b723168`, 20:54:15Z),
-sha256 of the blob `feb63cd3175bf662e37515b0926071b8181bd1d472bdd542aecf7a4b7a2d6580`. Through the
-hub (`/v1/chat/completions`, model `voltron-harness@voltron-harness`), one task per call, one call
-in flight, the bench's order. The records are `h2-results-arm-a.json` and `h2-results-arm-b.json`
-in this folder; the scorer's outputs `h2_score_arm_a.out` and `h2_score_arm_b.out`.
+Caller: `../scripts/h2_router_caller.py`, sha256 of the blob
+`feb63cd3175bf662e37515b0926071b8181bd1d472bdd542aecf7a4b7a2d6580`. Through the hub
+(`/v1/chat/completions`, model `voltron-harness@voltron-harness`), one task per call, one call in
+flight, the bench's order. The records are `h2-results-arm-a.json` and `h2-results-arm-b.json` in
+this folder; the scorer's outputs `h2_score_arm_a.out` and `h2_score_arm_b.out`.
+
+**When the caller was committed** (corrected on 2027-01-01, on po-2028's reading; this paragraph
+said « committed before the probe »). The file was **written** before the probe — it ran it — and
+**committed at 20:54:15Z (`9d9b723168`), 18 s after the probe's first request reached the hub**
+(20:53:57Z). Its hash went into addendum A1 at 20:54:38Z; the first of the 91 requests of arm (a)
+reached the hub at 20:54:41Z, so both arms ran on the committed file. No commit after `9d9b723168`
+touches the caller (read in the branch on 2027-01-01: the log of that path since that commit is
+empty). The repository holds no timestamp of the write; the hub's journal dates the requests.
+
+**Requests against records** (VÉRIFIÉ on 2027-01-01 at 05:58Z, on the hub's journal of this seat —
+`docker logs --timestamps claudish-proxy`, whole since the hub's start at 19:46:21Z; asked by
+po-2028). The caller counts **records**, one per item, and its printed `calls` is that number. It
+sends one HTTP request per item — and a second one, without a trace in the record, when the hub
+answers 400 by a text to an item longer than 8 000 characters: that request carries the first and
+the last 4 000 characters of the text (`cut`, line 102). The branch was reachable: the 11 items of
+the section `niah` run from 12 977 to 19 707 characters, and no other item exceeds 400. **It did
+not fire.** The journal holds **188 requests carrying `ua=po2025-vllm-h2/1.0`, and no others** in
+the life of the hub: 3, 91, 3 and 91, at the hours of the table. Each has its arrival line, its
+reply line (`closed=true stop=end_turn`) under the same request number and its `done` line; no
+error line of the journal carries one of those numbers. The hub writes a request's arrival line
+before its answer, an error included (read at the hub's start: two requests answered 404 keep
+their line and their error line), so a request answered 400 would be counted here. **188 requests
+for 188 records: each item was classified on its whole text, by one request.** The journal's sums
+agree with the caller's walls: 35.5 s of replies on arm (a) for 37.1 s, 46.2 s on arm (b) for
+47.7 s; three requests lasted 2 s or more on the hub's side (2.1 s, 3.7 s, 8.5 s). One limit: the
+journal echoes 200 characters of a body, so it shows neither the length of a text nor a header.
 
 ## The classes (VÉRIFIÉ, the registered scorer)
 
@@ -92,7 +118,8 @@ to — on arm (a) with the one default on `c11`, which both members pass.
 
 ## The cost (VÉRIFIÉ, reading 3)
 
-- **91 router calls per arm on the hub route.** The plan's « 3 appels au lieu de 83 » is a figure
+- **91 router calls per arm on the hub route — 91 requests, counted in the hub's journal.** The
+  plan's « 3 appels au lieu de 83 » is a figure
   of the lot route (`/v1/tasks`, 32 items a call), which needs the façade's inbound key and was
   not asked: the OpenAI route takes one task a call.
 - Wall: 37.1 s (arm a), 47.7 s (arm b), one call in flight. **Big-model tokens: 0** (no stage `c`
@@ -103,8 +130,8 @@ to — on arm (a) with the one default on `c11`, which both members pass.
   `turns`** — not measured. The 10.6 s between the two walls carry those four answers; how much of
   it the same seat's conveyor added by loading that engine during the arm is not measured.
 - **The adoption counter of the router's seat**: the six probe calls carried `X-Voltron-Probe: 1`,
-  the 182 others did not. Whether the hub forwards that header is not known here, so po-2028's
-  counter holds 182 or 188 tasks of this pass.
+  the 182 others did not. Whether the hub forwards that header is not known here — its journal
+  echoes no header —, so po-2028's counter holds 182 or 188 tasks of this pass.
 
 ## What changed against the fiche's premise
 
