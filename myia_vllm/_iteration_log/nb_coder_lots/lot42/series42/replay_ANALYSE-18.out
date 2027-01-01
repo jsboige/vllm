@@ -1,0 +1,42 @@
+cells to execute: 8 of 29
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:5491:790b:f363:94fe]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:2d16:663a:55f5:d5aa]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:4444:96b8:221d:5ae2]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:e572:f5bd:c1e2:4d07]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::4e23:6d8b:e882:c0d1%4]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://192.168.0.47:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[::1]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::e99d:5d72:97e1:f621%26]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.23.176.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::70d1:4d6b:a6b8:ab32%47]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.28.0.1:2054
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\vllm\.tmp\cs_s42\MyIA.AI.Notebooks\SciencesCalcul\Mathematiques\Analyse
+warm-up done
+  cell  1/8 idx  4 outs=2 1.8s
+  cell  2/8 idx  6 outs=2 0.1s
+  cell  3/8 idx  9 outs=5 0.1s
+  cell  4/8 idx 12 outs=3 0.1s
+  cell  5/8 idx 15 outs=2 0.3s
+  cell  6/8 idx 23 outs=1 0.1s
+  cell  7/8 idx 25 outs=1 0.8s
+  cell  8/8 idx 27 outs=1 0.0s
+written: D:\vllm\.tmp\cyc1345\lot42\replay_ANALYSE-18.ipynb
+cells with output differences: 0

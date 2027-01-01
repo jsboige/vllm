@@ -45,6 +45,18 @@ The instrument is `proof42.py`: it reruns every amorce, compares its output word
 - The grains were running at 03:02Z: no critic verdict on this lot yet.
 - What the producers will make of the specs; the replay of each twin in a fresh `.net-csharp` kernel, to be done on the series branch.
 
+## Delivered (01/01, PR `jsboige/CoursIA#36423`)
+
+Five twins C# approved by the critic (verdicts read in the `verify-36382.json` of each run folder: `approve` for ANALYSE-18, Argumentation-06g, GOL-10, LANGLANDS-07, Lean-47), delivered in one series PR — head `d197638fb482`, 26 files, `Refs #36382`.
+
+- **Series branch** `ai01-vllm/series-csharp-42`, built in the worktree `D:/vllm/.tmp/cs_s42` from the read-only clone `D:/Production/nbcoder/coursia-tapis` (sparse cone of six folders). The five grain branches merged without a conflict; the branch was then levelled with `origin/main` (two unrelated commits), no conflict either.
+- **Replay, per twin, in a fresh `.net-csharp` kernel on this seat**: 8, 9, 13, 16 and 9 code cells (ANALYSE-18, Argumentation-06g, GOL-10, LANGLANDS-07, Lean-47), 0 error, **0 difference** with the outputs the harness had committed — and the committed outputs are themselves identical, cell by cell, with the notebook the harness built (`nb_36382_built.ipynb`).
+- **Harness gates, played locally on each replayed twin**: 17/17 green on the five (`series42_d.py`, the pinned harness imported read-only).
+- **Pair registry, two cases.** ANALYSE-18 already had a fiche (python + rust, 30/12): the delivery grain does not register the C# side and its attestation 0002 is a measured reseal of the navigation link, with no C# imprint — the C# side is therefore declared here (path, engine, entry, delivery gap) and attested by hand (0003, `audit_kind: manual`). The four other pages had **no fiche at all**: it is born in the grain branch (python + csharp) with the harness's measured attestation 0001 (C# imprints included). Their Rust twin stays **unregistered** — it is on `main` without a fiche, before this PR, and this PR does not touch it.
+- **Repository guards**: green except `check_notebook_nav_chain.py` and `check_notebook_navlinks.py`. Replayed in a second worktree on `origin/main` with the same cone: `navlinks` identical byte for byte; `nav chain` 82 findings in common, **one more** on the series — the C# twin of Lean-47 carries the same link to `VERIF-10-Conjecture-De-Vaught-Python.ipynb` as its Python and Rust twins, already flagged at the same place on `main`; the target exists on `origin/main` (`git ls-tree`) and its folder is outside the working cone.
+- **Line endings**: measured per file against `origin/main` — **no CRLF added** on any of the 26 files (the `git commit -a` trap of #36083 avoided: named paths only).
+- `[DELIVERED]` posted on the lot issue (comment 8275613077): nothing left to feed on this lot.
+
 ## Standby
 
 `VERIF-10-Conjecture-De-Vaught` was written as a replacement in case LANGLANDS-07 had failed. It was not needed: kept in `standby/` of this folder, proofread once (34 of 34 source lines word for word), to be retitled before any offer. The folder of lot 43 is the Rust lot 43 (`CoursIA#36133`): the standby does not go there.
@@ -54,3 +66,4 @@ The instrument is `proof42.py`: it reruns every amorce, compares its output word
 - `lot42_body.md` (the issue body as it stands), `claim42.md`, `spec_*.md` (as posted), `*_amorce.csx` and `*_amorce.out`.
 - Tools: `proof42.py` (the proofreading), `publish42_20270101.py` (`targets`, `census`, `scan`, `post-specs`, `post-claim`, `patch-claim`, `patch-body`, `verify`; nothing posts without `--apply`, no spec posts without a green proofreading), `feed42.py`, `dbgprobe_20270101.py`, `runs36382.py`, `verdicts_lot.py`.
 - Logs: `publish_*.out`, `post_*.out`, `feed42_wave*.out`, `leafcheck42_5.out`, `proof_*.out`.
+- Series (01/01, PR #36423): `series42/` holds the series tooling (`series42_a.py` worktree and merges, `_b` registration of the C# side, `_c` replay and comparison with the tape, `_d` harness gates, `_e`/`_e2` attestation and seal, `_f` levelling with `main` and measurement of the touched cells, `_g` the inherited-red proof, `_h` the line-ending control), the PR body (`body42.md`), the `[DELIVERED]` poster (`post_delivered42.py`) and the logs of the push, of the PR and of the five replays.

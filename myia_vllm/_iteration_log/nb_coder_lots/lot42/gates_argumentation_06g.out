@@ -1,0 +1,22 @@
+portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : []
+source Argumentation-06g-Evidences-Residuelles-Python.ipynb | jumeau Argumentation-06g-Evidences-Residuelles.exec.ipynb
+spec : 13433 car. | « svg » dans la spec (figure-lost facturee) : False
+canon language_info.version : 13.0
+coord-refs             ok=True   {"cells": [], "hits": []}
+foreign-script         ok=True   {"hits": []}
+secrets                ok=True   {"cells": []}
+language-info          ok=True   {"canon": "13.0", "built": "13.0"}
+kernelspec             ok=True   {"built": ".net-csharp", "executed": ".net-csharp", "tag": ".net-csharp"}
+machine-path           ok=True   {"cells": []}
+svg-display            ok=True   {"cells": []}
+unit-result            ok=True   {"cells": []}
+unmeasured-output      ok=True  [mesure=True] {"measured": true, "cells": []}
+notebook-size          ok=True  [mesure=True] {"measured": true, "bytes": 58574, "limit": 2097152, "twin_bytes": 59475, "cells": []}
+dead-links             ok=True   {"cells": []}
+uncommented-code       ok=True  [mesure=True] {"measured": true, "cells": [], "flagged": 0}
+prose-counts           ok=True  [mesure=True] {"measured": true}
+prose-anchor           ok=True  [mesure=True] {"measured": true, "cells": [], "flagged": 0, "source_flagged": 0, "anchored_by_section": 0}
+figure-geometry        ok=True  [mesure=True] {"measured": true, "cells": []}
+culture-decimal        ok=True  [mesure=True] {"measured": true, "compared": 9, "cells": []}
+csharp-hygiene         ok=True  [mesure=True] {"measured": true, "blocking": false, "advisory": true, "cells": []}
+bloquantes en echec : 0 | consultatives en echec : 0

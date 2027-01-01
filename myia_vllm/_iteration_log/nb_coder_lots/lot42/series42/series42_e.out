@@ -1,0 +1,8 @@
+[attest] rc=0
+Registre rebaseline : 1 paire(s) mise(s) a jour -> D:\vllm\.tmp\cs_s42\scripts\notebook_tools\twin_pairs.d
+Rappel : cette attestation est celle du notebook TEL QU'IL EST MAINTENANT. Tout strip outille ulterieur deplace le blob SHA -- si vous devez normaliser (strip_probe_banner / strip_machine_paths / scrub_papermill), refaites --update en dernier, apres (cf #8957).
+fichiers modifies : ['?? scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0003-2027-01-01-myia-ai-01-vllm.yaml']
+git -c core.autocrlf=false -C D:\vllm\.tmp\cs_s42 add -- ?? scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0003-2027-01-01-myia-ai-01-vllm.yaml rc=128
+
+fatal: pathspec '?? scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0003-2027-01-01-myia-ai-01-vllm.yaml' did not match any files
+
