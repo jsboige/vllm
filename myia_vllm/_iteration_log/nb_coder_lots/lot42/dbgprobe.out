@@ -1,0 +1,7 @@
+rc=0
+--- stdout ---
+DEBUG non defini
+apres un Debug.Assert(false) : le script a continue
+
+--- stderr ---
+

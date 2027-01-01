@@ -1,0 +1,74 @@
+Diviseurs de 60 : 12 elements
+Filtres enumeres : 12
+Tous principaux : True
+Generateurs distincts : 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60
+Ultrafiltres propres : 3
+Generateurs des ultrafiltres : 2, 3, 5
+Filtre au-dessus de 6 : 6, 12, 30, 60
+Filtre au-dessus de 3 : 3, 6, 12, 15, 30, 60
+
+P({1,2,3}) : 8 elements
+Filtres enumeres : 8 | tous principaux : True
+Filtres propres : 7 | ultrafiltres propres : 3
+Generateurs des ultrafiltres : (1,), (2,), (3,)
+B = {6} : Exercice a completer
+B = {2, 3} : Exercice a completer
+2^a Z inter 2^b Z = 2^max(a,b) Z (sur 0..127) : True
+k=1 : 2^k divise 2^n pour n >= 1 ; echecs : n in 0
+k=2 : 2^k divise 2^n pour n >= 2 ; echecs : n in 0, 1
+k=3 : 2^k divise 2^n pour n >= 3 ; echecs : n in 0, 1, 2
+k=4 : 2^k divise 2^n pour n >= 4 ; echecs : n in 0, 1, 2, 3
+k=5 : 2^k divise 2^n pour n >= 5 ; echecs : n in 0, 1, 2, 3, 4
+k=6 : 2^k divise 2^n pour n >= 6 ; echecs : n in 0, 1, 2, 3, 4, 5
+n = 3 : 4 divise 3 ? False
+n = 4 : 4 divise 4 ? True
+Rangs 4j + 1, j = 0..5 : 1, 5, 9, 13, 17, 21 | aucun divisible par 4 : True
+factorielle -> Exercice a completer
+puissances de 2 -> Exercice a completer
+puissances de 3 -> Exercice a completer
+1, 1, ..., 1, 256 -> Exercice a completer
+q0 (cofinis) -> {pairs=hors, impairs=hors, multiples de 4=hors, multiples de 8=hors, Z tout entier=DANS}
+q1 (cofinis sur les pairs) -> {pairs=DANS, impairs=hors, multiples de 4=hors, multiples de 8=hors, Z tout entier=DANS}
+q2 (cofinis sur les multiples de 4) -> {pairs=DANS, impairs=hors, multiples de 4=DANS, multiples de 8=hors, Z tout entier=DANS}
+
+q0 strictement inclus dans q1 : True | pas l'inverse : True
+q1 strictement inclus dans q2 : True | pas l'inverse : True
+
+q0 (cofinis) | ensembles non decides : pairs, impairs, multiples de 4, multiples de 8
+q1 (cofinis sur les pairs) | ensembles non decides : multiples de 4, multiples de 8
+q2 (cofinis sur les multiples de 4) | ensembles non decides : multiples de 8
+Exercice a completer : 4 enonces a etiqueter
+[...] Sur un ensemble fini, tout ultrafiltre est principal.
+[...] Tout filtre propre s'etend en un ultrafiltre.
+[...] Tous les ultrafiltres sont principaux.
+[...] Il existe un ultrafiltre non principal sur N.
+q0 (cofinis)          : null
+q1 (cofinis sur pairs): 1
+q2 (cofinis sur 4Z)   : 1
+q_imp (choix inverse) : -1
+q1-lim(suite decalee) : -1
+q1-lim(a) = 1, q1-lim(b) = 2 ; somme = 3 (3) ; produit = 2 (2)
+dictateur 0 : 8 profils binaires -> 0, 0, 0, 0, 1, 1, 1, 1
+dictateur 1 : 8 profils binaires -> 0, 0, 1, 1, 0, 0, 1, 1
+dictateur 2 : 8 profils binaires -> 0, 1, 0, 1, 0, 1, 0, 1
+Ultrafiltres enumeres sur P({1,2,3}) en section 2 : 3 | generateurs : 1, 2, 3
+Majorite -> 0, 0, 0, 1, 0, 1, 1, 1
+Solutions de x = 1 - x dans {0,1} : []
+17 declarations citees en section 7 :
+  structure   Ultrafilter
+  theoreme    Ultrafilter.exists_le
+  definition  Ultrafilter.of
+  theoreme    Ultrafilter.of_le
+  theoreme    Ultrafilter.compl_notMem_iff
+  theoreme    Ultrafilter.compl_mem_iff_notMem
+  theoreme    Ultrafilter.union_mem_iff
+  theoreme    Ultrafilter.em
+  theoreme    Ultrafilter.eventually_or
+  theoreme    Ultrafilter.eventually_not
+  theoreme    Ultrafilter.eventually_imp
+  definition  Filter.cofinite
+  theoreme    Filter.mem_cofinite
+  theoreme    Nat.cofinite_eq_atTop
+  theoreme    Ultrafilter.mem_pure
+  instance    FirstOrder.Language.Ultraproduct.structure
+  theoreme    FirstOrder.Language.Ultraproduct.sentence_realize

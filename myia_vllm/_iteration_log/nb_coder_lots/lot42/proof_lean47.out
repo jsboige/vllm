@@ -1,0 +1,90 @@
+================================================================================================
+Lean-47 | MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb
+A. relance : rc=0 | stdout=3409 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : False
+B. sorties de la source : 71 lignes non vides | retrouvees mot pour mot dans l'amorce : 47 | differentes : 24
+   parmi les differentes : memes nombres=24 | mise en page seule=0 | a lire=0
+   [MEMES NOMBRES r=0.98] source : Generateurs distincts : [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]
+              amorce : Generateurs distincts : 1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60
+   [MEMES NOMBRES r=0.97] source : Generateurs des ultrafiltres : [2, 3, 5]
+              amorce : Generateurs des ultrafiltres : 2, 3, 5
+   [MEMES NOMBRES r=0.97] source : Filtre au-dessus de 6 : [6, 12, 30, 60]
+              amorce : Filtre au-dessus de 6 : 6, 12, 30, 60
+   [MEMES NOMBRES r=0.98] source : Filtre au-dessus de 3 : [3, 6, 12, 15, 30, 60]
+              amorce : Filtre au-dessus de 3 : 3, 6, 12, 15, 30, 60
+   [MEMES NOMBRES r=0.98] source : Generateurs des ultrafiltres : [(1,), (2,), (3,)]
+              amorce : Generateurs des ultrafiltres : (1,), (2,), (3,)
+   [MEMES NOMBRES r=0.98] source : k=1 : 2^k divise 2^n pour n >= 1 ; echecs : n in [0]
+              amorce : k=1 : 2^k divise 2^n pour n >= 1 ; echecs : n in 0
+   [MEMES NOMBRES r=0.98] source : k=2 : 2^k divise 2^n pour n >= 2 ; echecs : n in [0, 1]
+              amorce : k=2 : 2^k divise 2^n pour n >= 2 ; echecs : n in 0, 1
+   [MEMES NOMBRES r=0.98] source : k=3 : 2^k divise 2^n pour n >= 3 ; echecs : n in [0, 1, 2]
+              amorce : k=3 : 2^k divise 2^n pour n >= 3 ; echecs : n in 0, 1, 2
+   [MEMES NOMBRES r=0.98] source : k=4 : 2^k divise 2^n pour n >= 4 ; echecs : n in [0, 1, 2, 3]
+              amorce : k=4 : 2^k divise 2^n pour n >= 4 ; echecs : n in 0, 1, 2, 3
+   [MEMES NOMBRES r=0.98] source : k=5 : 2^k divise 2^n pour n >= 5 ; echecs : n in [0, 1, 2, 3, 4]
+              amorce : k=5 : 2^k divise 2^n pour n >= 5 ; echecs : n in 0, 1, 2, 3, 4
+   [MEMES NOMBRES r=0.98] source : k=6 : 2^k divise 2^n pour n >= 6 ; echecs : n in [0, 1, 2, 3, 4, 5]
+              amorce : k=6 : 2^k divise 2^n pour n >= 6 ; echecs : n in 0, 1, 2, 3, 4, 5
+   [MEMES NOMBRES r=0.99] source : Rangs 4j + 1, j = 0..5 : [1, 5, 9, 13, 17, 21] | aucun divisible par 4 : True
+              amorce : Rangs 4j + 1, j = 0..5 : 1, 5, 9, 13, 17, 21 | aucun divisible par 4 : True
+   [MEMES NOMBRES r=0.85] source : q0 (cofinis) -> {'pairs': 'hors', 'impairs': 'hors', 'multiples de 4': 'hors', 'multiples de 8': 'hors', 'Z tout entier': 'DANS'}
+              amorce : q0 (cofinis) -> {pairs=hors, impairs=hors, multiples de 4=hors, multiples de 8=hors, Z tout entier=DANS}
+   [MEMES NOMBRES r=0.87] source : q1 (cofinis sur les pairs) -> {'pairs': 'DANS', 'impairs': 'hors', 'multiples de 4': 'hors', 'multiples de 8': 'hors', 'Z tout entier': 'DANS'}
+              amorce : q1 (cofinis sur les pairs) -> {pairs=DANS, impairs=hors, multiples de 4=hors, multiples de 8=hors, Z tout entier=DANS}
+   [MEMES NOMBRES r=0.87] source : q2 (cofinis sur les multiples de 4) -> {'pairs': 'DANS', 'impairs': 'hors', 'multiples de 4': 'DANS', 'multiples de 8': 'hors', 'Z tout entier': 'DANS
+              amorce : q2 (cofinis sur les multiples de 4) -> {pairs=DANS, impairs=hors, multiples de 4=DANS, multiples de 8=hors, Z tout entier=DANS}
+   [MEMES NOMBRES r=0.94] source : q0 (cofinis) | ensembles non decides : ['pairs', 'impairs', 'multiples de 4', 'multiples de 8']
+              amorce : q0 (cofinis) | ensembles non decides : pairs, impairs, multiples de 4, multiples de 8
+   [MEMES NOMBRES r=0.97] source : q1 (cofinis sur les pairs) | ensembles non decides : ['multiples de 4', 'multiples de 8']
+              amorce : q1 (cofinis sur les pairs) | ensembles non decides : multiples de 4, multiples de 8
+   [MEMES NOMBRES r=0.97] source : q2 (cofinis sur les multiples de 4) | ensembles non decides : ['multiples de 8']
+              amorce : q2 (cofinis sur les multiples de 4) | ensembles non decides : multiples de 8
+   [MEMES NOMBRES r=0.89] source : q0 (cofinis)          : None
+              amorce : q0 (cofinis)          : null
+   [MEMES NOMBRES r=0.98] source : dictateur 0 : 8 profils binaires -> [0, 0, 0, 0, 1, 1, 1, 1]
+              amorce : dictateur 0 : 8 profils binaires -> 0, 0, 0, 0, 1, 1, 1, 1
+   [MEMES NOMBRES r=0.98] source : dictateur 1 : 8 profils binaires -> [0, 0, 1, 1, 0, 0, 1, 1]
+              amorce : dictateur 1 : 8 profils binaires -> 0, 0, 1, 1, 0, 0, 1, 1
+   [MEMES NOMBRES r=0.98] source : dictateur 2 : 8 profils binaires -> [0, 1, 0, 1, 0, 1, 0, 1]
+              amorce : dictateur 2 : 8 profils binaires -> 0, 1, 0, 1, 0, 1, 0, 1
+   [MEMES NOMBRES r=0.99] source : Ultrafiltres enumeres sur P({1,2,3}) en section 2 : 3 | generateurs : [1, 2, 3]
+              amorce : Ultrafiltres enumeres sur P({1,2,3}) en section 2 : 3 | generateurs : 1, 2, 3
+   [MEMES NOMBRES r=0.97] source : Majorite -> [0, 0, 0, 1, 0, 1, 1, 1]
+              amorce : Majorite -> 0, 0, 0, 1, 0, 1, 1, 1
+   lignes imprimees par l'amorce et absentes de la source : 24
+C. spec : 13180 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- Lean-47-Ultrafiltres-Tao-Sheydvasser — Ultrafiltres : de Tao à Sheydvasser, et ce que Lean en porte déjà (lot C# · vllm n°42)
+      titre de la source : Lean-47 — Ultrafiltres : de Tao à Sheydvasser, et ce que Lean en porte déjà
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [3, 6, 8, 11, 13, 16, 18, 21, 25] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 24 sur 71
+      Generateurs distincts : [1, 2, 3, 4, 5, 6, 10, 12, 15, 20, 30, 60]
+      Generateurs des ultrafiltres : [2, 3, 5]
+      Filtre au-dessus de 6 : [6, 12, 30, 60]
+      Filtre au-dessus de 3 : [3, 6, 12, 15, 30, 60]
+      Generateurs des ultrafiltres : [(1,), (2,), (3,)]
+      k=1 : 2^k divise 2^n pour n >= 1 ; echecs : n in [0]
+      k=2 : 2^k divise 2^n pour n >= 2 ; echecs : n in [0, 1]
+      k=3 : 2^k divise 2^n pour n >= 3 ; echecs : n in [0, 1, 2]
+      k=4 : 2^k divise 2^n pour n >= 4 ; echecs : n in [0, 1, 2, 3]
+      k=5 : 2^k divise 2^n pour n >= 5 ; echecs : n in [0, 1, 2, 3, 4]
+      k=6 : 2^k divise 2^n pour n >= 6 ; echecs : n in [0, 1, 2, 3, 4, 5]
+      Rangs 4j + 1, j = 0..5 : [1, 5, 9, 13, 17, 21] | aucun divisible par 4 : True
+   lignes de l'amorce retrounees dans un bloc de la spec : 71 sur 71
+   motif True/False comme forme a imprimer  : 1 formes -> ['`True`/`False`']
+   « seconde route » / Exige mentionnes : Exige=2, seconde route=1, tolérance=1
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 0 []
+E. amorce : 128 lignes | TODO etudiant=3 (source TODO=3) | Exige=13 | return null=3
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=2 | #nullable enable=1 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 2 [24, 97]
+   appels interdits (alea, horloge, disque, reseau) : 0 []

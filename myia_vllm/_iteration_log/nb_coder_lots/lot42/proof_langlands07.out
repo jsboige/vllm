@@ -1,0 +1,37 @@
+================================================================================================
+LANGLANDS-07 | MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb
+A. relance : rc=0 | stdout=7964 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : False
+B. sorties de la source : 131 lignes non vides | retrouvees mot pour mot dans l'amorce : 129 | differentes : 2
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=2
+   [A LIRE r=0.71] source : Sp_4 (g=2) : [((0, 0), Fraction(1, 1)), ((1, 0), Fraction(4, 1)), ((1, 1), Fraction(5, 1)), ((2, 0), Fraction(10, 1)), ((2, 1), Fraction(16, 1)), ((2,
+              amorce : Sp_4 (g=2) : [((0, 0), 1), ((1, 0), 4), ((1, 1), 5), ((2, 0), 10), ((2, 1), 16), ((2, 2), 14)]
+              nombres source=['0', '0', '0', '0', '1', '1', '1', '1', '1', '1', '1', '1'] | amorce=['0', '0', '0', '0', '1', '1', '1', '1', '1', '10', '14', '16']
+   [A LIRE r=0.75] source : Sp_6 (g=3) : [((0, 0, 0), Fraction(1, 1)), ((1, 0, 0), Fraction(6, 1)), ((1, 1, 0), Fraction(14, 1)), ((1, 1, 1), Fraction(14, 1))]
+              amorce : Sp_6 (g=3) : [((0, 0, 0), 1), ((1, 0, 0), 6), ((1, 1, 0), 14), ((1, 1, 1), 14)]
+              nombres source=['0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '1'] | amorce=['0', '0', '0', '0', '0', '0', '1', '1', '1', '1', '1', '1']
+   lignes imprimees par l'amorce et absentes de la source : 2
+C. spec : 41263 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- LANGLANDS-07-chabauty-kim-iwasawa — Chabauty–Kim : l'inégalité dimensionnelle par Iwasawa non commutative (lot C# · vllm n°42)
+      titre de la source : Chabauty–Kim : l'inégalité dimensionnelle par Iwasawa non commutative
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 25, 26, 29, 30, 31, 32] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 2 sur 131
+      Sp_4 (g=2) : [((0, 0), Fraction(1, 1)), ((1, 0), Fraction(4, 1)), ((1, 1), Fraction(5, 1)), ((2, 0), Fraction(10, 1)), ((2, 1), Fraction(16, 1)), ((2,
+      Sp_6 (g=3) : [((0, 0, 0), Fraction(1, 1)), ((1, 0, 0), Fraction(6, 1)), ((1, 1, 0), Fraction(14, 1)), ((1, 1, 1), Fraction(14, 1))]
+   lignes de l'amorce retrounees dans un bloc de la spec : 131 sur 131
+   « seconde route » / Exige mentionnes : Exige=12, seconde route=1, tolérance=2
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 8 [(21, '₄'), (23, 'ö'), (497, 'ï'), (1042, '≫'), (1371, '≫'), (1373, '≫')]
+E. amorce : 1130 lignes | TODO etudiant=12 (source TODO=12) | Exige=11 | return null=5
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=9 | #nullable enable=1 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 6 [63, 1025, 1080, 1087, 1108, 1115]
+   appels interdits (alea, horloge, disque, reseau) : 0 []

@@ -1,0 +1,29 @@
+================================================================================================
+VERIF-10 | MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-Python.ipynb
+A. relance : rc=0 | stdout=1822 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : False
+B. sorties de la source : 34 lignes non vides | retrouvees mot pour mot dans l'amorce : 34 | differentes : 0
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=0
+   lignes imprimees par l'amorce et absentes de la source : 0
+C. spec : 10971 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- VERIF-10-Conjecture-De-Vaught — La conjecture de Vaught tombe : ensemble parfait contre cardinal (lot C# · vllm n°42)
+      titre de la source : VERIF-10 — La conjecture de Vaught tombe : ensemble parfait contre cardinal
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [3, 6, 9, 12, 20, 22, 24] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 0 sur 34
+   lignes de l'amorce retrounees dans un bloc de la spec : 34 sur 34
+   « seconde route » / Exige mentionnes : Exige=1, seconde route=1, tolérance=1
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 3 [(43, 'ℵ'), (46, 'ℵ'), (47, 'ℵ')]
+E. amorce : 298 lignes | TODO etudiant=6 (source TODO=6) | Exige=4 | return null=2
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=8 | #nullable enable=3 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 3 [219, 277, 282]
+   appels interdits (alea, horloge, disque, reseau) : 0 []

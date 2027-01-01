@@ -1,0 +1,7 @@
+{'notebook': 'MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb', 'status': 'running', 'attempts': 1, 'retry': 0, 'started': '2027-01-01T02:58:50+00:00', 'not_before': None} | run: issue-36382-6d66539d
+{'notebook': 'MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb', 'status': 'pending', 'attempts': 0, 'retry': 0, 'started': None, 'not_before': None} | run: -
+{'notebook': 'MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb', 'status': 'pending', 'attempts': 0, 'retry': 0, 'started': None, 'not_before': None} | run: -
+{'notebook': 'MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb', 'status': 'pending', 'attempts': 0, 'retry': 0, 'started': None, 'not_before': None} | run: -
+entries mentioning 36382: 4 | state updated 2027-01-01T02:59:53+00:00
+--- run dirs ---
+issue-36382-6d66539d | 1 files | driver.log
