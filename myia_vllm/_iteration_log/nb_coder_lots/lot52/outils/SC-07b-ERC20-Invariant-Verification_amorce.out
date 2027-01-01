@@ -1,0 +1,62 @@
+Trace jouet (5 ops) :
+  [t0 init] Σ balances = 0, totalSupply = 0, invariant = True
+  [t1 mint Alice 100] Σ balances = 100, totalSupply = 100, invariant = True
+  [t2 mint Bob 50] Σ balances = 150, totalSupply = 150, invariant = True
+  [t3 Alice -> Bob 30, supply INCHANGE] Σ balances = 150, totalSupply = 150, invariant = True
+  [t4 burn Alice 20] Σ balances = 130, totalSupply = 130, invariant = True
+========================================================================
+TRANSFER  (offre totale INCHANGE)
+========================================================================
+Solidity (SC-7 SimpleERC20) :
+  require(_balances[from] >= amount, 'ERC20: insufficient balance');
+  _balances[from] -= amount;
+  _balances[to]   += amount;       # +amount a to, -amount a from, supply !=
+
+Lean (erc20_lean/ERC20/Ops.lean) :
+  def transfer (s src dst amount) : State n :=
+    { balances := fun a =>
+        if a = src then s.balances a - amount
+        else if a = dst then s.balances a + amount
+        else s.balances a,
+      totalSupply := s.totalSupply }    # <- INCHANGE, pivot de l'invariant
+
+========================================================================
+MINT  (offre et soldes en parallele)
+========================================================================
+Solidity (SC-7 SimpleERC20) :
+  _totalSupply += amount;
+  _balances[to] += amount;
+
+Lean (erc20_lean/ERC20/Ops.lean) :
+  def mint (s dst amount) : State n :=
+    { balances := fun a => if a = dst then s.balances a + amount else s.balances a,
+      totalSupply := s.totalSupply + amount }    # <- +amount ici ET la
+
+========================================================================
+BURN  (offre et soldes en parallele, garde solde >= amount)
+========================================================================
+Solidity (SC-7 SimpleERC20) :
+  require(_balances[from] >= amount, 'ERC20: insufficient balance');
+  _totalSupply -= amount;
+  _balances[from] -= amount;
+
+Lean (erc20_lean/ERC20/Ops.lean) :
+  def burn (s src amount) : State n :=
+    { balances := fun a => if a = src then s.balances a - amount else s.balances a,
+      totalSupply := s.totalSupply - amount }    # <- -amount ici ET la
+Monte-Carlo : 200 traces x 50 ops, seed=42
+
+  n_trials = 200
+  ops_per_trial = 50
+  total_ops = 10000
+  violations_invariant = 0
+  pire_solde = 0
+  pire_ecart_totalSupply = 0
+
+Aucune violation observee sur 10 000 transitions.
+C'est CONFORTANT, mais PAS une preuve : un cas non couvert par le RNG
+peut exister (e.g. une trace dedoublee sur 2^1000 transitions).
+La GARANTIE formelle du lac erc20_lean, elle, est mecanique et exhaustive.
+Exercice a completer : contrat BrokenERC20 vs garantie formelle de erc20_lean
+Exercice a completer : Monte-Carlo etendu (1000 x 200)
+Exercice a completer : pinpoint de la preuve de transfer_preserves_supply

@@ -1,0 +1,16 @@
+Legendre Euler : 200/200 paires bien definies
+p <= 1000 : 80 premiers = 1 mod 4, 87 premiers = 3 mod 4, 1 pour p = 2
+Verification du theoreme des deux carres : 168/168
+Aucun echec : tous les premiers <= 1000 sont traites correctement
+p <= 1000 : 81 premiers = 1 mod 3 (3 inclus), 87 premiers = 2 mod 3
+Verification du theoreme des deux triangulaires : 168/168
+Sur 9591 premiers p <= 100000 :
+  ((-1/p)) = +1 : 4783 (0.4987) -- theorie 0.5000
+  ((-2/p)) = +1 : 4793 (0.4997) -- theorie 0.5000
+  ((-3/p)) = +1 : 4784 (0.4988) -- theorie 0.5000
+Reciprocite verifiee : 990/990 sur les paires de premiers distincts <= 200
+Unicite (a >= b > 0) : 80/80
+d sans facteur carre < 1000 : 607 (Stark-Heegner : seulement 9 donnent h = 1)
+Voir : https://oeis.org/A014603 (Heegner numbers : -1, -2, -3, -7, -11, -19, -43, -67, -163)
+Parite mesuree sur d < 200 : h impair pour 25/121 discriminants
+Theorie du genre (h impair ssi |D| a un seul facteur premier) : 121/121 accords

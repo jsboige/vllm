@@ -1,0 +1,29 @@
+Véhicules : 5 | positions initiales : (0, 0, 1, 1, 3)
+Motif (0, 1, 2, 3) : 150 distances, 150 états, construction 0.0138 s
+Composante : 556 états ; états reliés à un but : 556
+Violations des deux bornes : 0
+Distance optimale du départ : 4
+Coût uniforme optimum= 0 développés=   1 recherche=0.0021s total isolé=0.0021s
+A* bloqueurs  optimum= 0 développés=   1 recherche=0.0001s total isolé=0.0001s
+A* motif      optimum= 0 développés=   1 recherche=0.0001s total isolé=0.0139s
+Coût uniforme optimum= 1 développés=  14 recherche=0.0013s total isolé=0.0013s
+A* bloqueurs  optimum= 1 développés=   2 recherche=0.0001s total isolé=0.0001s
+A* motif      optimum= 1 développés=   2 recherche=0.0001s total isolé=0.0138s
+Coût uniforme optimum= 2 développés=  54 recherche=0.0020s total isolé=0.0020s
+A* bloqueurs  optimum= 2 développés=   3 recherche=0.0001s total isolé=0.0001s
+A* motif      optimum= 2 développés=   3 recherche=0.0002s total isolé=0.0139s
+Coût uniforme optimum= 3 développés= 112 recherche=0.0039s total isolé=0.0039s
+A* bloqueurs  optimum= 3 développés=  12 recherche=0.0005s total isolé=0.0005s
+A* motif      optimum= 3 développés=   8 recherche=0.0004s total isolé=0.0142s
+Coût uniforme optimum= 4 développés= 282 recherche=0.0107s total isolé=0.0107s
+A* bloqueurs  optimum= 4 développés=  30 recherche=0.0017s total isolé=0.0017s
+A* motif      optimum= 4 développés=  21 recherche=0.0007s total isolé=0.0145s
+Grille synthétique : 13 véhicules, 1062 états, optimum 9 coups
+Coût uniforme   optimum=9 développés=284 recherche=0.009s
+A* bloqueurs    optimum=9 développés=157 recherche=0.005s
+Motif (0, 2, 9) états=89 borne=3 préparation=0.001s développés=158 recherche=0.004s total isolé=0.005s
+Motif (0, 2, 9, 1, 4, 7) états=1329 borne=4 préparation=0.033s développés=143 recherche=0.004s total isolé=0.037s
+Motif (0, 2, 9, 1, 6, 7) états=4715 borne=4 préparation=0.148s développés=139 recherche=0.005s total isolé=0.153s
+Motif complet : exercice à compléter null
+Seuil d’amortissement : exercice à compléter null
+Nouveau puzzle : exercice à compléter null

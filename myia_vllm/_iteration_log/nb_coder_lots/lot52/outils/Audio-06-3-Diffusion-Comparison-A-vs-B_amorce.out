@@ -1,0 +1,24 @@
+==============================================================================
+Critere                                Bloc A (scratch)       Bloc B (SOTA)         
+==============================================================================
+
+-- Chaine AudioLDM (texte -> audio) --
+lignes de code coeur                   472 (A.1)              8 (B.4)               
+parametres (M)                         ~0.06 (A.1)            421 (B.4)             
+MCD qualite (dB)                       A.1: latent sigma 0.69 20.7 (distrib.)       
+dependance                             torch + torchaudio     diffusers + transforme
+
+-- Chaine vocodeur (mel -> waveform) --
+lignes de code coeur                   173 (A.2)              3 (B.5)               
+parametres (M)                         30.76 (A.2)            13.94 (B.5)           
+MCD qualite (dB)                       71.58 -> entrain.      8.93 (B.5)            
+latence inference                      selon subset (entrain. 25 ms chaud (B.5)     
+VRAM (GiB)                             CPU ou GPU modeste     0.11 (B.5)            
+dependance                             torch + torchaudio     transformers + torch  
+
+==============================================================================
+Notes :
+ - Bloc A mesure la *comprehension* (chaque couche est lisible et modifiable).
+ - Bloc B mesure la *production* (qualite native, latence, determinisme industriel).
+ - Le facteur ~59x d abstraction de B.4 vs A.1 documente la barriere du SOTA.
+==============================================================================

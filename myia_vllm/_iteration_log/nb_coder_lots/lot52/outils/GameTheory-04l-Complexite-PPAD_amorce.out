@@ -1,0 +1,18 @@
+Matching Pennies : Ligne joue 1/2 / 1/2, Colonne joue 1/2 / 1/2
+Pierre-papier-ciseaux : équilibre (1/3, 1/3, 1/3) pour les deux joueurs
+  n   supports par joueur     paires a tester
+  2                     3                   9
+  3                     7                  49
+  4                    15                 225
+  5                    31                 961
+  6                    63                3969
+  7                   127               16129
+  8                   255               65025
+  9                   511              261121
+ 10                  1023             1046529
+Graphe légal : True ; sources : 0, 4 ; puits : 2, 5
+Parité : nombre de sources (2) == nombre de puits (2)
+Depuis la source 0 : 0 -> 1 -> 2 (puits atteint)
+Graphe illégal (deux entrants) rejeté : True
+Contrôle positif (1/3, 1/3, 1/3) : VERIFIE — indifference dans les supports, aucune deviation profitable
+Contrôle négatif (1/2, 1/2, 0) : REJETE — Ligne : actions du support non indifferentes (-1/2, 1/2)

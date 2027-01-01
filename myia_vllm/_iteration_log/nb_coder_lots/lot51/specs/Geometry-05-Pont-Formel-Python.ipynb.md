@@ -103,6 +103,46 @@ Les regles ci-dessous sont **imperatives**.
   suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules`. Une note qui cite un
   compteur l'ecrit avec le nom d'abord (« nombre de noeuds : 1408 », « 4 enonces »).
 
+## Rectifications exigées (01/01, deuxième passage — constats du critique, 21:51:14Z)
+
+Les règles ci-dessous sont **impératives** ; elles reprennent, une par une, les constatations du critique sur le
+carnet livré. Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Cellule 15 — la rotation est une vraie rotation, et le verdict est calculé.** Un angle θ est déclaré comme
+   paramètre réel ; le carnet calcule `c = cos θ` et `s = sin θ` (`f64::cos`, `f64::sin`), **affiche** la valeur de
+   `c² + s²` et vérifie qu'elle vaut 1 à 1e-12 près ; l'hypothèse tournée est **reconstruite** en substituant
+   `(xa, ya)` et `(xc, yc)` par `c·x − s·y` et `s·x + c·y`. Le verdict « hypothèse inchangée » est **calculé** : il
+   résulte de l'évaluation de `perp_tourne − perp` pour l'angle choisi, et il n'est **jamais** un littéral `true`
+   imprimé. L'identité algébrique `perp_tourne − perp = (c² + s² − 1)·perp` peut être utilisée comme **seconde
+   route**, mais seulement **après** avoir établi `c² + s² = 1` pour l'angle retenu. Les **dérivées partielles**
+   de l'hypothèse par rapport à `xm` et `ym` dans la frame tournée sont calculées — la règle de la chaîne y fait
+   intervenir `−s` et `c` — et affichées sous la forme du carnet.
+2. **Cellule 12 — la forme du reste est obtenue par une seconde route, pas par une constante recopiée.** La forme
+   `(3/4)·(xm² + ym²)` n'entre dans le carnet **que comme un résultat** : le coefficient de `xm²`, celui de `ym²`,
+   celui de `xm·ym` et le terme constant sont **extraits du calcul du reste** (lecture des coefficients du
+   polynôme que le carnet a lui-même produit), et la valeur `3/4` est obtenue en **évaluant le reste en (1, 0) et en
+   (0, 1)** — c'est cette évaluation qui fournit le rationnel, jamais une constante lue dans une sortie de la
+   source (rectification 10).
+3. **Cellule 12 — les racines sont recalculées, pas recopiées.** Le carnet **recalcule** les deux racines de
+   `xm² + ym² = 0` (il en déduit `xm = ±i·ym`), construit son propre type complexe si nécessaire, et **vérifie**
+   que le reste s'annule en ces deux points (évaluation à 0). Le libellé imprimé est celui du carnet, sous sa
+   **propre forme** ; aucune chaîne de la source n'est recopiée dans le code.
+4. **Cellule 9 — la note et la sortie concordent.** La note markdown de la cellule 10 affirme que le certificat
+   « tient en trois cofacteurs » et qu'ils sont `xa − xc`, `ya − yc` et `1` ; la sortie réellement livrée par la
+   cellule 9 en compte **quatre** (le premier terme est `(−1)·(xa·xc + ya·yc)`). L'écart est **tranché** : soit la
+   note est réécrite pour décrire le certificat réellement livré (nombre de cofacteurs et forme), soit le
+   certificat est recomposé pour tenir en trois cofacteurs. Dans les deux cas, **la note et la sortie concordent**,
+   et la concordance est vérifiée dans le carnet (le nombre de cofacteurs affiché est comparé à celui annoncé par
+   la note).
+5. **Cellule 18 — la note de l'illustration est mise à jour.** La note affirme que « la sortie de l'illustration
+   reste symbolique en a » et qu'il faut substituer `a = 1` ; après l'édition de la cellule 17, qui sort déjà des
+   valeurs numériques pour `a = 1` (A = (3,0), C = (4,4), M = (7/2, 2), MB² = 65/4, MA² = 17/4), cette phrase est
+   **fausse**. Elle est réécrite pour décrire ce que la cellule 17 affiche réellement, ou la cellule 17 est rendue
+   symbolique en `a` — dans les deux cas, **la note et la sortie concordent**.
+6. **Règle générale — une note décrit la sortie du carnet.** Toute note markdown qui décrit la sortie d'une cellule
+   décrit **la sortie que le carnet livre** ; lorsque la sortie livrée diffère de celle de la source, l'écart est
+   tranché explicitement (note réécrite ou cellule rendue conforme), jamais laissé en suspens.
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.

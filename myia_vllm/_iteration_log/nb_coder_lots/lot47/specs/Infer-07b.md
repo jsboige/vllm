@@ -76,6 +76,28 @@ Les indices sont ceux du carnet source, à partir de 0. Les deux premiers consta
 3. **Cellule 24 — prose.** « Hors démonstration, elle fait une démonstration locale » se contredit, et « Elle répond en JSON » ne répond à rien. Écrire : « Sans requête externe, elle fait une démonstration locale et la compare au calcul de la section 2. »
 
 
+## Rectifications exigées (01/01, sixième passage — constats du critique, 21:54:15Z)
+
+Les règles ci-dessous sont **impératives** ; elles reprennent, une par une, les constatations du critique sur le
+carnet livré. Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Cellule 16 — la preuve du « chemin stable » passe par l'entrée publique.** L'assertion **n'appelle pas
+   directement** la forme stable : elle appelle `appliquer_match_en_ligne` sur un cas de **match nul** et compare le
+   résultat **obtenu par l'entrée publique** à la valeur attendue (celle de la forme stable). Une telle assertion
+   **échoue** si `appliquer_match_en_ligne` continuait à appeler la forme provisoire compilée en cellule 11 : elle
+   est donc **sensible à la liaison précoce**, ce qui est l'objet de la preuve. La forme stable et la forme
+   provisoire restent, dans le carnet, **deux fonctions distinctes et nommées**.
+2. **Cellule 25 — le rang est converti au moment du calcul, et la conversion sert.** La décision « match nul »
+   (`nul`) est prise sur les rangs **convertis en `f64`** (comparaison des valeurs converties), et non sur les chaînes.
+   La conversion est **effectivement utilisée** par la décision : elle n'est pas une variable morte ni un calcul
+   cosmétique. Le cas de test exercé — deux équipes de même rang écrites de deux façons différentes — le prouve.
+3. **Cellule 25 — le contrat accepte ce que `float()` de Python accepte.** Python applique `float()` aux chaînes :
+   `"2"` est accepté pour `beta`, et `{"mu": "25"}` est accepté pour `initial`. Le jumeau accepte de même une
+   chaîne JSON contenant un nombre (analysée, puis validée par `is_finite`), et **rejette** une chaîne non numérique
+   avec **le même message** que la source. Les cas `beta: "2"` et `initial: {"mu": "25"}` sont **exercés** dans le
+   carnet (valeur obtenue et statut), et les cas invalides (`"abc"`, `sigma <= 0`, `NaN`) rendent `invalid` comme
+   la source. Aucune de ces entrées n'est **rejetée** par un typage plus strict que celui de la source.
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.

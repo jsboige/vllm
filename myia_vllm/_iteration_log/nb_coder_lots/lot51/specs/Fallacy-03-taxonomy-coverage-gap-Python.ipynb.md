@@ -91,6 +91,24 @@ exercices, car cette page n'affiche **aucune** ligne d'exercice.
   suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules`. Une note qui cite un
   compteur l'ecrit avec le nom d'abord (« nombre de noeuds : 1408 », « 4 enonces »).
 
+## Rectifications exigées (01/01, deuxième passage — constat du critique, 21:48:06Z)
+
+Les règles ci-dessous sont **impératives** ; elles reprennent la constatation du critique sur le carnet livré.
+Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Cellule 2 — le recomptage des nœuds internes traite le `path` absent ou vide.** La source compte
+   `internals = total_nodes − len(leaves)` : une ligne dont le champ `path` est **absent ou vide** n'est **pas** une
+   feuille (le filtre de la source exige un `path` non vide), et elle est donc **comptée comme interne** par cette
+   formule. Le carnet applique **exactement** ce critère. Son **second recomptage** (une route indépendante qui
+   reclasse chaque nœud) classe de même un nœud de `path` vide ou absent parmi les **internes**, et il ne fait
+   **aucun accès indexé** sur un champ absent (le cas « en-tête + une ligne au `path` vide » ne doit **paniquer** ni
+   lever d'erreur) ; sur ce cas de figure, les deux routes **concordent** : `noeuds total = 1`, `feuilles = 0`,
+   `internes = 1`.
+2. **Cellule 2 — la feuille est définie comme dans la source.** Un nœud est une feuille si son `path` est non vide,
+   différent de `0`, et si **aucun autre** `path` ne commence par `path + "."`. Le carnet applique ce critère
+   littéralement ; le cas du `path` vide n'est pas traité comme une feuille, et il n'est pas traité non plus comme
+   un préfixe de quoi que ce soit.
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
