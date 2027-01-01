@@ -1,0 +1,25 @@
+router file: h2-results-arm-b.json; stages: {'a': 87, 'b': 4}; gated: 91/91
+router calls: 91; wall seconds: 47.7
+== R2 = SenseNova, ceiling 2048: alone [84, 83, 85, 82]; R1 alone [84, 85, 87, 86]
+   [primary] class equal to the bench's section: 79/91; misses that change a route: 0 []; defaulted: 0
+       confusions (true section, router): {('fr', 'qa'): 2, ('qa', 'fr'): 3, ('tools', 'fr'): 1, ('tools', 'qa'): 6}
+       routed: mean 86.25, min 85, max 87; on the 83: mean 78.25
+       L = +0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] -> holds
+       G = +0.69 (min -1, max +3); pairings above 0: 7, at or under 0: 9 -> no gain
+   [draft] class equal to the bench's section: 79/91; misses that change a route: 0 []; defaulted: 0
+       confusions (true section, router): {('fr', 'qa'): 2, ('qa', 'fr'): 3, ('tools', 'fr'): 1, ('tools', 'qa'): 6}
+       routed: mean 86.25, min 85, max 87; on the 83: mean 78.25
+       L = +0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] -> holds
+       G = +0.69 (min -1, max +3); pairings above 0: 7, at or under 0: 9 -> no gain
+== R2 = SenseNova, ceiling 16384: alone [85, 87, 85, 80]; R1 alone [84, 85, 87, 86]
+   [primary] class equal to the bench's section: 79/91; misses that change a route: 0 []; defaulted: 0
+       confusions (true section, router): {('fr', 'qa'): 2, ('qa', 'fr'): 3, ('tools', 'fr'): 1, ('tools', 'qa'): 6}
+       routed: mean 86.75, min 85, max 89; on the 83: mean 78.75
+       L = +0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] -> holds
+       G = +0.75 (min -1, max +4); pairings above 0: 8, at or under 0: 8 -> no gain
+   [draft] class equal to the bench's section: 79/91; misses that change a route: 0 []; defaulted: 0
+       confusions (true section, router): {('fr', 'qa'): 2, ('qa', 'fr'): 3, ('tools', 'fr'): 1, ('tools', 'qa'): 6}
+       routed: mean 86.75, min 85, max 89; on the 83: mean 78.75
+       L = +0 [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] -> holds
+       G = +0.75 (min -1, max +4); pairings above 0: 8, at or under 0: 8 -> no gain
+exit=0

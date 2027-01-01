@@ -1,0 +1,46 @@
+{
+ "2048": {
+  "primary": {
+   "class_equal": 79,
+   "route_changes": [],
+   "defaulted": 0,
+   "L": 0,
+   "word1": "holds",
+   "G": 0.688,
+   "word2": "no gain",
+   "routed_mean": 86.25
+  },
+  "draft": {
+   "class_equal": 79,
+   "route_changes": [],
+   "defaulted": 0,
+   "L": 0,
+   "word1": "holds",
+   "G": 0.688,
+   "word2": "no gain",
+   "routed_mean": 86.25
+  }
+ },
+ "16384": {
+  "primary": {
+   "class_equal": 79,
+   "route_changes": [],
+   "defaulted": 0,
+   "L": 0,
+   "word1": "holds",
+   "G": 0.75,
+   "word2": "no gain",
+   "routed_mean": 86.75
+  },
+  "draft": {
+   "class_equal": 79,
+   "route_changes": [],
+   "defaulted": 0,
+   "L": 0,
+   "word1": "holds",
+   "G": 0.75,
+   "word2": "no gain",
+   "routed_mean": 86.75
+  }
+ }
+}
