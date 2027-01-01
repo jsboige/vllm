@@ -39,8 +39,10 @@ and 88.70 seconds`` carries the memory and the seconds): the source check
 alone accepts them swapped (found in review of #1025). Where a capture regex
 reads something on the field's source lines, the value must be the same as
 what it read -- by the bench's rule (``same_as_reference``: the version as a
-string, anything else by its number; ``3.85 GiB`` ~ ``3.85``). A line the
-regex does not know gives no verdict here; the other checks decide.
+string, anything else by its number; ``3.85 GiB`` ~ ``3.85``; a capture that
+holds no number at all, as a string -- the grains launcher reads such
+fields, ``voltron_grains.py``). A line the regex does not know gives no
+verdict here; the other checks decide.
 
 ``boot`` reads the LAST boot of the log (the last ``startup.py`` banner that
 carries a version to the 'Application startup complete' that follows it; a
@@ -260,10 +262,20 @@ def source_check(values, data, sources):
 def same_as_reference(field, value, reference):
     """Same value as ``reference`` (what the capture regex read): the version
     as a string (a leading ``v`` tolerated), anything else by its number
-    (``3.85 GiB`` ~ ``3.85``, ``111542`` ~ ``111,542``). The bench scores with
+    (``3.85 GiB`` ~ ``3.85``, ``111542`` ~ ``111,542``); a capture that holds
+    no number at all (a name, a path) as a string. The bench scores with
     this rule: a value it refuses here is one the bench counts wrong."""
     if field == "version":
         return str(value).strip().lstrip("v") == str(reference).strip().lstrip("v")
+    # Numeric comparison is appropriate for quantities, not identifiers that
+    # happen to contain digits (paths, model names, commit IDs).
+    numeric_reference = isinstance(reference, (int, float)) and not isinstance(reference, bool)
+    if isinstance(reference, str):
+        numeric_reference = bool(re.fullmatch(
+            r"\s*[+-]?[\d,]+(?:\.\d+)?(?:\s*(?:x|GiB|MiB|GB|MB|seconds|second|s|tokens))?\s*",
+            reference, re.IGNORECASE))
+    if not numeric_reference:
+        return isinstance(value, str) and value.strip() == str(reference).strip()
     number = as_number(value)
     return number is not None and number == as_number(reference)
 

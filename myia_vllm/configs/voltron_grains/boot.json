@@ -1,0 +1,29 @@
+{
+  "name": "boot",
+  "about": "Les 8 champs du démarrage du moteur local (version, cache KV, concurrence, durées et mémoires de chargement), lus dans le dernier démarrage du journal du conteneur. Les captures lisent tout : le mini n'est appelé qu'en mesure (--ask all).",
+  "repo": "vllm",
+  "source": {"kind": "docker_logs", "container": "voltron-harness", "tail": 12000},
+  "narrow": [
+    {"segment": {"start": "\\[startup\\.py:\\d+\\].*version\\s+\\d", "end": "Application startup complete"}},
+    {"lines": {"keep_fields": true, "tail": 40}}
+  ],
+  "contract": {
+    "type": "extract",
+    "fields": ["version", "kv_cache_tokens", "max_concurrency", "weights_load_seconds", "model_load_memory", "model_load_seconds", "graph_capture_memory", "init_engine_seconds"],
+    "verbatim": true,
+    "instruction": "Extrais les champs suivants des Données : {fields}. version = la version de vLLM annoncée au démarrage ; kv_cache_tokens = la taille du cache KV du GPU en jetons, telle qu'elle est écrite ; max_concurrency = la concurrence maximum pour une requête, telle qu'elle est écrite ; weights_load_seconds = le temps de chargement des poids ; model_load_memory = la mémoire prise par le chargement du modèle, telle qu'elle est écrite ; model_load_seconds = la durée du chargement du modèle ; graph_capture_memory = la mémoire prise par la capture des graphes, telle qu'elle est écrite ; init_engine_seconds = la durée d'initialisation du moteur. Si un champ ne figure pas dans ces Données, mets null."
+  },
+  "fields": {
+    "version": {"source": "\\bversion\\s+\\d", "capture": "version\\s+(\\d[0-9A-Za-z.+]+)"},
+    "kv_cache_tokens": {"source": "GPU KV cache size", "capture": "GPU KV cache size:\\s*([\\d,]+)\\s*tokens"},
+    "max_concurrency": {"source": "Maximum concurrency for", "capture": "Maximum concurrency for [\\d,]+ tokens per request:\\s*([\\d.]+x)"},
+    "weights_load_seconds": {"source": "Loading weights took", "capture": "Loading weights took ([\\d.]+) seconds"},
+    "model_load_memory": {"source": "Model loading took", "capture": "Model loading took ([\\d.]+ GiB)"},
+    "model_load_seconds": {"source": "Model loading took", "capture": "Model loading took [\\d.]+ GiB memory and ([\\d.]+) seconds"},
+    "graph_capture_memory": {"source": "Graph capturing finished", "capture": "Graph capturing finished in [\\d.]+ secs, took ([\\d.]+ GiB)"},
+    "init_engine_seconds": {"source": "init engine \\(profile", "capture": "init engine \\(profile, create kv cache, warmup model\\) took ([\\d.]+) s"}
+  },
+  "max_stage": "b",
+  "budget": {"max_tasks": 1, "min_tasks": 1},
+  "admission": {"verdict": "PROMOTE", "measured_on": "2026-12-28", "why": "mesuré le 28/12 (issue #1026) : 8/8, 0 faux, 654 + 115 jetons mini, 1,3 s"}
+}
