@@ -3,7 +3,7 @@
 Grain: portage-rust/SymbolicAI -- lane myia-ai-01:vllm
 Cible : `MyIA.AI.Notebooks/SymbolicAI/SMT/Resharp/Resharp-01-Introduction-Rust.ipynb`
 
-Parent : #__LOT__
+Parent : 36437
 
 ## Objet
 
@@ -36,11 +36,24 @@ Les six cellules markdown (indices 0, 2, 4, 6, 7, 10) sont reprises mot pour mot
 
 **L'alignement à gauche.** `{:<12}` sur une chaîne en Python et en Rust donne le même remplissage à droite ; l'en-tête `{:<12}` + `" | "` + libellé donne les mêmes 12 colonnes. Les accolades littérales du motif (`{9}`) s'écrivent `{{9}}` dans `format!`.
 
-**Le motif affiché.** `motif.pattern` devient `motif.as_str()` ; le motif est construit par la même boucle (`for d in "123456789".chars() { lookaheads.push_str(&format!("(?=.*{})", d)); }`) et compilé par `Regex::new` en `match` (jamais `unwrap()` ni `expect()` : `Err(e) => panic!("motif … invalide : {}", e)` est la garde d'entrée).
+**Le motif affiché.** `motif.pattern` devient `motif.as_str()` ; le motif est construit par la même boucle (`for d in "123456789".chars() { lookaheads.push_str(&format!("(?=.*{})", d)); }`) et compilé par `Regex::new(...).ok()`, qui rend un `Option<Regex>` — jamais `unwrap()`, `expect()`, `panic!` ni `assert!`. Le corps qui se sert du motif se place sous `if let Some(motif) = motif { … };` (voir « Le bras d'erreur de `Regex::new` ») : un motif qui ne compilerait pas ne produit rien, et pour les motifs valides de la page les sorties sont inchangées.
 
 **La fin de cellule.** Mesuré : quand une cellule Rust se termine par un bloc `for … { … }` sans point-virgule, evcxr affiche la valeur unité `()` sur une ligne de sortie en plus (3 caractères de trop, cellules 1, 3 et 5). Le jumeau termine donc chaque cellule par `;` après son bloc.
 
 **Les exercices restent des stubs** qui renvoient `None` (`Option<String>`, `Option<bool>`) et impriment la phrase de la source ; aucune fonction n'est inventée.
+
+**Le bras d'erreur de `Regex::new` — la forme attendue.** Le motif est une constante du carnet : le bras d'erreur est impossible. Il ne s'écrit ni `panic!`, ni `assert!(false, …)`, ni `unwrap()`, ni `loop { match … break … }`. Forme attendue pour la cellule 1 (`motif_base`), la cellule 3 (`motif_presence`) et la cellule 5 (`motif_5_avant_7`) :
+
+```rust
+let motif_base = Regex::new(r"[1-9]{9}").ok();
+if let Some(motif_base) = motif_base {
+    // les impressions qui utilisent le motif, for ligne in &lignes { … }; compris
+};
+```
+
+soit `Regex::new(...).ok()` (ou `Regex::new(&format!(…)).ok()`) suivi de `if let Some(nom) = nom { … };` autour des impressions qui se servent du motif ; le bloc est vide quand le motif est `None`. Les sorties du cas valide ne changent pas.
+
+**Le commentaire `TODO` de la cellule 9** perd la graphie Python : `// TODO : renvoyer true si et seulement si a precede b dans la ligne.` (`True` devient `true` ; la cellule 8 garde son commentaire tel quel).
 
 ## Amorce du spécifieur — EXÉCUTÉE le 01/01 sur le siège ai-01
 
@@ -81,7 +94,7 @@ Contrôle exécuté le 01/01 sur le siège ai-01, la source Python rejouée dans
 - **Prose.** Les six cellules markdown sont reprises **intégralement**, aux exceptions documentées ci-dessous ; aucune autre reformulation ; **aucune API Python dans la prose ni dans un commentaire** (ni `` `re` ``, ni `re.compile`, ni `fullmatch`, ni `return None`).
 - **Registre des jumeaux Rust (règle du coordinateur du 30/12).** Aucune fiche de paire n'existe (mesuré) : la PR de livraison crée la **fiche de paire** par la clé `rust:` — `python scripts/notebook_tools/rust_twin_registry.py write --rust MyIA.AI.Notebooks/SymbolicAI/SMT/Resharp/Resharp-01-Introduction-Rust.ipynb --note "<phrase mesurée>"` — puis l'**attestation de parité** première main (`scripts/notebook_tools/check_twin_parity.py --update --pair "<nom>" --by <lane>`), **après** le commit du carnet (l'outil compare au blob de HEAD), puis l'entrée `rust_conformance.d/resharp-01-introduction.yaml` avec **une mesure par cellule comparée** (cinq).
 - **Lien entrant.** La cellule markdown 0 de la **source** garde son texte et gagne, à la fin (après une ligne vide), la ligne « **Jumeau Rust** : [Resharp-01-Introduction-Rust](Resharp-01-Introduction-Rust.ipynb). » — la source n'a pas de ligne de navigation, c'est cette ligne qui porte le lien. La cellule 0 du **jumeau** reprend celle de la source avec les exceptions 1 à 4 ci-dessous et se termine par « **Jumeau Python** : [Resharp-01-Introduction-Python](Resharp-01-Introduction-Python.ipynb). » (à la place de la ligne « **Jumeau Rust** »). Dans le `README.md` du dossier, la ligne 17 (tableau) reçoit ` · [jumeau Rust](Resharp-01-Introduction-Rust.ipynb)` après le lien de la page (forme mesurée sur une ligne de tableau : `[page](…-Python.ipynb) · [jumeau Rust](…-Rust.ipynb)`) ; les lignes 56 et 60, qui décrivent la page Python, ne changent pas.
-- **Exécution intégrale** sous le kernelspec `rust`, zéro erreur, aucun `execution_count` nul, aucune cellule terminée par une expression de type unité ; `git diff --check` propre ; `check_rust_notebook_contract.py` et `check_rust_conformance.py` passent. Aucun `panic!`, `todo!`, `unimplemented!`, `unreachable!`, `#[allow]`, ni `unwrap()`/`expect()` (le `panic!` de garde d'entrée de `Regex::new`, avec son message, est admis ; il ne doit pas être seul dans sa cellule). Le grain est clos sur une PR vérifiée, pas sur une tentative.
+- **Exécution intégrale** sous le kernelspec `rust`, zéro erreur, aucun `execution_count` nul, aucune cellule terminée par une expression de type unité ; `git diff --check` propre ; `check_rust_notebook_contract.py` et `check_rust_conformance.py` passent. Aucun `panic!`, `assert!`, `todo!`, `unimplemented!`, `unreachable!`, `#[allow]`, ni `unwrap()`/`expect()` : le bras d'erreur de `Regex::new` est traité par une valeur neutre (`Option<Regex>` puis `if let Some`, voir « Le bras d'erreur de `Regex::new` »). Le grain est clos sur une PR vérifiée, pas sur une tentative.
 
 ## Prose — les exceptions, numérotées
 
@@ -118,8 +131,8 @@ Les six cellules markdown sont reprises mot pour mot, aux exceptions documentée
 
 - **Aucune API Python dans la prose ni dans un commentaire** : ni `re`, ni `re.compile`, ni `fullmatch`, ni `return None`, ni le nom d'une fonction de la bibliothèque standard de la source. La prose et les commentaires nomment des objets Rust ; aucun identifiant cité n'est absent du code (les noms de la source gardés sont les fonctions des exercices).
 - **Une seule dépendance** : `fancy-regex` 0.21.0 ; la crate `regex` n'est **pas** une dépendance du jumeau (elle refuse les assertions d'anticipation, la page les utilise).
-- **Interdits dans le code** : `panic!` hors garde d'entrée (le `match Regex::new` gardé par `panic!("… : {}", e)` est admis), `todo!`, `unimplemented!`, `unreachable!`, `#[allow]`, `unwrap()`, `expect()`.
-- **Aucune assertion ajoutée** : la source n'en a pas.
+- **Interdits dans le code** : `panic!`, `assert!` (y compris `assert!(false, …)` et `debug_assert!`), `todo!`, `unimplemented!`, `unreachable!`, `#[allow]`, `unwrap()`, `expect()`.
+- **Aucune assertion ajoutée** : la source n'en a pas ; le bras `Err` de `Regex::new` rend une valeur neutre, jamais `assert!(false, …)`.
 - **Parité.** Le carnet ne parle pas de sa vérification : ni numéro de cellule de la source, ni « comme en Python ».
 - **Annexes de vérification.** Le carnet livré ne porte aucun élément de sa propre vérification : ni tableau d'empreintes par cellule, ni section « source / livrable », ni liste de conformité.
 - **Prose.** Reprise mot pour mot aux exceptions 1 à 6 de « Prose » ; aucune autre reformulation.
