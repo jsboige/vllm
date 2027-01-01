@@ -1,0 +1,45 @@
+FAIL: 44 NEW finding(s) vs baseline (imputables au diff):
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-01-Sendov-Lean-Python.ipynb -> ../../../Search/Part1-Foundations/InformedSearch/Search-03e-AStar-Optimality-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-02b-Entropie-Shannon-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-02b-Entropie-Shannon-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-02b-Entropie-Shannon-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-04-PFR-Primitives-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-04-PFR-Primitives-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-04-PFR-Primitives-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-05-KLS-Lean-Python.ipynb -> ../../../SciencesCalcul/Informatique/InformationTheory/MIMO-02-Detection-Flips-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-12-Sensitivity-Theorem-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-12c-Tensor-Product-Representations-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-12-Sensitivity-Theorem-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-12c-Tensor-Product-Representations-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python_en.ipynb -> ../../../SymbolicAI/Lean/Lean-12-Sensitivity-Theorem-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python_en.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Python_en.ipynb -> ../../../SymbolicAI/Lean/Lean-12c-Tensor-Product-Representations-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-12-Sensitivity-Theorem-Lean-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06-Sensibilite-2026-Lean-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-12c-Tensor-Product-Representations-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06b-Sensibilite-2026-Lean.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-06b-Sensibilite-2026-Lean_en.ipynb -> ../../../SymbolicAI/Lean/Lean-12b-Sensitivity-Theorem-Lean.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-09-Tuilage-Aperiodique-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-09-Tuilage-Aperiodique-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-09-Tuilage-Aperiodique-Python_en.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-09-Tuilage-Aperiodique-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-20-Capstone-Digestions-Tao-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-CSharp.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Python.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-19-Detection-MIMO-Index-Python.ipynb
+  [link_404] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Rust.ipynb -> ../../../SymbolicAI/Lean/Lean-19d-Inference-Bayesian-Beta-Binomial-Python.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-CSharp.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Python.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19b-Borne-Chernoff-Rust.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-CSharp.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Python.ipynb
+  [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Rust.ipynb
