@@ -246,10 +246,16 @@ class KeyGuardTest(unittest.TestCase):
         for _ in range(5):
             run(guard, "POST", path)
         current = self.dir / "key_guard_refusals.jsonl"
+        previous = self.dir / "key_guard_refusals.jsonl.1"
         kept = self.journal()
         self.assertEqual(len(kept), 2)
-        self.assertEqual(current.stat().st_size + (self.dir / "key_guard_refusals.jsonl.1").stat().st_size,
-                         2 * current.stat().st_size)
+        # Une ligne depasse le plafond de 300 octets : chaque ecriture fait tourner le journal,
+        # une ligne par fichier.  Leur longueur varie de quelques octets avec la representation
+        # de `ts` (round(time.time(), 3) perd ses zeros de fin), donc on compte les lignes.
+        self.assertGreaterEqual(current.stat().st_size, 300)
+        self.assertGreaterEqual(previous.stat().st_size, 300)
+        self.assertEqual(len(current.read_text(encoding="utf-8").splitlines()), 1)
+        self.assertEqual(len(previous.read_text(encoding="utf-8").splitlines()), 1)
         self.assertFalse((self.dir / "key_guard_refusals.jsonl.2").exists())
         self.assertEqual([line["path"] for line in kept], [path, path])
 
