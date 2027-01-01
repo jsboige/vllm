@@ -1,0 +1,47 @@
+cells to execute: 13 of 36
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:5491:790b:f363:94fe]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:2d16:663a:55f5:d5aa]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:4444:96b8:221d:5ae2]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:e572:f5bd:c1e2:4d07]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::4e23:6d8b:e882:c0d1%4]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://192.168.0.47:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[::1]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::e99d:5d72:97e1:f621%26]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.23.176.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::70d1:4d6b:a6b8:ab32%47]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.28.0.1:2054
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\vllm\.tmp\cs_s42\MyIA.AI.Notebooks\SciencesCalcul\Informatique\Automata
+warm-up done
+  cell  1/13 idx  2 outs=3 1.4s
+  cell  2/13 idx  5 outs=9 0.2s
+  cell  3/13 idx  8 outs=1 0.2s
+  cell  4/13 idx 10 outs=4 0.1s
+  cell  5/13 idx 13 outs=1 0.1s
+  cell  6/13 idx 15 outs=11 0.1s
+  cell  7/13 idx 18 outs=4 5.7s
+  cell  8/13 idx 21 outs=1 0.1s
+  cell  9/13 idx 24 outs=5 0.1s
+  cell 10/13 idx 26 outs=5 0.1s
+  cell 11/13 idx 28 outs=2 0.1s
+  cell 12/13 idx 30 outs=5 0.1s
+  cell 13/13 idx 33 outs=4 0.2s
+written: D:\vllm\.tmp\cyc1345\lot42\replay_GOL-10.ipynb
+cells with output differences: 0

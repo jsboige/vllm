@@ -1,0 +1,28 @@
+fichiers : 26
+  neuf     CRLF    0 ->    0 | LF      0 ->   1481 | GOL-10-Fractran-CSharp.ipynb
+  modifie  CRLF    0 ->    0 | LF   1396 ->   1396 | GOL-10-Fractran-Python.ipynb
+  modifie  CRLF    0 ->    0 | LF    259 ->    259 | README.md
+  neuf     CRLF    0 ->    0 | LF      0 ->    939 | ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb
+  modifie  CRLF    0 ->    0 | LF   1016 ->   1016 | ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb
+  modifie  CRLF    0 ->    0 | LF    116 ->    116 | README.md
+  neuf     CRLF    0 ->    0 | LF      0 ->   2338 | LANGLANDS-07-chabauty-kim-iwasawa-CSharp.ipynb
+  modifie  CRLF    0 ->    0 | LF   1737 ->   1737 | LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb
+  modifie  CRLF    0 ->    0 | LF     80 ->     80 | README.md
+  neuf     CRLF    0 ->    0 | LF      0 ->   1010 | Argumentation-06g-Evidences-Residuelles-CSharp.ipynb
+  modifie  CRLF    0 ->    0 | LF   1126 ->   1126 | Argumentation-06g-Evidences-Residuelles-Python.ipynb
+  modifie  CRLF    0 ->    0 | LF     27 ->     27 | README.md
+  neuf     CRLF    0 ->    0 | LF      0 ->   1663 | Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb
+  modifie  CRLF    0 ->    0 | LF   1594 ->   1595 | Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb
+  modifie  CRLF    0 ->    0 | LF    933 ->    933 | README.md
+  modifie  CRLF    0 ->    0 | LF     11 ->     14 | analyse-18-paperlib-schwarz-domain-decomposition-lean.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     14 | 0002-2027-01-01-myia-ai-01-vllm.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     22 | 0003-2027-01-01-myia-ai-01-vllm.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     11 | argumentation-06g-evidences-residuelles-c.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->      6 | 0001-2027-01-01-myia-ai-01-vllm.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     11 | gol-10-fractran-c.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->      6 | 0001-2027-01-01-myia-ai-01-vllm.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     11 | langlands-07-chabauty-kim-iwasawa-c.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->      6 | 0001-2027-01-01-myia-ai-01-vllm.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->     11 | lean-47-ultrafiltres-tao-sheydvasser-c.yaml
+  neuf     CRLF    0 ->    0 | LF      0 ->      6 | 0001-2027-01-01-myia-ai-01-vllm.yaml
+fichiers dont le nombre de CRLF a change : 0

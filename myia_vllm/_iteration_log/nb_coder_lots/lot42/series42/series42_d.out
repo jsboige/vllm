@@ -1,0 +1,7 @@
+=== ANALYSE-18 rc=0 | portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : [] | bloquantes en echec : 0 | consultatives en echec : 0
+=== Argumentation-06g rc=0 | portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : [] | bloquantes en echec : 0 | consultatives en echec : 0
+=== GOL-10 rc=0 | portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : [] | bloquantes en echec : 0 | consultatives en echec : 0
+=== LANGLANDS-07 rc=0 | portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : [] | bloquantes en echec : 0 | consultatives en echec : 0
+=== Lean-47 rc=0 | portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : [] | bloquantes en echec : 0 | consultatives en echec : 0
+FIN
+exit=0

@@ -1,0 +1,7 @@
+66a67
+>   [link_404] MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb -> ../../SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-Python.ipynb
+83c84,85
+< FAIL: 82 NEW finding(s) vs baseline (imputables au diff):
+---
+> FAIL: 59 NEW finding(s) vs baseline (imputables au diff):
+> WARN: 24 NEW finding(s) hors diff (non imputables a cette PR, ne blocquent pas):

@@ -1,0 +1,38 @@
+origin/main 4b6c5797e982
+merge main rc 0 | conflits []
+tete : d197638fb4 Merge remote-tracking branch 'origin/main' into ai01-vllm/series-csharp-42
+fichiers de la série (origin/main..HEAD) : 26
+=== cellules du jumeau Python touchées (contre origin/main) ===
+  GOL-10-Fractran-Python.ipynb                                   | meme longueur | cellules Python 36 -> 36 | touchees [0] | C# : 36 cellules dont 13 de code
+  ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.i | meme longueur | cellules Python 29 -> 29 | touchees [0] | C# : 29 cellules dont 8 de code
+  LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb                 | meme longueur | cellules Python 34 -> 34 | touchees [1, 33] | C# : 34 cellules dont 16 de code
+  Argumentation-06g-Evidences-Residuelles-Python.ipynb           | meme longueur | cellules Python 28 -> 28 | touchees [0] | C# : 28 cellules dont 9 de code
+  Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb              | meme longueur | cellules Python 33 -> 33 | touchees [0] | C# : 33 cellules dont 9 de code
+=== README : lignes differentes (contre origin/main) ===
+  Informatique/README.md                                       | 3 ligne(s)
+        -| GOL-10 | [GOL-10-Fractran-Python](GOL-10-Fractran-Python.ipynb) · [jumeau Rust](GOL-10-Fractran-Rust.ipynb) | Calculer avec des fractions : registres premiers, Fibonac
+        +| GOL-10 | [GOL-10-Fractran-Python](GOL-10-Fractran-Python.ipynb) · [jumeau Rust](GOL-10-Fractran-Rust.ipynb) · [jumeau C#](GOL-10-Fractran-CSharp.ipynb) | Calculer avec
+        
+  Mathematiques/README.md                                      | 3 ligne(s)
+        -| 18 | [ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python](ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb) · [jumeau Rust](ANALYSE-18-Pape
+        +| 18 | [ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python](ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb) · [jumeau Rust](ANALYSE-18-Pape
+        
+  Mathematiques/README.md                                      | 3 ligne(s)
+        -| 07 | [LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb](LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb) · [jumeau Rust](LANGLANDS-07-chabauty-kim-iwasawa-Rust.ipynb) | Z
+        +| 07 | [LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb](LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb) · [jumeau Rust](LANGLANDS-07-chabauty-kim-iwasawa-Rust.ipynb) · [
+        
+  ArgumentAnalysis/README.md                                   | 3 ligne(s)
+        -| 06g | [Évidences résiduelles](Argumentation-06g-Evidences-Residuelles-Python.ipynb) · [jumeau Rust](Argumentation-06g-Evidences-Residuelles-Rust.ipynb) | Énumérer les 
+        +| 06g | [Évidences résiduelles](Argumentation-06g-Evidences-Residuelles-Python.ipynb) · [jumeau Rust](Argumentation-06g-Evidences-Residuelles-Rust.ipynb) · [jumeau C#](A
+        
+  SymbolicAI/README.md                                         | 3 ligne(s)
+        -| 47 | [Lean-47-Ultrafiltres-Tao-Sheydvasser-Python](Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb) · [jumeau Rust](Lean-47-Ultrafiltres-Tao-Sheydvasser-Rust.ipynb) 
+        +| 47 | [Lean-47-Ultrafiltres-Tao-Sheydvasser-Python](Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb) · [jumeau Rust](Lean-47-Ultrafiltres-Tao-Sheydvasser-Rust.ipynb) 
+        
+=== garde de parité, après la mise au niveau ===
+[parite ANALYSE-18-PaperLib-Schwarz-Domain-Decompositi] rc=0 Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite Argumentation-06g-Evidences-Residuelles C#    ] rc=0 Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite GOL-10-Fractran C#                            ] rc=0 Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite LANGLANDS-07-chabauty-kim-iwasawa C#          ] rc=0 Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite Lean-47-Ultrafiltres-Tao-Sheydvasser C#       ] rc=0 Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+statut : propre

@@ -1,0 +1,162 @@
+[
+ {
+  "gate": "coord-refs",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "hits": []
+  }
+ },
+ {
+  "gate": "foreign-script",
+  "ok": true,
+  "detail": {
+   "hits": []
+  }
+ },
+ {
+  "gate": "secrets",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "source_hits": [],
+   "build_hits": []
+  }
+ },
+ {
+  "gate": "language-info",
+  "ok": true,
+  "detail": {
+   "canon": "13.0",
+   "built": "13.0"
+  }
+ },
+ {
+  "gate": "kernelspec",
+  "ok": true,
+  "detail": {
+   "built": ".net-csharp",
+   "executed": ".net-csharp",
+   "tag": ".net-csharp"
+  }
+ },
+ {
+  "gate": "machine-path",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "source_hits": [],
+   "build_hits": []
+  }
+ },
+ {
+  "gate": "svg-display",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "source_hits": [],
+   "build_hits": []
+  }
+ },
+ {
+  "gate": "unit-result",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "unmeasured-output",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "notebook-size",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "bytes": 59232,
+   "limit": 2097152,
+   "twin_bytes": 53764,
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "dead-links",
+  "ok": true,
+  "detail": {
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "uncommented-code",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "cells": [],
+   "flagged": 0,
+   "findings": []
+  }
+ },
+ {
+  "gate": "prose-counts",
+  "ok": true,
+  "detail": {
+   "measured": true
+  }
+ },
+ {
+  "gate": "prose-anchor",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "cells": [],
+   "flagged": 0,
+   "source_flagged": 3,
+   "anchored_by_section": 0,
+   "inherited": [
+    "cellule 23 : « 0.84 »",
+    "cellule 23 : « 0.90 »",
+    "cellule 31 : « 10.46 »"
+   ],
+   "findings": []
+  }
+ },
+ {
+  "gate": "figure-geometry",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "culture-decimal",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "compared": 13,
+   "cells": [],
+   "findings": []
+  }
+ },
+ {
+  "gate": "csharp-hygiene",
+  "ok": true,
+  "detail": {
+   "measured": true,
+   "blocking": false,
+   "advisory": true,
+   "cells": [],
+   "findings": []
+  }
+ }
+]

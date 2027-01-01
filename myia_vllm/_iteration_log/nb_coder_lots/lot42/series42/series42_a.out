@@ -1,0 +1,38 @@
+main dd2c8b0909ba | branche ai01-vllm/series-csharp-42
+-- merge -schwarz-domain-decom-6d6653 | rc 0 | conflits []
+   commit : 5086f8f864 Merge nbcoder/auto-36382-analyse-18-paperlib-schwarz-domain-decom-6d6653 into ai01-vllm/series-csha
+-- merge evidences-residuelles-589fa5 | rc 0 | conflits []
+   commit : 622ddaa84a Merge nbcoder/auto-36382-argumentation-06g-evidences-residuelles-589fa5 into ai01-vllm/series-cshar
+-- merge ol-10-fractran-csharp-4c2371 | rc 0 | conflits []
+   commit : d8c20e3b11 Merge nbcoder/auto-36382-gol-10-fractran-csharp-4c2371 into ai01-vllm/series-csharp-42
+-- merge ty-kim-iwasawa-csharp-36ac98 | rc 0 | conflits []
+   commit : 456eb689bc Merge nbcoder/auto-36382-langlands-07-chabauty-kim-iwasawa-csharp-36ac98 into ai01-vllm/series-csha
+-- merge s-tao-sheydvasser-csh-1bcac4 | rc 0 | conflits []
+   commit : ef4b9dd1d3 Merge nbcoder/auto-36382-lean-47-ultrafiltres-tao-sheydvasser-csh-1bcac4 into ai01-vllm/series-csha
+=== fichiers de la serie ===
+MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-Python.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/README.md
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/README.md
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-CSharp.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb
+MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/README.md
+MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb
+MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-Python.ipynb
+MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/README.md
+MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb
+MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb
+MyIA.AI.Notebooks/SymbolicAI/Lean/README.md
+scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0002-2027-01-01-myia-ai-01-vllm.yaml
+scripts/notebook_tools/twin_pairs.d/argumentation-06g-evidences-residuelles-c.yaml
+scripts/notebook_tools/twin_pairs.d/argumentation-06g-evidences-residuelles-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+scripts/notebook_tools/twin_pairs.d/gol-10-fractran-c.yaml
+scripts/notebook_tools/twin_pairs.d/gol-10-fractran-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+scripts/notebook_tools/twin_pairs.d/langlands-07-chabauty-kim-iwasawa-c.yaml
+scripts/notebook_tools/twin_pairs.d/langlands-07-chabauty-kim-iwasawa-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+scripts/notebook_tools/twin_pairs.d/lean-47-ultrafiltres-tao-sheydvasser-c.yaml
+scripts/notebook_tools/twin_pairs.d/lean-47-ultrafiltres-tao-sheydvasser-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+
+statut : propre

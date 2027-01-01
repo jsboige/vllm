@@ -1,0 +1,50 @@
+cells to execute: 16 of 34
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:5491:790b:f363:94fe]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:2d16:663a:55f5:d5aa]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:4444:96b8:221d:5ae2]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:e572:f5bd:c1e2:4d07]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::4e23:6d8b:e882:c0d1%4]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://192.168.0.47:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[::1]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::e99d:5d72:97e1:f621%26]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.23.176.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::70d1:4d6b:a6b8:ab32%47]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.28.0.1:2054
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\vllm\.tmp\cs_s42\MyIA.AI.Notebooks\SciencesCalcul\Mathematiques\Langlands
+warm-up done
+  cell  1/16 idx  3 outs=3 1.6s
+  cell  2/16 idx  5 outs=9 0.2s
+  cell  3/16 idx  7 outs=5 0.1s
+  cell  4/16 idx  9 outs=3 0.3s
+  cell  5/16 idx 11 outs=21 0.2s
+  cell  6/16 idx 13 outs=13 0.2s
+  cell  7/16 idx 15 outs=16 0.1s
+  cell  8/16 idx 17 outs=18 0.5s
+  cell  9/16 idx 19 outs=29 2.3s
+  cell 10/16 idx 21 outs=20 0.1s
+  cell 11/16 idx 25 outs=0 0.2s
+  cell 12/16 idx 26 outs=8 0.1s
+  cell 13/16 idx 29 outs=0 0.1s
+  cell 14/16 idx 30 outs=0 0.1s
+  cell 15/16 idx 31 outs=0 0.0s
+  cell 16/16 idx 32 outs=0 0.0s
+written: D:\vllm\.tmp\cyc1345\lot42\replay_LANGLANDS-07.ipynb
+cells with output differences: 0

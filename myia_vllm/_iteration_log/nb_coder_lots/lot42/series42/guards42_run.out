@@ -1,0 +1,18 @@
+worktree D:/vllm/.tmp/cs_s42 | merge-base 4b6c5797e982 | notebooks 10
+== nav chain rc=1 :   [link_404] MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-48-MORPH-Compilateur-De-Proofs-Lean-Python.ipynb -> ../../SciencesCalcul/Mathematiques/Riemann200/16-ce-que-lean-enonce-vraiment.ipynb
+== navlinks rc=1 : 
+== density rc=0 :   [1049/1200] (standard) md%=41.4 MyIA.AI.Notebooks\SciencesCalcul\Mathematiques\Langlands\LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb
+== hier rc=0 : === drift: +0 across 0 notebook(s), 38 burned down ===
+== render rc=0 : {"readmes": 5, "base_brut": 497, "head_brut": 502, "base_manque": 0, "head_manque": 0, "scan_errors": 0}
+== form rc=0 : Dégradations dans la PR: 0
+== cited rc=0 : jetons non resolus : 0 (nouveaux hors baseline : 0)
+== uncomm rc=0 : 10 carnet(s) dans le perimetre | 0 cellule(s) signalee(s) dans 0 carnet(s)
+== collapse rc=0 : base origin/main -> merge-base 4b6c5797e982 | 10 changed notebooks | 0 flagged | 0 justified in body (7482 chars read) | 0 unaddressed
+== md-GOL-10-Fractran- rc=0 : [STATS]    md_cells base=23 head=23 stable=True | normalized_chars base=14470 head=14511 | findings=0
+== md-ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean- rc=0 : [STATS]    md_cells base=21 head=21 stable=True | normalized_chars base=22724 head=22803 | findings=0
+== md-LANGLANDS-07-chabauty-kim-iwasawa- rc=0 : [STATS]    md_cells base=18 head=18 stable=True | normalized_chars base=13678 head=13796 | findings=0
+== md-Argumentation-06g-Evidences-Residuelles- rc=0 : [STATS]    md_cells base=19 head=19 stable=True | normalized_chars base=20473 head=20538 | findings=0
+== md-Lean-47-Ultrafiltres-Tao-Sheydvasser- rc=0 : [STATS]    md_cells base=24 head=24 stable=True | normalized_chars base=48870 head=48932 | findings=0
+== orphans rc=0 : Attestations examinees : 6 ; orphelines bloquantes : 0 ; avertissements : 0 ; metadonnees seules : 0
+guards bad: 2
+exit=1

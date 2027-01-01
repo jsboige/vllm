@@ -1,0 +1,43 @@
+cells to execute: 9 of 28
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:5491:790b:f363:94fe]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:2d16:663a:55f5:d5aa]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:4444:96b8:221d:5ae2]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[2a01:cb14:11a:e100:e572:f5bd:c1e2:4d07]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::4e23:6d8b:e882:c0d1%4]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://192.168.0.47:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[::1]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::e99d:5d72:97e1:f621%26]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.23.176.1:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://[fe80::70d1:4d6b:a6b8:ab32%47]:2054
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://172.28.0.1:2054
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: D:\vllm\.tmp\cs_s42\MyIA.AI.Notebooks\SymbolicAI\ArgumentAnalysis\Argumentation-06-JTMS
+warm-up done
+  cell  1/9 idx  3 outs=3 1.3s
+  cell  2/9 idx  6 outs=3 0.2s
+  cell  3/9 idx  9 outs=6 0.3s
+  cell  4/9 idx 11 outs=1 0.2s
+  cell  5/9 idx 14 outs=6 0.2s
+  cell  6/9 idx 16 outs=3 0.1s
+  cell  7/9 idx 19 outs=4 0.2s
+  cell  8/9 idx 21 outs=6 0.1s
+  cell  9/9 idx 24 outs=1 0.1s
+written: D:\vllm\.tmp\cyc1345\lot42\replay_Argumentation-06g.ipynb
+cells with output differences: 0

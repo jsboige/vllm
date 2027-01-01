@@ -1,0 +1,8 @@
+merge-base 4b6c5797e982 | origin/main 4b6c5797e982
+cône identique sur les deux worktrees : 6 dossier(s)
+navchain  serie  rc=1 | 14046 car. | dernière ligne :   [link_404] MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-48-MORPH-Compilateur-De-Proofs-Lean-Python.ipynb -> ../../SciencesCalcul/Mathematiques/Riemann200/
+navchain  base   rc=1 | 13775 car. | dernière ligne :   [unreachable] MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-Onto-03-Vertus-SKOS-Python.ipynb
+   >>> navchain : sorties DIFFERENTES (14046 vs 13775)
+navlinks  serie  rc=1 | 0 car. | dernière ligne : 
+navlinks  base   rc=1 | 0 car. | dernière ligne : 
+   >>> navlinks : sorties IDENTIQUES octet pour octet

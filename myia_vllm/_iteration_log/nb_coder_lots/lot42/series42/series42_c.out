@@ -1,0 +1,17 @@
+=== ANALYSE-18
+   [tapis] carnet construit : nb_36382_built.ipynb | differences de sorties : 0 
+   [rejeu] rc=0 | cells with output differences: 0
+=== Argumentation-06g
+   [tapis] carnet construit : nb_36382_built.ipynb | differences de sorties : 0 
+   [rejeu] rc=0 | cells with output differences: 0
+=== GOL-10
+   [tapis] carnet construit : nb_36382_built.ipynb | differences de sorties : 0 
+   [rejeu] rc=0 | cells with output differences: 0
+=== LANGLANDS-07
+   [tapis] carnet construit : nb_36382_built.ipynb | differences de sorties : 0 
+   [rejeu] rc=0 | cells with output differences: 0
+=== Lean-47
+   [tapis] carnet construit : nb_36382_built.ipynb | differences de sorties : 0 
+   [rejeu] rc=0 | cells with output differences: 0
+FIN
+exit=0

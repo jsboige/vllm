@@ -1,0 +1,70 @@
+date: '2027-01-01'
+by: myia-ai-01:vllm
+python_sha: 4e4aa0d2335615be2f2e2cc24a406ed9e7783e70
+csharp_sha: a26eac088b1a676fce1d881c86dbf7e33aefe884
+content_python_sha: e89b47530230f4d1822f1a65825aec71e09f72bda5114ed200205f044c602a51
+content_csharp_sha: 606bb5c410b9b50a9f0413ed2ff4ed71bc8c0ada177cfd259a2d7432b4533543
+rust_sha: 54317416d7732ef37a64a095f9271df8482c5618
+content_rust_sha: 6d1359e2f3ba6dfeb615175436c0939784a46547b054fd9c43445ca96c71a34b
+reason: 'Relu a la main sur l''arbre de la serie : le cote C# (ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb,
+  29 cellules dont 8 de code) a ete rejoue dans un noyau .net-csharp neuf sur ce siege
+  -- 8 cellules de code, 0 erreur, sorties identiques a celles du tapis (0 difference
+  cellule par cellule) ; 17 portes du harnais vertes sur ce jumeau ; le verdict du
+  critique independant est lu (approve, sans constat). Le cote C# a ete declare dans
+  la fiche de la paire par cette lane (chemin, moteur, entree, ecart de livraison)
+  : le grain de livraison n''inscrit pas le cote C#, et l''attestation 0002 du grain
+  (auto:nav_filter, mesure) ne porte aucune empreinte C# ; l''organe exige donc une
+  attestation de premiere main. Cote Python : la seule difference mesuree par l''organe
+  est l''ajout du lien « jumeau C# » dans la navigation, accompagne de la ligne «
+  jumeau C# » du README de la famille ; le reste du carnet (cellules, code, sorties,
+  ordre, prose) est inchange. Cote Rust : inchange (mesure de l''organe), non relu
+  dans cette attestation.'
+audit_kind: manual
+
+sceau : 024b9d3707 chore(twin-parity): attester la paire ANALYSE-18 du lot C# n°42 sur l'arbre de la série
+fichiers de la série : 28
+    MyIA.AI.Notebooks/ML/ApprentissageParRenforcement/README.md
+    MyIA.AI.Notebooks/ML/Vision/CV-06c-Detection-Dazzle-Garment-StyleTransfer-Python.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-Python.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/README.md
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/README.md
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-CSharp.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-Python.ipynb
+    MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/README.md
+    MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb
+    MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-Python.ipynb
+    MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/README.md
+    MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb
+    MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb
+    MyIA.AI.Notebooks/SymbolicAI/Lean/README.md
+    scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean.yaml
+    scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0002-2027-01-01-myia-ai-01-vllm.yaml
+    scripts/notebook_tools/twin_pairs.d/analyse-18-paperlib-schwarz-domain-decomposition-lean/0003-2027-01-01-myia-ai-01-vllm.yaml
+    scripts/notebook_tools/twin_pairs.d/argumentation-06g-evidences-residuelles-c.yaml
+    scripts/notebook_tools/twin_pairs.d/argumentation-06g-evidences-residuelles-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+    scripts/notebook_tools/twin_pairs.d/gol-10-fractran-c.yaml
+    scripts/notebook_tools/twin_pairs.d/gol-10-fractran-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+    scripts/notebook_tools/twin_pairs.d/langlands-07-chabauty-kim-iwasawa-c.yaml
+    scripts/notebook_tools/twin_pairs.d/langlands-07-chabauty-kim-iwasawa-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+    scripts/notebook_tools/twin_pairs.d/lean-47-ultrafiltres-tao-sheydvasser-c.yaml
+    scripts/notebook_tools/twin_pairs.d/lean-47-ultrafiltres-tao-sheydvasser-c/0001-2027-01-01-myia-ai-01-vllm.yaml
+=== garde de parite ===
+[parite ANALYSE-18-PaperLib-Schwarz-Domain-Decompositi] rc=0 [OK] ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean (SciencesCalcul/Mathematiques/Analyse, semantic)
+
+Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite Argumentation-06g-Evidences-Residuelles C#    ] rc=0 [OK] Argumentation-06g-Evidences-Residuelles C# (SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS, semantic)
+
+Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite GOL-10-Fractran C#                            ] rc=0 [OK] GOL-10-Fractran C# (SciencesCalcul/Informatique/Automata, semantic)
+
+Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite LANGLANDS-07-chabauty-kim-iwasawa C#          ] rc=0 [OK] LANGLANDS-07-chabauty-kim-iwasawa C# (SciencesCalcul/Mathematiques/Langlands, semantic)
+
+Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+[parite Lean-47-Ultrafiltres-Tao-Sheydvasser C#       ] rc=0 [OK] Lean-47-Ultrafiltres-Tao-Sheydvasser C# (SymbolicAI/Lean, semantic)
+
+Total : 1 paire(s) | OK=1 DRIFT=0 MISSING=0 NUMBERING-DRIFT=0
+statut : propre
