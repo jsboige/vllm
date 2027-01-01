@@ -1,0 +1,14 @@
+worktree D:/vllm/.tmp/cs_s45 | merge-base 3b3790065ceb | notebooks 4
+== nav chain rc=1 :   [unreachable] MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/Lean-19c-Borne-Bernstein-Rust.ipynb
+== navlinks rc=1 : 
+== density rc=0 : All judged notebooks meet the density floor.
+== hier rc=0 : === drift: +0 across 0 notebook(s), 38 burned down ===
+== render rc=0 : {"readmes": 2, "base_brut": 105, "head_brut": 107, "base_manque": 0, "head_manque": 0, "scan_errors": 0}
+== form rc=0 : Dégradations dans la PR: 0
+== cited rc=0 : jetons non resolus : 0 (nouveaux hors baseline : 0)
+== uncomm rc=0 : 4 carnet(s) dans le perimetre | 0 cellule(s) signalee(s) dans 0 carnet(s)
+== collapse rc=0 : base origin/main -> merge-base 3b3790065ceb | 4 changed notebooks | 0 flagged | 0 justified in body (3938 chars read) | 0 unaddressed
+== md-ANALYSE-16-Krzyz-Coefficient-Conjecture- rc=0 : [STATS]    md_cells base=19 head=19 stable=True | normalized_chars base=31822 head=32027 | findings=0
+== md-Echelles-08-Temperature-Echelles-Thermiques- rc=0 : [STATS]    md_cells base=15 head=15 stable=True | normalized_chars base=13163 head=13232 | findings=0
+== orphans rc=0 : Attestations examinees : 4 ; orphelines bloquantes : 0 ; avertissements : 0 ; metadonnees seules : 0
+guards bad: 2
