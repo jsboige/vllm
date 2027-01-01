@@ -1,0 +1,32 @@
+================================================================================================
+Echelles-08 | MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-08-Temperature-Echelles-Thermiques-Python.ipynb
+A. relance : rc=0 | stdout=2085 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : True | capture 30, relance 30
+B. sorties de la source : 30 lignes non vides | retrouvees mot pour mot dans l'amorce : 30 | differentes : 0
+   figures affichees par la source (images, hors comparaison de texte) : 2
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=0
+   lignes imprimees par l'amorce et absentes de la source : 0
+C. spec : 24154 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- Echelles-08-Temperature-Echelles-Thermiques — Échelles-08 : Température et échelles thermiques — le kelvin est une énergie déguisée, trois natures de t
+      titre de la source : Échelles-08 — Température et échelles thermiques
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [2, 5, 7, 10, 13, 16, 18, 21] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 0 sur 30
+   lignes de l'amorce retrounees dans un bloc de la spec : 30 sur 30
+   « seconde route » / Exige mentionnes : Exige=0, seconde route=1, tolérance=2
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 0 []
+E. amorce : 400 lignes | TODO etudiant=0 (source TODO=3) | Exige=20 | return null=3
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=7 | #nullable enable=0 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 3 [67, 269, 391]
+   appels interdits (alea, horloge, disque, reseau) : 0 []
+F. regles du lot 42 : Debug.Assert=0 | commentaires // Exige=0 | throw=1
+   comparaisons a un entier litteral (a lire : constante copiee ?) : 0

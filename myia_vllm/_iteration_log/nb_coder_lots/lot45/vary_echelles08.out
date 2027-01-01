@@ -1,0 +1,15 @@
+intacte : rc=0 | 30 lignes
+--- variation T0 : rc=1 | 13 lignes (intacte 30) | lignes nouvelles 2 | lignes disparues 19 | stderr=604 car.
+    + Mesurée : T0 = 2.7256 ± 0.0006 K, soit k T0 = 0.2349 ± 0.0001 meV.
+    + T = 2.73 K ; kT = 0.000234874 eV ; E/kT = 57927.6 ; facteur à E = Rydberg : 10^(-25157.6)
+    - Mesurée : T0 = 2.7255 ± 0.0006 K, soit k T0 = 0.2349 ± 0.0001 meV.
+    - T = 2.73 K ; kT = 0.000234865 eV ; E/kT = 57929.7 ; facteur à E = Rydberg : 10^(-25158.6)
+    - sigma recalculée : 5.670374419e-08 W m^-2 K^-4 ; écart relatif +3.3e-11.
+    - x au pic : par longueur d'onde 4.965114 ; par fréquence 2.821439.
+    - b recalculée : 2.897771955e-03 m K ; écart relatif +6.4e-11.
+    - Pic du Soleil : 502.0 nm ; pic du fond diffus : 1.0632 mm.
+--- variation Tnom : rc=0 | 30 lignes (intacte 30) | lignes nouvelles 2 | lignes disparues 2 | stderr=0 car.
+    + Sortie de modèle : T_eff = 5772.0 K pour L et R nominaux ; la table annonce 5773 K.
+    + T = 5 773.00 K ; kT = 0.497479 eV ; E/kT = 27.3493 ; facteur à E = Rydberg : 10^(-11.9)
+    - Sortie de modèle : T_eff = 5772.0 K pour L et R nominaux ; la table annonce 5772 K.
+    - T = 5 772.00 K ; kT = 0.497392 eV ; E/kT = 27.354 ; facteur à E = Rydberg : 10^(-11.9)

@@ -1,0 +1,30 @@
+Constante de Boltzmann : 8.617333262e-05 eV/K ; la table donne 8.617 333 262... e-5 (écart relatif +1.7e-11).
+1 eV correspond à 11604.5 K ; 1 K correspond à 0.086173 meV.
+Produit N_A k : 8.314462618 J/(mol K).
+À 300 K, kT = 0.025852 eV ; son inverse vaut 38.681727 eV^-1 ; la table donne [38.681 740(22)]^-1 eV.
+Écart relatif sur cet inverse : -3.3e-07 ; incertitude relative annoncée : 5.7e-07.
+Exercice 1 à compléter.
+Mesurée : T0 = 2.7255 ± 0.0006 K, soit k T0 = 0.2349 ± 0.0001 meV.
+Sortie de modèle : T_eff = 5772.0 K pour L et R nominaux ; la table annonce 5772 K.
+Échelle : l'énergie de Rydberg, 13.6057 eV, correspond à 157 888 K.
+Constante de Stefan-Boltzmann recalculée : 5.670374419e-08 W m^-2 K^-4.
+T = 157 887.51 K ; kT = 13.6057 eV ; E/kT = 1 ; facteur à E = Rydberg : 10^(-0.4)
+T = 5 772.00 K ; kT = 0.497392 eV ; E/kT = 27.354 ; facteur à E = Rydberg : 10^(-11.9)
+T = 2.73 K ; kT = 0.000234865 eV ; E/kT = 57929.7 ; facteur à E = Rydberg : 10^(-25158.6)
+sigma recalculée : 5.670374419e-08 W m^-2 K^-4 ; écart relatif +3.3e-11.
+x au pic : par longueur d'onde 4.965114 ; par fréquence 2.821439.
+b recalculée : 2.897771955e-03 m K ; écart relatif +6.4e-11.
+Pic du Soleil : 502.0 nm ; pic du fond diffus : 1.0632 mm.
+kT0/(hbar c) : 11.90235 cm^-1 ; la note donne 11.902 35 (T/2.7255)/cm.
+n_gamma : 410.7268 cm^-3 ; publié 410.7(3) ; écart relatif +6.5e-05.
+Énergie volumique : 0.26057 eV cm^-3 ; la table donne environ 0.260.
+Masse volumique : 4.64509e-34 g cm^-3 ; publié 4.645(4)e-34 ; écart relatif +2.0e-05.
+Exercice 2 à compléter.
+Rapport baryons/photons : eta = 6.123e-10, soit 1.633e+09 photons par baryon.
+Fraction ionisée : 3000 K, 0.0040 ; 3500 K, 0.1435 ; 4000 K, 0.8649 ; 4500 K, 0.9973 ; 5000 K, 0.9999 ; 6000 K, 1.0000
+La moitié de l'hydrogène est ionisée à T = 3762.1 K dans ce modèle.
+À T = 157 888 K, il reste 8.9e-16 d'atomes.
+Rapport des deux températures : 157 888 / 3762.1 = 42.0.
+À la mi-ionisation : concentration quantique 5.572e+20 cm^-3 ; baryons 661.4 cm^-3 ; rapport 8.424e+17.
+chi/(k T) = 41.97 ; ln(2 n_Q/n_b) = 41.97.
+Exercice 3 à compléter.

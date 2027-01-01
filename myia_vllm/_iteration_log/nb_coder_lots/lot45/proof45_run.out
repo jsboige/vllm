@@ -1,0 +1,127 @@
+================================================================================================
+ANALYSE-16 | MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-16-Krzyz-Coefficient-Conjecture-Python.ipynb
+A. relance : rc=0 | stdout=3028 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : True | capture 37, relance 37
+B. sorties de la source : 37 lignes non vides | retrouvees mot pour mot dans l'amorce : 29 | differentes : 8
+   figures affichees par la source (images, hors comparaison de texte) : 0
+   parmi les differentes : memes nombres=2 | mise en page seule=3 | a lire=3
+   [A LIRE r=0.97] source :  2 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |   -1.11e-16
+              amorce :  2 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |   -3.33e-16
+              nombres source=['-0.7357588823', '-1.11e-16', '0.3678794412', '0.7357588823', '0.7357588823', '2'] | amorce=['-0.7357588823', '-3.33e-16', '0.3678794412', '0.7357588823', '0.7357588823', '2']
+   [A LIRE r=0.99] source :  3 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |    5.55e-16
+              amorce :  1 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |    5.55e-16
+              nombres source=['-0.7357588823', '0.3678794412', '0.7357588823', '0.7357588823', '3', '5.55e-16'] | amorce=['-0.7357588823', '0.3678794412', '0.7357588823', '0.7357588823', '1', '5.55e-16']
+   [A LIRE r=0.97] source :  3 | 0.3678794412 | 0.7357588823 |   2.0000 |    3.33e-16 |         2.32e-16 |  True |  True
+              amorce :  3 | 0.3678794412 | 0.7357588823 |   2.0000 |    3.33e-16 |         1.79e-16 |  True |  True
+              nombres source=['0.3678794412', '0.7357588823', '2.0000', '2.32e-16', '3', '3.33e-16'] | amorce=['0.3678794412', '0.7357588823', '1.79e-16', '2.0000', '3', '3.33e-16']
+   [MISE EN PAGE SEULE r=0.99] source :   imports Statement : ['public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas', 'public import Mathlib.Analysis.SpecialFunctions.Exp']
+              amorce :   imports Statement : [public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas, public import Mathlib.Analysis.SpecialFunctions.Exp]
+   [MISE EN PAGE SEULE r=0.98] source :   imports Conclusion : ['public import Krzyz.AtomicJets', 'public import Krzyz.ClassicalInputs', 'public import Krzyz.ModelTest']
+              amorce :   imports Conclusion : [public import Krzyz.AtomicJets, public import Krzyz.ClassicalInputs, public import Krzyz.ModelTest]
+   [MEMES NOMBRES r=0.98] source :   Actual.lean importe 3 modules, tous Mathlib : ['import Mathlib.Analysis.Complex.TaylorSeries', 'import Mathlib.Analysis.Analytic.Uniqueness', 'impor
+              amorce :   Actual.lean importe 3 modules, tous Mathlib : [import Mathlib.Analysis.Complex.TaylorSeries, import Mathlib.Analysis.Analytic.Uniqueness, import Mat
+   [MISE EN PAGE SEULE r=0.98] source :   Bridge.lean importe ['import Actual', 'import Krzyz.Conclusion'] et porte strict_equiv / sharp_strict / sharp_closed.
+              amorce :   Bridge.lean importe [import Actual, import Krzyz.Conclusion] et porte strict_equiv / sharp_strict / sharp_closed.
+   [MEMES NOMBRES r=0.99] source :   importe ['public import Krzyz.Conclusion'] ; en-tete Arxiv.«2611.00397».krzyz_conjecture
+              amorce :   importe [public import Krzyz.Conclusion] ; en-tete Arxiv.«2611.00397».krzyz_conjecture
+   lignes imprimees par l'amorce et absentes de la source : 8
+C. spec : 22907 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- ANALYSE-16-Krzyz-Coefficient-Conjecture — ANALYSE-16 : la conjecture du coefficient de Krzyż — une preuve revendiquée, un catalogue de reformulations, 
+      titre de la source : ANALYSE-16 : la conjecture du coefficient de Krzyż — une preuve revendiquée, un catalogue de reformulations, un lac Lean à lire (état au 16 décembre 2
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [5, 8, 11, 12, 15, 19, 21, 23] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 0 sur 37
+   lignes de l'amorce retrounees dans un bloc de la spec : 37 sur 37
+   « seconde route » / Exige mentionnes : Exige=1, seconde route=1, tolérance=1
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 5 [(5, 'ż'), (25, '𝓝'), (31, 'ż'), (47, '−'), (163, 'Σ')]
+E. amorce : 475 lignes | TODO etudiant=3 (source TODO=3) | Exige=41 | return null=0
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=6 | #nullable enable=0 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 0 []
+   appels interdits (alea, horloge, disque, reseau) : 0 []
+F. regles du lot 42 : Debug.Assert=0 | commentaires // Exige=5 | throw=1
+      Exige L102 // Exige : chaque coefficient imprime (a0, a_n des deux formes) est retrouve par la serie entiere,
+      Exige L151 // Exige : seconde route — les deux nombres stables de la ligne (a0, an) sont ceux du
+      Exige L321 // Exige : seconde route des longueurs imprimees — le meme nombre de caracteres est recompte par
+      Exige L370 // Exige : seconde route des listes imprimees — conservation du mot-cle : dans le texte brut de
+      Exige L422 // Exige : seconde route — une application de Moebius est determinee par ses images en trois points.
+   comparaisons a un entier litteral (a lire : constante copiee ?) : 1
+      L347 Exige(imp_actual.Count == 3 && imp_actual.All(l => l.StartsWith("import Mathlib.", StringComparison.Ordinal)), "imports 
+================================================================================================
+Echelles-08 | MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-08-Temperature-Echelles-Thermiques-Python.ipynb
+A. relance : rc=0 | stdout=2085 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : True | capture 30, relance 30
+B. sorties de la source : 30 lignes non vides | retrouvees mot pour mot dans l'amorce : 30 | differentes : 0
+   figures affichees par la source (images, hors comparaison de texte) : 2
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=0
+   lignes imprimees par l'amorce et absentes de la source : 0
+C. spec : 24154 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- Echelles-08-Temperature-Echelles-Thermiques — Échelles-08 : Température et échelles thermiques — le kelvin est une énergie déguisée, trois natures de t
+      titre de la source : Échelles-08 — Température et échelles thermiques
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [2, 5, 7, 10, 13, 16, 18, 21] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 0 sur 30
+   lignes de l'amorce retrounees dans un bloc de la spec : 30 sur 30
+   « seconde route » / Exige mentionnes : Exige=0, seconde route=1, tolérance=2
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 0 []
+E. amorce : 400 lignes | TODO etudiant=0 (source TODO=3) | Exige=20 | return null=3
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=7 | #nullable enable=0 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 3 [67, 269, 391]
+   appels interdits (alea, horloge, disque, reseau) : 0 []
+F. regles du lot 42 : Debug.Assert=0 | commentaires // Exige=0 | throw=1
+   comparaisons a un entier litteral (a lire : constante copiee ?) : 0
+================================================================================================
+VERIF-10 | MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-Python.ipynb
+A. relance : rc=0 | stdout=1822 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : True | capture 34, relance 34
+B. sorties de la source : 34 lignes non vides | retrouvees mot pour mot dans l'amorce : 34 | differentes : 0
+   figures affichees par la source (images, hors comparaison de texte) : 0
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=0
+   lignes imprimees par l'amorce et absentes de la source : 0
+C. spec : 13159 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- VERIF-10-Conjecture-De-Vaught — La conjecture de Vaught tombe : ensemble parfait contre cardinal (lot C# · vllm n°45)
+      titre de la source : VERIF-10 — La conjecture de Vaught tombe : ensemble parfait contre cardinal
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [3, 6, 9, 12, 20, 22, 24] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 0 sur 34
+   lignes de l'amorce retrounees dans un bloc de la spec : 34 sur 34
+   « seconde route » / Exige mentionnes : Exige=1, seconde route=1, tolérance=1
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 0 []
+E. amorce : 313 lignes | TODO etudiant=6 (source TODO=6) | Exige=4 | return null=2
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=8 | #nullable enable=3 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 6 [233, 271, 283, 292, 297, 308]
+   appels interdits (alea, horloge, disque, reseau) : 0 []
+F. regles du lot 42 : Debug.Assert=0 | commentaires // Exige=4 | throw=4
+      Exige L42 // Exige : sur les trois spectres de la page et dans chaque régime, un contre-exemple qui réfute cardinalement
+      Exige L157 // Exige : le nombre de mots d'un arbre complet est la somme des niveaux ; le peigne a une branche et une feui
+      Exige L209 // Exige : positions et longueur se recomptent en points de code Unicode (texte ASCII pur : les deux indexatio
+      Exige L245 // Exige : l'écart entre les deux totaux est la somme des écarts par dépôt ; la colonne des entrées d'arbre du
+   comparaisons a un entier litteral (a lire : constante copiee ?) : 2
+      L131 if (enfants.TryGetValue(mot, out HashSet<string> suite) && suite.Count == 2)
+      L309 if (statuts is null || statuts.Count == 0)

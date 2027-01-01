@@ -1,0 +1,57 @@
+[
+ [
+  "bissection_branche",
+  "        if (fonction(milieu) > 0.0) bas = milieu;",
+  "        if (fonction(milieu) < 0.0) bas = milieu;"
+ ],
+ [
+  "encadrement",
+  "(double encadrement_bas, double encadrement_haut) = (1000.0, 20000.0);",
+  "(double encadrement_bas, double encadrement_haut) = (4000.0, 20000.0);"
+ ],
+ [
+  "exposant_teff",
+  "double T_eff = Math.Pow(L_soleil / (4 * Math.PI * Math.Pow(R_soleil, 2) * sigma), 0.25);",
+  "double T_eff = Math.Pow(L_soleil / (4 * Math.PI * Math.Pow(R_soleil, 2) * sigma), 0.3);"
+ ],
+ [
+  "forme_fermee",
+  "    return 2.0 / (1.0 + Math.Sqrt(1.0 + 4.0 / s));",
+  "    return 2.0 / (1.0 + Math.Sqrt(1.0 + 2.0 / s));"
+ ],
+ [
+  "grille",
+  "double[] grille = linspace(3000.0, 6000.0, 301);",
+  "double[] grille = linspace(6000.0, 3000.0, 301);"
+ ],
+ [
+  "inverse_tronque",
+  "const double inverse_publie = 38.681740;    // 1/eV, lu dans la table",
+  "const double inverse_publie = 38.6817;    // 1/eV, lu dans la table"
+ ],
+ [
+  "k_eV",
+  "double k_eV = k / electronvolt;             // eV/K",
+  "double k_eV = 8.6173332e-5;             // eV/K"
+ ],
+ [
+  "newton_signe",
+  "        x = x - fonction(x) / ((fonction(x + d) - fonction(x - d)) / (2.0 * d));",
+  "        x = x + fonction(x) / ((fonction(x + d) - fonction(x - d)) / (2.0 * d));"
+ ],
+ [
+  "produit_inverse",
+  "double kelvin_par_eV = electronvolt / k;    // K par eV",
+  "double kelvin_par_eV = electronvolt / k * (1.0 + 1e-13);    // K par eV"
+ ],
+ [
+  "route_ekT",
+  "    Exige(Math.Abs(rydberg / (k_eV * T) / rapport - 1.0) < 1e-12, \"E/kT par les énergies et par les températures\");",
+  "    Exige(Math.Abs(1.001 * rydberg / (k_eV * T) / rapport - 1.0) < 1e-12, \"E/kT par les énergies et par les températures\");"
+ ],
+ [
+  "sigma_par_h",
+  "double sigma_par_h = 2.0 * Math.Pow(Math.PI, 5) * Math.Pow(k, 4) / (15.0 * Math.Pow(h, 3) * Math.Pow(c, 2));",
+  "double sigma_par_h = 2.0 * Math.Pow(Math.PI, 5) * Math.Pow(k, 4) / (16.0 * Math.Pow(h, 3) * Math.Pow(c, 2));"
+ ]
+]

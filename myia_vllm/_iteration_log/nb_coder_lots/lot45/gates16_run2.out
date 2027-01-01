@@ -1,0 +1,28 @@
+portes : 17 | passees et mesurees : 17 | passees sans mesure : [] | en echec : []
+source ANALYSE-16-Krzyz-Coefficient-Conjecture-Python.ipynb | jumeau analyse16_draft_CSharp.exec.ipynb
+spec : 22907 car. | « svg » dans la spec (figure-lost facturee) : False
+canon language_info.version : 13.0
+coord-refs             ok=True   {"cells": [], "hits": []}
+foreign-script         ok=True   {"hits": []}
+secrets                ok=True   {"cells": []}
+language-info          ok=True   {"canon": "13.0", "built": "13.0"}
+kernelspec             ok=True   {"built": ".net-csharp", "executed": ".net-csharp", "tag": ".net-csharp"}
+machine-path           ok=True   {"cells": []}
+svg-display            ok=True   {"cells": []}
+unit-result            ok=True   {"cells": []}
+unmeasured-output      ok=True  [mesure=True] {"measured": true, "cells": []}
+notebook-size          ok=True  [mesure=True] {"measured": true, "bytes": 41761, "limit": 2097152, "twin_bytes": 76501, "cells": []}
+dead-links             ok=True   {"cells": []}
+uncommented-code       ok=True  [mesure=True] {"measured": true, "cells": [], "flagged": 0}
+prose-counts           ok=True  [mesure=True] {"measured": true}
+prose-anchor           ok=True  [mesure=True] {"measured": true, "cells": [], "flagged": 0, "source_flagged": 1, "anchored_by_section": 0}
+figure-geometry        ok=True  [mesure=True] {"measured": true, "cells": []}
+culture-decimal        ok=True  [mesure=True] {"measured": true, "compared": 8, "cells": []}
+csharp-hygiene         ok=True  [mesure=True] {"measured": true, "blocking": false, "advisory": true, "cells": [0, 1, 2, 3, 4, 6, 7, 9, 10, 13]}
+      - cellule 0 : cellule 0 : « cellule 0 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+      - cellule 1 : cellule 1 : « cellule 1 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+      - cellule 2 : cellule 2 : « cellule 2 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+      - cellule 3 : cellule 3 : « cellule 3 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+      - cellule 4 : cellule 4 : « cellule 4 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+      - cellule 6 : cellule 6 : « cellule 6 » — un numéro de cellule devient faux dès qu'une cellule est insérée ; nomme la fonction ou la section
+bloquantes en echec : 0 | consultatives en echec : 0
