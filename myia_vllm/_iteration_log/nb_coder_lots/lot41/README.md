@@ -45,7 +45,7 @@ le temps (relevé automatique, cellule par cellule) — donc **aucune ligne de t
 - `ANALYSE-14-Euler-Navier-Stokes` — commentaire **8270220362**
 - `QC-Py-Cloud-09-OptionWheel` — commentaire **8270106071**
 - `Video-02-6-Video-Architecture-Licensing` — commentaire **8270110127**
-- `Complexity-03p-TroisCorps-PSPACE-ReductionTQBF` — commentaire **<id_complexity03p>**
+- `Complexity-03p-TroisCorps-PSPACE-ReductionTQBF` — commentaire **8270386780**
 
 Autres commentaires : `[NOTE]` de retrait de `LANGLANDS-09` — **8270289831** ; `[CLAIMED]` — **8270290470**.
 
@@ -95,6 +95,36 @@ livraisons datés) — **pas nourris** par cette lane.
 Avant l'offre : `nb_coder_leaf_check.py --issue 36371 --repo jsboige/CoursIA --checkout
 D:/Production/nbcoder/coursia-tapis --lane myia-ai-01:vllm` → **`feedable: true`**, `last_marker` = `[CLAIMED]
 myia-ai-01:vllm`, sans motif de rejet.
+
+## Après la publication — mesuré par la lane (01/01, 02:30Z)
+
+**Départs** (`live/state.json`) : `ANALYSE-14` 01:57:08Z, `Video-02-6` 01:59:15Z, `QC-Py-Cloud-09` 02:13:24Z,
+`Complexity-03p` 02:15:30Z — **quatre sur quatre partis à la première tentative**. Le verdict mémoire est passé de
+ROUGE à ORANGE à 01:57:04Z et y est resté (lu à 02:26Z) ; jusqu'au dernier départ, les seuls retards du journal sont
+des `launch-gap`.
+
+**Premier verdict** : `ANALYSE-14` — **approuvée par le critique** (`glm-5.3-critic`) à 02:08:57Z, 0 constat, 14 points
+contrôlés, tentative 1 (`verify-36371.json`, run `issue-36371-13c266f5`) ; branche tenue, corps de PR prêt.
+
+**Écart de règle constaté à la relecture (02:17Z), non corrigé en vol.** Le brief des rédacteurs et le corps du lot
+disaient « les formes imprimées sont celles de la source … chacune par une **fonction nommée** du carnet ». La règle du
+coordinateur (31/12, revue d'`AIEngine-03b`, lot #36118) est autre : **les nombres et les verdicts sont ceux du Python,
+la mise en page est celle de C#** — un booléen, un tuple, un `record`, un dictionnaire s'affichent comme .NET les écrit,
+et **aucune classe utilitaire ne sert à imiter les formes Python**. État des quatre specs, lu sur les fichiers :
+
+- `ANALYSE-14` — **porte la règle périmée** : classe `Formes` (`Booleen` → `True`/`False`, `DictionnaireFeuilles` →
+  `repr` d'un dictionnaire, `ListeDeChaines`, `ListeDEntiersOu`).
+- `Complexity-03p` — **porte la règle périmée** en partie : `FormeBooleen`, `FormeMatriceFractions` (`repr` d'une liste
+  de listes) ; `FormeFlottant` (`F6`) est un format de nombre, il reste.
+- `QC-Py-Cloud-09` — formats de nombres et alignement seulement (`FormePourcentage`, `FormeSigne`, `FormeEntier`,
+  `FormeTexteDroite`) : compatible a priori, à confirmer à la revue.
+- `Video-02-6` — aucun utilitaire ; booléens rendus par .NET : compatible.
+
+**Décision** : les quatre grains avaient lu leur spec (dernier départ 02:15:30Z) et les blocs « Sortie observée »
+portent les mêmes formes — un correctif en vol aurait rendu chaque spec incohérente avec elle-même. **La réparation se
+fait sur la branche de la série, avant l'ouverture de la PR** : rendre à .NET ses propres formes dans `ANALYSE-14` et
+`Complexity-03p`, rejouer les deux carnets dans un noyau neuf, puis publier. Le brief du lot n°42 porte la règle du
+31/12 dès sa rédaction.
 
 ## Non mesuré
 
