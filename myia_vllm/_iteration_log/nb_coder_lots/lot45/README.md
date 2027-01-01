@@ -50,8 +50,8 @@ The instrument is `proof45.py`: it reruns each amorce, compares its output word 
 
 ## Not measured
 
-- **The grains have not started**: the belt gate is red on the disk (`LOOK gate red reason=disk`, host memory VERT, commit 68.77 %, disk free 3.5 %; `D:` at 98 % with 24 GB free). The measure of what fills `D:` was asked to Maintenance on the `machine` dashboard, because the gate blocks any departure. The three lines wait in the feeder.
 - No critic verdict on this lot yet.
+- **The disk gate, measured twice.** At 05:47Z the belt read `gate red reason=disk`, `disk_free_perc` 0.1 % (`D:` at 98 % used, 24 GB free by `df` at that moment): the gate (`swift_capacity_gate.py`, volume `D:/`, red below 10 % free, yellow below 15 %) blocked every departure, and the three lines waited in the feeder. At 05:56Z the same probe returned **green**, `disk_free_perc` **20.4 %** (`D:` 932 GB, 742 GB used, **191 GB free**, 80 %), host memory VERT 27.6 GB, commit 68.21 %. The red reading was transient — the space came back without a purge of ours; what freed it is **not measured**. The three grains left at 05:54:16Z (ANALYSE-16) and 05:56:21Z (Echelles-08), VERIF-10 queued.
 - VERIF-10 has not been replayed in a fresh `.net-csharp` kernel (its amorce runs clean under `dotnet-script`, and its 34 lines match the source word for word).
 
 ## Files
