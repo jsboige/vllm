@@ -1,0 +1,12 @@
+cibles actuelles 4 -> nouvelles 5
+REMPLACE : id 8271595148 https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271595148 | corps 665 car.
+exit_patch=0
+analyse18   | id 8271581812 | identique au fichier local : True | LF seulement : True | 14885 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271581812
+argum06g    | id 8271582929 | identique au fichier local : True | LF seulement : True | 13433 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271582929
+gol10       | id 8271584990 | identique au fichier local : True | LF seulement : True | 13143 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271584990
+langlands07 | id 8271627269 | identique au fichier local : True | LF seulement : True | 41263 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271627269
+lean47      | id 8271583986 | identique au fichier local : True | LF seulement : True | 13180 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271583986
+claim       | id 8271595148 | identique au fichier local : True | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271595148
+exit_verify=0
+exit_leaf=0
+2027-01-01T02:59:55Z

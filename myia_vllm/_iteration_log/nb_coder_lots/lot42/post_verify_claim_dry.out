@@ -1,0 +1,9 @@
+analyse18   | id 8271581812 | identique au fichier local : True | LF seulement : True | 14885 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271581812
+argum06g    | id 8271582929 | identique au fichier local : True | LF seulement : True | 13433 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271582929
+gol10       | id 8271584990 | identique au fichier local : True | LF seulement : True | 13143 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271584990
+lean47      | id 8271583986 | identique au fichier local : True | LF seulement : True | 13180 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271583986
+exit_verify=0
+commentaires [SPEC-DRAFT] attendus : 4 | postes (etat local) : 4
+A SEC : posterais le [CLAIMED] (560 car.) :
+[CLAIMED] lane myia-ai-01:vllm -- lot C# n°42 (approvisionnement de la lane vllm, route de parité C#) : portage C# des carnets de ce lot -- paths: MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb, MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb, MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb, MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb
+exit_claim_dry=0

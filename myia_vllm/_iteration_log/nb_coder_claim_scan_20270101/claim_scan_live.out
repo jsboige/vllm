@@ -1,0 +1,11 @@
+VERDICT | ANALYSE-14-Euler-Navier-Stokes-CSharp.ipynb                    | mine
+   hit  | #36371  open   issue  where=body,comments          status=mine      holder=None spec_drafts=1
+VERDICT | LANGLANDS-09-bsd-complete-varietes-abeliennes-CSharp.ipynb     | taken
+   hit  | #35932  open   issue  where=comments               status=taken     holder=myia-po-2025:roo-extensions spec_drafts=2
+   hit  | #36371  open   issue  where=comments               status=mine      holder=None spec_drafts=0
+VERDICT | QC-Py-Cloud-09-OptionWheel-CSharp.ipynb                        | mine
+   hit  | #36371  open   issue  where=body,comments          status=mine      holder=None spec_drafts=1
+VERDICT | Video-02-6-Video-Architecture-Licensing-CSharp.ipynb           | mine
+   hit  | #36371  open   issue  where=body,comments          status=mine      holder=None spec_drafts=1
+VERDICT | Complexity-03p-TroisCorps-PSPACE-ReductionTQBF-CSharp.ipynb    | mine
+   hit  | #36371  open   issue  where=body,comments          status=mine      holder=None spec_drafts=1

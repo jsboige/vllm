@@ -1,0 +1,17 @@
+P_0(1/4),...,P_5(1/4) = 1, 1/4, -13/32, -43/128, 323/2048, 2783/8192
+K_5(1/4, -1) = 489/1024
+N=5, r=1/4 : K''(π) = 285/1024  > 0
+a_2/a_1 = 5/4  > 1
+B_1 = 1/5
+r_5 = 0.171697783404
+r_6 = 0.245983620110
+r_7 = 0.306852819440
+r_7 - B_1 = 0.106852819440
+K_7(19/20, 4/5) = -27635647720177/5000000000000
+K_7(19/20, -1) = -11139121/2048000
+K''_7(19/20, π) = 5513987853/32000000  > 0
+cos(ψ) ≈ -0.8008096168; ψ ≈ 2.4994421225 rad
+dK_5/dt ≈ 4.708e-15; P'_1(cos ψ) = 1
+Exercice 1 : implémenter verifier_ecart(N), puis tester N=7 et N=20.
+Exercice 2 : comparer exactement le témoin intérieur à l'antipode.
+Exercice 3 : reprendre le temoin de la section 4 avec 0 <= r <= r_7, puis verifier la stricte positivite.

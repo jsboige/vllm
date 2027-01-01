@@ -1,0 +1,25 @@
+analyse18   | ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean | spec 14885 car.
+            cible  : MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb
+            source : MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb
+argum06g    | Argumentation-06g-Evidences-Residuelles              | spec 13433 car.
+            cible  : MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb
+            source : MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-Python.ipynb
+lean47      | Lean-47-Ultrafiltres-Tao-Sheydvasser                 | spec 13180 car.
+            cible  : MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb
+            source : MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-Python.ipynb
+gol10       | GOL-10-Fractran                                      | spec 13143 car.
+            cible  : MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb
+            source : MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-Python.ipynb
+ecrits : targets42.json (4 cibles) et claim42.md (561 car.)
+exit_targets=0
+ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean | py=True | jumeau C# sur main : AUCUN
+Argumentation-06g-Evidences-Residuelles              | py=True | jumeau C# sur main : AUCUN
+Lean-47-Ultrafiltres-Tao-Sheydvasser                 | py=True | jumeau C# sur main : AUCUN
+GOL-10-Fractran                                      | py=True | jumeau C# sur main : AUCUN
+exit_census=0
+ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb | unclaimed | -
+Argumentation-06g-Evidences-Residuelles-CSharp.ipynb | unclaimed | -
+Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb    | unclaimed | -
+GOL-10-Fractran-CSharp.ipynb                         | unclaimed | -
+exit_scan=0
+2027-01-01T02:55:27Z

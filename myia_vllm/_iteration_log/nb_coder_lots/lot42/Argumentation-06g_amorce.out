@@ -1,0 +1,33 @@
+Univers fini : 169 couples (latent, bruit)
+Vue exacte du couple (2, -1) : 1
+Vue de signe du couple (2, -1) : 1
+borne=1 candidats=(1, 1), (2, 0), (3, -1) presence=etabli identification=non_identifie valeurs=1, 2, 3
+borne=2 candidats=(0, 2), (1, 1), (2, 0), (3, -1), (4, -2) presence=indetermine identification=non_identifie valeurs=0, 1, 2, 3, 4
+cas incoherent : incoherent
+2,1,exact,faux         candidats=(1, 1), (2, 0), (3, -1) presence=etabli identification=non_identifie valeurs=1, 2, 3
+2,2,exact,faux         candidats=(0, 2), (1, 1), (2, 0), (3, -1), (4, -2) presence=indetermine identification=non_identifie valeurs=0, 1, 2, 3, 4
+0,0,exact,faux         candidats=(0, 0) presence=refute identification=identifie valeurs=0
+2,0,magnitude,faux     candidats=(-2, 0), (2, 0) presence=etabli identification=non_identifie valeurs=-2, 2
+2,2,exact,vrai         candidats=(0, 2) presence=refute identification=identifie valeurs=0
+revision 2,2->2,1        elimines=(0, 2), (4, -2) presence=indetermine->etabli identification=non_identifie->non_identifie valeurs=1, 2, 3
+confrontation modele / oracle independant : 546/546 configurations d'accord
+Exercice 1 - etat courant du verdict de presence :
+  2,1,exact,faux         verdict=a completer (attendu=etabli)
+  2,2,exact,faux         verdict=a completer (attendu=indetermine)
+  0,0,exact,faux         verdict=a completer (attendu=refute)
+  2,0,magnitude,faux     verdict=a completer (attendu=etabli)
+  2,2,exact,vrai         verdict=a completer (attendu=refute)
+residu=2 borne=1 presence=etabli temoins de zero=
+residu=2 borne=2 presence=indetermine temoins de zero=(0, 2)
+residu=2 borne=2 zero_suppose=True candidats= (0, 2) presence= refute identification=identifie, valeurs=0
+Exercice 2 - verdict de presence accompagne de son contre-temoin :
+  2,2,exact,faux         a completer
+  2,1,exact,faux         a completer
+  2,2,sign,faux          a completer
+candidats avant (borne=2) : (0, 2), (1, 1), (2, 0), (3, -1), (4, -2)
+candidats apres (borne=1) : (1, 1), (2, 0), (3, -1)
+elimines : (0, 2), (4, -2) dont temoins de zero : (0, 2)
+presence : indetermine -> etabli
+identification apres : non_identifie, valeurs=1, 2, 3
+monotonie verifiee sur 78 chaines de bornes (emboitement croissant)
+Exercice 3 - effet du resserrement (2,2)->(2,1) : a completer

@@ -1,0 +1,13 @@
+tapis HEAD 16f9089590 | origin/main (ref locale) 16f9089590
+ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean 29 cell.  8 code | fractions,math             | - | src=6399 | py=True rs=True cs=False | free      | - 
+InformationTheory-04-Codes-Correcteurs-Modernes      23 cell.  8 code | numpy                      | - | src=6367 | py=True rs=True cs=False | taken     | myia-po-2028:claudish 
+Argumentation-06g-Evidences-Residuelles              28 cell.  9 code | itertools,typing           | - | src=13616 | py=True rs=True cs=False | free      | - 
+Echelles-09-Horizons-Cosmologiques                   24 cell.  9 code | math                       | - | src=4344 | py=True rs=True cs=False | taken     | -;myia-po-2025:roo-extensions 
+Lean-47-Ultrafiltres-Tao-Sheydvasser                 33 cell.  9 code | itertools,math             | - | src=12843 | py=True rs=True cs=False | free      | - 
+Complexity-03q-Strassen-Dualite-Conique-Tripode      16 cell. 10 code | fractions,itertools,math   | - | src=9825 | py=True rs=True cs=False | taken     | myia-po-2025:roo-extensions 
+GOL-10-Fractran                                      36 cell. 13 code | __future__,dataclasses,fra | - | src=10784 | py=True rs=True cs=False | free      | - 
+LANGLANDS-07-chabauty-kim-iwasawa                    34 cell. 16 code | fractions,itertools,math   | - | src=23762 | py=True rs=True cs=False | free      | - 
+Audio-06-3-Diffusion-Comparison-A-vs-B               17 cell.  1 code | json                       | - | src=3698 | py=True rs=True cs=False | free      | - 
+NOMBRES-01-Divisibilite-Pgcd-Euclide-Primalite       41 cell. 15 code | __future__,math,platform,s | reseau | src=11935 | py=True rs=True cs=False | free      | - 
+QC-Py-Cloud-04-MeanReversion                         23 cell.  6 code | math,numpy                 | alea | src=3879 | py=True rs=True cs=False | free      | - 
+QC-Py-Cloud-14-DualMomentum                          24 cell.  6 code | math,numpy                 | alea | src=3704 | py=True rs=True cs=False | free      | - 

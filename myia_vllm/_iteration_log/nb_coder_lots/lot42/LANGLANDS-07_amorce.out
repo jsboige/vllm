@@ -1,0 +1,147 @@
+rho(3) = (3, 2, 1)
+nombre de racines positives pour g = 1, 2, 3 : [1, 4, 9]
+Phi+(C_2) = [(2, 0), (0, 2), (1, -1), (1, 1)]
+g=1  lambda=(0,)  d_lambda=1
+g=1  lambda=(1,)  d_lambda=2
+g=1  lambda=(5,)  d_lambda=6
+g=2  lambda=(0, 0)  d_lambda=1
+g=2  lambda=(1, 0)  d_lambda=4
+g=2  lambda=(1, 1)  d_lambda=5
+g=2  lambda=(2, 2)  d_lambda=14
+g=3  lambda=(1, 0, 0)  d_lambda=6
+g=3  lambda=(1, 1, 1)  d_lambda=14
+33 poids dominants compares, ecarts entre les deux routes : 0
+tableau (route 2, formule close) :
+  g=1 : (0,) -> 1, (1,) -> 2, (2,) -> 3, (3,) -> 4
+  g=2 : (0, 0) -> 1, (1, 0) -> 4, (2, 0) -> 10, (3, 0) -> 20
+  g=3 : (0, 0, 0) -> 1, (1, 0, 0) -> 6, (2, 0, 0) -> 21, (3, 0, 0) -> 56
+33 poids dominants, trois routes independantes, ecarts : 0
+Sp_4 (g=2) : [((0, 0), 1), ((1, 0), 4), ((1, 1), 5), ((2, 0), 10), ((2, 1), 16), ((2, 2), 14)]
+Sp_6 (g=3) : [((0, 0, 0), 1), ((1, 0, 0), 6), ((1, 1, 0), 14), ((1, 1, 1), 14)]
+D = dim Sp_2g : {1: 3, 2: 10, 3: 21}
+
+g=1 (Sp_2, D=3) -- la borne non triviale l'emporte des lambda != 0
+   lambda=(0,)  d=1  borne=1  critere Rem. 3.2 = False
+   lambda=(1,)  d=2  borne=1  critere Rem. 3.2 = True
+   lambda=(2,)  d=3  borne=1  critere Rem. 3.2 = True
+   lambda=(5,)  d=6  borne=1  critere Rem. 3.2 = True
+
+g=2 (Sp_4, D=10) -- table des bornes
+lambda                   d  ||lambda||    triviale    non triviale         borne  Rem. 3.2
+(0, 0)                   1      0.0000           1               1             1  non
+(1, 0)                   4      1.0000           4              32             4  non
+(1, 1)                   5      1.4142           5            95.6             5  non
+(5, 0)                  56      5.0000          56            4999            56  non
+(5, 5)                  91      7.0711          91       2.452e+04            91  non
+(20, 20)              3311     28.2843        3311       5.578e+06          3311  non
+(50, 50)             45526     70.7107   4.553e+04       2.142e+08     4.553e+04  non
+(100, 100)          348551    141.4214   3.486e+05        3.41e+09     3.486e+05  non
+(200, 100)       104060401    223.6068   1.041e+08       2.771e+08     1.041e+08  non
+(600, 300)      8208541201    670.8204   8.209e+09       7.525e+09     7.525e+09  oui
+(2000, 1000)  1004006004001   2236.0680   1.004e+12       2.793e+11     2.793e+11  oui
+mu : {1: 1, 2: -1, 3: -1, 4: 0, 6: 1, 12: 0, 30: -1, 36: 0}
+
+m=2 : Hilbert (forme logarithmique) = ['2', '1', '2', '3']
+      Witt (forme close)                = [2, 1, 2, 3]   identique : True
+m=4 : Hilbert (forme logarithmique) = ['4', '6', '20', '60']
+      Witt (forme close)                = [4, 6, 20, 60]   identique : True
+m=6 : Hilbert (forme logarithmique) = ['6', '15', '70', '315']
+      Witt (forme close)                = [6, 15, 70, 315]   identique : True
+
+coefficient quadratique (m^2 - m)/2 -- la moitie qui structure la suite :
+   m=2 : coefficient t^2 = 1   (m^2 - m)/2 = 1
+   m=4 : coefficient t^2 = 6   (m^2 - m)/2 = 6
+   m=6 : coefficient t^2 = 15   (m^2 - m)/2 = 15
+premiers polynomes de Chebyshev rescale :
+   P_1(x) = x
+   P_2(x) = -2 +x^2
+   P_3(x) = -3x +x^3
+   P_4(x) = 2 -4x^2 +x^4
+   P_5(x) = 5x -5x^3 +x^5
+
+identite P_d(2 cos theta) = 2 cos(d theta) :
+   theta = 0.3 : ecart maximal = 1.554e-15
+   theta = 1.1 : ecart maximal = 6.661e-16
+   theta = 2.0 : ecart maximal = 2.220e-16
+
+forme close ((x +- racine(x^2 - 4))/2)^d + ... :
+   x = 2.5 : recurrence = 64.0156250000   forme close = 64.0156250000
+   x = 3.0 : recurrence = 322.0000000000   forme close = 322.0000000000
+   x = 5.0 : recurrence = 12098.0000000000   forme close = 12098.0000000000
+Le mecanisme du 1/2 : la trace de la conjugaison complexe
+
+Sur les pieces de degre n de l'algebre enveloppante, la source etablit la recurrence
+   tr(sigma | A_n) = tr(sigma | A_{n-2}),   avec   tr(sigma | A_0) = 1   et   tr(sigma | V) = 0
+d'ou une suite de traces nulle sur les degres impairs :
+   n        : [0, 1, 2, 3, 4, 5, 6, 7]
+   tr(sigma): [1, 0, 1, 0, 1, 0, 1, 0]
+
+Consequence (Remark 4.17) : pour k impair, dim L_k^- = (1/2) dim L_k = b_k / 2 ;
+en general (Proposition 4.16), dim L_k^- = b_k/2 + O(alpha^(n/2)/n).
+
+Sur le modele de l'algebre de Lie libre (majorant de b_k), la parite se verifie :
+   g=1 (m=2) : b_k pour k impair = [(1, 2), (3, 2), (5, 6), (7, 18), (9, 56), (11, 186)]
+        tous pairs : True   ->  b_k / 2 = [1, 1, 3, 9, 28, 93]
+   g=2 (m=4) : b_k pour k impair = [(1, 4), (3, 20), (5, 204), (7, 2340), (9, 29120), (11, 381300)]
+        tous pairs : True   ->  b_k / 2 = [2, 10, 102, 1170, 14560, 190650]
+   g=3 (m=6) : b_k pour k impair = [(1, 6), (3, 70), (5, 1554), (7, 39990), (9, 1119720), (11, 32981550)]
+        tous pairs : True   ->  b_k / 2 = [3, 35, 777, 19995, 559860, 16490775]
+Le gain de puissance du theoreme 1.4 : dim H^2(G, L_k) < A b_k k^{-1/(D+1)}
+Sommee sur k <= n : la borne triviale sert pour les petits k, la borne avec gain pour les grands.
+Modele A = 1 (la constante A de la source n'est pas effective), b_k = nombre de Witt :
+Les sommes sont normalisees par b_n (les valeurs exactes depassent la limite de conversion).
+
+-- g=2 (Sp_4, D=10)
+   n=   100 : somme b_k / b_n = 1.337854   [log10 de la somme exacte = 58.3]
+              moitie de la somme = 0.668927
+              somme ponderee = 0.880491   rapport a la moitie = 1.3163
+   n=  1000 : somme b_k / b_n = 1.333779   [log10 de la somme exacte = 599.2]
+              moitie de la somme = 0.666889
+              somme ponderee = 0.711819   rapport a la moitie = 1.0674
+   n= 10000 : somme b_k / b_n = 1.333378   [log10 de la somme exacte = 6016.7]
+              moitie de la somme = 0.666689
+              somme ponderee = 0.577189   rapport a la moitie = 0.8658
+   ordre de grandeur du seuil : 2^(D+1) = 2048
+
+-- g=3 (Sp_6, D=21)
+   n=   100 : somme b_k / b_n = 1.202434   [log10 de la somme exacte = 75.9]
+              moitie de la somme = 0.601217
+              somme ponderee = 0.975422   rapport a la moitie = 1.6224
+   n=  1000 : somme b_k / b_n = 1.200240   [log10 de la somme exacte = 775.2]
+              moitie de la somme = 0.600120
+              somme ponderee = 0.876816   rapport a la moitie = 1.4611
+   n= 10000 : somme b_k / b_n = 1.200024   [log10 de la somme exacte = 7777.6]
+              moitie de la somme = 0.600012
+              somme ponderee = 0.789536   rapport a la moitie = 1.3159
+   ordre de grandeur du seuil : 2^(D+1) = 4194304
+
+Le cas n = 1 : la partie abelienne
+   genre g=1 : dim V = dim H^1_et(J) = 2g = 2 ; dim(U_1^dR / F^0) ≫ b_1 - g = 2 - 1
+        condition du diagramme de Kim : r < 1 ; condition de Chabauty classique : r < g = 1
+   genre g=2 : dim V = dim H^1_et(J) = 2g = 4 ; dim(U_1^dR / F^0) ≫ b_1 - g = 4 - 2
+        condition du diagramme de Kim : r < 2 ; condition de Chabauty classique : r < g = 2
+   genre g=3 : dim V = dim H^1_et(J) = 2g = 6 ; dim(U_1^dR / F^0) ≫ b_1 - g = 6 - 3
+        condition du diagramme de Kim : r < 3 ; condition de Chabauty classique : r < g = 3
+
+La cubique de Selmer 3x^3 + 4y^3 + 5z^3 = 0 (genre 1) :
+   p=5 : #C(F_p) =    6   points singuliers = 1
+   p=7 : #C(F_p) =    3   points singuliers = 0
+   p=11 : #C(F_p) =   12   points singuliers = 0
+   p=13 : #C(F_p) =    9   points singuliers = 0
+   p=17 : #C(F_p) =   18   points singuliers = 0
+   p=19 : #C(F_p) =   12   points singuliers = 0
+
+Rang cite : le jacobien de la cubique de Selmer est de rang 0 sur Q (fait classique, cite).
+La cubique n'a aucun point rationnel (Selmer 1951) malgre des points partout localement :
+c'est le contre-exemple fondateur du principe local-global. La condition de Chabauty
+est donc satisfaite des le niveau n = 1.
+COTE FINITUDE (Faltings)  : C(Q) est FINI
+  -> 0 point nommé. L'assertion porte sur la taille, pas sur les éléments.
+
+COTE DETERMINATION EFFECTIVE (recherche bornée, B=10) :
+    (x, y) = (-1, 0)
+    (x, y) = (0, -1)
+    (x, y) = (0, 1)
+
+  -> 3 points CONCRETS (affine) ; + 1 point à l'infini.
+  La recherche *produit* la liste : c'est le contenu que la finitude n'a pas.

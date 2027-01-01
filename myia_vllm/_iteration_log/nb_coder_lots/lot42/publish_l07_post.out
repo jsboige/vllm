@@ -1,0 +1,15 @@
+langlands07 | 41263 car. | relecture : {'present': True, 'rc': 0, 'alire': 2, 'arbre': 'OK', 'alerte': False}
+            POSTE : id 8271627269 https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271627269
+exit_post=0
+analyse18   | id 8271581812 | identique au fichier local : True | LF seulement : True | 14885 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271581812
+argum06g    | id 8271582929 | identique au fichier local : True | LF seulement : True | 13433 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271582929
+gol10       | id 8271584990 | identique au fichier local : True | LF seulement : True | 13143 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271584990
+langlands07 | id 8271627269 | identique au fichier local : True | LF seulement : True | 41263 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271627269
+lean47      | id 8271583986 | identique au fichier local : True | LF seulement : True | 13180 car. | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271583986
+claim       | id 8271595148 | identique au fichier local : False | https://github.com/jsboige/CoursIA/issues/36382#issuecomment-8271595148
+exit_verify=0
+cibles actuelles 4 -> nouvelles 5
+A SEC : remplacerait le corps du commentaire 8271595148 par :
+[CLAIMED] lane myia-ai-01:vllm -- lot C# n°42 (approvisionnement de la lane vllm, route de parité C#) : portage C# des carnets de ce lot -- paths: MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-CSharp.ipynb, MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-CSharp.ipynb, MyIA.AI.Notebooks/SymbolicAI/Lean/Lean-47-Ultrafiltres-Tao-Sheydvasser-CSharp.ipynb, MyIA.AI.Notebooks/SciencesCalcul/Informatique/Automata/GOL-10-Fractran-CSharp.ipynb, MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-07-chabauty-kim-iwasawa-CSharp.ipynb
+exit_patch_dry=0
+2027-01-01T02:59:23Z

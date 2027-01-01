@@ -1,0 +1,89 @@
+================================================================================================
+Argumentation-06g | MyIA.AI.Notebooks/SymbolicAI/ArgumentAnalysis/Argumentation-06-JTMS/Argumentation-06g-Evidences-Residuelles-Python.ipynb
+A. relance : rc=0 | stdout=2298 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : False
+B. sorties de la source : 33 lignes non vides | retrouvees mot pour mot dans l'amorce : 10 | differentes : 23
+   parmi les differentes : memes nombres=23 | mise en page seule=0 | a lire=0
+   [MEMES NOMBRES r=0.98] source : borne=1 candidats=[(1, 1), (2, 0), (3, -1)] presence=etabli identification=non_identifie valeurs=[1, 2, 3]
+              amorce : borne=1 candidats=(1, 1), (2, 0), (3, -1) presence=etabli identification=non_identifie valeurs=1, 2, 3
+   [MEMES NOMBRES r=0.98] source : borne=2 candidats=[(0, 2), (1, 1), (2, 0), (3, -1), (4, -2)] presence=indetermine identification=non_identifie valeurs=[0, 1, 2, 3, 4]
+              amorce : borne=2 candidats=(0, 2), (1, 1), (2, 0), (3, -1), (4, -2) presence=indetermine identification=non_identifie valeurs=0, 1, 2, 3, 4
+   [MEMES NOMBRES r=0.97] source : (2,1,exact,faux)       candidats=[(1, 1), (2, 0), (3, -1)] presence=etabli identification=non_identifie valeurs=[1, 2, 3]
+              amorce : 2,1,exact,faux         candidats=(1, 1), (2, 0), (3, -1) presence=etabli identification=non_identifie valeurs=1, 2, 3
+   [MEMES NOMBRES r=0.97] source : (2,2,exact,faux)       candidats=[(0, 2), (1, 1), (2, 0), (3, -1), (4, -2)] presence=indetermine identification=non_identifie valeurs=[0, 1, 2, 3, 4]
+              amorce : 2,2,exact,faux         candidats=(0, 2), (1, 1), (2, 0), (3, -1), (4, -2) presence=indetermine identification=non_identifie valeurs=0, 1, 2, 3, 4
+   [MEMES NOMBRES r=0.96] source : (0,0,exact,faux)       candidats=[(0, 0)] presence=refute identification=identifie valeurs=[0]
+              amorce : 0,0,exact,faux         candidats=(0, 0) presence=refute identification=identifie valeurs=0
+   [MEMES NOMBRES r=0.96] source : (2,0,magnitude,faux)   candidats=[(-2, 0), (2, 0)] presence=etabli identification=non_identifie valeurs=[-2, 2]
+              amorce : 2,0,magnitude,faux     candidats=(-2, 0), (2, 0) presence=etabli identification=non_identifie valeurs=-2, 2
+   [MEMES NOMBRES r=0.96] source : (2,2,exact,vrai)       candidats=[(0, 2)] presence=refute identification=identifie valeurs=[0]
+              amorce : 2,2,exact,vrai         candidats=(0, 2) presence=refute identification=identifie valeurs=0
+   [MEMES NOMBRES r=0.95] source : revision (2,2)->(2,1)  elimines=[(0, 2), (4, -2)] presence=indetermine->etabli identification=non_identifie->non_identifie valeurs=[1, 2, 3]
+              amorce : revision 2,2->2,1        elimines=(0, 2), (4, -2) presence=indetermine->etabli identification=non_identifie->non_identifie valeurs=1, 2, 3
+   [MEMES NOMBRES r=0.97] source :   (2,1,exact,faux)       verdict=a completer (attendu=etabli)
+              amorce :   2,1,exact,faux         verdict=a completer (attendu=etabli)
+   [MEMES NOMBRES r=0.97] source :   (2,2,exact,faux)       verdict=a completer (attendu=indetermine)
+              amorce :   2,2,exact,faux         verdict=a completer (attendu=indetermine)
+   [MEMES NOMBRES r=0.97] source :   (0,0,exact,faux)       verdict=a completer (attendu=refute)
+              amorce :   0,0,exact,faux         verdict=a completer (attendu=refute)
+   [MEMES NOMBRES r=0.97] source :   (2,0,magnitude,faux)   verdict=a completer (attendu=etabli)
+              amorce :   2,0,magnitude,faux     verdict=a completer (attendu=etabli)
+   [MEMES NOMBRES r=0.97] source :   (2,2,exact,vrai)       verdict=a completer (attendu=refute)
+              amorce :   2,2,exact,vrai         verdict=a completer (attendu=refute)
+   [MEMES NOMBRES r=0.98] source : residu=2 borne=1 presence=etabli temoins de zero=[]
+              amorce : residu=2 borne=1 presence=etabli temoins de zero=
+   [MEMES NOMBRES r=0.98] source : residu=2 borne=2 presence=indetermine temoins de zero=[(0, 2)]
+              amorce : residu=2 borne=2 presence=indetermine temoins de zero=(0, 2)
+   [MEMES NOMBRES r=0.92] source : residu=2 borne=2 zero_suppose=True candidats= [(0, 2)] presence= refute identification= ('identifie', [0])
+              amorce : residu=2 borne=2 zero_suppose=True candidats= (0, 2) presence= refute identification=identifie, valeurs=0
+   [MEMES NOMBRES r=0.94] source :   (2,2,exact,faux)       a completer
+              amorce :   2,2,exact,faux         a completer
+   [MEMES NOMBRES r=0.94] source :   (2,1,exact,faux)       a completer
+              amorce :   2,1,exact,faux         a completer
+   [MEMES NOMBRES r=0.94] source :   (2,2,sign,faux)        a completer
+              amorce :   2,2,sign,faux          a completer
+   [MEMES NOMBRES r=0.99] source : candidats avant (borne=2) : [(0, 2), (1, 1), (2, 0), (3, -1), (4, -2)]
+              amorce : candidats avant (borne=2) : (0, 2), (1, 1), (2, 0), (3, -1), (4, -2)
+   [MEMES NOMBRES r=0.98] source : candidats apres (borne=1) : [(1, 1), (2, 0), (3, -1)]
+              amorce : candidats apres (borne=1) : (1, 1), (2, 0), (3, -1)
+   [MEMES NOMBRES r=0.97] source : elimines : [(0, 2), (4, -2)] dont temoins de zero : [(0, 2)]
+              amorce : elimines : (0, 2), (4, -2) dont temoins de zero : (0, 2)
+   [MEMES NOMBRES r=0.87] source : identification apres : ('non_identifie', [1, 2, 3])
+              amorce : identification apres : non_identifie, valeurs=1, 2, 3
+   lignes imprimees par l'amorce et absentes de la source : 23
+C. spec : 13433 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- Argumentation-06g-Evidences-Residuelles — Évidences résiduelles : présence, identification et révision sous hypothèses (lot C# · vllm n°42)
+      titre de la source : Évidences résiduelles : présence, identification et révision sous hypothèses
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [3, 6, 9, 11, 14, 16, 19, 21, 24] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 23 sur 33
+      borne=1 candidats=[(1, 1), (2, 0), (3, -1)] presence=etabli identification=non_identifie valeurs=[1, 2, 3]
+      borne=2 candidats=[(0, 2), (1, 1), (2, 0), (3, -1), (4, -2)] presence=indetermine identification=non_identifie valeurs=[0, 1, 2, 3, 4]
+      (2,1,exact,faux)       candidats=[(1, 1), (2, 0), (3, -1)] presence=etabli identification=non_identifie valeurs=[1, 2, 3]
+      (2,2,exact,faux)       candidats=[(0, 2), (1, 1), (2, 0), (3, -1), (4, -2)] presence=indetermine identification=non_identifie valeurs=[0, 1, 2, 3, 4]
+      (0,0,exact,faux)       candidats=[(0, 0)] presence=refute identification=identifie valeurs=[0]
+      (2,0,magnitude,faux)   candidats=[(-2, 0), (2, 0)] presence=etabli identification=non_identifie valeurs=[-2, 2]
+      (2,2,exact,vrai)       candidats=[(0, 2)] presence=refute identification=identifie valeurs=[0]
+      revision (2,2)->(2,1)  elimines=[(0, 2), (4, -2)] presence=indetermine->etabli identification=non_identifie->non_identifie valeurs=[1, 2, 3]
+        (2,1,exact,faux)       verdict=a completer (attendu=etabli)
+        (2,2,exact,faux)       verdict=a completer (attendu=indetermine)
+        (0,0,exact,faux)       verdict=a completer (attendu=refute)
+        (2,0,magnitude,faux)   verdict=a completer (attendu=etabli)
+   lignes de l'amorce retrounees dans un bloc de la spec : 33 sur 33
+   motif True/False comme forme a imprimer  : 1 formes -> ['`True`/`False`']
+   motif NuGet (a lire : interdit ou cite comme interdit ?) : 1 formes -> ['NuGet']
+   « seconde route » / Exige mentionnes : Exige=2, seconde route=4, tolérance=1
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 0 []
+E. amorce : 393 lignes | TODO etudiant=3 (source TODO=3) | Exige=6 | return null=3
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=5 | #nullable enable=4 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 2 [275, 284]
+   appels interdits (alea, horloge, disque, reseau) : 0 []

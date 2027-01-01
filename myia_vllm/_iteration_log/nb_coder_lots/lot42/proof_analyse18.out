@@ -1,0 +1,34 @@
+================================================================================================
+ANALYSE-18 | MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean-Python.ipynb
+A. relance : rc=0 | stdout=698 car. | stderr=0 car.
+   identique a la sortie capturee par le redacteur (lignes non vides) : False
+B. sorties de la source : 17 lignes non vides | retrouvees mot pour mot dans l'amorce : 16 | differentes : 1
+   parmi les differentes : memes nombres=0 | mise en page seule=0 | a lire=1
+   [A LIRE r=0.50] source : P_0(1/4),...,P_5(1/4) = [Fraction(1, 1), Fraction(1, 4), Fraction(-13, 32), Fraction(-43, 128), Fraction(323, 2048), Fraction(2783, 8192)]
+              amorce : P_0(1/4),...,P_5(1/4) = 1, 1/4, -13/32, -43/128, 323/2048, 2783/8192
+              nombres source=['-13', '-43', '0', '1', '1', '1', '1/4', '1/4', '128', '2048', '2783', '32'] | amorce=['-13/32', '-43/128', '0', '1', '1/4', '1/4', '1/4', '2783/8192', '323/2048', '5']
+   lignes imprimees par l'amorce et absentes de la source : 1
+C. spec : 14885 car. | en-tete :
+   l1 OK : 
+   l2 OK : 
+   l3 OK : 
+   l4 OK : 
+   l5 OK : Spec portage C# -- ANALYSE-18-PaperLib-Schwarz-Domain-Decomposition-Lean — ANALYSE-18 : Schwarz en dimension 3 — une positivité formalisée, quatre étapes à corriger (lot 
+      titre de la source : ANALYSE-18 : Schwarz en dimension 3 — une positivité formalisée, quatre étapes à corriger
+   l6 OK : 
+   l7 OK : 
+   l8 OK : 
+   cellules de code de la source : [4, 6, 9, 12, 15, 23, 25, 27] | sans ligne dans 'Cellules a porter' : aucune
+   lignes de sortie de la source absentes de la spec (mot pour mot) : 1 sur 17
+      P_0(1/4),...,P_5(1/4) = [Fraction(1, 1), Fraction(1, 4), Fraction(-13, 32), Fraction(-43, 128), Fraction(323, 2048), Fraction(2783, 8192)]
+   lignes de l'amorce retrounees dans un bloc de la spec : 17 sur 17
+   motif NuGet (a lire : interdit ou cite comme interdit ?) : 1 formes -> ['NuGet']
+   « seconde route » / Exige mentionnes : Exige=5, seconde route=3, tolérance=2
+D. pied de spec : blob OK | commit d'introduction OK | arbre OK
+   caracteres non ASCII hors liste : 2 [(58, 'ψ'), (59, 'ψ')]
+E. amorce : 519 lignes | TODO etudiant=3 (source TODO=3) | Exige=5 | return null=0
+   culture : DefaultThreadCurrentCulture=1 | InvariantCulture=12 | #nullable enable=1 | #r=0
+   commentaires C# citant du Python : 0
+   litteraux "True"/"False"/"None" : 0 []
+   lignes annotant un type avec '?' : 4 [53, 378, 380, 382]
+   appels interdits (alea, horloge, disque, reseau) : 0 []
