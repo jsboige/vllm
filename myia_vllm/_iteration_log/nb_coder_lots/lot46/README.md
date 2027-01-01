@@ -86,10 +86,26 @@ The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion
 - **Resharp-01** line deposited 09:07:24Z (no retry).
 - The feeder tick is ~10 min; ORANGE host (26 GB available at 09:04Z), gate green.
 
+## After 09:08Z — third PyMC-07b verdict, the gate contradiction, the two approved branches
+
+- **PyMC-07b, third `reject`** at **09:08:44Z** (retry 1, `issue-36437-3a138046`; served by DeepSeek Flash PAYG): no `assert!(sig_w_new == sig_l_new);` in the build; the critic also says the round-0 premise was inexact (the equality is the symmetry property of equal priors) and asks for the assertion — [note](critique/py_mc07b_r4.md).
+- **The grain then hit the `rust-lessons` gate** (09:13:02Z, `gates-failed:rust-lessons`, no critic call): once written, `assert!(sig_w_new == sig_l_new);` is flagged `assertion-recalcul`, blocking — the gate unfolds every single plain `let`, and `sig_w = sig_l = 25.0/3.0` expand to the same text. **The critic's literal form and the gate contradict each other.** Measured on the gate's own function (`lesson_findings`): 1 blocking with two plain `let`s; **0** with one tuple-destructuring `let (sig_w_new, sig_l_new) = (…, …);` (assertion unchanged); `let mut` also silent but adds an `unused_mut` warning; a helper function leaves a non-blocking reserve.
+- **Spec v4** (comment 8276860631, 09:15:56Z, 16 336 chars; `specs/spec_pymc07b.md`) prescribes the destructuring `let`. Re-offered with `"retry": 2` (09:16:07Z, sha `1fd8736cc57a`, `outils/feed_pymc_retry2.py`), picked 09:16:09Z (`retried 36437 retry=2 (inflight was 2)`).
+- **CSP-08b** retry 1 running since 09:04:50Z (build 75 KB at 09:14Z); no verdict at 09:26Z. **Resharp-01** fed 09:08:03Z, its grain `pending` in the state (ORANGE host).
+- **Branches pushed by the harness** (`done 36437 branch-held`): Echelles-10 `nbcoder/auto-36437-echelles-10-flot-renormalisation-rust-e11621` (`03036789`; state finished 09:11:11Z, feeder `done` 09:12:04Z); Compression-06d `nbcoder/auto-36437-compression-06d-predire-troissens-rust-764889` (`dcafd37a`; finished 09:13:44Z, `done` 09:14:08Z). The push comes ~15-18 min after the `approve` (integration commit, reseal, replay of the guards).
+
+## The first series PR of the lot — `jsboige/CoursIA#36448` (opened 09:26:06Z, head `949c1fa41a`)
+
+Two twins in one PR (`Refs #36437`, `Grain: DEEP/notebook-rust — lane myia-ai-01:vllm — prev: DEEP/notebook-rust #36416`), 12 files: the two Rust notebooks (Compression-06d: 23 cells, 7 code, one `:dep num-rational`; Echelles-10: 24 cells, 9 code, std only), 3 Python pages (nav links: cell 0; cell 19 too for Compression-06d), 2 README lines, 2 `rust_conformance.d` entries (6 and 13 measures, tolerance 0), the pair fiches and attestations.
+
+- **Two pair cases**: Echelles-10 had a fiche (Python + C#, `echelles-10-flot-renormalisation-c`) — the harness integration added `rust:` and its `0002` measured reseal; Compression-06d had none — the fiche was written by the repo organ `rust_twin_registry.py write --rust … --note …` (`new-pair`), then the first-hand attestation `0001` by `check_twin_parity.py --update --pair "Compression-06d-Predire-TroisSens" --by myia-ai-01:vllm` **after** the commit (the CI's `twin parity changed` gate refused the pair before it: `base=MISSING -> head=DRIFT … Pas de rust_sha enregistre`).
+- **Green on the merged tree**: rust contract (4 notebooks, 0 finding), rust conformance for the two twins (6 OK and 13 OK, 0 divergence), twin parity `--check` / `--verify-recorded-sha` / `--per-pair` OK for both pairs, `check_twin_parity_changed` PASS, `rust_twin_registry.py check` (2 added, 2 declared), twin index collisions, readme coverage, link render, readme series form, cited paths, uncommented code, md hierarchy, attestation orphans.
+- **Replay in a fresh `rust` kernel**: 7/7 and 9/9 cells identical to the committed outputs, 0 error (16.4 s and 7.7 s).
+- **Inherited reds, proven on a second worktree at the same `origin/main` (`c3c7ece3af`) with the same sparse cone**: `nav chain` 13 findings of both sides, identical set; `navlinks` 0 new imputable once the `Probas` folder is in the cone (the 2 link_404 the first cone showed from the new twin point at a file that exists on `origin/main`); `test_twin_registry_integrity.py` 1 failed / 60 passed on both; `check_rust_conformance.py` 515 divergences on the base (30 OK / 545) and on the head (32 OK / 547) — the two added files are conforme.
+
 ## Not measured
 
-- The **verdict of CSP-08b**, the second attempt of PyMC-07b, the first attempt of Resharp-01 (line deposited 09:07:24Z), and the branches pushed for the approved twins.
-- The **delivery**: one PR per series (`hold_pr`: the harness pushes the branch, the lane opens the PR with `Refs #36437`), the `twin_pairs.d` fiches (the two existing pairs to register, a new one for Resharp-01), the first-hand parity attestations (`check_twin_parity.py --update --pair "<nom>" --by <lane>`, **after** the commit of the notebook), and the `rust_conformance.d` entries with one measurement per compared cell.
+- The **verdict of CSP-08b** (retry 1), of PyMC-07b (retry 2) and the first attempt of Resharp-01; the CI and merge of `CoursIA#36448`; the delivery of the three remaining targets (one more series PR, Resharp-01's new pair fiche).
 
 ## Lessons (measured on this lot)
 
@@ -101,13 +117,16 @@ The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion
 6. **The `rust-lessons` gate reports `CONSTANT == literal`** (and `.len()` against a literal ≥ 100): write named constants.
 7. **The twin's cell 0 is the navigation-with-siblings form**, not the `GameTheory-16e` « **Kernel** » form.
 8. **The feeder topology**: `pending.jsonl` is the only entry point, the live feeder is the harness one, and **the scheduler may run twice** — two identical `nb_coder_scheduler.py` processes were found (PIDs 58248 and 83664, both started 06:52:06Z). It was **not** stopped (the rule is never to `TaskStop` the scheduler); it is reported.
+9. **The `rust-lessons` gate unfolds plain `let`s**: `assert!(sig_w_new == sig_l_new);` is refused (`assertion-recalcul`, blocking) when both names are single plain `let`s; one tuple-destructuring `let (a, b) = (…);` is not unfolded and the assertion stands. The gate and the critic can then demand opposite forms of the same assertion — measure on `lesson_findings` before writing the spec.
+10. **A new Rust pair needs two entries, written in this order**: the fiche (`rust_twin_registry.py write --rust … --note …`) and then the first-hand attestation (`check_twin_parity.py --update --pair … --by …`) **after** the commit of the notebook; before the attestation, the CI's `twin parity changed` gate reads the pair as `base=MISSING -> head=DRIFT`.
+11. **A sparse cone makes real links read as `link_404`**: add the target folder to the cone (`git sparse-checkout add MyIA.AI.Notebooks/Probas`) before judging a `nav chain` or `navlinks` red; the proof of an inherited red is the same command on a second worktree at `origin/main` with the same cone.
 
 ## Files
 
-- `specs/spec_*.md` — the five specs, as posted (the two first ones after the patch; PyMC-07b and Compression-06d at **v3**, the text live on their comments at 09:00Z; `spec_resharp01.md` = comment 8277607406).
-- `critique/` — the critic verdicts and the spec corrections they forced: `py_mc07b_r1.md` (round 1), `py_mc07b_r3.md` (second verdict + v3), `compression_06d_r1.md` (reject → approve + v3).
+- `specs/spec_*.md` — the five specs, as posted (PyMC-07b at **v4** since 09:15:56Z, Compression-06d at v3; `spec_resharp01.md` = comment 8277607406).
+- `critique/` — the critic verdicts and the spec corrections they forced: `py_mc07b_r1.md` (round 1), `py_mc07b_r3.md` (second verdict + v3), `py_mc07b_r4.md` (third verdict, the `rust-lessons` gate refusal, v4), `compression_06d_r1.md` (reject → approve + v3).
 - `lot46_body.md` — the issue body as it stands; `claim_1.md`, `claim_2.md` — the two claim comments.
 - `amorce/<page>/cell_*.rs` — the reference cells of the amorce, one file per code cell (the pages themselves are delivered by the belt, not by the lane).
-- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines), `feed_pymc_retry.py` (the `retry: 1` re-offer of PyMC-07b), `feed_csp_retry.py` (same for CSP-08b), `feed_resharp01.py` (the fifth target's line).
+- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines), `feed_pymc_retry.py` (the `retry: 1` re-offer of PyMC-07b), `feed_csp_retry.py` (same for CSP-08b), `feed_resharp01.py` (the fifth target's line), `feed_pymc_retry2.py` (the `retry: 2` re-offer after the gate refusal), `build_series_rust.py` (the series branch: merges, registry entry, attestation, gates; `--push` opens nothing).
 
 **Not versioned**: the executed notebooks and the kernel replay logs of this lot hold the local addresses of the seat.
