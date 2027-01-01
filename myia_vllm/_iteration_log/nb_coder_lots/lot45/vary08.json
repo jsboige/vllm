@@ -1,0 +1,12 @@
+[
+ [
+  "T0",
+  "const double T0 = 2.7255;                // K, mesurée : température actuelle du fond diffus (tableau 2.1, p. 138)",
+  "const double T0 = 2.7256;                // K, mesurée : température actuelle du fond diffus (tableau 2.1, p. 138)"
+ ],
+ [
+  "Tnom",
+  "const double T_nominale = 5772.0;        // K, nominale",
+  "const double T_nominale = 5773.0;        // K, nominale"
+ ]
+]

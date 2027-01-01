@@ -1,0 +1,9 @@
+intact : rc ok | 30 lignes | commitees : 30 lignes | identiques position par position : 30
+--- variation Tnom : 30 lignes (intact 30) | nouvelles 2 | disparues 2 | erreur : aucune
+    + Sortie de modèle : T_eff = 5772.0 K pour L et R nominaux ; la table annonce 5773 K.
+    + T = 5 773.00 K ; kT = 0.497479 eV ; E/kT = 27.3493 ; facteur à E = Rydberg : 10^(-11.9)
+    cote C# : nouvelles 2 | identiques aux lignes nouvelles de Python, position par position : True
+--- variation T0 : 13 lignes (intact 30) | nouvelles 2 | disparues 19 | erreur : AssertionError: 
+    + Mesurée : T0 = 2.7256 ± 0.0006 K, soit k T0 = 0.2349 ± 0.0001 meV.
+    + T = 2.73 K ; kT = 0.000234874 eV ; E/kT = 57927.6 ; facteur à E = Rydberg : 10^(-25157.6)
+    cote C# : nouvelles 2 | identiques aux lignes nouvelles de Python, position par position : True

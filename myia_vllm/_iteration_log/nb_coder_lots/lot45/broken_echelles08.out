@@ -1,0 +1,13 @@
+ACTIF    | echelles08_amorce_broken_bissection_branche.csx | rc=1 | 13 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : |écart relatif de b| < 1e-9
+ACTIF    | echelles08_amorce_broken_encadrement.csx | rc=1 | 22 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : l'encadrement encadre la racine
+ACTIF    | echelles08_amorce_broken_exposant_teff.csx | rc=1 | 6 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : T_eff / T_nominale - 1.0
+ACTIF    | echelles08_amorce_broken_forme_fermee.csx | rc=1 | 27 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : loi d'action de masse à la mi-ionisation
+ACTIF    | echelles08_amorce_broken_grille.csx | rc=1 | 22 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : fraction croissante sur la grille
+ACTIF    | echelles08_amorce_broken_inverse_tronque.csx | rc=1 | 0 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : |ecart_inverse| < incertitude relative publiée
+ACTIF    | echelles08_amorce_broken_k_eV.csx | rc=1 | 0 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : |ecart_k| < 1e-9
+ACTIF    | echelles08_amorce_broken_newton_signe.csx | rc=1 | 13 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : x_longueur par Newton
+ACTIF    | echelles08_amorce_broken_produit_inverse.csx | rc=1 | 0 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : kelvin_par_eV * k_eV = 1
+ACTIF    | echelles08_amorce_broken_route_ekT.csx | rc=1 | 10 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : E/kT par les énergies et par les températures
+ACTIF    | echelles08_amorce_broken_sigma_par_h.csx | rc=1 | 6 lignes avant l'arret | System.InvalidOperationException: Contrôle échoué : sigma par la forme en h
+ PASSE   | amorce intacte echelles08_amorce.csx | rc=0 | stderr=0 car.
+verdict : toutes les mutations arretees par un controle actif

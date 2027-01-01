@@ -1,0 +1,43 @@
+2/e = 0.7357588823
+
+ n |            a0 |  a_n(extremal_brut) |    |a_n| brut | a_n(modele_lean) | |a_n| - 2/e
+-----------------------------------------------------------------------------------------
+ 1 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |    5.55e-16
+ 2 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |   -3.33e-16
+ 3 |  0.3678794412 |       -0.7357588823 |  0.7357588823 |     0.7357588823 |    4.44e-16
+
+rotation d'entree e^{i*pi/n} : extremal_brut(n, e^{i*pi/n} z) == modele_lean(n, z), ecart < 1e-12 (n = 1, 2, 3)
+|a_n(extremal_brut)| == 2/e et a0 == 1/e, ecart < 1e-12 (n = 1, 2, 3)
+ n |           a0 |           an |    an/a0 |  |an - 2a0| |  max 1<=k<n |ak| | (a)   | (b)
+------------------------------------------------------------------------------------------
+ 1 | 0.3678794412 | 0.7357588823 |   2.0000 |    8.88e-16 |         0.00e+00 |  True |  True
+ 2 | 0.3678794412 | 0.7357588823 |   2.0000 |    1.11e-16 |         2.61e-17 |  True |  True
+ 3 | 0.3678794412 | 0.7357588823 |   2.0000 |    3.33e-16 |         1.79e-16 |  True |  True
+
+forme brute (n = 2) : a_n / a0 = -2.0000  (signe oppose)
+conditions (a) et (b) verificees sur le modele pour n = 1, 2, 3
+extraits figes : 765 + 615 + 976 + 364 + 599 + 632 + 418 caracteres
+statuts figes : (a) conjecture, (b) catalogue, (c) preuve revendiquee
+Lecture 1 - theoreme complet : Krzyz/Statement.lean + Krzyz/Conclusion.lean#L28
+  imports Statement : [public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas, public import Mathlib.Analysis.SpecialFunctions.Exp]
+  imports Conclusion : [public import Krzyz.AtomicJets, public import Krzyz.ClassicalInputs, public import Krzyz.ModelTest]
+  domaine strict 0 < ||f|| < 1 ; egalite ssi IsRotation ; closed_bound couvre la borne non-stricte.
+
+Lecture 2 - enonces en series : series/Actual.lean + series/Bridge.lean
+  Actual.lean importe 3 modules, tous Mathlib : [import Mathlib.Analysis.Complex.TaylorSeries, import Mathlib.Analysis.Analytic.Uniqueness, import Mathlib.Analysis.SpecialFunctions.ExpDeriv]
+  Bridge.lean importe [import Actual, import Krzyz.Conclusion] et porte strict_equiv / sharp_strict / sharp_closed.
+
+Lecture 3 - adaptateur Formal Conjectures : benchmark/KrzyzConjecture.lean
+  importe [public import Krzyz.Conclusion] ; en-tete Arxiv.«2611.00397».krzyz_conjecture
+  borne seule, ||f|| <= 1, pas de cas d'egalite.
+
+Toutes les verifications structurelles sur les extraits sont passees.
+Identite de convention verifiee sur 4 angles x 2 points :
+  (alpha z + 1)/(alpha z - 1) = -(x + z)/(x - z), alpha = 1/x, |x| = 1
+Published.lean : Class (<= 1, non strict), Attainment = (1), Representation = (4) avec (alpha z + 1)/(alpha z - 1).
+ClassicalInputs.lean : theorem representation ... : Published.Representation n ;
+  rotation par unit_nth_root (w := -1) ; coeff n v = -coeff n f.
+Conclusion.lean : classical_attainment et classical_representation portent les deux enonces.
+Exercice a completer
+Exercice a completer
+Exercice a completer

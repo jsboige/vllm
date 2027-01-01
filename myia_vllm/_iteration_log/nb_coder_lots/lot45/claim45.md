@@ -1,0 +1,3 @@
+[CLAIMED] lane myia-ai-01:vllm -- lot C# n°45 (approvisionnement de la lane vllm, route de parité C#) : portage C# des carnets de ce lot -- paths: MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-16-Krzyz-Coefficient-Conjecture-CSharp.ipynb, MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-08-Temperature-Echelles-Thermiques-CSharp.ipynb, MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-CSharp.ipynb
+
+Suite du lot n°43 (#36390) : `LANGLANDS-05-szpiro-pasten-2026` y a été reprise puis livrée par une autre lane (PR #36397 à 04:23Z) ; le marqueur `[DELIVERED]` de ce lot le rend non nourrissable, les trois cibles ci-dessus sont donc reprises ici. Chacune a sa spec en commentaire `[SPEC-DRAFT]` de cette issue.

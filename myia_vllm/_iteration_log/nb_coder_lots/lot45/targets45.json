@@ -1,0 +1,20 @@
+[
+ {
+  "tag": "analyse16",
+  "nom": "ANALYSE-16-Krzyz-Coefficient-Conjecture",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-16-Krzyz-Coefficient-Conjecture-CSharp.ipynb",
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Analyse/ANALYSE-16-Krzyz-Coefficient-Conjecture-Python.ipynb"
+ },
+ {
+  "tag": "echelles08",
+  "nom": "Echelles-08-Temperature-Echelles-Thermiques",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-08-Temperature-Echelles-Thermiques-CSharp.ipynb",
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Physique/Echelles/Echelles-08-Temperature-Echelles-Thermiques-Python.ipynb"
+ },
+ {
+  "tag": "verif10",
+  "nom": "VERIF-10-Conjecture-De-Vaught",
+  "target": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-CSharp.ipynb",
+  "source": "MyIA.AI.Notebooks/SciencesCalcul/Informatique/Verification/VERIF-10-Conjecture-De-Vaught-Python.ipynb"
+ }
+]
