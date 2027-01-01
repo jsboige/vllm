@@ -70,6 +70,12 @@ Les indices sont ceux du carnet source, à partir de 0. Ce passage complète les
 5. **Cellule 37 — énoncé et indices en Rust, bibliothèque standard seule.** `mot.upper()`, `unicodedata.normalize('NFD', mot)`, `unicodedata.combining(c)`, `qwen.decode(qwen.encode(x))` sont des appels Python : les trois formes et la procédure de suppression des accents sont reformulées avec ce que le carnet Rust définit lui-même (une table des lettres accentuées du corpus, une fonction de normalisation écrite ici), sans aucun nom d'API Python.
 6. **Cellule 42 — indices valables pour le livrable.** Aucun découpage de liste à la Python : en Rust, une tranche bornée (`&tokens[i..(i + TAILLE).min(tokens.len())]`). Dans le livrable, `tok_bpe` est un NOMBRE de tokens (compté par le BPE jouet) et `tok_qwen` le relevé cité : l'exercice travaille sur les listes de tokens que le carnet Rust produit réellement (celles du BPE jouet), jamais sur une liste de tokens Qwen, qui n'existe pas ici.
 
+## Rectifications exigées (01/01, quatrième passage — porte `rust-figures`, 18:53:13Z)
+
+Les indices sont ceux du carnet source, à partir de 0. Ce passage ne corrige pas le fond de la cellule 17 : il corrige sa mise en page, refusée par une porte du dépôt.
+
+1. **Cellule 17 — les deux textes de la figure ne se chevauchent pas.** La porte `rust-figures` a refusé la page : « cellule 17 : les textes « Compromis : plus de vocabulaire = moins » et « 0: 5.391 » se chevauchent ; espace-les ». L'annotation du compromis est écrite DANS la zone des graduations. Elle doit être placée HORS de cette zone : soit au moins **26 px** au-dessus du texte le plus proche (une graduation ou un libellé), soit dans un bandeau au-dessus du cadre de la figure. Les couples (fusions, tokens moyens) tracés restent inchangés, les valeurs reprises dans la figure restent les mêmes, et la seconde voie exigée au troisième passage (une valeur de la courbe recalculée sans `avg_tokens_per_word`) reste exigée.
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
