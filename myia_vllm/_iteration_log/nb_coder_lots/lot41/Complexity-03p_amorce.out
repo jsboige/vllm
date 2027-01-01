@@ -1,0 +1,115 @@
+vitesse max = 498659569/1346457600 km/s = 0.3703 km/s
+  < 0,67 km/s (eq. 495) : True
+t* = 1000000000 années juliennes = 31557600000000000 s
+
+Rapport de masses minimal m3/m1 >= 2^|Phi| :
+  |Phi| = 10 : m3/m1 >= 2^10 = 1,024
+  |Phi| = 20 : m3/m1 >= 2^20 = 1,048,576
+  |Phi| = 40 : m3/m1 >= 2^40 = 1,099,511,627,776
+
+Ordre de grandeur (n = n(Phi), constante du O fixee arbitrairement a 1) : |I| ~ n^4 log2^2(2n) bits
+  n = 10 : |I| ~ 186,791 bits | |I|^(1/5) ~ 11.3 -> facteur 2^11.3 ~ 10^3.4
+  n = 20 : |I| ~ 4,531,667 bits | |I|^(1/5) ~ 21.4 -> facteur 2^21.4 ~ 10^6.5
+  n = 40 : |I| ~ 102,314,944 bits | |I|^(1/5) ~ 40.0 -> facteur 2^40.0 ~ 10^12.0
+  n = 80 : |I| ~ 2,195,891,447 bits | |I|^(1/5) ~ 73.8 -> facteur 2^73.8 ~ 10^22.2
+Exercice a completer
+feuille | (a, b) a l'arrivee                | y = 1/a + 1/b | y > 1
+  0000 | (           2,            4) | 0.750000 | False
+  0001 | (        12/7,          7/2) | 0.869048 | False
+  0010 | (         5/3,         18/5) | 0.877778 | False
+  0011 | (         4/3,            3) | 1.083333 | True
+  0100 | (         8/5,         15/4) | 0.891667 | False
+  0101 | (       32/25,         25/8) | 1.101250 | True
+  0110 | (         6/5,         10/3) | 1.133333 | True
+  0111 | (         4/5,          5/2) | 1.650000 | True
+  1000 | (         3/2,            4) | 0.916667 | False
+  1001 | (         6/5,         10/3) | 1.133333 | True
+  1010 | (         9/8,         32/9) | 1.170139 | True
+  1011 | (         3/4,          8/3) | 1.708333 | True
+  1100 | (           1,            4) | 1.250000 | True
+  1101 | (         2/3,            3) | 1.833333 | True
+  1110 | (         1/2,            4) | 2.250000 | True
+  1111 | hors domaine (aucune feuille)
+
+Trace de 1111 :
+  depart      : a = 2, b = 2
+  coup 1 (1) : a = 3/2, b = 2 | dans le domaine : True
+  coup 2 (1) : a = 1, b = 2 | dans le domaine : True
+  coup 3 (1) : a = 1/2, b = 2 | dans le domaine : True
+  coup 4 (1) : a = 0, b = 2 | dans le domaine : False
+formule                  | V(Phi) | jouet brut                  | accord
+1A  ∃X0 X0               |      1 | y = 1.166667, y>1 = True    | oui
+1B  ∀X0 X0               |      0 | y = 0.900000, y>1 = False   | oui
+EE  ∃X0∃X1 (X0∧X1)       |      1 | y = 1.500000, y>1 = True    | oui
+AE  ∀X0∃X1 (X0→X1)       |      1 | y = 1.025000, y>1 = True    | oui
+EA  ∃X0∀X1 (X0∨X1)       |      1 | y = 1.041667, y>1 = True    | oui
+AA  ∀X0∀X1 (X0∨X1)       |      0 | y = 0.833333, y>1 = False   | oui
+PIEGE ∃X0∀X1 (X0∧X1)     |      0 | y = 1.041667, y>1 = True    | NON
+1C  ∀X0∃X1∀X2∃X3 (…)     |      1 | HORS DOMAINE                | -
+1D  ∀X0∃X1∀X2∀X3 (…)     |      0 | HORS DOMAINE                | -
+Exercice a completer
+reglages qui gardent les 16 feuilles dans le domaine : 15
+  s =  -1/20 (apres) : 1C y = 1.279398 | 1D y = 0.991410 | 1C>1: True | 1D<=1: True
+  s =  -1/25 (avant) : 1C y = 1.240151 | 1D y = 0.968040 | 1C>1: True | 1D<=1: True
+  s =   1/25 (avant) : 1C y = 0.994200 | 1D y = 0.828348 | 1C>1: False | 1D<=1: True
+  s =   1/20 (apres) : 1C y = 0.971576 | 1D y = 0.812588 | 1C>1: False | 1D<=1: True
+  s =   1/20 (avant) : 1C y = 0.971097 | 1D y = 0.814125 | 1C>1: False | 1D<=1: True
+  s =   3/50 (apres) : 1C y = 0.949679 | 1D y = 0.798648 | 1C>1: False | 1D<=1: True
+  s =   3/50 (avant) : 1C y = 0.949209 | 1D y = 0.800456 | 1C>1: False | 1D<=1: True
+  s =  7/100 (apres) : 1C y = 0.928875 | 1D y = 0.785240 | 1C>1: False | 1D<=1: True
+  s =  7/100 (avant) : 1C y = 0.928436 | 1D y = 0.787306 | 1C>1: False | 1D<=1: True
+  s =   2/25 (apres) : 1C y = 0.909078 | 1D y = 0.772329 | 1C>1: False | 1D<=1: True
+  s =   2/25 (avant) : 1C y = 0.908687 | 1D y = 0.774642 | 1C>1: False | 1D<=1: True
+  s =  9/100 (apres) : 1C y = 0.890213 | 1D y = 0.759888 | 1C>1: False | 1D<=1: True
+  s =  9/100 (avant) : 1C y = 0.889884 | 1D y = 0.762432 | 1C>1: False | 1D<=1: True
+  s =   1/10 (apres) : 1C y = 0.872211 | 1D y = 0.747886 | 1C>1: False | 1D<=1: True
+  s =   1/10 (avant) : 1C y = 0.871954 | 1D y = 0.750650 | 1C>1: False | 1D<=1: True
+
+Table modifiee (s = -1/20, apres chaque coup) :
+feuille | y modifie  | y > 1
+  0000 |  0.813309 | False
+  0001 |  0.963957 | False
+  0010 |  0.974131 | False
+  0011 |  1.258544 | True
+  0100 |  0.991410 | False
+  0101 |  1.279398 | True
+  0110 |  1.330764 | True
+  0111 |  2.254161 | True
+  1000 |  1.022737 | True
+  1001 |  1.319489 | True
+  1010 |  1.377788 | True
+  1011 |  2.324392 | True
+  1100 |  1.512979 | True
+  1101 |  2.557498 | True
+  1110 |  4.032748 | True
+  1111 | -3.020000 | False
+
+Les neuf formules sous le jouet modifie :
+1A  ∃X0 X0               | V(Phi) = 1 | y = 1.202476 | y>1 = True | accord = True
+1B  ∀X0 X0               | V(Phi) = 0 | y = 0.920984 | y>1 = False | accord = True
+EE  ∃X0∃X1 (X0∧X1)       | V(Phi) = 1 | y = 1.653483 | y>1 = True | accord = True
+AE  ∀X0∃X1 (X0→X1)       | V(Phi) = 1 | y = 1.086981 | y>1 = True | accord = True
+EA  ∃X0∀X1 (X0∨X1)       | V(Phi) = 1 | y = 1.100438 | y>1 = True | accord = True
+AA  ∀X0∀X1 (X0∨X1)       | V(Phi) = 0 | y = 0.869626 | y>1 = False | accord = True
+PIEGE ∃X0∀X1 (X0∧X1)     | V(Phi) = 0 | y = 1.100438 | y>1 = True | accord = False
+1C  ∀X0∃X1∀X2∃X3 (…)     | V(Phi) = 1 | y = 1.279398 | y>1 = True | accord = True
+1D  ∀X0∃X1∀X2∀X3 (…)     | V(Phi) = 0 | y = 0.991410 | y>1 = False | accord = True
+theta = 1.021048017037 | g(theta) = -8.216e-15 | dans (1, 11/10) : True
+Tblock,y(-1, 1) pour y = theta   : (-1.000000000, 1.000000000) | = (-1, 1) : True
+Ttwo,y(-1, 1)   pour y = theta   : (-1.000000000, 1.000000000) | = (-1, 1) : True
+Tblock,y(-1, 1) pour y = 1/theta : (-1.000000000, 1.000000000) | = (-1, 1) : True
+Ttwo,y(-1, 1)   pour y = 1/theta : (-1.000000000, 1.000000000) | = (-1, 1) : True
+y = 1/theta -> [0] : B^-1 DT B = [[1.000000, 0.166667], [0.000000, 1.000000]] | ecart max = 1.07e-14
+y = theta   -> [1] : B^-1 DT B = [[1.000000, -0.000000], [-0.166667, 1.000000]] | ecart max = 7.11e-15
+
+[0] = [[Fraction(1, 1), Fraction(1, 6)], [Fraction(0, 1), Fraction(1, 1)]]
+[1] = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(-1, 6), Fraction(1, 1)]]
+[0][1] = [[Fraction(35, 36), Fraction(1, 6)], [Fraction(-1, 6), Fraction(1, 1)]]
+[1][0] = [[Fraction(1, 1), Fraction(1, 6)], [Fraction(-1, 6), Fraction(35, 36)]]
+[0][1] - I = [[Fraction(-1, 36), Fraction(1, 6)], [Fraction(-1, 6), Fraction(0, 1)]]
+[1][0] - I = [[Fraction(0, 1), Fraction(1, 6)], [Fraction(-1, 6), Fraction(-1, 36)]]
+ecarts maximaux a l'identite : e01 = 1/6, e10 = 1/6
+[0] * son inverse exact = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(0, 1), Fraction(1, 1)]] | = I : True
+[1] * son inverse exact = [[Fraction(1, 1), Fraction(0, 1)], [Fraction(0, 1), Fraction(1, 1)]] | = I : True
+Les produits [0][1] et [1][0] s'ecartent de l'identite des le premier ordre (ecart max 1/6).
+Exercice a completer

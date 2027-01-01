@@ -1,0 +1,8 @@
+Enonce temoin : L'artefact a ete accepte par deux noyaux independants.
+Verdict : [etabli] -- mesure du gate (tableau 1.1), pas un non-claim (tableau 1.2).
+Exercice a completer : tri des six enonces.
+Valeurs attendues pour chacun : ['etabli', 'non-claim']
+Exercice a completer : nommer l'ecart manquant de A, B et C.
+Valeurs attendues pour chacun : ['arbitrage', 'enonce', 'portee']
+Exercice a completer : re-derivation du verdict depuis les feuilles.
+Feuilles de l'exemple joue : {'processus_termine': True, 'empreinte_concorde': True, 'confinement_verifie': False, 'aucun_orphelin': True}
