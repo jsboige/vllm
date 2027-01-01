@@ -45,7 +45,7 @@ reached the hub at 20:54:41Z, so both arms ran on the committed file. No commit 
 touches the caller (read in the branch on 2027-01-01: the log of that path since that commit is
 empty). The repository holds no timestamp of the write; the hub's journal dates the requests.
 
-**Requests against records** (VÉRIFIÉ on 2027-01-01 at 05:58Z, on the hub's journal of this seat —
+**Requests against records** (VÉRIFIÉ on 2027-01-01 between 04:58Z and 05:08Z, on the hub's journal of this seat —
 `docker logs --timestamps claudish-proxy`, whole since the hub's start at 19:46:21Z; asked by
 po-2028). The caller counts **records**, one per item, and its printed `calls` is that number. It
 sends one HTTP request per item — and a second one, without a trace in the record, when the hub
