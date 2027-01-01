@@ -67,3 +67,35 @@ Le grain est re-offert avec `"retry": 1` (première génération enregistrée : 
 > **Leçon (ordre des gestes, mesurée sur le lot 47 le même jour)** : republicer une spec ne sert à rien si le grain est déjà parti. Ici l'ordre a été respecté — spec amendée **à 16:29:48Z**, re-offre **à 16:31:08Z** — le grain repartira donc avec la spec amendée sous les yeux.
 
 **Ce qui n'est pas mesuré** : l'effet de l'amendement sur le verdict du second passage de NLP-10 ; les verdicts des quatre autres grains du lot (toujours en course à 16:31Z) ; la livraison (PR de série `Refs #36499`, `[DELIVERED]`).
+
+## 6. Suite du 01/01 (17:04Z) — deux verdicts lus, une cause dominante, quatre re-offres
+
+**Deux verdicts du critique ont été lus** (ils étaient tombés pendant la fenêtre prod) :
+
+| grain | verdict | cause |
+|---|---|---|
+| GROTH-10 | `reject` 16:48:34Z | cellules **2, 4, 24** (silencieuses par tolérance) : la 2 imprimait « lac : present… » et « archive : presente… », la 4 imprimait les quatre déclarations, la 24 imprimait les 25 déclarations **puis** « 25 declarations lues sur disque, 0 introuvable(s) » |
+| GROTH-12 | `reject` 16:44:35Z | cellules **0** (la prose prétend une lecture sur disque), **1** (la note ne cite ni le nombre de fichiers Lean, ni le nombre de lignes, ni l'empreinte SHA-256), **2** (elle imprime 198, 14528 et `fa9747d0082afbf8` en dur) et **16** (23 déclarations + « declarations lues sur disque ») |
+
+**Cause dominante : une cellule que la spec déclare silencieuse IMPRIME quand même.** La spec le
+disait déjà (« n'imprime rien », ligne de tolérance `non comparee`) ; elle ne le disait pas assez
+pour le porteur. La règle est donc écrite en **impératif** dans les trois specs GROTH et **avant
+publication** dans les deux specs du lot 49 (`patch_specs48b_silence.py`, `patch_specs49_silence.py`) :
+cellule silencieuse = sortie VIDE (aucun `println!`, `print!`, `eprintln!`, `dbg!`) ; données citées
+**en entier** dans la note markdown qui précède ; interdit de présenter une donnée citée comme lue
+ou recalculée ; interdit de recopier une constante de la sortie Python dans une cellule de code.
+
+**Trois specs republiées** à 17:04:04Z / 17:04:06Z / 17:04:09Z (commentaires 8286255187 GROTH-09,
+8286255923 GROTH-10, 8286256660 GROTH-12) — **après** la mesure, **avant** la re-offre, dans l'ordre
+mesuré au lot 47.
+
+**Quatre re-offres** déposées dans `pending.jsonl` à 17:05Z (`outils/reefeed_4grains.py`, chargeur
+4/4, `line_defect` OK) : GROTH-09 (`retry: 1` — parti 49 s avant la republication de sa spec, puis
+mort pendant la coupure prod : aucun verify), GROTH-10 (`retry: 1`), GROTH-12 (`retry: 1`),
+NLP-10 (`retry: 2` — sa spec était la bonne ; il était parti pendant la variante de la fenêtre prod
+et a été `deferred`).
+
+**Le reste de la fenêtre prod** : cinq grains sont morts pendant la coupure de 2 min 22 s
+(GROTH-09/10/12, RAG-04b, NLP-10). La règle « **une fenêtre qui coupe la prod se prend avec le
+tapis vide** » est écrite dans `.claude/commands/vllm-surveillance.md` et dans le rapport
+`OPTS_ETUDE_RESULTAT_20270101.md`.

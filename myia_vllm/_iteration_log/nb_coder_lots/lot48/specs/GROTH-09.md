@@ -50,6 +50,32 @@ Parent : #36499
 - Exécution intégrale sous le kernelspec `rust`, zéro erreur, aucun `execution_count` nul, aucune cellule terminée par une expression de type unité ; `git diff --check` propre ; `check_rust_notebook_contract.py` et `check_rust_conformance.py` passent.
 - Le grain est clos sur une PR vérifiée, pas sur une tentative.
 
+## Rectifications exigées
+
+Trois verdicts du critique ont été refusés sur la **même** cause : une cellule que la spec déclare
+silencieuse a imprimé. La spec le disait ; elle ne le disait pas assez pour le porteur. Les règles
+suivantes sont **impératives**.
+
+- **Cellule silencieuse = sortie VIDE.** Une cellule listée ci-dessous ne contient **aucune**
+  instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`, ni `format!`
+  destiné à être affiché. Sa sortie doit être **vide, à l'identique** de la cellule source dont elle
+  reprend la place — zéro caractère, pas une ligne de plus.
+- **La note markdown qui précède la cellule silencieuse porte les données.** Tout ce que la source
+  AFFICHE dans une cellule silencieuse est cité — **en entier** — dans la note markdown immédiatement
+  précédente : tous les nombres, l'empreinte complète, la liste des déclarations avec leur fichier et
+  leur ligne. Une note qui dit « la cellule suivante affiche ces valeurs » sans les citer **ne vaut
+  pas** : la citation doit être complète et lisible dans la note.
+- **Interdit dans tout le carnet** (prose, code, sorties) : « lu sur disque », « lue sur le disque »,
+  « déclarations lues sur disque », « lac : présent », « archive : présente », « déclarations
+  introuvable(s) », « fichier …, ligne … » présenté comme une lecture effectuée. Le carnet Rust
+  **ne lit ni le dépôt ni le lac** : il cite.
+- **Ne jamais désigner une cellule source par son numéro** dans la prose du carnet.
+
+- **Cellules silencieuses : 2 et 4.** Ces deux cellules lisent le lac Lean sur le disque ; le jumeau
+  Rust ne le lit pas. Elles doivent produire une **sortie vide**, et les données qu'elles affichent
+  (présence du lac, empreinte de l'archive, têtes de déclarations) doivent être **citées en entier**
+  dans la note markdown qui précède chacune d'elles, marquées « données citées ».
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
