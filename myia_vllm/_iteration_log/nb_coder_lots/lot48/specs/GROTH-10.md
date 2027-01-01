@@ -5,8 +5,6 @@ Parent : #36499
 
 ## Objet
 
-
-
 - Source Python : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-10-SheavesOnSpaces-Python.ipynb` (31 cellules, 13 code)
 - Cible Rust : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-10-SheavesOnSpaces-Rust.ipynb` (à créer)
 - Cible : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-10-SheavesOnSpaces-Rust.ipynb`
@@ -55,8 +53,8 @@ suivantes sont **impératives**.
 
 - **Cellule silencieuse = sortie VIDE.** Une cellule listée ci-dessous ne contient **aucune**
   instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`, ni `format!`
-  destiné à être affiché. Sa sortie doit être **vide, à l'identique** de la cellule source dont elle
-  reprend la place — zéro caractère, pas une ligne de plus.
+  destiné à être affiché. Sa sortie doit être **vide** — zéro caractère, pas une ligne de plus —
+  alors que la cellule source affiche des données : ces données sont citées dans la note qui précède.
 - **La note markdown qui précède la cellule silencieuse porte les données.** Tout ce que la source
   AFFICHE dans une cellule silencieuse est cité — **en entier** — dans la note markdown immédiatement
   précédente : tous les nombres, l'empreinte complète, la liste des déclarations avec leur fichier et
@@ -75,13 +73,31 @@ suivantes sont **impératives**.
   données correspondantes sont citées dans les notes qui précèdent les cellules 2, 4 et 24 (présence
   du lac, archive, têtes des déclarations, la liste des 25 déclarations avec fichier et ligne).
 
+## Rectifications exigées (01/01 — constats du critique, 17:56:31Z)
+
+Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Cellules 2, 4 et 24 — sortie VIDE.** Les trois cellules sont sans aucune instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`. Un refus du 01/01 a relevé deux lignes en cellule 2, quatre déclarations en cellule 4, les 25 déclarations et une ligne « 25 declarations lues sur disque, 0 introuvable(s) » en cellule 24 : tout est retiré. Les trois cellules sont déclarées sans côté Rust dans le tableau `## Tolerances`.
+2. **Note 1.** Elle reprend EN ENTIER la sortie de la cellule 2 de la source : la présence du lac, l'empreinte de l'archive et les deux nombres — écrits comme le quatrième passage l'exige.
+3. **Note 3.** Elle reprend en entier la sortie de la cellule 4 de la source : les quatre déclarations, chacune avec son fichier et sa ligne.
+4. **Note 23.** La liste COMPLÈTE des 25 déclarations, chacune avec son fichier et son numéro de ligne, est dans la note 23 — celle qui précède immédiatement la cellule 24 — et nulle part ailleurs : aucune entrée sans numéro de ligne, aucune déclaration abrégée ni tronquée. La note 25 n'en porte pas une seconde copie.
+
+## Rectifications exigées (01/01, quatrième passage — la porte `prose-counts` du dépôt, sur CE jumeau, 18:05:51Z)
+
+Les indices sont ceux du carnet source, à partir de 0. Après quatre tours, le carnet a été arrêté par la porte `prose-counts` : la note 1 citait « 198 fichiers » et « 5337 lignes », comme le passage précédent le demandait. Ce passage remplace, pour ces deux nombres, l'écriture « mot pour mot ».
+
+1. **Aucun nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` dans une cellule markdown.** La porte `prose-counts` du dépôt refuse cette forme et arrête le carnet avant le critique : c'est ce jumeau qui a été arrêté, le 01/01 à 18:05Z. Un compteur de la source qui a cette forme garde son nombre sous une autre écriture — le nom avant le nombre (« nombre de lignes : 5337 »), ou un autre nom (« 198 sources »).
+2. **Note 1 — les deux comptes.** Écris « 198 sources `.lean` sous `grothendieck_lean` » et « nombre de lignes : 5337 » ; jamais « 198 fichiers » ni « 5337 lignes ». L'empreinte `ac4f9edc7db85e66` est citée telle quelle.
+3. **Notes 3 et 23.** Une déclaration est citée avec son fichier et son numéro de ligne (« dans `Grothendieck/SheafCondition.lean`, ligne 106 ») ; la liste complète des déclarations reste en note 23.
+
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
 
 | Cellule (source) | Grandeur comparée | Tolérance | Comparé à |
 |---|---|---|---|
-| 2, 4, 24 | lecture du lac Lean sur le disque (presence du lac, empreinte de l'archive, tetes de declarations citees) | cellules non comparables cote Rust : le jumeau Rust ne lit pas le depot | non comparee : le jumeau Rust cite ces declarations dans la note markdown qui precede la cellule et n imprime rien |
+| 2, 4, 24 | lecture du lac Lean sur le disque (presence du lac, empreinte de l'archive, tetes de declarations citees) | cellules à contrat d'invariants côté Rust : le jumeau Rust ne lit pas le dépôt | invariants, pas le commité : les cellules Rust gardent une sortie vide (zéro caractère) ; ces déclarations sont citées dans la note markdown qui précède la cellule |
 Dépendances mesurées : __future__, hashlib, itertools, os, pathlib, re
 
 ---

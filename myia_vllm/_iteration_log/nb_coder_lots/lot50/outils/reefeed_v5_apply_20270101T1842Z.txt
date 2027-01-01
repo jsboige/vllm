@@ -1,0 +1,14 @@
+donneur sur origin/main : OUI MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb | origin/main 8b9ce39eb4
+OK   36458 RAG-04b-Tokenisateurs-Compares-Rust.ipynb | vivant : status=failed retry=3 | offerte : retry=4 | verdict : refused-target-unresolved
+OK   36458 Infer-07b-TrueSkill-Formules-Fermees-Rust.ipynb | vivant : status=failed retry=3 | offerte : retry=4 | verdict : refused-target-unresolved
+OK   36499 GROTH-09-Sites-Topologies-Rust.ipynb | vivant : status=failed retry=1 | offerte : retry=2 | verdict : refused-target-unresolved
+STOP 36499 GROTH-10-SheavesOnSpaces-Rust.ipynb | vivant : status=pending retry=2 | offerte : retry=3 | verdict : gates-failed:prose-counts,rust-conformance
+OK   36514 Geometry-03-Wu-Method-Rust.ipynb | vivant : status=failed retry=0 | offerte : retry=1 | verdict : gates-failed:rust-conformance
+chargeur du scheduler : 4/4 ligne(s) acceptee(s), sha256=bd9dc9f61223
+  line_defect -> OK
+  line_defect -> OK
+  line_defect -> OK
+  line_defect -> OK
+deja en attente : 0 | a deposer : 4 | ecarts (en vol, en attente ou deja offerts) : 1
+depose : 4 ligne(s) dans D:\vllm\.tmp\nbcoder\feeder\pending.jsonl a 2027-01-01T18:42:25Z
+exit=0

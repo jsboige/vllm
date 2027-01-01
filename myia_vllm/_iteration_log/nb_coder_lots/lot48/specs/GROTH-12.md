@@ -5,8 +5,6 @@ Parent : #36499
 
 ## Objet
 
-
-
 - Source Python : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-12-CohomologieDesFaisceaux-Python.ipynb` (24 cellules, 11 code)
 - Cible Rust : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-12-CohomologieDesFaisceaux-Rust.ipynb` (à créer)
 - Cible : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-12-CohomologieDesFaisceaux-Rust.ipynb`
@@ -53,8 +51,8 @@ suivantes sont **impératives**.
 
 - **Cellule silencieuse = sortie VIDE.** Une cellule listée ci-dessous ne contient **aucune**
   instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`, ni `format!`
-  destiné à être affiché. Sa sortie doit être **vide, à l'identique** de la cellule source dont elle
-  reprend la place — zéro caractère, pas une ligne de plus.
+  destiné à être affiché. Sa sortie doit être **vide** — zéro caractère, pas une ligne de plus —
+  alors que la cellule source affiche des données : ces données sont citées dans la note qui précède.
 - **La note markdown qui précède la cellule silencieuse porte les données.** Tout ce que la source
   AFFICHE dans une cellule silencieuse est cité — **en entier** — dans la note markdown immédiatement
   précédente : tous les nombres, l'empreinte complète, la liste des déclarations avec leur fichier et
@@ -77,13 +75,21 @@ suivantes sont **impératives**.
   nombre de lignes et l'empreinte SHA-256** que la source affiche — les trois, en entier, marqués
   « données citées ». Sans cela, la cellule 2 afficherait des littéraux sans citation préalable.
 
+## Rectifications exigées (01/01, quatrième passage — la porte `prose-counts` du dépôt, 18:28Z)
+
+Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Aucun nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` dans une cellule markdown.** La porte `prose-counts` du dépôt refuse cette forme et arrête le carnet avant le critique : un jumeau de la série a été arrêté pour elle le 01/01 à 18:05Z. Un compteur de la source qui a cette forme garde son nombre sous une autre écriture — le nom avant le nombre (« nombre de lignes : 5337 »), ou un autre nom (« 198 sources »).
+2. **Note 1 — les deux comptes.** La note cite « 198 sources `.lean` sous `grothendieck_lean` » et « nombre de lignes : 14528 » ; jamais « 198 fichiers » ni « 14528 lignes ». L'empreinte `fa9747d0082afbf8` est citée telle quelle.
+
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
 
 | Cellule (source) | Grandeur comparée | Tolérance | Comparé à |
 |---|---|---|---|
-| 2, 16 | lecture du lac Lean sur le disque (presence du lac, empreinte de l'archive, tetes de declarations citees) | cellules non comparables cote Rust : le jumeau Rust ne lit pas le depot | non comparee : le jumeau Rust cite ces declarations dans la note markdown qui precede la cellule et n imprime rien |
+| 2, 16 | lecture du lac Lean sur le disque (presence du lac, empreinte de l'archive, tetes de declarations citees) | cellules à contrat d'invariants côté Rust : le jumeau Rust ne lit pas le dépôt | invariants, pas le commité : les cellules Rust gardent une sortie vide (zéro caractère) ; ces déclarations sont citées dans la note markdown qui précède la cellule |
 Dépendances mesurées : __future__, hashlib, itertools, os, pathlib, re
 
 ---

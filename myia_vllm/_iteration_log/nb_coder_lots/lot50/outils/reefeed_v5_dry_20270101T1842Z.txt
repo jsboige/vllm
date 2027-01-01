@@ -1,0 +1,17 @@
+donneur sur origin/main : OUI MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb | origin/main 8b9ce39eb4
+OK   36458 RAG-04b-Tokenisateurs-Compares-Rust.ipynb | vivant : status=failed retry=3 | offerte : retry=4 | verdict : refused-target-unresolved
+OK   36458 Infer-07b-TrueSkill-Formules-Fermees-Rust.ipynb | vivant : status=failed retry=3 | offerte : retry=4 | verdict : refused-target-unresolved
+OK   36499 GROTH-09-Sites-Topologies-Rust.ipynb | vivant : status=failed retry=1 | offerte : retry=2 | verdict : refused-target-unresolved
+STOP 36499 GROTH-10-SheavesOnSpaces-Rust.ipynb | vivant : status=pending retry=2 | offerte : retry=3 | verdict : gates-failed:prose-counts,rust-conformance
+OK   36514 Geometry-03-Wu-Method-Rust.ipynb | vivant : status=failed retry=0 | offerte : retry=1 | verdict : gates-failed:rust-conformance
+chargeur du scheduler : 4/4 ligne(s) acceptee(s), sha256=bd9dc9f61223
+  line_defect -> OK
+  line_defect -> OK
+  line_defect -> OK
+  line_defect -> OK
+deja en attente : 0 | a deposer : 4 | ecarts (en vol, en attente ou deja offerts) : 1
+DRY : {"issue": 36458, "claim": true, "max_stage": 5, "hold_pr": true, "repair_rounds": 3, "timeout": 5400, "claim_late": true, "notebook": "MyIA.AI.Notebooks/GenAI/RAG-et-Memoire-Semantique/RAG-04b-Tokenisateurs-Compares-Rust.ipynb", "source_nb": "MyIA.AI.Notebooks/GenAI/RAG-et-Memoire-Semantique/RAG-04b-Tokenisateurs-Compares-Python.ipynb", "meta_from": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb", "retry": 4}
+DRY : {"issue": 36458, "claim": true, "max_stage": 5, "hold_pr": true, "repair_rounds": 3, "timeout": 5400, "claim_late": true, "notebook": "MyIA.AI.Notebooks/Probas/Infer/Infer-07b-TrueSkill-Formules-Fermees-Rust.ipynb", "source_nb": "MyIA.AI.Notebooks/Probas/Infer/Infer-07b-TrueSkill-Formules-Fermees-Python.ipynb", "meta_from": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb", "retry": 4}
+DRY : {"issue": 36499, "claim": true, "max_stage": 5, "hold_pr": true, "repair_rounds": 3, "timeout": 5400, "claim_late": true, "notebook": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-09-Sites-Topologies-Rust.ipynb", "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Grothendieck/GROTH-09-Sites-Topologies-Python.ipynb", "meta_from": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb", "retry": 2}
+DRY : {"issue": 36514, "claim": true, "max_stage": 5, "hold_pr": true, "repair_rounds": 3, "timeout": 5400, "claim_late": true, "notebook": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Geometry-03-Wu-Method-Rust.ipynb", "source_nb": "MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Geometry/Geometry-03-Wu-Method-Python.ipynb", "meta_from": "MyIA.AI.Notebooks/GenAI/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb", "retry": 1}
+exit=1

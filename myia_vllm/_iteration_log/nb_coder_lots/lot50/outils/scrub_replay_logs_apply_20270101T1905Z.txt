@@ -1,0 +1,9 @@
+myia_vllm/_iteration_log/nb_coder_lots/lot42/series42/replay_ANALYSE-18.out    -30 ligne(s), 13 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot42/series42/replay_Argumentation-06g.out -30 ligne(s), 14 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot42/series42/replay_GOL-10.out        -30 ligne(s), 18 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot42/series42/replay_LANGLANDS-07.out  -30 ligne(s), 21 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot42/series42/replay_Lean-47.out       -30 ligne(s), 14 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot45/series45/replay_analyse16.out     -30 ligne(s), 13 gardees
+myia_vllm/_iteration_log/nb_coder_lots/lot45/series45/replay_echelles08.out    -30 ligne(s), 13 gardees
+7 fichier(s), 210 ligne(s) retirees (applique)
+exit=0

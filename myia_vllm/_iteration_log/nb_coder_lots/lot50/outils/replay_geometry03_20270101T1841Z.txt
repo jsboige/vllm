@@ -1,0 +1,11 @@
+================================================================================================
+spec Geometry-03.md | rust-conformance : 2 divergence(s)
+   cellule 9 (c9_text) : ligne de tolérance non applicable (Geometry-03.md, Tolerances, cellule 9) : non_comparable : aucune valeur lue dans la colonne « sympy.prem » -- la cellule reste comparée strictement ; premier écart : ligne 1 : « Identité de définition vérifiée : pseudo-reste 
+   cellule 20 (c20_text) : la cellule Rust n'imprime rien
+   prose-counts : 0 compteur(s)
+================================================================================================
+spec Geometry-03.md | rust-conformance : 0 divergence(s)
+   prose-counts : 0 compteur(s)
+
+VERDICT : avec Geometry-03.md : aucune divergence, aucun compteur, aucun chiffre sans sortie
+exit=0

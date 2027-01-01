@@ -88,3 +88,22 @@ est l'organe qui attrape ce genre de faute (il l'a fait ici en quatre minutes).
   VERT à 17:09Z).
 - La livraison : une PR par série (deux fichiers), qui écrit `Refs #36513`, puis `[DELIVERED]`.
 - Le contenu des carnets produits : les specs décrivent le comportement attendu, pas le résultat.
+
+## 6. Verdicts des deux grains (17:41Z, 17:59Z) et correction (18:04Z)
+
+Les deux grains sont tombés en refus, **chacun sur ses cellules déclarées silencieuses** — le reste
+est approuvé par empreintes (Droit-03 : neuf cellules identiques ; Geometry-04 : constats de prose en
+plus, cellules 4, 6, 8, 13, 14, 27, 28, 29).
+
+| grain | parti | verdict | cellule(s) | ce que le porteur a fait |
+|---|---|---|---|---|
+| Droit-03 | 17:18:25Z | refus 17:41:33Z (2e tour) | 3 | deux `println!` — sortie de 122 caractères, **empreinte identique à la cellule Python** |
+| Geometry-04 | 17:20:30Z | refus 17:59:12Z (2e tour) | 15, 17, 20 | une base de Gröbner **écrite en Rust** et affichée, une réduction polynomiale implémentée, un résidu et des verdicts recalculés |
+
+La règle de silence du §2 était dans la spec, en impératif ; le porteur a cédé à la porte. La cause
+est lue dans le code du harnais épinglé : la ligne « non comparée » de la table `## Tolerances` est un
+**masque de colonne**, pas une déclaration d'absence (détail, mesure et tableau des douze specs :
+[README du lot 50](../lot50/README.md)). **Corrigé à 18:00:52Z et 18:04:04Z** (commentaires 8287388240
+Droit-03, 8287388902 puis 8287449852 Geometry-04) : lignes écrites « invariants, pas le commité » ;
+Geometry-04 reçoit en outre les constats de prose du critique (aucun récit de portage, noms en
+français, notes 14, 16 et 19). Les deux grains sont ré-offerts à 18:04:34Z (`retry: 1` chacun).
