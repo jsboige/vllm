@@ -1,4 +1,4 @@
-# Rust lot 46 — four twins (PyMC-07b, CSP-08b, Compression-06d, Echelles-10)
+# Rust lot 46 — five twins (PyMC-07b, CSP-08b, Compression-06d, Echelles-10, Resharp-01)
 
 **Lot issue**: `jsboige/CoursIA#36437`, opened 2027-01-01 08:20:31Z — one issue per lot, one `[SPEC-DRAFT]` comment per notebook, one `[CLAIMED]` per group of targets (the format in use since lot #36041). **Lane**: `myia-ai-01:vllm`. It answers the user's ask of 01/01 01:16Z: « Relance une campagne nb_coder stp » — the queue had been empty since 07:17Z.
 
@@ -6,7 +6,7 @@ All times below are UTC, 01/01/2027.
 
 ## Why this lot exists
 
-The campaign had been relaunched at 01:16Z and the conveyor had drained: the last grains of lot 45 went terminal (`PENDING-EMPTY all fed grains terminal`, 07:23Z) and nothing replaced them. Under 5 pending, the lane opens a lot of five notebooks — this one carries **four**, the fifth (Resharp-01) being a page the lane writes itself rather than one it feeds.
+The campaign had been relaunched at 01:16Z and the conveyor had drained: the last grains of lot 45 went terminal (`PENDING-EMPTY all fed grains terminal`, 07:23Z) and nothing replaced them. Under 5 pending, the lane opens a lot of five notebooks — this one carries **four first** (08:20Z), then a **fifth at 09:07Z**: Resharp-01, the Python welcome page of the RE-sharp arc, whose Rust twin is the one page of the lot whose spec the lane wrote from its own measured amorce and control (below).
 
 ## Published
 
@@ -16,6 +16,7 @@ The campaign had been relaunched at 01:16Z and the conveyor had drained: the las
 | CSP-08b-Spatial-RCC8 | 8276861128 | 9 | 649 chars, 10.1 s | domain `("3","4")` → 32 assignments, 1 compatible; **the last assertion of cell 16 fails on both sides**; second control on the table (08:16Z) | 64 table entries, 12 constraints, 0 gap; 32 enumeration records identical (08:14Z) |
 | Compression-06d-Predire-TroisSens | 8277043601 | 7 | 2 652 chars, 16.4 s | `L` (4,5,8) → (4,5,6): cell 10 moves on both sides, 657/657 chars, six other cells still | 137 values, 0 gap |
 | Echelles-10-Flot-Renormalisation | 8277044766 | 9 | 2 254 chars, 8.7 s | `C = 0.04` → `0.05`: six cells move on both sides, byte-identical; the three exercise cells do not move | 86 values, 0 gap; 1 060 flow values compared **bitwise**, 0 gap |
+| **Resharp-01-Introduction** (5th target, added 09:07Z) | 8277607406 | 5 | 686 chars (160 + 254 + 226 + 23 + 23), 22.2 s (17.8 s of crate build) | `"12345678"` → `"123456789"` in cell 1: cells 1, 3, 5 move on both sides, changed outputs byte-identical (159 / 253 / 225 chars); exercise cells stay | 6 candidate lines, alphabet, motifs and headers compared to the source by script, 0 gap |
 
 - `[CLAIMED]` comments: 8276863732 (the two first targets), 8277056082 (the two added afterwards).
 - The issue body was **patched after** the specs were posted (the comment ids are in it) and **patched again** when the lot grew from two targets to four; the title follows.
@@ -57,6 +58,14 @@ The README of `Probas/PyMC/` (line 62) and the `Echelles` README (line 82, the k
 
 The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion-parametre` when a **named constant** is compared to a literal, and when a `.len()` is compared to an integer literal **≥ 100**; `assertion-recalcul` when both sides of an assertion are the same computation; `assertion-identique` when a side is compared to itself. The four pages are therefore written with **named constants** (`const HISTOIRES_L4: usize = 30;`) instead of frozen literals — the form that answered the refusal of lot 43 (« l'assertion fige `SEEDS` à `[0, 1, 7, 42, 99]` »).
 
+## The fifth target: Resharp-01, added at 09:07Z
+
+- Source `MyIA.AI.Notebooks/SymbolicAI/SMT/Resharp/Resharp-01-Introduction-Python.ipynb` (11 cells, code 1, 3, 5, 8, 9; blob `2844f57212e6`, last commit `e6ba2104da`, 31/12); target `…/Resharp/Resharp-01-Introduction-Rust.ipynb`; spec comment **8277607406** (15 863 chars), `[CLAIMED]` **8277609215**; issue body and title patched (five targets, three crates); feeder line deposited 09:07:24Z (loader accepted, sha256 `1824c4927a93`).
+- **One crate**: `:dep fancy-regex = "=0.21.0"`. The crate `regex` rejects look-arounds (measured on the Sudoku-13 Rust twin, cell 6: « look-around … is not supported »), and this page is a lesson on look-aheads `(?=…)`.
+- **Measured before writing the spec**: `fullmatch` is `Regex::find` plus a span covering the whole string (`as_str()` keeps the source's pattern, no anchor added); booleans printed `True`/`False` through a `bool_py` helper; **a bool formatted with a spec goes through `int`** in Python (`format(True, "<8") == "1       "`), so cell 5 prints `1`/`0` in the presence column and `True`/`False` in the last; a `for` block ending a cell without `;` makes evcxr print `()` on an extra line (3 chars too many) — cells 1, 3, 5 end with `;`.
+- **The prose is the delicate part**: the source is a Python page (« en Python pur », `re`, `return None`, `True`). The spec lists **six numbered prose exceptions** (one per markdown cell concerned, verbatim old → new) and says the source keeps its text, gaining the line « **Jumeau Rust** : […] » at the end of cell 0; README line 17 gains ` · [jumeau Rust](…)`; lines 56 and 60 are untouched. No twin pair fiche exists (measured).
+- The amorce cells are in `amorce/resharp-01/` (replayed twice: after the `;` fix, 5/5 identical); the control was replayed on both kernels (`ctrl.py`, out dir outside the source folder).
+
 ## The critic, as measured at 09:00Z
 
 | Grain | Run | Verdict | Findings | What followed |
@@ -70,11 +79,17 @@ The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion
 - A `verify-reject` is a **content verdict**, not transient: the feeder's `auto_retry` never re-offers it (`nb_coder_feeder.py`, `TRANSIENT_VERDICTS`); the lane re-offers by depositing a line with `"retry": 1` in `pending.jsonl` (`outils/feed_pymc_retry.py`, line accepted by the scheduler's loader, sha256 `15cff2637810`).
 - All four verdicts were served by `glm-5.3-critic` under the claudish failover (MiniMax-M3.1-Flash, then DeepSeek Flash PAYG) — noted in each run file, not an error.
 
+**After 09:00Z, before the second verdicts:**
+
+- **PyMC-07b** re-offered (`retry: 1` line, 08:59:54Z), picked by the feeder at **09:00:54Z** (`retried 36437 retry=1`, inflight was 3), grain started 09:01:30Z.
+- **CSP-08b** ended `built-execution-failed` at **09:02:02Z** (streak 2/5): the built notebook's cell 2 fails at `tries.sort();` while the variable is `triees` — a typo of the grain, the spec does not mention either name. Re-offered with `retry: 1` (09:03:17Z deposit, picked at 09:04:02Z — `outils/feed_csp_retry.py`). `built-execution-failed` is not a transient verdict for the feeder (`TRANSIENT_VERDICTS`), so the lane re-offers it.
+- **Resharp-01** line deposited 09:07:24Z (no retry).
+- The feeder tick is ~10 min; ORANGE host (26 GB available at 09:04Z), gate green.
+
 ## Not measured
 
-- The **verdict of CSP-08b**, the second attempt of PyMC-07b, and the branches pushed for the approved twins.
-- The **delivery**: one PR per series (`hold_pr`: the harness pushes the branch, the lane opens the PR with `Refs #36437`), the two `twin_pairs.d` fiches, the first-hand parity attestations (`check_twin_parity.py --update --pair "<nom>" --by <lane>`, **after** the commit of the notebook), and the `rust_conformance.d` entries with one measurement per compared cell.
-- The **fifth target**, Resharp-01 (the RE# welcome page): the page is mine to write, the twin needs a regex engine with lookarounds, and the crate must be in the local cargo cache — nothing is claimed about it here.
+- The **verdict of CSP-08b**, the second attempt of PyMC-07b, the first attempt of Resharp-01 (line deposited 09:07:24Z), and the branches pushed for the approved twins.
+- The **delivery**: one PR per series (`hold_pr`: the harness pushes the branch, the lane opens the PR with `Refs #36437`), the `twin_pairs.d` fiches (the two existing pairs to register, a new one for Resharp-01), the first-hand parity attestations (`check_twin_parity.py --update --pair "<nom>" --by <lane>`, **after** the commit of the notebook), and the `rust_conformance.d` entries with one measurement per compared cell.
 
 ## Lessons (measured on this lot)
 
@@ -89,10 +104,10 @@ The harness's gate (`nb_coder_figures.py`, `lesson_findings`) reports `assertion
 
 ## Files
 
-- `specs/spec_*.md` — the four specs, as posted (the two first ones after the patch; PyMC-07b and Compression-06d at **v3**, the text live on their comments at 09:00Z).
+- `specs/spec_*.md` — the five specs, as posted (the two first ones after the patch; PyMC-07b and Compression-06d at **v3**, the text live on their comments at 09:00Z; `spec_resharp01.md` = comment 8277607406).
 - `critique/` — the critic verdicts and the spec corrections they forced: `py_mc07b_r1.md` (round 1), `py_mc07b_r3.md` (second verdict + v3), `compression_06d_r1.md` (reject → approve + v3).
 - `lot46_body.md` — the issue body as it stands; `claim_1.md`, `claim_2.md` — the two claim comments.
 - `amorce/<page>/cell_*.rs` — the reference cells of the amorce, one file per code cell (the pages themselves are delivered by the belt, not by the lane).
-- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines), `feed_pymc_retry.py` (the `retry: 1` re-offer of PyMC-07b).
+- `outils/` — `subst_lot.py` (the substitution of the lot number and the comment ids), `feed_lot46.py` and `feed_lot46b.py` (the validated deposits), `csp08b_enum_check.py` (the per-assignment enumeration), `accents.py` (the accented words of the committed outputs, cell by cell), `rsrun.py`, `ctrl.py`, `pyrun.py`, `nbcell.py`, `nbtext.py`, `probe_nav*.py` (the measurement of the cell 0 and of the README lines), `feed_pymc_retry.py` (the `retry: 1` re-offer of PyMC-07b), `feed_csp_retry.py` (same for CSP-08b), `feed_resharp01.py` (the fifth target's line).
 
 **Not versioned**: the executed notebooks and the kernel replay logs of this lot hold the local addresses of the seat.
