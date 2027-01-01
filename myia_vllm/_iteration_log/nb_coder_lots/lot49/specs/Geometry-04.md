@@ -51,8 +51,8 @@ silencieuse **imprime quand même**. Les règles suivantes sont **impératives**
 
 - **Cellule silencieuse = sortie VIDE.** Une cellule listée ci-dessous ne contient
   **aucune** instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni
-  `dbg!`, ni `format!` destiné à être affiché. Sa sortie est **vide, à l'identique** de la
-  cellule source dont elle reprend la place — zéro caractère, pas une ligne de plus.
+  `dbg!`, ni `format!` destiné à être affiché. Sa sortie est **vide** — zéro caractère, pas une ligne
+  de plus — alors que la cellule source affiche des données : elles sont citées dans la note qui précède.
 - **La note markdown qui précède la cellule silencieuse porte les données.** Tout ce que
   la source AFFICHE dans une cellule silencieuse est cité — **en entier** — dans la note
   markdown immédiatement précédente : tous les nombres, l'empreinte, la liste complète des
@@ -72,15 +72,24 @@ silencieuse **imprime quand même**. Les règles suivantes sont **impératives**
   deux énoncés prouvés, le résidu et son verdict) doivent être **citées en entier** dans les
   notes markdown qui les précèdent, marquées « données citées ».
 
+## Rectifications exigées (01/01 — constats du critique, 17:59:12Z)
+
+Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Cellules 15, 17 et 20 — sortie VIDE, aucun calcul symbolique.** Le carnet Rust ne construit pas de base de Gröbner et ne fait pas de réduction polynomiale : les trois cellules ne contiennent ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`, et leur sortie est vide — zéro caractère. Un refus du 01/01 a relevé une base de Gröbner écrite en Rust et affichée, une réduction implémentée, un résidu et des verdicts recalculés et imprimés : tout cela est retiré. Les verdicts et le résidu sont cités, en entier, dans les notes markdown qui précèdent les cellules, dits comme cités du jumeau Python. Les trois cellules sont déclarées sans côté Rust dans le tableau `## Tolerances`.
+2. **Notes 14, 16 et 19.** Chacune cite ce que la source affiche dans la cellule qui suit et dit que le carnet Rust ne calcule pas cette grandeur ; elle n'annonce jamais que « la cellule suivante construit » la base ou recalcule les verdicts.
+3. **Aucun récit de portage ni de vérification dans le carnet.** Ni « exécution de référence », ni « jumeau Rust », ni « comme en Python », ni numéro de cellule de la source dans la prose des cellules : le carnet parle de ses objets, pas de sa fabrication.
+4. **Noms en français dans la prose.** Les concepts sont nommés en français (la fermeture, la chaîne de preuve, la base, la canonisation). Un identifiant entre backticks n'y apparaît que comme nom d'une fonction ou d'une constante du code Rust de ce carnet, jamais comme exemple d'identifiant d'un autre langage.
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
 
 | Cellule (source) | Grandeur comparée | Tolérance | Comparé à |
 |---|---|---|---|
-| 15 | base de Gröbner des hypotheses (`sympy.groebner`, 3 polynomes) | cellule non comparable cote Rust : le jumeau Rust ne fait pas d'algebre symbolique | non comparee : le jumeau Rust cite la base de Gröbner dans la note markdown qui precede la cellule et n imprime rien |
-| 17 | verdicts de reduction des deux enonces (`PROUVE par AR (residu nul)`) | cellule non comparable cote Rust : le jumeau Rust ne fait pas de reduction polynomiale | non comparee : le jumeau Rust cite les deux enonces prouves dans la note markdown qui precede la cellule et n imprime rien |
-| 20 | residu de `MA^2 - MB^2/16` et verdict AR (`RESIDU NON NUL -> enonce REJETE`) | cellule non comparable cote Rust : le jumeau Rust ne fait pas de reduction polynomiale | non comparee : le jumeau Rust cite le residu et le verdict dans la note markdown qui precede la cellule et n imprime rien |
+| 15 | base de Gröbner des hypotheses (`sympy.groebner`, 3 polynomes) | cellule à contrat d'invariants côté Rust : le jumeau Rust ne fait pas d'algèbre symbolique | invariants, pas le commité : la cellule Rust garde une sortie vide (zéro caractère) ; la base de Gröbner est cité dans la note markdown qui précède la cellule |
+| 17 | verdicts de reduction des deux enonces (`PROUVE par AR (residu nul)`) | cellule à contrat d'invariants côté Rust : le jumeau Rust ne fait pas de réduction polynomiale | invariants, pas le commité : la cellule Rust garde une sortie vide (zéro caractère) ; les deux énoncés prouvés sont cité dans la note markdown qui précède la cellule |
+| 20 | residu de `MA^2 - MB^2/16` et verdict AR (`RESIDU NON NUL -> enonce REJETE`) | cellule à contrat d'invariants côté Rust : le jumeau Rust ne fait pas de réduction polynomiale | invariants, pas le commité : la cellule Rust garde une sortie vide (zéro caractère) ; le résidu et le verdict sont cité dans la note markdown qui précède la cellule |
 Dépendances mesurées : itertools, sympy
 
 ---

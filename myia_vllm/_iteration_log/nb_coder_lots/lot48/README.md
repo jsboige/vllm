@@ -27,7 +27,7 @@ Réservation posée sur l'issue (commentaire `[CLAIMED]` 8285043158, 16:03:08Z) 
 ## 3. Ce que portent les specs
 
 - **Std seul** : aucune crate, aucune cellule `:dep`, aucun pont Python, ni réseau, ni Lean, ni solveur ; aucune figure (mesuré sur les cinq carnets de `origin/main`).
-- **Cellules non comparables déclarées** (tableau `## Tolerances` de chaque spec) : NLP-10 cellule 12 (comparaison scikit-learn) ; GROTH-09 cellules 2 et 4 ; GROTH-10 cellules 2, 4 et 24 ; GROTH-12 cellules 2 et 16 (lecture du lac Lean sur le disque) ; LANGLANDS-03 cellule 18 (inventaire de `Hecke/FltRoute.lean` dans le lac `hecke_lean`). Le jumeau Rust y cite la donnée dans la note markdown qui précède la cellule et n'imprime rien.
+- **Cellules déclarées sans côté Rust** (tableau `## Tolerances` de chaque spec — **corrigé le 01/01 à 18:01Z** : écrites « non comparée », ces lignes étaient lues comme des masques de colonne et la porte exigeait le texte de la source ; elles sont écrites « invariants, pas le commité » depuis les commentaires 8287391775, 8287392477, 8287393131 et 8287450671 — mesure et cause dans le [README du lot 50](../lot50/README.md)) : NLP-10 cellule 12 (comparaison scikit-learn) ; GROTH-09 cellules 2 et 4 ; GROTH-10 cellules 2, 4 et 24 ; GROTH-12 cellules 2 et 16 (lecture du lac Lean sur le disque) ; LANGLANDS-03 cellule 18 (inventaire de `Hecke/FltRoute.lean` dans le lac `hecke_lean`). Le jumeau Rust y cite la donnée dans la note markdown qui précède la cellule et n'imprime rien.
 - **Règle de notation scientifique** (ajoutée le 01/01 16:07Z après la mesure du lot 47) : une valeur que la source formate en `{:.6e}` s'imprime comme Python — mantisse, la lettre `e`, le signe, l'exposant sur deux chiffres (`2.997925e+08`) ; le `{:e}` de Rust donne `2.997925e8`. Un helper unique, appelé partout.
 - **Vérification avec le harnais épinglé** (`outils/verify_specs48.py`) : le motif du pilote reconnaît la ligne « Cible : `…` » des cinq specs ; chaque ligne de tolérance est classée `non_comparable` ; `stale_declared_rows` ne rend « aucune ».
 
@@ -99,3 +99,27 @@ et a été `deferred`).
 (GROTH-09/10/12, RAG-04b, NLP-10). La règle « **une fenêtre qui coupe la prod se prend avec le
 tapis vide** » est écrite dans `.claude/commands/vllm-surveillance.md` et dans le rapport
 `OPTS_ETUDE_RESULTAT_20270101.md`.
+
+## Le passage `prose-counts` et les verdicts de 18:05Z-18:09Z (18:28Z)
+
+- **GROTH-10, 18:05:51Z** : `gates-failed:prose-counts,rust-conformance` après quatre tours. Le
+  verdict ne nomme que les portes ; le journal du pilote ne garde aucun constat. Rejoué en local
+  (`myia_vllm/scripts/testing/built_gates_replay.py`), le carnet construit portait **trois**
+  divergences « la cellule Rust n'imprime rien » (cellules 2, 4, 24 — la spec d'avant, masque de
+  colonne) et **deux compteurs en prose** dans la note 1 : « 198 fichiers », « 5337 lignes ». Ces
+  deux formes venaient de la spec elle-même (elle demandait de citer la sortie de la cellule
+  silencieuse « EN ENTIER ») : la porte `prose-counts` du dépôt refuse, dans toute cellule markdown,
+  un nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules`.
+- **GROTH-09, 18:09:32Z** : refus du critique sur **les deux sorties silencieuses** (cellule 2 :
+  deux lignes ; cellule 4 : six blocs) — la spec d'avant exigeait l'impression ; le reste est
+  approuvé (empreintes, stubs, std seule).
+
+**Correction (18:28Z)** : les specs GROTH-09, GROTH-10, GROTH-12 et LANGLANDS-03 portent un passage
+supplémentaire, ancré à la cellule et aux comptes (« 198 sources `.lean` », « nombre de lignes :
+5337 », « nombre de lignes : 14528 », « dans `Hecke/FltRoute.lean`, nombre de lignes : 401 »), et
+GROTH-10 est corrigé là où sa spec citait les deux formes interdites. Republication à 18:30Z
+(commentaires 8287971629 GROTH-09, 8287972706 GROTH-10, 8287973793 GROTH-12, 8287974926
+LANGLANDS-03) ; `leaf_check` sur `#36499` : `feedable: true`.
+
+**Ré-offerts à 18:31:12Z** (`outils/reefeed_v4.py`, chargeur 4/4, `line_defect` OK) : GROTH-09
+`retry: 1`, GROTH-10 `retry: 2`.

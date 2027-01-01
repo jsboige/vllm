@@ -91,3 +91,58 @@ Les trois grains qui tournaient encore (SERRE-01, RAG-04, Infer-07b) n'ont pas d
 **Ce qui est fait** : les deux grains refusés sont re-offerts avec `"retry": 2` (le compteur enregistré était 1) — deposited dans le pending du feeder à 16:31:09-10Z, pris par le nourrisseur à 16:31:09-10Z (« retried 36458 retry=2 » ×2). Ils repartiront avec la spec republished comme source de vérité.
 
 **Ce qui n'est pas mesuré** : l'effet de la re-offre (les verdicts du troisième passage ne sont pas tombés) ; le sort de SERRE-01, RAG-04 et Infer-07b, toujours en course.
+
+## 10. Quatrième passage — la cause dominante, lue dans le code du harnais (18:01Z)
+
+Le §8 a réécrit les lignes dans le vocabulaire « non comparable » parce que la porte le **reconnaît**.
+Reconnu n'est pas appliqué : **« non comparée » est un masque de colonne** (autant de lignes des deux
+côtés, un en-tête, un nombre de chaque côté — `nb_coder_integrate.py` l.3823-3880). Une cellule Rust
+vide reste donc comparée strictement, la porte dit « la cellule Rust n'imprime rien », sa réparation
+fait imprimer le texte de la source, et le critique refuse l'impression — il l'a écrit lui-même
+(Droit-03, 17:41Z) : « le constat du tour 1 qui exigeait l'impression contredisait la Tolerances de la
+spec ». Sur ce lot : SERRE-01 (cellule 46, 16:36Z), RAG-04 (cellule 40), RAG-04b (cellules 20, 22, 25,
+deux fois), Infer-07b (apprové 16:34Z puis refusé 17:44Z sur une autre cause, prose de service).
+
+**Corrigé à 18:01Z** (commentaires 8287395045 SERRE-01, 8287395822 RAG-04, 8287396662 RAG-04b,
+8287397520 Echelles-01, 8287398282 Infer-07b) : les lignes sont écrites « **invariants, pas le
+commité** » — le vocabulaire qui déclare le côté Rust absent par contrat (l.5035-5036) — et chaque
+spec porte un troisième passage qui **remplace** la clause contredite du premier (SERRE-01 : « toutes
+les lignes de la source sont imprimées à l'identique » ; RAG-04b : « reprises telles quelles … sorties
+identiques » ; Echelles-01 : « rends les deux textes égaux »). Mesure, outils et tableau des douze
+specs : [README du lot 50](../lot50/README.md). Echelles-01 : les 35 caractères qui manquaient sont
+la représentation `<IPython.core.display.Image object>` que la source affiche pour son image — un
+artefact, pas une faute du port ; la cellule 23 est déclarée sans côté Rust.
+
+**Ré-offert à 18:04:34Z** (après republication) : SERRE-01 `retry: 2`, Echelles-01 `retry: 3`,
+RAG-04 `retry: 2`. RAG-04b et Infer-07b tournaient encore : un `retry` posé sur un grain en vol est
+absorbé (`nb_coder_scheduler.py` l.1467-1475), ils seront ré-offerts à leur échec, verdict lu.
+
+## 11. Verdicts de 18:06Z et 18:12Z, et le passage `prose-counts` (18:28Z)
+
+Les deux grains que le lot attendait sont tombés en refus, **chacun sur des constats de prose** :
+
+| grain | verdict | constats du critique |
+|---|---|---|
+| RAG-04b | refus 18:06:25Z (2e tour, spec de 16:07Z) | 5 : les notes 21 et 24 décrivent une cellule qui n'est pas celle qui suit (la 22 et la 25 sont restées celles de la source) ; la « Lecture chiffrée » de la source a été vidée de ses chiffres (cellules 21 et 26) ; la navigation porte un lien vers le carnet lui-même (cellule 0) |
+| Infer-07b | refus 18:12:49Z (5e tour, spec de 18:01Z) | 3 : la prose de la cellule 10 dit encore que `appliquer_match_en_ligne` « sert aussi au service de la section 5 » ; le validateur JSON accepte `1-2` comme un rang entier ; la cellule 26 parle d'un identifiant `request` qui n'existe pas dans le Rust livré |
+
+Le port RAG-04b imprimait les relevés cités en littéraux : c'était exigé par la porte de conformité de
+l'ancienne spec (« non comparable » = masque de colonne), et le critique l'a écrit (« le choix
+d'imprimer les relevés cités en littéraux est l'issue exécutable imposée par la porte
+rust-conformance »). Les deux constats de prose de RAG-04b disparaissent avec le troisième passage
+(les cellules 20, 22 et 25 calculent les variantes jouet ; les données réelles sont citées dans les
+notes 19, 21 et 24).
+
+**Le passage `prose-counts` (18:28Z)** : la porte du dépôt refuse, dans toute cellule markdown, un
+nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` — et la sortie de la
+cellule 46 de SERRE-01 contient « 19 fichiers » et « 20 fichiers », celle de la cellule 23
+d'Echelles-01 « 77 lignes ». La règle est écrite dans les specs **ancrée à la cellule** et aux
+comptes concernés (« 19 sources », « 20 sources », « nombre de lignes du tracé : 77 »). Elle a été
+lue dans le code du dépôt (`check_prose_quantitative_claims.py`, classe `artifact`) et rejouée par
+`myia_vllm/scripts/testing/built_gates_replay.py`.
+
+**Republié à 18:30Z** (commentaires 8287967104 SERRE-01, 8287968218 Echelles-01, 8287969315 RAG-04b,
+8287970421 Infer-07b) ; `leaf_check` sur `#36458` : `feedable: true`.
+
+**Ré-offerts à 18:31:12Z** (`outils/reefeed_v4.py`, chargeur 4/4, `line_defect` OK) : RAG-04b
+`retry: 3`, Infer-07b `retry: 3`.

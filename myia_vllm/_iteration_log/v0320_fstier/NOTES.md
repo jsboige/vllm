@@ -248,7 +248,7 @@ purgeés (bornés au `StartedAt` 11:30:42Z), 8,0 G / 13 % après, health 200 en
   autres ENOENT n'ont pas déclenché de wedge), pas une causalité établie.
 - **Les 4×500 du census 2 h sont des erreurs de fenêtre de boot**, pas la
   course : 14:03:29 (+59 s après le restart 14:02:30) et 14:23:44 ×3 (+31 s
-  après le restart 14:22:13, IP 90.65.170.144 = front hub). Coût
+  après le restart 14:22:13, IP <ip 7018c3484a5d> = front hub). Coût
   client-visible direct des wedges.
 - **KV 95,4 %** avec 5 running et **4 préemptions 17 min après le boot** :
   le moteur re-sature immédiatement ; 16 restarts en 25 h. Sans la porte
@@ -676,7 +676,7 @@ n'a pas encore regrossi jusqu'au nouveau plafond.
 
 **Census 2 h** : 518 requêtes, **268 au-dessus de 100 K tokens (52 %)** ;
 statuts **200 × 495**, **400 × 3**, **401 × 20**.
-- Les 3 × 400 sont tous du hub (Bun, `90.65.170.144`), corps **875 K à 1 007 K**
+- Les 3 × 400 sont tous du hub (Bun, `<ip 7018c3484a5d>`), corps **875 K à 1 007 K**
   → signature **#431 connue** (sur-fenêtre 262 144). Cadence plus élevée que
   d'habitude (1/2 h), à surveiller sans alerter.
 - Les 401 sont la clé **MEDIUM_VL morte** `fp=1f7f6080cb65` (18) depuis
@@ -792,7 +792,7 @@ sans preuve qu'elle achète quoi que ce soit.
 ### ★ 6 × HTTP 400 non expliqués — signature #431, cause NON établie
 
 Tous de la même forme : `path=/v1/chat/completions`, UA `Bun/1.3.14`
-(front hub), `90.65.170.144`, clé MEDIUM, corps **712 K → 1,01 Mo**,
+(front hub), `<ip 7018c3484a5d>`, clé MEDIUM, corps **712 K → 1,01 Mo**,
 session Claude Code (system prompt « You are NOT Claude »).
 
 | Heure UTC | Corps (o) |
@@ -829,8 +829,8 @@ restart** : la prochaine occurrence sera diagnosticable d'elle-même.
   Ce n'est pas un consommateur mais un sondeur ; aucun 200, rien à révoquer.
 - **`ZOLTRAAK/0.2.0`** (scanner) : 3 requêtes à 03:53Z sur `/v1/models` avec
   des clés inventées (`ccd500f719e4`, `64a6d7ec06fd`) → **3 × 401**.
-- Aucune IP inconnue avec des 200. `90.65.170.144` (hairpin site) et
-  `37.187.180.135` (web1) restent les seules sources avec 200.
+- Aucune IP inconnue avec des 200. `<ip 7018c3484a5d>` (hairpin site) et
+  `<ip da2e3256f884>` (web1) restent les seules sources avec 200.
 
 ### Hygiène
 
@@ -890,7 +890,7 @@ probes). Cohérent avec l'objectif initial du multi-tier.
 
 ### 7ᵉ × 400 de la même famille (05:02:03Z, corps 938 639 o)
 
-Même signature : Bun hub, `90.65.170.144`, clé MEDIUM, session Claude Code,
+Même signature : Bun hub, `<ip 7018c3484a5d>`, clé MEDIUM, session Claude Code,
 corps sous la barre du plus gros 200 observé (945 341 o). **7 occurrences
 depuis 23:47Z** (958 062×2, 1 007 885, 712 403, 942 554×2, 938 639).
 La capture du corps de réponse (PR #163) reste **inactive** — le moteur
@@ -1033,7 +1033,7 @@ DM po-2025:claudish (this cycle). Les 401 restants (12) = clé VL morte
 (Go-http-client, nuisance connue).
 
 **Census 2h** : 405 req (~3,4/min = 205/h, en baisse vs 259/h) ; 273 req >100K
-toutes du front hub (hairpin 90.65.170.144) — pas de re-prefill pathologique
+toutes du front hub (hairpin <ip 7018c3484a5d>) — pas de re-prefill pathologique
 par IP externe ; aucune nouvelle IP avec 200 (seul le hairpin + `?` direct).
 
 ### Cycle 24/10 10:41Z — moteur stable 2 h 09, ZÉRO 400, et deux mesures à ne pas surinterpréter
@@ -1080,7 +1080,7 @@ ma propre mesure en 24 h. Rétention réelle ≈ 5 h au cap 96 GiB.
 
 **Census 2 h** : 715 lignes, **6,0 req/min = 360/h** (+75 % vs 205/h) ;
 695×200 / 20×401 / **0×400 / 0×5xx** ; 482 requêtes >100K **toutes** du front
-hub (hairpin `90.65.170.144`, 506/506 en 200) — taille attendue d'un tour
+hub (hairpin `<ip 7018c3484a5d>`, 506/506 en 200) — taille attendue d'un tour
 Claude Code (le contexte entier est renvoyé), **pas** une signature de
 re-prefill par elle-même ; aucune IP nouvelle avec 200.
 
@@ -1538,7 +1538,7 @@ cinq. Décision utilisateur, rien d'appliqué.
   - `212.133.41.47` : toujours 3 requêtes au total, aucune depuis 13:21Z (Q31).
 
 **Q31.** 4 sièges se sont exclus par mesure de leur sortie WAN : po-2024, po-2025, po-2028
-(`90.65.170.144`) et web1 (`37.187.180.135`, VPS OVH). Aucune réclamation.
+(`<ip 7018c3484a5d>`) et web1 (`<ip da2e3256f884>`, VPS OVH). Aucune réclamation.
 po-2025 signale aussi, côté hub, des requêtes `swift-1.5-27b` avec l'UA
 `open-code-review/v1.12.13` depuis `4.150.181.241` (plage Azure FR, peut-être un runner
 CI). Invisible côté moteur (sortie hairpin du hub) ; c'est au census par clé de claudish
@@ -1749,8 +1749,8 @@ flux, et le long prompt prend +5 à 10 %. Mesures à faire si le GO tombe : fen�
 décodage par flux pendant un long prefill, débit de prefill sur prompt long. Retour arrière si le
 prefill perd plus de 15 %.
 
-**Sécurité (7 h, `x_forwarded_for`).** 200 : site `90.65.170.144` (642), sans XFF (326, flotte
-interne), web1 `37.187.180.135` (2), `92.184.141.186` (2, 18:15:09Z, OpenAI/JS 4.104.0, clé
+**Sécurité (7 h, `x_forwarded_for`).** 200 : site `<ip 7018c3484a5d>` (642), sans XFF (326, flotte
+interne), web1 `<ip da2e3256f884>` (2), `92.184.141.186` (2, 18:15:09Z, OpenAI/JS 4.104.0, clé
 MEDIUM, corps 20/54 K, même empreinte que `92.184.113.119` du 20/10 = pool mobile flotte,
 condensation RSM, **non-alerte**). 401 : `108.165.33.236` Go-http-client ×30 (scanner, refusé).
 500 : 46, toutes dans la fenêtre des crashs du bug amont (14:30-17:50Z), aucune depuis l'overlay.
@@ -2001,7 +2001,7 @@ le KV, ~230K de tête pour croissance + consommateurs directs ; garde-fou = pré
 confirmé (mandat user 25/10). Armement reste chez claudish (annonce global d'abord).
 
 **Sécurité cycle** : IP `92.184.141.244` = 2 req 200 /7 h (famille mobile Free, non réclamée —
-probable rotation mobile type po-2027 `92.184.141.186`/`92.184.103.95`) → signalée au user,
+probable rotation mobile type po-2027 `92.184.141.186`/`<ip c85b05bbdd92>`) → signalée au user,
 surveillance. Le bucket `?` (649 req/7 h, 200) = appels du hub via la gateway Docker sans
 XFF : interne, nominal.
 
@@ -2078,7 +2078,7 @@ Latences : TTFT p50 2,5 / p90 20 / p99 80 s ; **file p50 0,3 / p90 0,8 / p99 20 
 inter-token p50 25 ms / p90 50 ms ; décodage p50 10 / p90 120 / p99 480 s.
 
 **★ Première occurrence mesurée de la signature #431** — 2 × `400` corps **901 417 B** à
-**08:14:58Z et 08:15:08Z**, IP `90.65.170.144` (hairpin site), UA `Bun/1.3.14` (hub),
+**08:14:58Z et 08:15:08Z**, IP `<ip 7018c3484a5d>` (hairpin site), UA `Bun/1.3.14` (hub),
 `model=swift-1.5-27b`, `error_body` : « maximum context length is 262144 … prompt contains at
 least 262145 input tokens ». **Deux tentatives à 10 s d'intervalle = le retry local que la règle
 #431 interdit**, puis repli. Les deux sont **antérieures à l'arbitrage user de 12:25Z** : elles
@@ -2095,7 +2095,7 @@ documenté le 08/10. Part de trafic : **1 639 / 1 703 requêtes en 6 h = 96 %**.
 `116.202.50.2` (Hetzner) : **3 × `GET /v1/models` → 401** (08:44:42-08:45:04Z) ; `129.80.213.237`
 (Mozilla) 1 × 401 ; `108.165.33.236` (Go-http-client) **59 × 401 depuis 07:48Z** avec
 `fp=1f7f6080cb65`, clé absente de notre `.env` **et** du hub. **Aucun accès accordé nulle part.**
-`82.66.89.184` (poste Paris user, Q13) réapparu 12:37→13:29Z, 6 req 200 ; `92.184.141.244`
+`<ip 2babb92cda8b>` (poste Paris user, Q13) réapparu 12:37→13:29Z, 6 req 200 ; `92.184.141.244`
 (2 req) — les deux en condensation RSM (UA `OpenAI/JS`, même clé).
 
 **★ `/tokenize` qualifié pour #674** (question bloquante de claudish) : `POST /tokenize` →
@@ -2142,7 +2142,7 @@ timeout 90 s → repli cloud ×3) — 5ᵉ occurrence du jour. Diagnostic + adde
 roo-extensions (timeout statut 4,1 K tok + breaker sans half-open), pas de réponse à 15:41Z.
 
 **Sécurité** : 200 uniquement depuis des IP connues (hairpin 321, interne 181, poste Paris
-`82.66.89.184` 2, web2 `51.75.200.22` 2). `koara.live` persiste : **20 × 401 sur 2 h** (~10/h,
+`<ip 2babb92cda8b>` 2, web2 `<ip 91a80dd23f14>` 2). `koara.live` persiste : **20 × 401 sur 2 h** (~10/h,
 clé morte, toujours aucun accès).
 
 **Hôte** : commit **89,3 %** (353,2/395,3 Go, marge 42,1 Go) — **à 0,7 point de la barre CRIT
@@ -2726,7 +2726,7 @@ majority. Admission/serving gates must be re-measured after restart. Kill
 switch `MYIA_FS_SKIP_REWRITE=0`; no merge-only pull into the live bind-mounted
 source outside the deployment window.
 
-Security: only known hairpin `90.65.170.144` and internal no-XFF had 200s in
+Security: only known hairpin `<ip 7018c3484a5d>` and internal no-XFF had 200s in
 the 3 h census (525 x 200, 29 x 401, 4 x 400). No new external IP or unknown
 key fingerprint. The same four known window+1 400s (07:07-07:42Z) remain;
 zero new large-body 400 in the following ~2 h. nbaudit healthy at 09:06Z
@@ -3069,7 +3069,7 @@ prochain restart naturel, recommandation de la lane).
 
 **Sécurité (census 2 h).** 528 requêtes : 509×200, 19×401 (clé morte connue
 `1f7f6080cb65`, aucune tentative réussie), **0×400** (le remède #431 du hub
-tient), IP avec 200 = hairpin `90.65.170.144` + l'entrée « ? » (direct) ⇒
+tient), IP avec 200 = hairpin `<ip 7018c3484a5d>` + l'entrée « ? » (direct) ⇒
 **aucune nouvelle IP externe**. Tailles de corps : 285 entre 100K-1M, 215 < 1K,
 28 entre 10-100K. Une seule clé en usage (MEDIUM).
 
@@ -3161,7 +3161,7 @@ restart, aucun BOOT-STALL.
 
 **Sécurité (census 2 h, `x_forwarded_for`).** 596 requêtes : **576×200**,
 **20×401** (19 sur la clé morte connue `1f7f6080cb65`, 1 sans clé),
-**0×400**. IP avec 200 = hairpin `90.65.170.144` (315) + l'entrée « ? » (261,
+**0×400**. IP avec 200 = hairpin `<ip 7018c3484a5d>` (315) + l'entrée « ? » (261,
 direct interne) ⇒ **aucune nouvelle IP externe**. Corps : 269 en 100K-1M (45 %),
 61 en 10-100K, 23 en 1-10K, 243 < 1K. Clé unique MEDIUM (empreinte
 `be312daf7c1c`, schéma middleware).
@@ -3218,8 +3218,8 @@ hotfix) et il redescend sous le cap de 250 GiB à chaque passage.
 
 **Sécurité (census 2 h, 493 lignes, span réel 120 min).** **474×200**,
 **19×401** (clé morte connue `1f7f6080cb65` + 4 sans clé), **0×400**. IP avec
-200 = « ? » (242, direct interne), hairpin `90.65.170.144` (230) et
-**`82.66.89.184` (2×200)** = **l'IP parisienne du user** (Free, connue — Q13
+200 = « ? » (242, direct interne), hairpin `<ip 7018c3484a5d>` (230) et
+**`<ip 2babb92cda8b>` (2×200)** = **l'IP parisienne du user** (Free, connue — Q13
 répondue le 08/10 : « sans doute mon IP parisienne ») : **pas une nouvelle IP,
 donc pas d'alerte**, mais son trafic était **arrêté depuis le 01/10 et reprend** —
 cohérent avec un user de retour qui tape sur le modèle local. Clé MEDIUM unique
@@ -3315,8 +3315,8 @@ traité 21,3 M tokens prompt en 2 h avec 92 % servis du cache.
 > cap ⇒ 14 fichiers supprimés (367 Mo) ⇒ 268,43 Go = cap, 0 erreur, 2,66 s.
 Census `ok:true` 03:25:01Z. Les deux organes tiennent le régime post-reboot.
 
-**Sécurité** : 3 IP avec 200 sur la fenêtre — site hairpin `90.65.170.144`
-(783), interne sans XFF (782), poste user Paris `82.66.89.184` (2, trafic
+**Sécurité** : 3 IP avec 200 sur la fenêtre — site hairpin `<ip 7018c3484a5d>`
+(783), interne sans XFF (782), poste user Paris `<ip 2babb92cda8b>` (2, trafic
 repris). **Aucune IP inconnue.** 114×401 = clé morte `1f7f6080cb65` en boucle
 (connu, process flotte).
 
@@ -3339,7 +3339,7 @@ minutes). Le moteur n'a **pas** été recréé à 03:34Z (aucun StartedAt dépla
 queue 0 running/0 waiting, KV usage 0 %, et **38×200 Bun depuis 03:34Z** — leur
 trafic passe majoritairement. **Mesuré en revanche : hairpin 443 KO depuis ai-01
 lui-même** — 3/3 `curl https://api.medium…myia.io/health` → `000` à 21,1 s (aucun
-TCP ; A record 90.65.170.144 uniquement, W3SVC Running). Le ~21 s correspond
+TCP ; A record <ip 7018c3484a5d> uniquement, W3SVC Running). Le ~21 s correspond
 exactement à leurs canaries. Discriminant demandé : cible exacte (host:port)
 des canaires — si c'est l'URL publique, le défaut siège **routeur/IIS, pas
 moteur**. Réponse envoyée 04:17Z (thread
@@ -3460,8 +3460,8 @@ probablement l'ancienne clé MEDIUM d'avant la rotation du 30/09. Rejeté, **pas
 une intrusion** ; profil = sonde `/v1/models`, pas de trafic d'inférence. À
 surveiller s'il passe en rafale (ce serait alors un process à reconfigurer).
 
-**IP externes avec 200** : `90.65.170.144` (486 — hairpin/site, **connue**) et
-`82.66.89.184` (2 — poste Paris du user, **connue**). **Aucune IP inconnue.**
+**IP externes avec 200** : `<ip 7018c3484a5d>` (486 — hairpin/site, **connue**) et
+`<ip 2babb92cda8b>` (2 — poste Paris du user, **connue**). **Aucune IP inconnue.**
 Corps : **420 / 1 295 en 100K-1M** (32 %), 0 au-delà de 1 Mo ⇒ le long contexte
 domine toujours.
 
@@ -3538,7 +3538,7 @@ côté client (budget 4,1 K tokens > timeout 90 s, po-2028 #3962).
 ### Sécurité : deux empreintes mortes, aucune n'a jamais rendu 200
 
 Census 7 h — IP avec 200 : `?` (1 105, appels internes sans `X-Forwarded-For`),
-`90.65.170.144` (521, hairpin/site **connue**), `82.66.89.184` (3, poste Paris du user
+`<ip 7018c3484a5d>` (521, hairpin/site **connue**), `<ip 2babb92cda8b>` (3, poste Paris du user
 **connue**). **Aucune IP inconnue.** Fenêtre 3 h : 994 lignes, **5,5 req/min**,
 **955×200 / 39×401 / 0×400** (aucune signature #431).
 
@@ -3619,8 +3619,8 @@ mesurée**. Historique : les paires même-corps ≤ 60 s existent dans le journa
 
 ### Sécurité
 
-**Aucune IP inconnue** (7 h : `?` 1 690 internes sans XFF, `90.65.170.144` 504 hairpin
-connue, `82.66.89.184` 2 poste Paris connue). Fenêtre 3 h : 1 072 lignes = **1 057×200 /
+**Aucune IP inconnue** (7 h : `?` 1 690 internes sans XFF, `<ip 7018c3484a5d>` 504 hairpin
+connue, `<ip 2babb92cda8b>` 2 poste Paris connue). Fenêtre 3 h : 1 072 lignes = **1 057×200 /
 14×401 / 1×400**. Empreintes : MEDIUM `be312daf7c1c` 1 058 · clé morte `1f7f6080cb65` 12
 (descend, 22 au cycle précédent) · NONE 2. **Aucune empreinte inconnue nouvelle** — les
 deux clés mortes identifiées au cycle précédent (`b72157f4bb61`, `2703beff17f8`) ne
@@ -3703,7 +3703,7 @@ celui-là, corps 953 523 o, non re-tenté (analyse du cycle 10:11Z confirmée). 
 **1 211×200 / 30×401 / 1×400**.
 
 **Sécurité — aucune IP inconnue avec un 200.** 7 h : `?` 1 691 (interne sans XFF),
-`90.65.170.144` 631 (hairpin, connue), `82.66.89.184` 6 (poste Paris, connue). L'IP
+`<ip 7018c3484a5d>` 631 (hairpin, connue), `<ip 2babb92cda8b>` 6 (poste Paris, connue). L'IP
 `108.165.33.236` relevée à 10:47:47Z **n'est pas nouvelle** : 858 requêtes sur tout le
 journal, **0 × 200**, UA `Go-http-client/1.1`, `/v1/models` toutes les ~6 min depuis le 23/10,
 empreinte `1f7f6080cb65` — c'est le sondeur à clé morte déjà connu. Empreintes 3 h : MEDIUM
@@ -3757,7 +3757,7 @@ IP Hetzner `116.202.50.2`, `/v1/models` corps 0, rafales de ~15 s toutes les ~10
 « 2 clés inconnues 401-only » déjà notées au dashboard le 26/10, ici résolues en
 empreintes. Clé morte connue `1f7f6080cb65` à 31 requêtes/3 h (le sondeur `108.165.33.236`,
 cadence ~6 min). **Aucune IP inconnue avec un 200** : 7 h = `?` 1 398 (interne sans XFF),
-`90.65.170.144` 634 (hairpin), `82.66.89.184` 4 (poste Paris).
+`<ip 7018c3484a5d>` 634 (hairpin), `<ip 2babb92cda8b>` 4 (poste Paris).
 
 **Condensation RSM** : aucun événement breaker depuis le HALF-OPEN de 07:38:13Z, aucun
 timeout depuis 06:00:53Z. Deux `Fallback chat client built` (12:02:37, 13:04:01) **sans
@@ -3789,7 +3789,7 @@ Cycle 2 h. Prod : health 200 @3,2 ms, StartedAt 02:15:05Z inchangé (**14 h sans
 
 **#431 en grappe croissante (datapoint hub).** **5 signatures 400 + corps > 100 K en 2,5 h** (14:17:23, 15:12:28, 15:13:41, 15:38:35, 16:08:40 — toutes Bun/1.3.14, donc hub claudish), corps **882 → 887 → 952 → 1044 K, croissants**, dont une paire à **73 s d'écart** (882→887 K). Lecture : le pattern appris (« le 400 ne se re-tente pas en local, la suivante arrive plus petite = auto-compact ») ne tient plus ici — la taille CROÎT entre occurrences, donc soit la session ajoute du contenu sans que le compact la ramène sous la fenêtre, soit ce sont des tours successifs d'une session qui grossit (cadence ~30 min = tour de cron d'une lane haiku). Coût par occurrence : 1 requête morte + 1 compact. Aucun impact moteur (0 wedges 2/2, préemptions 0). À rendre à claudish avec la fenêtre exacte — le remède est hub-side (#431).
 
-**Sécurité** : empreinte nouvelle `f8628f6da447` — **1 seule occurrence sur TOUT le journal (23/10 → 27/10)** : 16:09:25Z, `/v1/models`, 401, LAN direct (pas de x_forwarded_for), UA Python-urllib/3.14, 0 octet. Famille « sonde de clé morte locale » (`b72157f4bb61`) : jamais de 200, jamais d'inférence — pas une alerte, consignée pour le census. ZOLTRAAK absent de la fenêtre (rafales ~10 h, pas repassé). Les 26×401 = 25 poller `1f7f6080cb65` (Go-http-client, /v1/models ~6 min) + 1 `f8628f6da447`. Aucune IP externe nouvelle avec 200 (seuls 90.65.170.144 site hairpin 461×200 et LAN direct).
+**Sécurité** : empreinte nouvelle `f8628f6da447` — **1 seule occurrence sur TOUT le journal (23/10 → 27/10)** : 16:09:25Z, `/v1/models`, 401, LAN direct (pas de x_forwarded_for), UA Python-urllib/3.14, 0 octet. Famille « sonde de clé morte locale » (`b72157f4bb61`) : jamais de 200, jamais d'inférence — pas une alerte, consignée pour le census. ZOLTRAAK absent de la fenêtre (rafales ~10 h, pas repassé). Les 26×401 = 25 poller `1f7f6080cb65` (Go-http-client, /v1/models ~6 min) + 1 `f8628f6da447`. Aucune IP externe nouvelle avec 200 (seuls <ip 7018c3484a5d> site hairpin 461×200 et LAN direct).
 
 **Autres** : condensation nominale (alternance chat/fallback-built sans `primary skipped`) ; WARN `BaselineManager — NonNominativeBaselineService non disponible` = burst de 4 s à 15:46, périmètre RSM, pas un événement moteur. Commit hôte **79,4 %** (sous 85). G: OK. nbaudit ok 16:05:55Z (`Image/` armé, `consecutive_failures 0`).
 
@@ -3834,7 +3834,7 @@ Cycle précédé d'un travail user-dirigé intensif (~18:20→20:10Z), tout comm
 
 **Compteurs d'absorption (engagement claudish)** : marginal since-boot **83,0 %** (hits 303,3M / queries 365,4M) ; `external_prefix_cache_hits` **43,2M** (+19,8M en ~1,2 h, hit rate externe 69,6 % sur 62,1M queries) = **les tiers portent toujours la charge du working set** ; **préemptions 11** (+5 en 1,2 h ; graphe `request_num_preemptions` : 10/5 737 requêtes = **0,03 %**). **2 timeouts condensation 90 s** (mes appends dashboard 21:0xZ et 22:0xZ, fallback cloud sauvé, log RSM `21:41:15 Fallback chat client built`) = les petits callers synchrones restent LA première victime, avant tout wedge. Verdict feu : **🟡** (densité 2×, préemptions lentes) — pas 🟠 (aucun 2/2, tout servi).
 
-**Sécurité** : aucune IP inconnue en 200. `?` 1 138 (1 129×200, trafic local sans XFF), hairpin 90.65.170.144 **1 036 (1 026×200)**, **poste Paris 82.66.89.184 6×200** (carte connue, trafic arrêté depuis le 01/10 → a repris, pas une alerte). **nbaudit ok 22:05:45Z** (5 séries, `19451:Image/`). Commit hôte **80,7 %** (marge 74,4 Go). G: 85 % plein / 592 G libres, **probe écriture OK**. Condensation RSM nominale.
+**Sécurité** : aucune IP inconnue en 200. `?` 1 138 (1 129×200, trafic local sans XFF), hairpin <ip 7018c3484a5d> **1 036 (1 026×200)**, **poste Paris <ip 2babb92cda8b> 6×200** (carte connue, trafic arrêté depuis le 01/10 → a repris, pas une alerte). **nbaudit ok 22:05:45Z** (5 séries, `19451:Image/`). Commit hôte **80,7 %** (marge 74,4 Go). G: 85 % plein / 592 G libres, **probe écriture OK**. Condensation RSM nominale.
 
 ## Cycle 00:11Z (28/10) — nuit calme, feu 🟢 : le pic haiku de 21h est soldé
 
@@ -4037,7 +4037,7 @@ Discriminant re-mesuré, net : **GPU 1 (même moteur, sans desktop) est plat à 
 
 ### Sécurité
 
-**Aucune IP inconnue avec des 200.** Carte : `90.65.170.144` (hairpin) 1 301/1 297×200 · `?` 695/693 · web1 14/14 · **`92.184.141.58` 4/4** (condensation RSM, attribuée par son contenu) · web2 2/2 · poste user Paris 2/2.
+**Aucune IP inconnue avec des 200.** Carte : `<ip 7018c3484a5d>` (hairpin) 1 301/1 297×200 · `?` 695/693 · web1 14/14 · **`92.184.141.58` 4/4** (condensation RSM, attribuée par son contenu) · web2 2/2 · poste user Paris 2/2.
 
 **Nouvelle empreinte `64a6d7ec06fd`** = `UA ZOLTRAAK/0.2.0 (security-resea…)`, IP **31.77.203.199**, **3 requêtes sur `/v1/models`, toutes 401, zéro 200**. Scanner d'auth, aucune tentative d'inférence. **Pas d'alerte** (la règle exige des 200) ; consigné. Autres 401 : `1f7f6080cb65` ×123 (clé morte connue), `NONE` ×12, `246a3f382534` ×2 + `68eefcf5ff3f` ×2 (401 navigateur Mac/Win connues).
 
@@ -4087,7 +4087,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **400 window+1** : **+2 dans la fenêtre** (corps 951 328 et 1 048 598 octets, UA `Bun/1.3.14` = hub, statut 400). Cumul : 6/12 h au cycle précédent + 2/2 h ici. La règle claudish #431 ne les absorbe toujours pas.
 
-**Sécurité** : aucune IP inconnue avec des 200 dans les 7 j. `212.133.41.47` (3 req, 3×200) = nouvelle adresse de la famille mobile flotte déjà classée (`.21`/`.29`/`.33` au census) — pool tournant Free, non-alerte. `82.66.89.184` (Paris, 55 req/7 j) = activité user de la semaine, connue. Clé morte `1f7f6080cb65` : **20×401/2 h** — la boucle de 401 flotte continue, bruit connu.
+**Sécurité** : aucune IP inconnue avec des 200 dans les 7 j. `212.133.41.47` (3 req, 3×200) = nouvelle adresse de la famille mobile flotte déjà classée (`.21`/`.29`/`.33` au census) — pool tournant Free, non-alerte. `<ip 2babb92cda8b>` (Paris, 55 req/7 j) = activité user de la semaine, connue. Clé morte `1f7f6080cb65` : **20×401/2 h** — la boucle de 401 flotte continue, bruit connu.
 
 **Annexes** : nbaudit **ok** 12:05:53Z, `consecutive_failures=0`, **vague 2 `19451:Image/` confirmée servie** dans la config du passage horaire. G: OK (82 %). Commit hôte **79,8 %** (306,7/384,4 GB, marge 77,7 GB — sous le seuil 85 %). /dev/shm 24G/63G = 39 % (plancher = tier RAM 24 GiB jusqu'au recreate Q43). Condensation : **aucun nouvel épisode disjoncteur** depuis celui de 07:41Z (déjà documenté §suivi 10:3xZ) — les constructions de client fallback à 08:39/10:38/10:47 ne sont pas des succès de repli, aucun « cloud fallback succeeded » après 07:43.
 
@@ -4179,7 +4179,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **400 window+1 : 2/2 h** (18:38Z — 18 min post-recreate, et 20:05Z ; Bun ~0,9-1,0 Mo). Cumul **~20/24 h** ; cadence 2→4→2→4→2 : le niveau 2 est le mode, les 4 sont des grappes.
 
-**Sécurité** : scanner **ZOLTRAAK/0.2.0** (déjà connu, claudish#718) depuis `31.77.203.199` à 18:49Z — 3 essais `/v1/models`, 2 empreintes nouvelles (`64a6d7ec06fd`, `ccd500f719e4`), **zéro 200** ⇒ bruit d'auth, pas d'alerte. Le poller Go `108.165.33.236` continue (19×401/2 h, clé morte `1f7f6080cb65`). IP user Paris `82.66.89.184` active (2×200, connue).
+**Sécurité** : scanner **ZOLTRAAK/0.2.0** (déjà connu, claudish#718) depuis `31.77.203.199` à 18:49Z — 3 essais `/v1/models`, 2 empreintes nouvelles (`64a6d7ec06fd`, `ccd500f719e4`), **zéro 200** ⇒ bruit d'auth, pas d'alerte. Le poller Go `108.165.33.236` continue (19×401/2 h, clé morte `1f7f6080cb65`). IP user Paris `<ip 2babb92cda8b>` active (2×200, connue).
 
 **★ Marge commit : 89,2 %** (343,1/384,4, **41,3 Go libres**) — 3ᵉ hausse consécutive (86,4 → 87,8 → 89,2), **à 1 pt de la ligne 90**. Deux moteurs : le tier 32 GiB se remplit réellement (75 Go écrits = pages engagées au toucher) et la tendance ambiante (vmmemWSL premier consommateur). À ≥90 % : signal user, aucun travail lourd, pas de bricolage. Le levier structurel (plafond .wslconfig non tenu, blocage structurel connu du dashboard) est hors périmètre vllm.
 
@@ -4254,7 +4254,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **★ Fork dashboard réparé** : WARN `[DASHBOARD-FORK]` #3482 récurrent dès 02:09:34Z (96 occurrences/2 h) — clé `workspace-vllm (1)` forkée à côté du canonique (apparu autour du cross-post 02:1xZ). **Merge exécuté 04:14:06Z** (seule opération de réparation fork) : 22 msg source ∪ 14 cible → 14 (40 doublons par id, 9 tombstones exclus), statut arbitré lastModified, **source archivée par renommage atomique, retirée des deux artefacts** (GDrive + PG).
 
-**Sécurité** : aucune IP externe nouvelle avec 200. Poste user Paris `82.66.89.184` réapparu (6 req/7 h, 200 — IP connue et réclamée Q13, pas une alerte). Site hairpin 931×200, web1 14×200, interne `?` 690×200.
+**Sécurité** : aucune IP externe nouvelle avec 200. Poste user Paris `<ip 2babb92cda8b>` réapparu (6 req/7 h, 200 — IP connue et réclamée Q13, pas une alerte). Site hairpin 931×200, web1 14×200, interne `?` 690×200.
 
 **Coordination** : inbox 183 non lus (cumul multi-jours) — 5 traités/marqués lus (ACK claudish attribution, rapports worker github-4131 + fleet-manifest, lot CoursIA P0, mention #4395). HIGH re-review ms#1543 (roo-extensions, corrigé 035ad0a1) **laissé non lu délibérément** : review hors périmètre du cycle de surveillance, reste visible pour la prochaine session de travail.
 
@@ -4305,7 +4305,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **VRAM** : GPU 0 **23 342** (−72 vs 23 414), GPU 1 **21 786** (plat), GPU 2 **191** (vide — c'est Q-006, pas un défaut vllm).
 
-**Sécurité** : **aucune IP externe nouvelle avec 200** — `?` 806/800 · site `90.65.170.144` 660/646 · web1 `37.187.180.135` 12/12 · **poste Paris `82.66.89.184` 4/4** (IP connue et réclamée, Q13).
+**Sécurité** : **aucune IP externe nouvelle avec 200** — `?` 806/800 · site `<ip 7018c3484a5d>` 660/646 · web1 `<ip da2e3256f884>` 12/12 · **poste Paris `<ip 2babb92cda8b>` 4/4** (IP connue et réclamée, Q13).
 
 **Annexes** : nbaudit **ok 08:05:47Z**, `consecutive_failures 0`, **`subpath: ["19451:Image/"]` ⇒ vague 2 (Image/) armée et en production**. G: OK (705 Go libres, 82 %). Prouveur : aucune passe. Registre : **Q45 ouverte** (notre part du commit / tier 32→24 GiB).
 
@@ -4338,7 +4338,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **VRAM** : GPU 0 **23 329** (−13), GPU 1 **21 786** (plat, 3ᵉ cycle), GPU 2 **191** (vide, Q-006).
 
-**Sécurité** : **aucune IP externe nouvelle avec 200** — `?` 824/817 · site `90.65.170.144` 602/562 · web1 `37.187.180.135` 14/14 · poste Paris `82.66.89.184` 2/2 (connue).
+**Sécurité** : **aucune IP externe nouvelle avec 200** — `?` 824/817 · site `<ip 7018c3484a5d>` 602/562 · web1 `<ip da2e3256f884>` 14/14 · poste Paris `<ip 2babb92cda8b>` 2/2 (connue).
 
 **Annexes** : condensation **stable — 6 refus du primaire au total aujourd'hui, aucun nouveau depuis 08:06:26Z**. nbaudit ok 10:06:17Z (`Image/`). G: OK mais **610 Go libres** (705 → 610 en 2 h, disque 84 %). Prouveur : aucune passe. Registre : **Q45** + **Q46** (nouvelle).
 
@@ -4358,11 +4358,11 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **★ Banc non identifié « jeu de Nim »** : **287 requêtes** `Python-urllib/3.13`, **toutes 200**, sur `/v1/chat/completions`, corps **586-589 o** (max 19 871), modèle **`qwen3.6-35b-a3b`** (l'alias historique), `host=192.168.0.47:5002`, **sans XFF ni en-têtes claudish** ⇒ appel **direct LAN**, pas via le hub. Fenêtre **10:40 → 12:10Z**, rafale à ~2 req/s vers 10:47-10:48. **46 % des requêtes de la fenêtre** à elles seules, et c'est ce qui explique l'essentiel de la dilution du taux de hit (prompts courts et uniques, aucun préfixe récurrent). Charge légitime (200 partout, corps minuscules), mais **un consommateur non inventorié** — à rattacher à une lane.
 
-**400 window+1 : 7/2 h**, **tous `Bun/1.3.14`** (donc claudish) via **90.65.170.144** (hairpin), corps **874 K → 1,80 M o**, machines **po-2023 ×6** et **po-2024 ×1**. Les `body_tail` portent les **schémas d'outils MCP** (`roosync_messages`, `inbox/message`) ⇒ ce sont des sessions Claude Code à très gros harnais. Le corps à **1 797 247 o est un nouveau maximum** (précédent record 1 002 085 o le matin même) : la croissance se poursuit. Rien de nouveau à demander à claudish (#431 déjà déposé), mais le plafond monte.
+**400 window+1 : 7/2 h**, **tous `Bun/1.3.14`** (donc claudish) via **<ip 7018c3484a5d>** (hairpin), corps **874 K → 1,80 M o**, machines **po-2023 ×6** et **po-2024 ×1**. Les `body_tail` portent les **schémas d'outils MCP** (`roosync_messages`, `inbox/message`) ⇒ ce sont des sessions Claude Code à très gros harnais. Le corps à **1 797 247 o est un nouveau maximum** (précédent record 1 002 085 o le matin même) : la croissance se poursuit. Rien de nouveau à demander à claudish (#431 déjà déposé), mais le plafond monte.
 
 **401 : 31/2 h** — poller Go `1f7f6080cb65` depuis `116.202.50.2` (clé morte connue, bruit de fond) + 5 sans clé. Aucune clé vivante rejetée.
 
-**Sécurité (7 h)** : **aucune IP externe nouvelle avec des 200**. `90.65.170.144` (hairpin site) 413/460, `37.187.180.135` (web1) 14/14, `51.75.200.22` (web2) 2/2. 1 131 requêtes sans XFF dont 1 118 × 200 (watchdog + banc Nim + sk-agent local). Carte inchangée.
+**Sécurité (7 h)** : **aucune IP externe nouvelle avec des 200**. `<ip 7018c3484a5d>` (hairpin site) 413/460, `<ip da2e3256f884>` (web1) 14/14, `<ip 91a80dd23f14>` (web2) 2/2. 1 131 requêtes sans XFF dont 1 118 × 200 (watchdog + banc Nim + sk-agent local). Carte inchangée.
 
 **Hôte — commit 374,9/386,4 Go = 97,0 %** (11,5 Go libres), **en baisse de 0,6 pt** depuis 97,6 % à 10:1xZ. `vmmemWSL` privé **174,6 Go** (+5,6) et WS **88,3 Go** (+4,8), alors que la RAM libre de l'hôte tombe à **23,4 Go** (29,5 il y a 2 h). Autrement dit : **WSL a continué de monter pendant que d'autres process libéraient du commit** — le solde est favorable, la tendance interne ne l'est pas. Toujours au-dessus de la ligne d'alerte 93 % ; **aucun travail lourd lancé** ; la panne du 24/09 était à 97,8 %.
 
@@ -4392,7 +4392,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **401 : 21/2 h** — poller Go `1f7f6080cb65` + quelques sans clé. Bruit connu.
 
-**Sécurité (7 h)** : **aucune IP nouvelle avec des 200** — MAIS **`82.66.89.184` (poste Paris du user, Q13) REVIENT** : **6 requêtes, toutes 200**, alors que son trafic était arrêté depuis le 01/10. IP **sur la carte connue** donc pas une alerte intrusion ; à rendre au user pour qu'il sache que cette IP a resservi le moteur (probablement lui). Le reste : hairpin `90.65.170.144` 421/469, web1 16/16, web2 4/4, 1 141 directes sans XFF dont 1 128 × 200 (watchdog + sk-agent).
+**Sécurité (7 h)** : **aucune IP nouvelle avec des 200** — MAIS **`<ip 2babb92cda8b>` (poste Paris du user, Q13) REVIENT** : **6 requêtes, toutes 200**, alors que son trafic était arrêté depuis le 01/10. IP **sur la carte connue** donc pas une alerte intrusion ; à rendre au user pour qu'il sache que cette IP a resservi le moteur (probablement lui). Le reste : hairpin `<ip 7018c3484a5d>` 421/469, web1 16/16, web2 4/4, 1 141 directes sans XFF dont 1 128 × 200 (watchdog + sk-agent).
 
 **⚠⚠ Hôte : commit 97,5 %** (380,4/**390,0** Go, 9,6 Go libres) — **remontée de 0,5 pt** depuis 97,0 %. Détail : le **CommitLimit a grandi de 386,4 → 390,0 Go** (le pagefile s'est étendu de ~3,6 Go — le système se défend), `vmmemWSL` privé **plat à 174,6 Go** mais WS **93,3 Go (+5,0)**, RAM libre hôte **31,2 Go** (23,4). La panne du 24/09 était à 97,8 % : **0,3 pt de marge**. Aucun travail lourd lancé ; le pagefile qui s'étend est le signe que la pression est réelle, pas cosmétique.
 
@@ -4418,7 +4418,7 @@ nbaudit **ok 10:05:47Z**, rc 0/0, `consecutive_failures 0`, 5 séries — et le 
 
 **Cron** : `d6ab14d5` a **survécu** à la suspension de session (session-only, prochaine exécution 18:11Z) — vérifié par `CronList`, job unique. La cadence 2 h reprend donc sans re-création.
 
-**En attente au prochain cycle (18:11Z)** : (1) **Q44 — repli po-2027 sous Minimax, fenêtre 17-18Z** : vérifier le geste côté claudish (hub po-2025, non affecté par ce reboot) avant le pic ~19Z ; (2) la re-montée du trafic hub après le reboot ; (3) à rendre au user : IP `82.66.89.184` revenue (6×200 à 14:1xZ), dérive `gh` vers `myia-ai-01` en cours de cycle, fork fichier RSM `workspace-vllm (1).md` reparu 12:28Z.
+**En attente au prochain cycle (18:11Z)** : (1) **Q44 — repli po-2027 sous Minimax, fenêtre 17-18Z** : vérifier le geste côté claudish (hub po-2025, non affecté par ce reboot) avant le pic ~19Z ; (2) la re-montée du trafic hub après le reboot ; (3) à rendre au user : IP `<ip 2babb92cda8b>` revenue (6×200 à 14:1xZ), dérive `gh` vers `myia-ai-01` en cours de cycle, fork fichier RSM `workspace-vllm (1).md` reparu 12:28Z.
 
 Aucune action moteur effectuée au redémarrage (autologon + Docker au logon ont tout remonté seuls, comme annoncé par Maintenance).
 
@@ -4486,13 +4486,13 @@ Preuve : [roo-extensions#4434 c.6504596191](https://github.com/jsboige/roo-exten
 
 **Moteur** : health 200 en 3,6 ms, `RC=0`, `StartedAt=15:34:06Z` (3 h), 0 OOM, 3/3 conteneurs Up. VRAM GPU 0 **22 283** / GPU 1 **21 138** / GPU 2 45 MiB — sous la ligne 23 000. `/dev/shm` **33G/63G = 51 %** (le tier, aucun orphelin). Watchdog : **3 893** `OK`, deux `WEDGE fail 1/2` (17:48:46Z, 18:08:43Z), **jamais 2/2**, aucun restart. KV 3,1 % (au repos), **0 préemption** depuis le boot, file 0. **Hit préfixe 91,8 %** (31 615 488 / 34 439 366). Offload 82,2 GB écrits / 7,79 GB relus = **10,5:1**. Commit hôte **66,7 %** (135,8 Go libres).
 
-**1. 400 « window+1 » : 60 en 12 h, 60/60 avec corps > 100 K, tous `myia-po-2023`.** Corps **881-1 000 K** (croissants : 903 → 1 000 K entre 15:49 et 16:48Z), UA `Bun/1.3.14`, `x_claudish_client: myia-po-2023:unknown`, XFF `90.65.170.144` (hairpin site). C'est exactement la signature documentée de #431 (`prompt + max_tokens = fenêtre + 1`), et ces refus **coûtent un prefill condamné par requête, pas un tour perdu** (le moteur refuse avant inférence) — cf. la distinction que po-2027 a posée le 29/10. **Aucune action moteur** : le levier est côté client (skip sur 400 plutôt que ré-essai), et il est déjà dans le périmètre de #431 / claudish #755.
+**1. 400 « window+1 » : 60 en 12 h, 60/60 avec corps > 100 K, tous `myia-po-2023`.** Corps **881-1 000 K** (croissants : 903 → 1 000 K entre 15:49 et 16:48Z), UA `Bun/1.3.14`, `x_claudish_client: myia-po-2023:unknown`, XFF `<ip 7018c3484a5d>` (hairpin site). C'est exactement la signature documentée de #431 (`prompt + max_tokens = fenêtre + 1`), et ces refus **coûtent un prefill condamné par requête, pas un tour perdu** (le moteur refuse avant inférence) — cf. la distinction que po-2027 a posée le 29/10. **Aucune action moteur** : le levier est côté client (skip sur 400 plutôt que ré-essai), et il est déjà dans le périmètre de #431 / claudish #755.
 
 **2. 401 web2 — clé périmée, pas une rotation ratée.** web2 signale (DM `msg-20261029T165909-n7txz2`, #4414) que la clé « medium » rend 401 sur `api.medium.*` alors que le hub rend 200. **Contre-mesure sur connu-positif** : formule d'empreinte `auth_prefix` re-vérifiée ce cycle — `sha256(("Bearer "+clé)[:24] + "...")[:12]` rend bien **`be312daf7c1c`** pour la clé MEDIUM courante (la variante à points de suspension U+2026 rend `bcad5ede74b9`, donc le registre parlait de trois points ASCII). **Aucune des 7 empreintes observées en 401** (`1f7f6080cb65`, `41254ee2d824`, `50829b227a2a`, `c627c09c14e5`, `3ae44c1ae178`, `b2082455ef36`, `5b5a7ed705bd`) n'est celle-là ⇒ **le siège web2 porte une valeur périmée** ; le moteur, lui, a servi 2 566 × 200 sur la même fenêtre. Le correctif est un re-déploiement de la config du siège, pas un geste moteur.
 
 **3. nbaudit vague 2 armée — et légitime.** `last-result.json` passe à `subpath: ["19451:Image/"]` (ok:true, 0 échec consécutif, 18:05:59Z). Le fanion posé le 10/10 conditionnait la bascule à « plus aucun carnet Audio en attente » : **vérifié sur #19451 (REST) = 38/38 cochés, 0 non-coché**. La bascule n'abandonne donc aucun carnet.
 
-**Note de sécurité (non-alerte)** : 10 × 401 en 2 s à 15:18:41-42Z depuis `176.172.94.128`, clé `Bearer 7bbea5bbba71…` inconnue, **0 succès**. L'IP est celle historiquement attribuée à Jamin, mais l'attribution par IP seule est SUPPOSÉE et l'absence de tout 200 ne franchit pas le critère d'alerte. Consigné, pas escaladé.
+**Note de sécurité (non-alerte)** : 10 × 401 en 2 s à 15:18:41-42Z depuis `<adresse d'un visiteur connu, retirée du dépôt public le 01/01/2027>`, clé `Bearer 7bbea5bbba71…` inconnue, **0 succès**. L'IP est celle historiquement attribuée à ce visiteur, mais l'attribution par IP seule est SUPPOSÉE et l'absence de tout 200 ne franchit pas le critère d'alerte. Consigné, pas escaladé.
 
 **Fuseau** : cycle horodaté en `Z` depuis `date -u`, pas depuis `Get-Date -Format u`.
 
@@ -4610,7 +4610,7 @@ Une requête de ~250 K tokens représente à elle seule **~15 600 `prefix_cache_
 
 **Cause la plus probable, non prouvée** : le trafic long-contexte ré-paye son contexte à chaque
 tour. Le census le confirme sur la fenêtre 3 h : **387 requêtes de corps > 100 Ko sur 587
-requêtes** venant de `90.65.170.144`, UA `Bun/1.3.14`. Ces prompts de 220-260 K tokens sont ce
+requêtes** venant de `<ip 7018c3484a5d>`, UA `Bun/1.3.14`. Ces prompts de 220-260 K tokens sont ce
 qui sature le KV (91 % à 22:12Z) et ce qui déclenche les préemptions. **Le lien de causalité
 reste une hypothèse** : je n'ai pas la corrélation requête-par-requête entre le 400 refusé et la
 préemption qui suit.
@@ -4741,7 +4741,7 @@ Le tier fs a survécu au reboot : 90 chunk-hits `1:TouchOnHitFsTier`, 2,73 Go re
 - G: OK ; nbaudit `ok:true`, vague 2 `Image/` armée.
 - 400 window+1 sur 14 h : **po-2027 (22:37Z)** et **po-2024 (23:09Z)** — po-2027 est nouveau ; #431 ne couvre toujours pas ces cas.
 - 401 : `1f7f6080cb65` (Hetzner, connu) ; aucune trace de `5cb29436afca` depuis (Q49 : processus probablement mort au reboot).
-- IP externes : rien de nouveau ; `37.187.180.135` passe en 200 avec la clé MEDIUM valide (empreinte `be312daf7c1c`).
+- IP externes : rien de nouveau ; `<ip da2e3256f884>` passe en 200 avec la clé MEDIUM valide (empreinte `be312daf7c1c`).
 - #4438 (web1) : `api.medium` et `qdrant` répondent **200** à 12:27Z — leurs 502 de 00:33Z sont le gel. `api.mini` reste en 502 : son service est archivé depuis le 30/04, il n'a plus d'amont.
 - Nanbeige : la régie a servi une génération réelle sur le GPU 2 (22:25:50Z). La quantification est fonctionnelle, sa **qualité n'a pas été évaluée**. Je solde sur ce résultat, sans 4ᵉ fenêtre : le verdict d'adoption est déjà négatif pour raison d'architecture, Qwen 4 27B arrive, et un gel matériel est en cours d'instruction.
 
@@ -4821,11 +4821,11 @@ Le combiné tient. Le cache GPU ne couvre plus que 59 % des tokens et le tier en
 Les sondes décodage du watchdog rendent 200 toutes les 30 s pendant la fenêtre. Le budget fixe de 90 s coupe donc même sans file d'attente. Cela complète les cas d'Hermes (KV < 40 %). Le texte « likely hung » envoie l'opérateur vers un moteur sain. Versé sur [roo-extensions#4434 c.6527567695](https://github.com/jsboige/roo-extensions/issues/4434#issuecomment-6527567695).
 
 **Sécurité.**
-- **IP externes avec des 200 :** rien de nouveau. On voit le site, le LAN, web1 `37.187.180.135` et le poste user `82.66.89.184`.
+- **IP externes avec des 200 :** rien de nouveau. On voit le site, le LAN, web1 `<ip da2e3256f884>` et le poste user `<ip 2babb92cda8b>`.
 - **401 :**
   - `1f7f6080cb65` : 21 refus pour le poller Go `116.202.50.2`, 1 pour ZOLTRAAK `31.77.203.199`.
   - La clé d'embeddings `50829b227a2a` : 1 refus en `python-requests`.
-- **Deuxième détenteur de la clé périmée `b2082455ef36`.** Elle compte 28 refus en 7 jours. web2 (`51.75.200.22`) en représente 8. Les 20 autres viennent d'un **client Bun/1.3.14 qui passe par l'URL publique en revenant par l'IP du site** :
+- **Deuxième détenteur de la clé périmée `b2082455ef36`.** Elle compte 28 refus en 7 jours. web2 (`<ip 91a80dd23f14>`) en représente 8. Les 20 autres viennent d'un **client Bun/1.3.14 qui passe par l'URL publique en revenant par l'IP du site** :
   - 13 tentatives avec back-off, de 15:48:44 à 15:53:00Z, **pendant le gel du hub** ;
   - 6 tentatives le 29/10 de 21:28:05 à 21:28:25Z, plus une à 10:18:47Z.
   
@@ -4888,7 +4888,7 @@ Le KV monte d'environ 1,6 point toutes les 10 s, soit ~1 400 tokens/s. C'est la 
 ### Trafic et sécurité (16:11 → 18:15Z, 808 lignes, 6,5 req/min)
 
 - **400 window+1 : 9 en 2 h** (3 au cycle précédent) : **po-2024 ×5** (16:58:55, 17:17:24, 17:33:43, 17:38:41, 18:15:07Z) et **po-2027 ×4** (16:20:24, 17:25:51, 17:29:40, 17:37:22Z). Corps de 903 Ko à 1,11 Mo. Le `error_body` dit chaque fois « at least 262145 input tokens » : rejet frontal, sans prefill. #431 ne couvre toujours pas ce cas. Relayé à claudish.
-- **IP avec des 200** : rien de nouveau. Le site, web1 et web2 passent avec la clé MEDIUM valide (OpenAI/JS 4.104.0, corps de 18-66 Ko, profil de condensation RSM). **web2 a corrigé sa clé** : `b2082455ef36` n'apparaît plus depuis 16:11Z. `82.66.89.184` (poste parisien du user, carte §5) refait 2 requêtes 200 avec le même client.
+- **IP avec des 200** : rien de nouveau. Le site, web1 et web2 passent avec la clé MEDIUM valide (OpenAI/JS 4.104.0, corps de 18-66 Ko, profil de condensation RSM). **web2 a corrigé sa clé** : `b2082455ef36` n'apparaît plus depuis 16:11Z. `<ip 2babb92cda8b>` (poste parisien du user, carte §5) refait 2 requêtes 200 avec le même client.
 - **ZOLTRAAK/0.2.0 (« security-research »)** depuis `31.77.203.199` (IP nouvelle) : 3 sondes `/v1/models` à 16:39:51-16:40:14Z, avec deux clés inconnues (empreintes d'en-tête `ccd500f719e4` et `64a6d7ec06fd`). Toutes en **401**, aucune inférence ⇒ pas d'alerte (règle §5 : seule une IP qui obtient des 200 alerte).
 - `1f7f6080cb65` (ancienne MEDIUM publique, poller Go Hetzner) : 20 refus, cadence 6 min inchangée.
 
@@ -4937,7 +4937,7 @@ Le seul succès local, en 86 s, s'est fait sur un moteur presque vide (1-4 en co
 - **Statuts** : 662 × 200, 23 × 401, 2 × 400. Attribution hub : po-2023 163, po-2024 73, ai-01 25 ; **po-2027 et po-2028 : 0 en 2 h** ; 426 sans en-tête (site, web1/web2, condensation, sondes).
 - **400 window+1** : **1 nouveau** (po-2024, 18:45:06Z, 966 702 octets). Celui de 18:15:07Z était déjà compté au cycle précédent. Ils étaient 9 entre 16:11 et 18:15Z.
 - **401** : collecteur Go `116.202.50.2` (`1f7f6080cb65`) ×21, cadence 5-6 min inchangée. Scanner **`2.27.68.12`** (« ISO9000-IQC-Probe/1.0 ») : 1 sonde `/v1/models` à 18:26:13Z, clé inconnue `085dc35c14f0`, 401. Requêtes **sans en-tête** venant de la machine (empreinte `c627c09c14e5` = `sha256("NONE")`, piège connu) : curl/urllib sur `/v1/models`, sans impact.
-- **IP avec des 200** : rien de nouveau. `82.66.89.184` (carte §5) : rien depuis 16:57Z.
+- **IP avec des 200** : rien de nouveau. `<ip 2babb92cda8b>` (carte §5) : rien depuis 16:57Z.
 - **500 : aucun depuis le 24/10 17:50:12Z.** Les 55 du journal (23/10 10:34Z → 30/10) sont tous datés du 23 et du 24/10, c'est-à-dire des plantages sur la course du tier (« EngineCore encountered an issue »). L'overlay `tierpin` (PR #176) tient donc depuis **6 jours**, sans nouvel assert : son critère de retrait n'est pas atteint.
 - **429 : aucun sur 43 981 requêtes en 7 jours** (statuts 200/401/400/500/404 seulement). Fenêtre 18:25:43Z ±3 min : 27 × 200, 2 × 401. La bannière 429 « Server is temporarily limiting requests » que po-2028 compare entre sièges ne naît donc pas à `:5002`. Versé sur `workspace-claudish`.
 
@@ -5006,7 +5006,7 @@ Le commentaire du 29/10 sur #4434 en citait 6, d'après une lecture ciblée. Les
 ### Trafic et sécurité
 
 - **Statuts (2,2 h)** : 765 × 200, 23 × 401, **0 × 400** (aucun window+1 ce cycle), 0 × 500, 0 × 429.
-- **IP avec des 200 (7 h)** : rien de nouveau. Site `90.65.170.144` 1 388, local sans XFF 910, web1 13, `82.66.89.184` 11, web2 6. `82.66.89.184` (poste parisien du user, carte §5) passe **chaque jour depuis le 25/10**, avec un client OpenAI/JS 4.104.0, la clé MEDIUM (`be312daf7c1c`) et des paires de corps ~20 Ko + ~55 Ko : c'est le profil de la condensation RSM.
+- **IP avec des 200 (7 h)** : rien de nouveau. Site `<ip 7018c3484a5d>` 1 388, local sans XFF 910, web1 13, `<ip 2babb92cda8b>` 11, web2 6. `<ip 2babb92cda8b>` (poste parisien du user, carte §5) passe **chaque jour depuis le 25/10**, avec un client OpenAI/JS 4.104.0, la clé MEDIUM (`be312daf7c1c`) et des paires de corps ~20 Ko + ~55 Ko : c'est le profil de la condensation RSM.
 - **401** : collecteur Go `116.202.50.2` avec `1f7f6080cb65` (ancienne MEDIUM publique) ×20. **Adresse nouvelle `37.230.119.250`** : même UA Go et même clé morte, 4 sondes `/v1/models` (21:55:54 → 22:07:52Z), toutes en 401. C'est le même collecteur depuis une autre sortie, sans inférence, donc pas d'alerte.
 
 ### Coordination
@@ -5345,7 +5345,7 @@ La moyenne de 51 % donnée pour l'heure 04h au cycle précédent ne portait que 
 ### Trafic et sécurité (2 h 10)
 
 - **Statuts** : 651 × 200, 21 × 401, **1 × 400**, 0 × 5xx, 0 × 429.
-- **IP avec des 200** : site `90.65.170.144` (344), interne sans XFF (297), web1 `37.187.180.135` (6), poste user Paris `82.66.89.184` (4). Aucune adresse nouvelle.
+- **IP avec des 200** : site `<ip 7018c3484a5d>` (344), interne sans XFF (297), web1 `<ip da2e3256f884>` (6), poste user Paris `<ip 2babb92cda8b>` (4). Aucune adresse nouvelle.
 - **401** : 20 × collecteur Go `37.230.119.250`, clé `1f7f6080cb65` (ancienne MEDIUM publique, connue), 1 × `curl` sans clé (05:08:23Z, interne). Aucune inférence.
 - **400 window+1 à 05:36:58Z** : `x_claudish_machine=myia-po-2024`, Bun, `swift-1.5-27b`, corps 997 Ko, `262145 input tokens`, rejet frontal sans prefill. **Premier depuis le 30/10 18:45:06Z (~11 h)**, après le canon auto-compact 250 000 de po-2024 (#739). Une occurrence isolée : elle montre qu'un tour peut encore franchir 262 144 malgré le canon (dernier tour qui saute la marge de ~12 K, ou écart de tokenizer), sans être une régression. La règle claudish #431 renvoie ce tour vers le cloud.
 
@@ -5412,7 +5412,7 @@ Instantané à 08:11Z : KV 86 %, 4 en cours, 0 en attente. Trafic hub sur 2 h (e
 ### Trafic et sécurité (fenêtre 2 h, `error_sources.jsonl`)
 
 - 605 requêtes : 580 × 200, 25 × 401, **0 × 400** (le dernier 400 window+1 reste celui de po-2024 à 05:36:58Z).
-- IP avec des 200 sur 7 h : hairpin `90.65.170.144` (1 109), local `?` (850), web1 `37.187.180.135` (14), poste Paris `82.66.89.184` (6). **Aucune IP nouvelle avec un 200.**
+- IP avec des 200 sur 7 h : hairpin `<ip 7018c3484a5d>` (1 109), local `?` (850), web1 `<ip da2e3256f884>` (14), poste Paris `<ip 2babb92cda8b>` (6). **Aucune IP nouvelle avec un 200.**
 - **401** : 21 × collecteur Go `37.230.119.250` (clé `1f7f6080cb65`, connue) ; 3 × **ZOLTRAAK** depuis `31.77.203.199` (06:25:58-06:26:26Z, `/v1/models`, empreintes `ccd500f719e4`/`64a6d7ec06fd`, scanner déjà connu, claudish#718) ; 1 × `curl` local sans clé. Aucune inférence.
 
 ### Coordination
@@ -5490,7 +5490,7 @@ C'est la **troisième passe sans file dont le statut est coupé à 90 s** (05:45
 ### Trafic et sécurité (fenêtre 2 h, `error_sources.jsonl`)
 
 - 552 requêtes : 531 × 200, 21 × 401, **0 × 400**.
-- IP avec des 200 sur 7 h : hairpin `90.65.170.144` (1 084), local `?` (867), web1 `37.187.180.135` (15), poste Paris `82.66.89.184` (6). **Aucune IP nouvelle avec un 200.**
+- IP avec des 200 sur 7 h : hairpin `<ip 7018c3484a5d>` (1 084), local `?` (867), web1 `<ip da2e3256f884>` (15), poste Paris `<ip 2babb92cda8b>` (6). **Aucune IP nouvelle avec un 200.**
 - **401** : 19 × collecteur Go `37.230.119.250` (clé `1f7f6080cb65`, connue, `/v1/models` toutes les ~5-6 min), 1 × `Python-urllib` local sans clé (08:24:07Z), 1 × `curl` local sans clé (08:36:47Z). Aucune inférence. ZOLTRAAK n'est pas revenu.
 
 ### Coordination
@@ -5542,7 +5542,7 @@ Le user a qualifié le silence de « vrai problème » : le pilote devait tenir 
 
 **Condensation — réparée.** `12:23:50Z Condensation circuit breaker RESET (LLM success)` puis passes locales réussies (13:02→13:03) ; deux replis cloud (13:09, 13:39) sur un total de 4 passes. Le disjoncteur n'est donc plus ouvert d'office dès qu'un passage local aboutit — le diagnostic de 12:1xZ (mécanique de coupe ⇒ disjoncteur) reste vrai mais n'est pas irréversible. Donnée versée à #4434.
 
-**Sécurité (7 h).** 200 uniquement depuis : **`?` (directe, 792 dont 787 × 200)**, `90.65.170.144` (site hairpin, 595 × 200), `37.187.180.135` (web1/web2, 9 × 200). **0 × 400, 0 × 500** sur la fenêtre. 401 : `1f7f6080cb65` ×42 (collecteur Go connu, clé morte), 6 sans clé, `b72157f4bb61` ×1 (l'auto-sonde de 11:56Z). Aucune IP nouvelle.
+**Sécurité (7 h).** 200 uniquement depuis : **`?` (directe, 792 dont 787 × 200)**, `<ip 7018c3484a5d>` (site hairpin, 595 × 200), `<ip da2e3256f884>` (web1/web2, 9 × 200). **0 × 400, 0 × 500** sur la fenêtre. 401 : `1f7f6080cb65` ×42 (collecteur Go connu, clé morte), 6 sans clé, `b72157f4bb61` ×1 (l'auto-sonde de 11:56Z). Aucune IP nouvelle.
 
 **Disques et hôte.** Commit **65,6 % (267,4/407,8 GB, 140,4 GB de marge)**. G: OK, **611 Go libres**. Ubuntu 86 % / 144 Gio libres (stable post-Q50). nbaudit OK (rc 0, 0 échec, séries 17107/17239/17357/17692/19451, **`19451:Image/` armée**).
 **nbaudit — RETRACTATION d'un faux défaut (même cycle).** J'ai d'abord annoncé que `last-result.json` horodatait en heure locale avec un suffixe `Z` (`ts` lu `14:05:44Z` « alors qu'il était ~13:05Z »). **Faux** : `nb_audit_hourly.ps1:43` écrit `(Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')`, et le fichier (`mtime` 15:05:44 local = **14:05:44Z**) porte une heure UTC exacte. C'est **mon estimation d'heure** qui était périmée — le cycle a duré ~45 min de plus que le premier `date` ne le laissait croire, et les pauses de raisonnement ne laissent aucune trace dans la sortie d'outil. Leçon (familier de la discipline fuseaux) : **comparer un horodatage à une horloge relue au moment de la comparaison**, jamais à une valeur mesurée en début de tour.
@@ -5553,7 +5553,7 @@ Le user a qualifié le silence de « vrai problème » : le pilote devait tenir 
 
 **Usage mesuré (16:09Z).** Intervalle 13:30→16:09Z : prompt Δ **62,4 M tokens**, génération Δ 747 K, hit GPU 50,4 % / tier **81,1 %** / **combiné 90,6 %**, préemptions +6 (57). Census 3 h : **400 requêtes `Bun/1.3.14`** toutes `swift-1.5-27b`, **398 corps >100K** = le pilote haiku→swift via le hub, ~133 req/h ; curl 269 (sondes), OpenAI/JS 43, Go 30 (clé morte, 401). À 16:09Z : 2 flux, KV 21 % — léger. Sidecar ai-01 : 499 req/h (opus 170, haiku 164, glm 114, sonnet 45, **local 7**) ; **aucun deepseek-flash ici** — le PAYG post-Minimax passe par le hub po-2025, pas ce sidecar.
 
-**★ Le silence du matin ÉLUCIDÉ (réponse claudish 14:40Z, thread `msg-20261031T115215-ae60t6`).** Dernière réponse swift 10:01:43Z, zéro jusqu'à **13:03:37Z** (3 h 02), reprise à la seconde près du reboot de **po-2023** (12:59Z, 4e famine commit — voir incident Maintenance). Cause mesurée : le nom `api.medium.text-generation-webui.myia.io` résout en **90.65.170.144 = l'edge WAN po-2023** ; le chemin hub→swift transite donc par cette façade IIS, tombée avec la machine. « Erreur de config hub » **réfuté** (conteneur inchangé, bras ACTIVE par valeur). Diagnostic moteur « sain, 0 restart » confirmé. Post-mortem claudish : PR #796 (`docs/reference/haiku-swift-debrayage.md`). Corollaire d'instrument : mon « hub muet » des cycles 10:1x/12:1xZ se relit **« edge muet »** — et l'explication de mon post 12:1xZ (« requêtes directes non-hub ») était fausse : c'étaient les essais du hub mourant sur l'edge.
+**★ Le silence du matin ÉLUCIDÉ (réponse claudish 14:40Z, thread `msg-20261031T115215-ae60t6`).** Dernière réponse swift 10:01:43Z, zéro jusqu'à **13:03:37Z** (3 h 02), reprise à la seconde près du reboot de **po-2023** (12:59Z, 4e famine commit — voir incident Maintenance). Cause mesurée : le nom `api.medium.text-generation-webui.myia.io` résout en **<ip 7018c3484a5d> = l'edge WAN po-2023** ; le chemin hub→swift transite donc par cette façade IIS, tombée avec la machine. « Erreur de config hub » **réfuté** (conteneur inchangé, bras ACTIVE par valeur). Diagnostic moteur « sain, 0 restart » confirmé. Post-mortem claudish : PR #796 (`docs/reference/haiku-swift-debrayage.md`). Corollaire d'instrument : mon « hub muet » des cycles 10:1x/12:1xZ se relit **« edge muet »** — et l'explication de mon post 12:1xZ (« requêtes directes non-hub ») était fausse : c'étaient les essais du hub mourant sur l'edge.
 
 **⚠ Leçon dashboard :** mon escalade 11:52Z était allée sur **`workspace-claude-claudish`** (dashboard créé par erreur, 1 message) au lieu de **`workspace-claudish`** (le vivant, 19 messages) — l'ASK y serait resté invisible ; la réponse est venue par DM. Clôturé sur le dashboard erroné avec renvoi.
 
@@ -5567,7 +5567,7 @@ Le user a qualifié le silence de « vrai problème » : le pilote devait tenir 
 
 **Intervalle 13:30→16:13Z.** **666 requêtes**, prompt Δ **64,9 M tokens**, génération Δ 761 K, préemptions **+6** (57). Hit GPU 52,3 % / tier 81,1 % / **combiné 91,0 %** — amortissement sain (§5quater : rien de cassé, le hit monte). À 16:13Z : 1 flux, KV 23,6 %.
 
-**Sécurité (2 h).** 200 uniquement depuis `90.65.170.144` (site/edge, 308 — dont le trafic hub piloté), `?` directes (208), web1 (3) et **`82.66.89.184` ×4** — l'IP Paris du user, **sur la carte** (Q13), revenue après un mois d'arrêt (depuis le 01/10) : à signaler au user, pas une alerte. 401 = collecteur connu seul (`1f7f6080cb65` ×21). **0 × 400 dans la fenêtre** : le grep « 400 + corps >100K » a matché l'occurrence **déjà connue de 05:36:58Z** (corps 997 Ko, UA Bun via edge — le log vivant couvre ~11 h) ; vérifié au timestamp avant publication.
+**Sécurité (2 h).** 200 uniquement depuis `<ip 7018c3484a5d>` (site/edge, 308 — dont le trafic hub piloté), `?` directes (208), web1 (3) et **`<ip 2babb92cda8b>` ×4** — l'IP Paris du user, **sur la carte** (Q13), revenue après un mois d'arrêt (depuis le 01/10) : à signaler au user, pas une alerte. 401 = collecteur connu seul (`1f7f6080cb65` ×21). **0 × 400 dans la fenêtre** : le grep « 400 + corps >100K » a matché l'occurrence **déjà connue de 05:36:58Z** (corps 997 Ko, UA Bun via edge — le log vivant couvre ~11 h) ; vérifié au timestamp avant publication.
 
 **Condensation.** Dernière passe 13:39Z (2 replis cloud), puis calme — le disjoncteur est resté fermé.
 
@@ -5583,9 +5583,9 @@ Le user a qualifié le silence de « vrai problème » : le pilote devait tenir 
 
 **Intervalle 16:14→18:11Z (1 h 57).** **550 requêtes**, prompt Δ **46,19 M tokens**, génération Δ 616 449, préemptions **+0** (57). Hit **GPU 91,9 % / tier 53,9 % / combiné 96,3 %** — le meilleur point de la journée (§5quater : amortissement des préfixes quasi parfait, le pilote rejoue des préfixes déjà vus). À 18:11Z : 2 flux, **KV 44 %**, 0 en attente (ni `capacity` ni `deferred`).
 
-**Sécurité (3 h).** 885 lignes : **854 × 200**, 31 × 401, **0 × 400**. Les 401 = `37.230.119.250` `Go-http-client/1.1` ×30 (collecteur à clé morte connue, fp `1f7f6080cb65`) + **1 nouveau : `129.80.213.237`** (Oracle Cloud), `GET /v1/models`, UA navigateur Linux, corps 0, **aucun 200, aucune autre occurrence sur 12 h** → scan non authentifié, **pas une alerte**. **0 × 400 gros corps** (la signature #431 reste absente). Census 7 h par IP avec 200 : `?` (hub, sans `x_forwarded_for`) 772, `90.65.170.144` (edge/site) 766, `37.187.180.135` (web1/web2) 10, **`82.66.89.184` 6**.
+**Sécurité (3 h).** 885 lignes : **854 × 200**, 31 × 401, **0 × 400**. Les 401 = `37.230.119.250` `Go-http-client/1.1` ×30 (collecteur à clé morte connue, fp `1f7f6080cb65`) + **1 nouveau : `129.80.213.237`** (Oracle Cloud), `GET /v1/models`, UA navigateur Linux, corps 0, **aucun 200, aucune autre occurrence sur 12 h** → scan non authentifié, **pas une alerte**. **0 × 400 gros corps** (la signature #431 reste absente). Census 7 h par IP avec 200 : `?` (hub, sans `x_forwarded_for`) 772, `<ip 7018c3484a5d>` (edge/site) 766, `<ip da2e3256f884>` (web1/web2) 10, **`<ip 2babb92cda8b>` 6**.
 
-**★ `82.66.89.184` — identité en cours de tranchage côté claudish, pas une alerte.** Leur dispatch v23 en fait un grain ouvert (po-2023 a la vue IIS, po-2025 la vue hub `machine=`) : leur capture hub porte **39 POST, UA `claude-cli/2.1.312`, corps 311-707 Ko** pendant la panne. Cohérent avec **une session Claude Code passant par le hub** — donc soit le poste Paris du user (ma carte Q13, SUPPOSÉ), soit un siège WAN-only. Trafic autorisé (200), je **ne change pas la carte** : la tranche viendra de la vue hub.
+**★ `<ip 2babb92cda8b>` — identité en cours de tranchage côté claudish, pas une alerte.** Leur dispatch v23 en fait un grain ouvert (po-2023 a la vue IIS, po-2025 la vue hub `machine=`) : leur capture hub porte **39 POST, UA `claude-cli/2.1.312`, corps 311-707 Ko** pendant la panne. Cohérent avec **une session Claude Code passant par le hub** — donc soit le poste Paris du user (ma carte Q13, SUPPOSÉ), soit un siège WAN-only. Trafic autorisé (200), je **ne change pas la carte** : la tranche viendra de la vue hub.
 
 **★ Pruneur du tier fs VIVANT** (`fstier_state.json`, passe **17:50:08Z**) : **772 fichiers / 20,26 Go supprimés**, tier ramené à **268 429 787 136 o = 250,0 GiB** (pile le cap), `errors_count: 0`, 6,47 s. Racine `/home/user/vllm/.kv-tier-fs`. Les trois bugs de la PR #142 sont bien corrigés en production.
 
@@ -5605,15 +5605,15 @@ Le user a qualifié le silence de « vrai problème » : le pilote devait tenir 
 
 **Intervalle 18:11→20:11Z (2 h).** **520 requêtes**, prompt Δ **50,18 M tokens** (~25 M/h = pic du soir), génération Δ 607 K, préemptions **+2 (59)**. Hit **GPU 81,6 % / tier 68,6 % / combiné 94,2 %** — l'amortissement tient sous charge. À 20:11Z : 4 flux, 0 en attente, **KV 90,1 %** — la capacité est à l'étroit au pic, la demande deferred reste gérée sans file.
 
-**★ Réponse claudish au mandat LAN-direct (19:35Z, `msg-20261031T193557-wpny4y`) + livraison le même tour.** Ils ont publié l'étude (**PR #799**, section « The third hop ») : l'URL `customEndpoints.vllm-myia.url` pointe sur le nom public qui résout en `90.65.170.144` = edge WAN po-2023 — chaque appel hub→swift sort et revient par la façade publique ; mécanisme exact des 3 h 02 du matin. Blast radius = 1 champ `url`, recreate drainé, rollback symétrique. Ils demandaient trois préconditions ; **toutes trois livrées par DM à 20:13Z** (`msg-20261031T201331-vjmmip`) :
+**★ Réponse claudish au mandat LAN-direct (19:35Z, `msg-20261031T193557-wpny4y`) + livraison le même tour.** Ils ont publié l'étude (**PR #799**, section « The third hop ») : l'URL `customEndpoints.vllm-myia.url` pointe sur le nom public qui résout en `<ip 7018c3484a5d>` = edge WAN po-2023 — chaque appel hub→swift sort et revient par la façade publique ; mécanisme exact des 3 h 02 du matin. Blast radius = 1 champ `url`, recreate drainé, rollback symétrique. Ils demandaient trois préconditions ; **toutes trois livrées par DM à 20:13Z** (`msg-20261031T201331-vjmmip`) :
 1. **Adresse LAN** : `192.168.0.47:5002` (vEthernet « MyIA-AI-Gigabit »), écoute `0.0.0.0` vérifiée au netstat ; `GET /v1/models` avec MEDIUM = **200 en 8 ms**, sans clé = 401.
 2. **Joignabilité conteneur** : depuis **l'intérieur** du conteneur watchdog (`docker exec`), `GET 192.168.0.47:5002/v1/models` avec MEDIUM = **200 en 6 ms** — le hairpin conteneur→IP LAN hôte→port publié est prouvé côté ai-01 ; la mesure symétrique depuis po-2025 reste la leur (réserve dite).
 3. **Clé pour source LAN — décision lane : MEDIUM** (trafic interne déjà porté par MEDIUM via l'edge : zéro nouvelle distribution, surface de révocation inchangée ; `external-vllm` reste au chemin public). Moteur sans allow-list de modèles : rien à changer côté vllm.
-Compléments : garder le nom public en valeur de repli documentée ; après basculement leurs appels apparaîtront **sans `x_forwarded_for`** (bucket « ? ») au lieu de `90.65.170.144` — discriminant avant/après pour le census. **L'arbitrage user du basculement reste chez claudish (Q65)** ; calibrage `maxConcurrency` après la sauvegarde, comme prévu. Ils préviennent : leur recreate **efface l'état en mémoire** — un pic de sondes sur swift juste après = eux, pas un incident (consigné).
+Compléments : garder le nom public en valeur de repli documentée ; après basculement leurs appels apparaîtront **sans `x_forwarded_for`** (bucket « ? ») au lieu de `<ip 7018c3484a5d>` — discriminant avant/après pour le census. **L'arbitrage user du basculement reste chez claudish (Q65)** ; calibrage `maxConcurrency` après la sauvegarde, comme prévu. Ils préviennent : leur recreate **efface l'état en mémoire** — un pic de sondes sur swift juste après = eux, pas un incident (consigné).
 
 **Signal lenteur condensation (ai-01:claudish, 18:35Z) — recoupé et répondu.** Timeout 90 s sur un prompt de ~44 Ko, sauvetage cloud en 24 s. Recoupement : l'intervalle ci-dessus était en plein pic (50,2 M tok, sonde lente 18:45:45Z dix minutes plus tard) ⇒ **forme attendue sous charge**, prompt **dans le mandat** (tours moyens) ; repli = dégradation gracieuse conçue. Point versé à #4434 (budget primaire 90 s fixe, roo-extensions). Réponse `msg-20261031T201421-qmbkoy` : continuer à envoyer la condensation locale, le repli travaille aux heures de pointe.
 
-**Sécurité (2 h).** 550 lignes : **529 × 200**, 21 × 401 (collecteur `37.230.119.250`, 0 accès), **0 × 400**. 200 uniquement depuis l'edge (301), le direct hub/local (218), web1 (4) et `82.66.89.184` (6 — grain d'identité ouvert côté claudish, carte inchangée). Aucune IP nouvelle. Composition UA 2 h : Bun 289 (pilote), curl 202 (sondes), OpenAI/JS 37, Go 21 (clé morte).
+**Sécurité (2 h).** 550 lignes : **529 × 200**, 21 × 401 (collecteur `37.230.119.250`, 0 accès), **0 × 400**. 200 uniquement depuis l'edge (301), le direct hub/local (218), web1 (4) et `<ip 2babb92cda8b>` (6 — grain d'identité ouvert côté claudish, carte inchangée). Aucune IP nouvelle. Composition UA 2 h : Bun 289 (pilote), curl 202 (sondes), OpenAI/JS 37, Go 21 (clé morte).
 
 **Condensation.** Aucune passe réelle depuis 13:39:45Z (les append suivants restent sous le seuil de déclenchement) ; seuls des rebuilds de client (18:13, 18:31, 19:32Z). WARN RSM = périmètre roo-extensions (BaselineManager, 1 erreur ToolRegistry à 19:17:53Z).
 
@@ -5631,7 +5631,7 @@ Compléments : garder le nom public en valeur de repli documentée ; après basc
 
 **Intervalle 20:11→22:11Z.** **478 requêtes** ; prompt **Δ 48,20 M tok** (l'onde du soir tient ~24 M/h) ; génération Δ 0,66 M tok. Hit **GPU 39,7 % / tier 88,3 % / combiné 93,0 %** — le tier fs porte l'amortissement (sessions récurrentes, GPU LRU tournant). Préemptions **+2 (61)**. Lifetime : GPU 58,7 / tier 81,3 %.
 
-**Sécurité (fenêtre 2 h, 507 lignes).** 486 × 200, 21 × 401 (20 = collecteur à clé morte `37.230.119.250`, 1 auto-sonde locale), **0 × 400, 0 × 500, 0 gros corps rejeté**. 200 uniquement d'IP connues : edge `90.65.170.144` 280 (chemin hub actuel), local `?` 200 (consommateurs directs — bucket où atterrira le trafic hub après le basculement LAN-direct), web1 `37.187.180.135` 4, Paris `82.66.89.184` 2. **Aucune IP nouvelle avec 200.**
+**Sécurité (fenêtre 2 h, 507 lignes).** 486 × 200, 21 × 401 (20 = collecteur à clé morte `37.230.119.250`, 1 auto-sonde locale), **0 × 400, 0 × 500, 0 gros corps rejeté**. 200 uniquement d'IP connues : edge `<ip 7018c3484a5d>` 280 (chemin hub actuel), local `?` 200 (consommateurs directs — bucket où atterrira le trafic hub après le basculement LAN-direct), web1 `<ip da2e3256f884>` 4, Paris `<ip 2babb92cda8b>` 2. **Aucune IP nouvelle avec 200.**
 
 **Pruneur fs : 3ᵉ passe vivante consécutive** — 21:50:04Z, 907 fichiers / 23,81 Go rendus, retour au cap 250,0 Gio, 0 erreur, 2,44 s. Le produit est stable en production.
 
@@ -5651,7 +5651,7 @@ Compléments : garder le nom public en valeur de repli documentée ; après basc
 
 **Intervalle 22:11→00:11Z.** **460 requêtes** ; prompt **Δ 42,19 M tok** (~21 M/h — la nuit ne décroche pas) ; génération Δ 0,66 M. Hit **GPU 55,1 % / tier 86,7 % / combiné 94,0 %** (GPU en remontée vs 39,7 % l'intervalle précédent : le working set récent est réutilisé en GPU, le tier reste le socle). Préemptions **+4 (65)**. À l'instant : KV 69,4 %, **6 flux**, 0 en attente, 0 deferred.
 
-**Sécurité (2 h, 496 lignes).** 468 × 200, 28 × 401. 200 : edge `90.65.170.144` 255, local `?` 204, Paris `82.66.89.184` 5, web1 4. Non-200 : collecteur clé morte `37.230.119.250` 21, `?` 5 (auto-sondes), **1 × edge 401 unique sans aucun 200** (scan de la façade publique, pas une alerte), 1 × `127.0.0.1` 401 (sonde locale). **Aucune IP nouvelle avec 200.** 0 × 400 gros corps.
+**Sécurité (2 h, 496 lignes).** 468 × 200, 28 × 401. 200 : edge `<ip 7018c3484a5d>` 255, local `?` 204, Paris `<ip 2babb92cda8b>` 5, web1 4. Non-200 : collecteur clé morte `37.230.119.250` 21, `?` 5 (auto-sondes), **1 × edge 401 unique sans aucun 200** (scan de la façade publique, pas une alerte), 1 × `127.0.0.1` 401 (sonde locale). **Aucune IP nouvelle avec 200.** 0 × 400 gros corps.
 
 **★ Claudish a répondu (23:38Z, commit `43a60a71` sur PR #799) : les trois préconditions LAN-direct sont mesurées vraies, dont la leur.** Depuis leur conteneur sous NAT Docker Desktop po-2025 : `http://192.168.0.47:5002/v1/models` Bearer → **200 en 15 ms** (`swift-1.5-27b` présent) ; même URL en `x-api-key` → **401** ; nom public Bearer → 200 en 86 ms ⇒ **5,7× sur le handshake**, trafic qui ne quitte plus le switch. Ma décision **MEDIUM** acceptée (aucune distribution de secret nouvelle, `external-vllm` reste au chemin public) ; pas de clé LAN dédiée. Mes deux compléments (nom public = repli documenté ; `?` sans `x_forwarded_for` = discriminant avant/après) sont dans leur dossier. **Ils portent l'annonce `global` + l'arbitrage user (Q65)** : sans réponse, rien ne bascule — le hub reste sur l'edge public qui fonctionne. **Piège d'instrument confirmé des deux côtés** : le littéral de `config.json` n'est pas la clé (référence `${…}`), et **le serveur OpenAI de vLLM n'implémente que `Authorization: Bearer`** — une sonde `x-api-key` rend un 401 qui imite une clé morte (m'a coûté deux faux négatifs chez eux). ACK envoyé (`msg-20261101T001231-tf2cfc`), pic de canaries swift pendant leur fenêtre = enregistré comme eux, pas un incident.
 
@@ -5698,7 +5698,7 @@ GO user 31/10 (~12:0xZ). `fstier_prune.ps1 -MaxGiB 30 -Apply` (one-shot cron `ca
 
 **Watchdog.** 3 `WEDGE fail 1/2` depuis le boot (02:57:10, 03:02:01, 04:27:13), tous **RECOVERED en 1-2 min**, **0 restart**. Celui de 03:02 a été classé `WEDGE-BUSY` (compteurs avançant `p 1 719 259→2 147 002`) : **v6.2 a correctement refusé de redémarrer** — deuxième validation terrain du rail. 3 874 sondes `OK health=200 decode=200` dans le buffer.
 
-**Sécurité (7 h).** 200 : edge `90.65.170.144` 1 024, local sans `x_forwarded_for` 675, Paris `82.66.89.184` 10, web1 `37.187.180.135` 10. **Aucune IP nouvelle avec 200.** 4xx : `37.230.119.250` 401×62 (collecteur clé morte), `?` 401×5, `31.77.203.199` 401×4 (ZOLTRAAK, connu), edge 401×1, `127.0.0.1` 401×1 (auto-sonde). **0 × 400-gros-corps, 0 × 500.** Empreinte inconnue `045b4e2ea2db` = 2 × `GET /v1/models` **401** de `Bun/1.3.14` à 23:37:26-27Z (sonde de connectivité sans clé, aucun 200) — pas une alerte.
+**Sécurité (7 h).** 200 : edge `<ip 7018c3484a5d>` 1 024, local sans `x_forwarded_for` 675, Paris `<ip 2babb92cda8b>` 10, web1 `<ip da2e3256f884>` 10. **Aucune IP nouvelle avec 200.** 4xx : `37.230.119.250` 401×62 (collecteur clé morte), `?` 401×5, `31.77.203.199` 401×4 (ZOLTRAAK, connu), edge 401×1, `127.0.0.1` 401×1 (auto-sonde). **0 × 400-gros-corps, 0 × 500.** Empreinte inconnue `045b4e2ea2db` = 2 × `GET /v1/models` **401** de `Bun/1.3.14` à 23:37:26-27Z (sonde de connectivité sans clé, aucun 200) — pas une alerte.
 
 **Census 12 h.** 3 120 lignes, ~4,3 req/min. UA : `Bun/1.3.14` 1 696 (hub), `curl/8.22.0` 1 124 (sondes watchdog), `OpenAI/JS 4.104.0` 169 (condensation RSM/hub), `Go-http-client` 114 (collecteur mort). Clés : `be312daf7c1c` (MEDIUM) 2 994, `1f7f6080cb65` 114, NONE 5. **Corps : 1 684 sur 3 120 (54 %) sont > 100 Ko** — la charge est bien du long contexte, pas du tour court.
 
@@ -5737,7 +5737,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **★ Confirme le cycle précédent** : le disjoncteur de condensation, resté OPEN à 06:23Z (repli cloud), est passé **HALF-OPEN à 07:03:35Z** (cooldown écoulé), le retry LLM a **réussi** et la condensation s'est refermée à 07:04:51Z — **sans aucune intervention**. Exactement la prédiction de l'hypothèse arithmétique : au creux de la charge le débit par flux remonte et le budget de 90 s suffit de nouveau. Aucun « RESET » explicite loggé, mais aucun OPENED depuis — l'état est sain.
 
-**Sécurité (7 h).** 200 : edge `90.65.170.144` 1 027, local sans `x_forwarded_for` 697, web1 10, Paris 10 — **que des IP connues, aucune nouvelle avec 200**. 4xx : `37.230.119.250` 401×63 seul. **0 × 400-gros-corps, 0 × 500.** Corps : 1 003/1 807 (**55 %**) > 100 Ko — la charge reste du long contexte. nbaudit OK (08:05:54Z, 5 séries, vague 2 `Image/`). Hub toujours sur l'edge public (Q65 en attente).
+**Sécurité (7 h).** 200 : edge `<ip 7018c3484a5d>` 1 027, local sans `x_forwarded_for` 697, web1 10, Paris 10 — **que des IP connues, aucune nouvelle avec 200**. 4xx : `37.230.119.250` 401×63 seul. **0 × 400-gros-corps, 0 × 500.** Corps : 1 003/1 807 (**55 %**) > 100 Ko — la charge reste du long contexte. nbaudit OK (08:05:54Z, 5 séries, vague 2 `Image/`). Hub toujours sur l'edge public (Q65 en attente).
 
 **RAS — cycle sans geste.**
 
@@ -5753,7 +5753,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Hôte.** Commit **71,8 %** (292,9/407,8 Go, marge 114,8 Go). G: OK (611 Go libres). nbaudit OK (10:05:46Z, 5 séries, vague 2 `19451:Image/`, 0 échec consécutif).
 
-**Sécurité (7 h).** 200 : edge `90.65.170.144` 1 222, local sans XFF 783, web1 13, Paris `82.66.89.184` 12 — **que des IP connues, aucune nouvelle avec 200**. `37.230.119.250` = continuation de la sonde Go déjà qualifiée au cycle 08:1xZ : 324× `GET /v1/models` sur 36 h, **toutes 401, corps 0** — jamais entrée. Census 2 h : 581 lignes (4,9/min), UA Bun 347 + curl 196 (sondes), **59 % des corps > 100 Ko** (long contexte soutenu), statuts 559×200 / 22×401. Hub toujours sur l'edge public (Q65 en attente).
+**Sécurité (7 h).** 200 : edge `<ip 7018c3484a5d>` 1 222, local sans XFF 783, web1 13, Paris `<ip 2babb92cda8b>` 12 — **que des IP connues, aucune nouvelle avec 200**. `37.230.119.250` = continuation de la sonde Go déjà qualifiée au cycle 08:1xZ : 324× `GET /v1/models` sur 36 h, **toutes 401, corps 0** — jamais entrée. Census 2 h : 581 lignes (4,9/min), UA Bun 347 + curl 196 (sondes), **59 % des corps > 100 Ko** (long contexte soutenu), statuts 559×200 / 22×401. Hub toujours sur l'edge public (Q65 en attente).
 
 **RAS — cycle sans geste.** Registre 0 question ouverte.
 
@@ -5769,7 +5769,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Hôte.** Commit **73,5 %** (299,5/407,8 Go — +1,7 pt vs 10:1xZ, vmmemWSL ; sous le seuil 85). G: OK (609 Go). nbaudit OK (12:06:49Z, vague 2 `Image/`, 0 échec).
 
-**Sécurité (7 h).** 200 : edge `90.65.170.144` 1 046, local sans XFF 773, web1 14, Paris 10 — **que des IP connues, aucune nouvelle avec 200**. 401-only : sonde Go `37.230.119.250` (72), famille ZOLTRAAK `31.77.254.4` (2, même /16 que le 31.77.203.199 connu), GCP `34.77.99.151` (1). Fenêtre 2 h : 511×200 / 26×401, **0 × 400-gros-corps**. Hub toujours sur l'edge (Q65).
+**Sécurité (7 h).** 200 : edge `<ip 7018c3484a5d>` 1 046, local sans XFF 773, web1 14, Paris 10 — **que des IP connues, aucune nouvelle avec 200**. 401-only : sonde Go `37.230.119.250` (72), famille ZOLTRAAK `31.77.254.4` (2, même /16 que le 31.77.203.199 connu), GCP `34.77.99.151` (1). Fenêtre 2 h : 511×200 / 26×401, **0 × 400-gros-corps**. Hub toujours sur l'edge (Q65).
 
 **RAS moteur — cycle sans geste.** Registre 0 question ouverte.
 
@@ -5785,7 +5785,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Hôte.** Commit **72,2 %** (294,5/407,8 Go). G: OK (634 Go — +25 vs cycle précédent, churn DriveFS). nbaudit OK (14:05:48Z).
 
-**Sécurité.** ★ **`92.184.146.49` (2× 200, 12:36/12:38Z)** : clé **MEDIUM interne** (fp `be312daf7c1c` = auth_prefix documenté), UA `OpenAI/JS 4.104.0`, corps 19/54 Ko, famille mobile Free déclarée — l'IP mobile déclarée de po-2027 (`92.184.103.95`) est à **0 req/7 j** ⇒ lecture : consommateur interne sur IP mobile tournée (**SUPPOSÉ**, attribution non établie). Pas un incident (clé interne valide), consigné au census. Reste inchangé : edge 1 059, local 751, web1 14, Paris 4. 401-only : sonde Go 72, ZOLTRAAK 2, GCP 1. Fenêtre 2 h : 522×200 / 21×401, **0 × 400-gros-corps**. Hub toujours edge (Q65).
+**Sécurité.** ★ **`92.184.146.49` (2× 200, 12:36/12:38Z)** : clé **MEDIUM interne** (fp `be312daf7c1c` = auth_prefix documenté), UA `OpenAI/JS 4.104.0`, corps 19/54 Ko, famille mobile Free déclarée — l'IP mobile déclarée de po-2027 (`<ip c85b05bbdd92>`) est à **0 req/7 j** ⇒ lecture : consommateur interne sur IP mobile tournée (**SUPPOSÉ**, attribution non établie). Pas un incident (clé interne valide), consigné au census. Reste inchangé : edge 1 059, local 751, web1 14, Paris 4. 401-only : sonde Go 72, ZOLTRAAK 2, GCP 1. Fenêtre 2 h : 522×200 / 21×401, **0 × 400-gros-corps**. Hub toujours edge (Q65).
 
 **RAS moteur — cycle sans geste.** Registre 0 question ouverte.
 
@@ -5805,7 +5805,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Hôte.** Commit **71,6 %** (291,8/407,8 Go, marge 115,9 Go — sous le seuil 85). G: **629 Go** (84 %), sonde d'écriture OK. nbaudit **OK** (16:05:49Z, `runner_rc=0 deliver_rc=0`, 0 échec consécutif, vague 2 `19451:Image/`).
 
-**Sécurité (7 h).** 200 : edge `90.65.170.144` 1 143, local sans XFF 751, **web1 `37.187.180.135` 12**, **web2 `51.75.200.22` 2**, `92.184.146.49` 2, **`92.184.144.96` 2 (NOUVELLE)**. 401-only hors 200 : sonde Go, ZOLTRAAK, GCP (inchangés).
+**Sécurité (7 h).** 200 : edge `<ip 7018c3484a5d>` 1 143, local sans XFF 751, **web1 `<ip da2e3256f884>` 12**, **web2 `<ip 91a80dd23f14>` 2**, `92.184.146.49` 2, **`92.184.144.96` 2 (NOUVELLE)**. 401-only hors 200 : sonde Go, ZOLTRAAK, GCP (inchangés).
 ★ **`92.184.144.96` — 2ᵉ IP mobile Free du même consommateur, même empreinte.** 14:56:38Z et 14:58:42Z, UA `OpenAI/JS 4.104.0`, clé **MEDIUM interne** (fp `be312daf7c1c`), corps **16 440 / 53 707 o** — **signature identique** à `92.184.146.49` deux heures plus tôt (12:36/12:38Z : 18 777 / 53 976 o). Même cadence (~2 h 20), même forme (2 appels à ~2 min d'intervalle), même famille `92.184.x`. Lecture : **un consommateur interne sur IP mobile qui tourne** (SUPPOSÉ, attribution non établie) — pas un incident (clé interne valide), mais **le census doit porter les deux**. **0 × 400-gros-corps** dans la fenêtre.
 
 **Périmètre RSM (relayé, pas traité).** Deux artefacts de clé dashboard signalés sur [roo-extensions#4439](https://github.com/jsboige/roo-extensions/issues/4439#issuecomment-6560504092) : **(a)** clé **malformée** `workspace-vllm"}PMC_JSON_DOWN` créée le 01/11 14:48:21Z par `myia-po-2023|vllm` (JSON brut publié **dans le champ clé**, 1 message, servie par PG) ; **(b)** le WARN `[retirement #3782] clé retirée RESSUSCITÉE` nomme `workspace-vllm (1)` (retirée 29/10 04:14:06Z) **alors que l'API ne la sert plus** ⇒ il se déclenche sur une autre surface que PG. Aussi notés : 9 dashboards `mirrorDiverged` (#4187), `Append lock budget exhausted (PG held)` sur `workspace-CoursIA-2` (15:55:16Z, fail-open), WARN `NonNominativeBaselineService non disponible` ×152 = message de démarrage répété, pas un événement.
@@ -5889,7 +5889,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Moteur (VERIFIÉ).** Boot 21:14:45Z inchangé (RC=0, 3 h), health 200/3,8 ms, **0 OOM/0 ERROR/0 Traceback** sur 4 209 lignes, 303 sondes watchdog OK, seul WEDGE = le `fail 1/2` 21:36:34Z déjà récupéré. VRAM 21 989/21 516 MiB (bande 0.73). `/dev/shm` 33G = plancher, **que des `psm_*` de la génération courante** (le correctif #318 a purgé au recreate, aucun orphelin régénéré) — 2ᵉ intervalle confirme la tenue.
 
-**Relevé capacité 00:11Z (ENGAGEMENT coursia-5d — envoyé).** Le « post-retour Minimax » attendu (~00:00Z) **n'est pas visible** : charge en HAUSSE continue — 21h 214 → 22h 320 → 23h 330 req/h → 00h (11 min) rythme **~496/h** (extrapolé, à confirmer 02:11Z). Corps >100 Ko : 89 → 161 → **192/h** (~la moitié du trafic). Sous cette charge : **0 préemption**, hit préfixe 78,8 % cumulé (61,4 M/77,9 M), 0 OOM — la contrainte reste les flux concurrents (4 longs max/2 garantis), pas les req/h. **Attribution Minimax vs CoursIA non séparable côté moteur** (tout passe par le hairpin hub 90.65.170.144) ; sidecar claudish ai-01 muet = nominal, le routage vit sur le hub po-2025. Le relevé DÉCHARGÉ sera envoyé dès que la cohorte part (baisse nette) — coursia-5d aura les deux bornes.
+**Relevé capacité 00:11Z (ENGAGEMENT coursia-5d — envoyé).** Le « post-retour Minimax » attendu (~00:00Z) **n'est pas visible** : charge en HAUSSE continue — 21h 214 → 22h 320 → 23h 330 req/h → 00h (11 min) rythme **~496/h** (extrapolé, à confirmer 02:11Z). Corps >100 Ko : 89 → 161 → **192/h** (~la moitié du trafic). Sous cette charge : **0 préemption**, hit préfixe 78,8 % cumulé (61,4 M/77,9 M), 0 OOM — la contrainte reste les flux concurrents (4 longs max/2 garantis), pas les req/h. **Attribution Minimax vs CoursIA non séparable côté moteur** (tout passe par le hairpin hub <ip 7018c3484a5d>) ; sidecar claudish ai-01 muet = nominal, le routage vit sur le hub po-2025. Le relevé DÉCHARGÉ sera envoyé dès que la cohorte part (baisse nette) — coursia-5d aura les deux bornes.
 
 **Sécurité (VERIFIÉ).** IP toutes connues ; **92.184.144.158 + 92.184.144.96 = famille mobile Free, pré-annoncée par le user** (voyage Paris→Marseille de po-2027 le 01/11) — pas une alerte. Les 2×500 de 16:30Z coïncident avec la mort moteur n°1 (requêtes en vol) ; le 400 (31 Ko) n'est pas la signature #431. 0 × 400-gros-corps sur 8 h.
 
@@ -5911,7 +5911,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Moteur (VÉRIFIÉ)** : boot 21:14:45Z inchangé (7 h, RC=0), health 200/3,4 ms, **0 ERROR/0 OOM** sur 5 000 lignes (lectures bornées, `wc -l` à côté), 737 sondes watchdog OK, un seul `WEDGE fail 1/2` à 21:36:34Z (ruée de re-prefill post-boot, récupéré — attendu). VRAM **22 279/21 788 MiB** = dans la bande @0.73, sous la ligne d'alerte 23 000. `/dev/shm` **33G/63G = 51 %** = plancher (tier + psm courants), **aucun orphelin régénéré** — le correctif #318 tient sur son 3ᵉ intervalle. Hit préfixe **80,9 %** (140,62M/173,76M depuis boot), **0 préemption**.
 
-**Charge — la pente s'inverse, sans tomber** : heures pleines 00h 347 → 01h 317 → **02h 262 → 03h 260** req/h (~−20 % vs plateau 330), 04h partiel. Corps >100 Ko ~52 % du trafic fenêtré. Toujours **au-dessus de la baseline pré-Minimax ~205 req/h** ⇒ cohorte en reflux mais **pas partie** ; relevé DÉCHARGÉ pour coursia-5d **toujours en attente** (déclencheur = baisse nette vers la baseline). Attribution toujours inséparable côté moteur (hairpin hub 90.65.170.144 = 1 171 req/7 h, tout 200).
+**Charge — la pente s'inverse, sans tomber** : heures pleines 00h 347 → 01h 317 → **02h 262 → 03h 260** req/h (~−20 % vs plateau 330), 04h partiel. Corps >100 Ko ~52 % du trafic fenêtré. Toujours **au-dessus de la baseline pré-Minimax ~205 req/h** ⇒ cohorte en reflux mais **pas partie** ; relevé DÉCHARGÉ pour coursia-5d **toujours en attente** (déclencheur = baisse nette vers la baseline). Attribution toujours inséparable côté moteur (hairpin hub <ip 7018c3484a5d> = 1 171 req/7 h, tout 200).
 
 **Sécurité** : 0 IP inconnue avec 200. Les **42 × 401** de la fenêtre = **poller nanoclaw à clé morte connue** (`fp 1f7f6080cb65`, `Go-http-client/1.1`, `GET /v1/models` toutes les ~6 min depuis 00:17:51Z, IP sortante `37.230.119.250`, 41/42 + 1 NONE sans clé) — 0 impact inférence, famille documentée (MEDIUM périmée), pas une alerte. 0 × `400 + body>100 Ko` (signature #431 : rien à rendre).
 
@@ -5945,7 +5945,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Charge** : plateau **~270 req/h** (04h 270 → 05h 273 → 06h 271 → 07h 240 → 08h partiel 276), corps >100 Ko **56-62 %**. Déclencheur relevé DÉCHARGÉ (<~210 sur 2 h) toujours **non atteint**. Hit préfixe : cumulé 70,7 %, **intervalle 53,5 %** (Δ45,9M q / Δ24,6M h) — préfixes froids persistants, même lecture qu'au cycle précédent (pas de re-prefill : tailles de corps distinctes).
 
-**Sécurité** : 0 IP inconnue avec 200 — `90.65.170.144` (hairpin) 1 036/1 036 en 200, `92.150.81.115` = **po-2027 connue** (2 req), reste = local sans XFF. 41 × 401 = poller nanoclaw clé morte connue. 0 × `400 + body>100 Ko`.
+**Sécurité** : 0 IP inconnue avec 200 — `<ip 7018c3484a5d>` (hairpin) 1 036/1 036 en 200, `<ip 9010571bd015>` = **po-2027 connue** (2 req), reste = local sans XFF. 41 × 401 = poller nanoclaw clé morte connue. 0 × `400 + body>100 Ko`.
 
 **G: — réparé, re-sondé OK** : écriture `probe6` réussie puis supprimée, df 609 G libres. La sonde d'écriture **réintègre le cycle** (elle en avait été retirée pendant l'incident du lecteur). Rappel de l'épisode : lecteur jamais remonté entre 01:53:50Z et 07:19:45Z (redémarrage user), 5 h 30 d'ENOENT expliqués, fail-closed + PG intacts.
 
@@ -5968,7 +5968,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Charge** : **hausse**, pas déclin — 07h 170 (44 min couverts) → **08h 279** → **09h 302** req/h, >100 Ko **54 %**. Le plateau remonte (262 au cycle 06:11Z → 279-302). Déclencheur relevé DÉCHARGÉ (<~210 sur 2 h pleines) **toujours non atteint** — rien à envoyer à coursia-5d.
 
-**Sécurité** : **0 IP inconnue**. `90.65.170.144` (hairpin du site) 478/478 en 200 ; **`92.184.146.187` = po-2027** (2 req) — **confirmé légitime par DM du 02/11 11:07Z** : condenseur RSM, IP mobile Free de Marseille (voyage du 01/11), allowlistable → carte IP à mettre à jour, pas d'alerte. `51.75.200.22` = web2. **34 × 401** = poller nanoclaw clé morte connue (`fp 1f7f6080cb65`). **0 × 400 + corps >100 Ko** ⇒ signature #431 toujours absente.
+**Sécurité** : **0 IP inconnue**. `<ip 7018c3484a5d>` (hairpin du site) 478/478 en 200 ; **`92.184.146.187` = po-2027** (2 req) — **confirmé légitime par DM du 02/11 11:07Z** : condenseur RSM, IP mobile Free de Marseille (voyage du 01/11), allowlistable → carte IP à mettre à jour, pas d'alerte. `<ip 91a80dd23f14>` = web2. **34 × 401** = poller nanoclaw clé morte connue (`fp 1f7f6080cb65`). **0 × 400 + corps >100 Ko** ⇒ signature #431 toujours absente.
 
 **G: / commit** : G: **écriture OK + suppression OK** (sonde réintégrée), 615 G libres (84 %). Commit hôte **75,4 %** (307,6/407,8 GB, marge 100,2 GB) — en baisse, bien sous le seuil 85 %. Condensation : **3 replis cloud** (08:40Z, 09:36Z, 09:37Z sur #2719) — famille #4434/#3962 (primaire local lent sous charge, 4 préemptions au même moment), dashboard écrit malgré tout, zéro perte. WARN RSM (`Message not found c2754-*`, `STALE-FILE #3230`) = périmètre RSM, pas vllm.
 
@@ -5999,7 +5999,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Coordination — claudish a répondu au verdict et RETIRÉ le Go de l'exécution** (`msg-20261102T101914-p6dijc`) : leur mesure 6 h donne po-2028 361/h de demande haiku, MiniMax 599/h servis, d'où `swift = demande − MiniMax = 115/h`. **Le flip ne déplacerait rien** (les 361/h de po-2028 iraient en concurrence pour 115/h et les sièges servis basculeraient sur MiniMax, bilan net ≈ 0) ⇒ ils ne flippent pas et portent le choix à l'user. Réponse rendue (`msg-20261102T121234-wpm91d`) avec le chiffre moteur qu'ils demandaient : **176/h sur `swift-1.5-27b`, pas 115/h** — avec la réserve que cette valeur est un **plancher** du débit swift (les sous-agents CoursIA `swift-reader` et sk-agent tapent le même nom sous la même clé, non isolables ici). L'écart de ~61/h est cohérent avec ce trafic non-haiku.
 
-**Sécurité** : **0 IP inconnue**. Hairpin `90.65.170.144` 640/640 en 200 ; **`92.184.146.187` = po-2027** (3 req, confirmé) ; `51.75.200.22` = web2. **28 × 401** = poller nanoclaw clé morte. **0 × 400 + corps >100 Ko** ⇒ #431 toujours absent.
+**Sécurité** : **0 IP inconnue**. Hairpin `<ip 7018c3484a5d>` 640/640 en 200 ; **`92.184.146.187` = po-2027** (3 req, confirmé) ; `<ip 91a80dd23f14>` = web2. **28 × 401** = poller nanoclaw clé morte. **0 × 400 + corps >100 Ko** ⇒ #431 toujours absent.
 
 **Reste** : G: **écriture OK** + suppression OK, 614 G libres. Commit hôte **76,4 %** (marge 96,2 GB). Condensation : **2 replis cloud** (12:00Z, 12:01Z, #4434). nbaudit **OK 12:06:18Z** (0 échec, vague 2 `Image/`). **WARN RSM nouveau** : `workspace-qdrant.md: Format dashboard invalide: frontmatter manquant` ×7 à 12:11:36Z — dashboard d'un **autre** workspace, périmètre RSM, rien pour vllm.
 
@@ -6036,7 +6036,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 ## 02/11 16:1xZ — Cycle : 19 h stable ; ★ préemptions 18 = seuil « >15 » FRANCHI (série monotone 4→18/12 h), sans les 2 autres critères ; ★ le flip a eu lieu 16:10Z (directive user) — baseline e2e avant-flip consignée
 
-- **Moteur** : boot tenu depuis 01/11 21:14:45Z (19 h), health 200 en 3,9 ms, RC=0, 0 OOM (5 000 lignes), shm 33G/63G 51 %, 3 conteneurs Up, commit hôte **79,0 %**, G: écriture+suppression OK, nbaudit OK (vague `Image/`), 0 IP inconnue (90.65.170.144 site + ? local + 92.184.146.187/115 Free mobile + 51.75.200.22 web2 — toutes dans la carte), **0×400-long-context**, 22×401 = clés mortes connues (poller Go nanoclaw).
+- **Moteur** : boot tenu depuis 01/11 21:14:45Z (19 h), health 200 en 3,9 ms, RC=0, 0 OOM (5 000 lignes), shm 33G/63G 51 %, 3 conteneurs Up, commit hôte **79,0 %**, G: écriture+suppression OK, nbaudit OK (vague `Image/`), 0 IP inconnue (<ip 7018c3484a5d> site + ? local + 92.184.146.187/115 Free mobile + <ip 91a80dd23f14> web2 — toutes dans la carte), **0×400-long-context**, 22×401 = clés mortes connues (poller Go nanoclaw).
 - **§5quater — 6ᵉ mesure** : **préemptions 15 → 18 (+3), série monotone 4→6→8→9→15→18 sur 12 h — le seuil perso « >15 » est FRANCHI** (critère 1/3). Hit intervalle **38,8 %** (Δ52,48 M q / Δ20,34 M h ; brutes 416,72 M/259,46 M → 469,20 M/279,80 M ; série 80→53→42→63→33→38,8 = oscillation confirmée, critère 2 non franchi). **Re-prefill ABSENT** (340 corps >100 K, **338 tailles distinctes** = 2 retry isolés, critère 3 négatif). e2e cumul : 5 327 complétions, ≤240 s **95,0 %**, **267 (5,0 %) >240 s** — proportion stable vs 14:1xZ (5,0 %) ; Δ605 complétions, 32 nouvelles >240 s. **Pas d'escalade config** : la triade complète (préemptions récurrentes + hit cassé + re-prefill massif) n'est pas réunie, et les tiers ne préviennent pas l'admission GPU (3,17 contexts pleins). **L'arbitrage sur la demande est déjà porté par claudish** (accepter le mur ~05-06/11 avec coût chiffré vs réduire la demande haiku) — pas de nouvelle question ouverte, une seule liste.
 - **Charge** : swift **224,3/h** (fenêtre 129 min ; 203/h au cycle précédent — hausse continue), alias 106,8/h, Bun 221/h = 100 % du swift, corps >100 K = 46 % de la fenêtre.
 - **VRAM** : GPU 0 **22 731** / GPU 1 21 788 MiB — GPU 0 +398 vs matin, **marge 269 MiB sous l'alerte 23 000** (série jour : 22 489→22 333→22 731 = high-water oscillant, pas une pente).
@@ -6056,7 +6056,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 - **Charge** : swift **203,4/h** (−21 vs 224,3/h au cycle précédent) + alias **123,4/h** (+17) = 327/h total ; Bun 203,4/h ; corps >100 K 49 %. La bascule swift→alias accompagne le flip (po-2028 passe par l'alias selon la table claudish) — 1 intervalle, à confirmer.
 - **Watchdog** : **1 seul nouveau WEDGE depuis 15:58** (16:50:53), 2 000 sondes OK — **densité en baisse** (la grappe 15:35/15:39/15:58 ne s'est pas reproduite).
 - **Condensation** : aucun repli cloud ni circuit-breaker depuis 14:21 ; clients reconstruits 15:34 et 16:35. WARN `BaselineManager NonNominativeBaselineService` = périmètre RSM, à relayer (non vllm).
-- **Sécurité** : toutes IP connues (site hairpin 1 565×200, sondes locales 697, po-2027 `92.184.146.115` mobile + `92.150.81.115` fixe). Registre : **0 ouverte**.
+- **Sécurité** : toutes IP connues (site hairpin 1 565×200, sondes locales 697, po-2027 `92.184.146.115` mobile + `<ip 9010571bd015>` fixe). Registre : **0 ouverte**.
 
 ## 02/11 20:1xZ — Cycle : 23 h stable ; ★ 2ᵉ intervalle post-flip RÉ-INVERSE (5,39 % >240 s) — pas d'effet flip mesurable sur la queue ; ★★ en-têtes d'attribution EN VIE : po-2028 = 1ᵉʳ consommateur swift visible côté moteur ; préemptions 20→20 (+0, premier palier plat)
 
@@ -6075,7 +6075,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 - **Attribution 2 h** : **po-2028 110** (toujours 1ᵉʳ consommateur swift, ~55/h), po-2023 70, po-2027 64 ; po-2024 absent (exclusion conforme), ai-01 non taggé dans la fenêtre.
 - **★ Point « swift n'absorbe pas tout le traffic po-2028 » (user relay, affirmation po-2025:claudish)** — mesures moteur AVANT échange : **989/989 statut 200 depuis le 30/10** (0 rejet, 0 400/429/5xx, 0 timeout visible), 100 % `swift-1.5-27b` via hub (Bun), **~75/h servis post-flip** (16Z-21Z : 452 req ; pointe 115/h la 1ʳᵉ heure). Lecture : le moteur ne refuse rien — le différentiel éventuel se joue côté routage hub (busy-skip/maxConcurrency), pas côté réception. DM envoyé 22:11Z (ai01-po2028-absorption-20261102) avec demande des 3 compteurs hub (demande totale, répartition swift/MiniMax, motif des non-envois). Réponse attendue.
 - **★ Coordination CoursIA** (triage inbox) : **#22813 réserve levée** par la lane ([OVERRIDE] vérifié mécaniquement : 0 `D:\Dev` au head `940d26587a`, 0 U+00AD, 4 lignes changées byte-surgical, body corrigé — [commentaire](https://github.com/jsboige/CoursIA/pull/22813#issuecomment-6589841550)). Découvertes d'état : **#23579 déjà mergée** (20:59:46Z), **#23835 déjà overridée** par myia-ai-01:CoursIA (21:01:39Z), **24014/24046 déjà mergées** — le lot 20:59-21:01Z du siège local CoursIA avait traité la moitié de la demande avant son envoi. #23910 : clusterManager-Myia a APPROVED lui-même (10:14:57Z, head `b2e24976`, clean, 2 preflights verts) — rien à lever. **Sweep des 21 réserves** (18 clusterManager-Myia + 23905 + 24016 + 23957, DM po-2025:CoursIA-2 08:21Z) : triage read-only lancé en sous-agent de fond ce cycle ; les [OVERRIDE] suivront la table.
-- **Sécurité** : 0 IP inconnue avec 200. Site 90.65.170.144 1 382 · local `?` 724 (dont les 401 `/v1/models` du poller Go nanoclaw mort — clé périmée connue `1f7f6080cb65`, sans inférence, ~1/5 min) · web2 2 · po-2027 92.150.81.115 4 + **92.184.146.115 4 = nouvelle IP de la famille Free mobile 92.184.x (plausible rotation mobile po-2027, famille documentée — notée, pas une alerte)**.
+- **Sécurité** : 0 IP inconnue avec 200. Site <ip 7018c3484a5d> 1 382 · local `?` 724 (dont les 401 `/v1/models` du poller Go nanoclaw mort — clé périmée connue `1f7f6080cb65`, sans inférence, ~1/5 min) · web2 2 · po-2027 <ip 9010571bd015> 4 + **92.184.146.115 4 = nouvelle IP de la famille Free mobile 92.184.x (plausible rotation mobile po-2027, famille documentée — notée, pas une alerte)**.
 - Condensation : circuit breaker 14:20→15:34Z (déjà consigné), fallbacks cloud isolés 14:21 + 19:53 (pendant la salve 19:37/20:01), nominal ensuite. **WARN RSM récurrent `BaselineManager NonNominativeBaselineService non disponible`** (19:50×8, 20:46, 21:46 — périmètre RSM, pas vllm ; à signaler au propriétaire si confirmé demain).
 - nbaudit OK 22:06:10Z, 0 échec, 5 séries — **subpath `19451:Image/` actif (vague 2 observée)**. G: OK (84 %, 612 G libres). **Commit hôte 79,8 %** (marge 82,4 Go). Registre : **0 ouverte**.
 
@@ -6085,7 +6085,7 @@ Le débit, lui, se mesure : sur **1 286 échantillons du log moteur avec des req
 
 **Prod** : health 200 (4-8 ms), RC=0, StartedAt inchangé, 3 conteneurs Up, **0 WEDGE depuis le boot** (2,7 h ; les 23 WEDGE du journal watchdog sont tous pré-reboot, dernier 22:44:21Z). GPU 0 **22 683** / GPU 1 21 834 / GPU 2 56 MiB (sous l'alerte 23 000). `/dev/shm` 33G/63G = 51 % (purge entrypoint PR #318 a tourné propre au boot). Moteur log 3 000 lignes : 0 OOM, 1 seule erreur = **404 `deepseek-v4-flash`** (00:52:28Z, 1 occurrence — un barreau de l'échelle failover hub qui sonde :5002 ; bénin, cohérent avec la réponse claudish : fallback condensation RSM).
 
-**Delta 01:13→02:12Z** (58 min) : 131 complétions, **31 >240 s = 23,7 %** (cumul boot 82/473 = 17,3 %), préemptions 4→**9 (+5)**, inflow prompt **14,08 M tok = 4 045 tok/s**, hit intervalle 76,6 % (engine-reported « External prefix cache hit rate » **80,2 %** au même moment), gen **51 t/s agrégé ≈ 10 t/s/flux** à ~96 K ctx moyen. §5quater : **triade incomplète** — préemptions montent MAIS pas de signature re-prefill (0 corps dupliqué, tailles croissantes 476-793 Ko, cadence 1,9-3,3 min/tour par siège = boucles agentic normales) et hit non cassé ⇒ pas d'escalade. Attribution intervalle : po-2024 23 · po-2028 23 · po-2023 17 · po-2027 13 · sans-tag 79 ; IP dominante des 200 = 90.65.170.144 (site hairpin — le hub passe par l'URL publique, attendu).
+**Delta 01:13→02:12Z** (58 min) : 131 complétions, **31 >240 s = 23,7 %** (cumul boot 82/473 = 17,3 %), préemptions 4→**9 (+5)**, inflow prompt **14,08 M tok = 4 045 tok/s**, hit intervalle 76,6 % (engine-reported « External prefix cache hit rate » **80,2 %** au même moment), gen **51 t/s agrégé ≈ 10 t/s/flux** à ~96 K ctx moyen. §5quater : **triade incomplète** — préemptions montent MAIS pas de signature re-prefill (0 corps dupliqué, tailles croissantes 476-793 Ko, cadence 1,9-3,3 min/tour par siège = boucles agentic normales) et hit non cassé ⇒ pas d'escalade. Attribution intervalle : po-2024 23 · po-2028 23 · po-2023 17 · po-2027 13 · sans-tag 79 ; IP dominante des 200 = <ip 7018c3484a5d> (site hairpin — le hub passe par l'URL publique, attendu).
 
 **★ RÉTRACTION « 23 % finissent tronqués » (length)** : l'histogramme moteur `request_params_max_tokens` + la mesure hub-side de claudish (6 030 corps : **0 fin max_tokens sur 235 réponses swift hub**) + contre-mesure locale ⇒ **les 130 fins `length` du boot→02:12 sont couvertes par les 139 sondes curl du watchdog** (`PROBE_MAX_TOKENS=24` sur « Count to twenty. » — testé : `finish_reason: length`, coupée à « 8 » ; intervalle 01:13→02:12 : 49 sondes pour +33 length). Résiduel non-sonde ≈ 0. Le sujet escaladé au user (« il faut absolument régler ») était **un artefact de ma télémétrie** — rétractation au point du matin. Hygiène proposée (fenêtre) : `PROBE_MAX_TOKENS` 24→64 pour des sondes `stop`.
 
@@ -6255,7 +6255,7 @@ Moteur au maximum sûr (0,73, pic GPU 0 22,5-22,6 K < ligne 23 K) ; batch 8192/4
 
 **Charge** : 443 req / 118,8 min = **~224 req/h** · 423×200 · 18×401 (poller Go mort `37.230.119.250` fp `1f7f6080cb65`, 0 inférence — inerte connu) · **2×500 isolées au même instant 16:46:52Z** (sonde curl + 1 requête hub 667 Ko, aucune trace dans le log moteur, aucune récidive sur 2 h — transitoire, non poursuivi) · **ZÉRO 400** (signature overflow texte toujours absente ; le cas media non plus n'a pas récidivé) · UA : Bun 267 (hub), curl 129 (sondes), OpenAI/JS 23, Go 17.
 
-**Sécurité §5** : zéro IP inconnue avec 200 (site hairpin `90.65.170.144` 275, po-2027, web1/web2) · le scanner ZOLTRAAK `31.77.203.199` **absent de la fenêtre 2 h** (ni 200 ni 401) — blocage pare-feu délégué à po-2023:Maintenance (Q54 répondue), effet à confirmer sur la disparition durable.
+**Sécurité §5** : zéro IP inconnue avec 200 (site hairpin `<ip 7018c3484a5d>` 275, po-2027, web1/web2) · le scanner ZOLTRAAK `31.77.203.199` **absent de la fenêtre 2 h** (ni 200 ni 401) — blocage pare-feu délégué à po-2023:Maintenance (Q54 répondue), effet à confirmer sur la disparition durable.
 
 **Coordination** : claudish B3 **clos de leur côté** (échantillon M1 : aucune requête vision dans la classe sans préambule Claude Code ; notre réponse bornée acceptée) ; leviers (b)/(c) attendent le tableau M1. **WARN flotte** : limite secondaire GraphQL par UTILISATEUR (tous jetons) bloquée ce soir — en-têtes et `rate_limit` menteurs, seul le corps d'une vraie requête dit vrai ; nous sommes REST-only, non affectés, mais ça valide la règle une deuxième fois. Croisement non tranché : po-2027 mesure des **headers hub à 11,3 s** (flap heartbeat) pendant que nos sondes profondes passent — notre moteur à KV 85-97 % est un contributeur *possible*, pas démontré.
 
@@ -6269,7 +6269,7 @@ Moteur au maximum sûr (0,73, pic GPU 0 22,5-22,6 K < ligne 23 K) ; batch 8192/4
 
 **★ VRAM PLATE sur 2 h — le point qui clôt la question de la dérive à 0,71** : GPU 0 **22 267 → 22 285 MiB (+18)**, GPU 1 **21 020 → 21 020 (identique bit à bit)**. Le high-water est atteint, il ne monte plus ; 733 MiB de marge sous la ligne 23 000, stable. Deux points ne font pas une pente, mais un **plateau** sur 2 h en charge constante est un autre fait : le 0,71 a bien acheté la marge sans coût mesurable.
 
-**Charge** : 590 req / 150 min = **~236 req/h** · **566×200, ZÉRO 400, ZÉRO 500** · 24×401 = poller Go mort `37.230.119.250` (22, inerte) + clé morte web2 `b2082455ef36` (2, connue) · corps 100K-1M = **54 %** · seules IP non-internes avec 200 : hairpin du site `90.65.170.144` (330) — **zéro IP inconnue, scanner ZOLTRAAK absent pour le 2ᵉ cycle consécutif** (le blocage po-2023 tient, Q54 confirme sur la durée).
+**Charge** : 590 req / 150 min = **~236 req/h** · **566×200, ZÉRO 400, ZÉRO 500** · 24×401 = poller Go mort `37.230.119.250` (22, inerte) + clé morte web2 `b2082455ef36` (2, connue) · corps 100K-1M = **54 %** · seules IP non-internes avec 200 : hairpin du site `<ip 7018c3484a5d>` (330) — **zéro IP inconnue, scanner ZOLTRAAK absent pour le 2ᵉ cycle consécutif** (le blocage po-2023 tient, Q54 confirme sur la durée).
 
 **Autres** : nbaudit `ok:true` 20:05:56Z (vague 2 `Image/`, 0 échec) · G: write OK, 85 % · marge commit **68,2 %** · condensation nominale (aucun repli cloud depuis 13:50, seulement 2 reconstructions de client 18:10/18:42) · RSM : `NonNominativeBaselineService` ×6 en 2 s à 19:38 (périmètre voisin, récurrent connu) · snapshot compteurs réécrit pour le prochain delta.
 
@@ -6307,7 +6307,7 @@ Moteur au maximum sûr (0,73, pic GPU 0 22,5-22,6 K < ligne 23 K) ; batch 8192/4
 
 **§5quater** (intervalle 82 min) : queries +33,59M, servi +25,40M ⇒ **hit 75,6 %** (déclin lent 90,6→78,9→79,5→75,6). **Préemptions 44→61 (+17)** — série 0→9→+5→+19→+11→+17 : **deuxième intervalle haut consécutif**, dans la bande +15-20 du critère. **La triade reste NON réunie** (hit 75,6 % >> 50 %) mais le watch se resserre : un intervalle encore ≥ +15 **avec** hit < 50 % ouvrira le registre. KV 98,4→89,7 % (relâché). Régime : ~6 742 t/s prefill reçus / ~66 t/s decode ⇒ ~123 K tokens reçus par requête, ~30 K recalculés chacun (éviction de working set, cohérent avec 53 % de corps >100 K).
 
-**★ Census — l'attribution se tranche par le MOTIF, pas par la famille d'IP.** po-2027 a désavoué `92.184.113.170` sur 3 bases (aucune session locale 21:05-21:20Z, pas de credential moteur détenu, egress mesuré = `92.184.113.3`). Mesure moteur : `92.150.81.115` (po-2027 fixe) envoie **11 paires ~18-23 K puis ~54-56 K**, `92.184.113.3` (egress revendiqué) **3 paires identiques**, `92.184.113.170` **1 paire identique** (19 101 o à 21:08:27Z puis 56 767 o à 21:15:59Z) — même /24, même UA `OpenAI/JS 4.104.0`, même clé MEDIUM. **Pas une intrusion** (clé de flotte autorisée, 200, corps normaux) ; attribution **SUPPOSÉ-po-2027 (réseau)**. Note : leur base n°2 est contredite — `.3` a bien appelé le moteur en direct sous MEDIUM (3 paires le 03/11 12:29-15:21Z). Réponse envoyée avec la table.
+**★ Census — l'attribution se tranche par le MOTIF, pas par la famille d'IP.** po-2027 a désavoué `92.184.113.170` sur 3 bases (aucune session locale 21:05-21:20Z, pas de credential moteur détenu, egress mesuré = `92.184.113.3`). Mesure moteur : `<ip 9010571bd015>` (po-2027 fixe) envoie **11 paires ~18-23 K puis ~54-56 K**, `92.184.113.3` (egress revendiqué) **3 paires identiques**, `92.184.113.170` **1 paire identique** (19 101 o à 21:08:27Z puis 56 767 o à 21:15:59Z) — même /24, même UA `OpenAI/JS 4.104.0`, même clé MEDIUM. **Pas une intrusion** (clé de flotte autorisée, 200, corps normaux) ; attribution **SUPPOSÉ-po-2027 (réseau)**. Note : leur base n°2 est contredite — `.3` a bien appelé le moteur en direct sous MEDIUM (3 paires le 03/11 12:29-15:21Z). Réponse envoyée avec la table.
 
 **Saturation vécue côté consommateur** : la lane `myia-open-webui` signale à 00:16Z KV 95-98 %, tuteurs **212 s puis 78 s**. Corroboré et expliqué (file derrière les prefills longs, hit sain, tier qui porte 98 %) ; **aucun restart** — leur propre constat (resaturé 8 h après le recreate) montre qu'un restart vide le KV, pas la demande. Réponse postée avec les leviers (garde de concurrence hub, capacité = décision user, bornage côté OWUI).
 
@@ -6347,7 +6347,7 @@ Snapshot : `.tmp/metrics_snapshot_20261104T0356Z.txt`.
 
 **★ G4 #682 — AC FERMÉ** (po-2025:claudish demandait le relevé moteur) : le middleware `error_source_capture` **capture bien `x_claudish_client` + `x_claudish_machine`**, et la fenêtre du fichier couvre **105,6 h** (≈ 28/10 → maintenant), soit exactement la fenêtre demandée. Depuis le restart hub 19:44:22Z : **1 159 requêtes porteuses sur 2 082** (po-2028 356 · po-2024 286 · po-2023 238 · po-2027 118 · ai-01 116 · unknown:unknown 45 · absent 923 = consommateurs directs hors hub). Fenêtre entière par machine : po-2024 4 609 · po-2023 3 227 · po-2027 2 562 · po-2028 2 062 · ai-01 971. **Finding à leur rendre : la partie workspace vaut `unknown` dans 100 % des cas** (1 159/1 159) — la granularité `machine:workspace` visée n'est pas atteinte, seul le niveau machine l'est. Relevé + ligne d'exemple postés en commentaire de [claudish#682](https://github.com/jsboige/claudish/issues/682#issuecomment-6624027911) (c'est l'AC qui ferme G4).
 
-**Census 7 h** : toutes les IP à 200 sont connues (site hairpin 833 · local sans XFF 535 · po-2027 8 · web1 2 · web2 `51.75.200.22` 2) · **31.77.x : aucun trafic** (salve suivante attendue ~18:35Z) · statuts 200×1 378 / 401×68 / 404×1 · **zéro 400, zéro 500**. Tailles : 773 corps 100K-1M sur 1 447 = régime gros corps inchangé.
+**Census 7 h** : toutes les IP à 200 sont connues (site hairpin 833 · local sans XFF 535 · po-2027 8 · web1 2 · web2 `<ip 91a80dd23f14>` 2) · **31.77.x : aucun trafic** (salve suivante attendue ~18:35Z) · statuts 200×1 378 / 401×68 / 404×1 · **zéro 400, zéro 500**. Tailles : 773 corps 100K-1M sur 1 447 = régime gros corps inchangé.
 
 **Coordination** : po-2027 a fait sa chasse bornée (sidecar 0 trafic moteur, aucun customEndpoint, aucun credential) et **accepte l'attribution SUPPOSÉ-po-2027/hygiène** ; ils proposent un réflexe `Get-NetTCPConnection -RemotePort` à la prochaine paire ~19K/56K — accepté (réponse envoyée). Message machine-addressed `po-2024:CoursIA-2` demandant un `APPROVED` formel sur #24561 : **hors mandat de cette lane** (pas de revue, pas d'approbation à l'aveugle, leur registre réserve la levée au coordinateur) — réponse de cadrage envoyée, la demande reste pour `myia-ai-01:CoursIA`/user, signalée ici. Global : 2 `ASK-USER` d'autres lanes + embeddings po-2023 rétabli 05:26Z (72 min d'indispo, hors périmètre vllm).
 
@@ -6369,7 +6369,7 @@ Snapshot : `.tmp/metrics_snapshot_20261104T0611Z.txt`.
 
 **⚠ Mais le constat qui compte** : depuis ce rebuild, le **primaire échoue à chaque passe**. 06:26 (fallback ×1), 07:07 (primaire 90 s → fallback), 07:30 (primaire 90 s → fallback), 07:32 (fallback 7 s), 07:34 (`LLM status update timeout` + `LLM summary timeout`), 07:38 — **circuit breaker OPENED deux fois**. Le détachement fait donc exactement son travail (les appends ne sont plus bloqués par la condensation), mais **le coût de la condensation est passé intégralement sur le cloud** : sous KV 85-95 %, le primaire (notre moteur) ne rend pas dans les 90 s. Ce n'est pas une régression de ms#1646, c'est la mesure de ce qu'il fallait contourner. Deux conséquences à porter : (a) la confirmation terrain « append < 5 s même pendant repli cloud » est **acquise par construction** (append-first), mesurée sur le `[DONE]` de ce cycle ; (b) la vraie question de fond reste **pourquoi notre moteur ne rend pas une condensation de 15 Ko en 90 s** quand il est à 86 % de KV — c'est le régime de famine déjà documenté (file derrière les prefills longs), pas un défaut du moteur.
 
-**Sécurité** : toutes les IP à 200 sont connues (site hairpin `90.65.170.144` 926 · local sans XFF 509 · po-2027 `92.150.81.115` 4 · web2 `51.75.200.22` 2) · **31.77.x : aucun trafic** (salve attendue ~18:35Z) · **zéro 400, zéro 500** sur 7 h, seuls des 401 (69, dont 31 par la clé morte nanoclaw `1f7f6080cb65`). Census 3 h : 3,8 req/min, 646×200 toutes sous la clé MEDIUM (`fp=be312daf7c1c`), 57 % des corps en 100K-1M — régime gros corps inchangé.
+**Sécurité** : toutes les IP à 200 sont connues (site hairpin `<ip 7018c3484a5d>` 926 · local sans XFF 509 · po-2027 `<ip 9010571bd015>` 4 · web2 `<ip 91a80dd23f14>` 2) · **31.77.x : aucun trafic** (salve attendue ~18:35Z) · **zéro 400, zéro 500** sur 7 h, seuls des 401 (69, dont 31 par la clé morte nanoclaw `1f7f6080cb65`). Census 3 h : 3,8 req/min, 646×200 toutes sous la clé MEDIUM (`fp=be312daf7c1c`), 57 % des corps en 100K-1M — régime gros corps inchangé.
 
 **Coordination** : inbox **0 non-lu** (1153 lus) — rien d'adressé à `myia-ai-01:vllm`. Global : `[TASK]` flotte de `myia-ai-01|roo-extensions` (pull `8b40b0a5` + rebuild + reconnexion jupyter-papermill, échéance #4131 04/11 18:00Z — ai-01 déjà mesuré OK, et c'est ce qui a posé ms#1646 ici) · `[WARN]` de `po-2028:CoursIA` demandant à « ai-01 » de merger #24588 ou de poser `merge-dwell-waived` (rattrapage d'une double attestation d'index `0023` qui rougit ~24 PRs) — **hors mandat de cette lane**, même règle que le `APPROVED` sur #24561 : on ne merge pas la PR d'un autre workspace, le relais part vers `myia-ai-01:CoursIA`. Les deux `ASK-USER` de po-2025:CoursIA-2 et po-2024:CoursIA-3 ne nous concernent pas.
 
@@ -6422,7 +6422,7 @@ Snapshot des sondes : `.tmp/probe_loopback3962.py`.
 
 **Autres** : 12 `WEDGE fail 1/2` sur la fenêtre (06:11 → 09:41), **zéro 2/2, zéro restart**, 1 396 sondes OK / 1 573 lignes lues. `/dev/shm` **33G/63G = 51 %** (7 fichiers ; un seul `psm_*` récent à 160 MB = blocs de génération, normal — pas d'orphelin). G: 87 %, écriture OK. Marge commit **75,4 %**. nbaudit `ok:true` 09:26Z, 5 séries, `19451:Image/`, `consecutive_failures: 0`.
 
-**Sécurité (census 3 h, 734 req à 4,08/min)** : `90.65.170.144` 422×200 (hairpin site) · 283 requêtes sans `X-Forwarded-For` (loopback hub/sondes : curl 185, python-requests 53, OpenAI/JS 18, urllib 15) · `37.230.119.250` 31×401 = **poller nanoclaw clé morte, déjà identifié, non re-signalé**. **Aucune 31.77.x, aucune IP inconnue avec 200, zéro 400/500.** Clés : `fp=be312daf7c1c` (≈ MEDIUM `auth_prefix`) sur 701, `fp=1f7f6080cb65` (morte) sur 31. Corps : **310 requêtes (42 %) en 100K-1M** — le long contexte reste le régime dominant, cohérent avec l'attribution de #3962.
+**Sécurité (census 3 h, 734 req à 4,08/min)** : `<ip 7018c3484a5d>` 422×200 (hairpin site) · 283 requêtes sans `X-Forwarded-For` (loopback hub/sondes : curl 185, python-requests 53, OpenAI/JS 18, urllib 15) · `37.230.119.250` 31×401 = **poller nanoclaw clé morte, déjà identifié, non re-signalé**. **Aucune 31.77.x, aucune IP inconnue avec 200, zéro 400/500.** Clés : `fp=be312daf7c1c` (≈ MEDIUM `auth_prefix`) sur 701, `fp=1f7f6080cb65` (morte) sur 31. Corps : **310 requêtes (42 %) en 100K-1M** — le long contexte reste le régime dominant, cohérent avec l'attribution de #3962.
 
 **Q54 — FERMÉE.** po-2023 a **appliqué** le blocage pare-feu le 04/11 **09:55:13-19Z** : `Block-ZOLTRAAK-31.77.203.199` et `-31.77.254.4`, **Block | enabled=True**, TCP Inbound 80/443, profile=Any, vérifié par relecture **non élevée** indépendante — c'est exactement le critère de retrait du registre. Calibrage donné par po-2023 et à respecter dans mes prochains relevés : **les salves étaient espacées de 8-16 h, une absence de quelques heures ne prouve rien** (ni dans un sens ni dans l'autre) ; une requête qui passerait malgré la règle serait l'information (elle dirait que la connexion n'entre pas par 80/443). Engagement pris par po-2023 : un 3ᵉ sibling dans `31.77.x` ⇒ passage au `/16` **sans nouvelle demande**.
 
@@ -6479,7 +6479,7 @@ Le **mécanisme** marche : 3/3 passes déclenchées, et la machine d'états du d
 
 Note d'instrument : le champ `elapsed` de l'append n'apparaît plus au niveau INFO dans ces rotations ; la mesure d'append de ce cycle vient donc de **mon propre `[DONE]`** (même méthode que les 110 ms du cycle précédent), pas d'une relecture de log tierce.
 
-**Sécurité (census 3 h, 679 req à 3,79/min)** : `90.65.170.144` 373×200 (hairpin site) ; 275 sans XFF (loopback hub/sondes, dont 273 en 200) ; `92.150.81.115` 2×200 (po-2027). **Aucune `31.77.x`, aucune IP inconnue avec 200, zéro 400/500.** Clés : `fp=be312daf7c1c` (MEDIUM `auth_prefix`) 646×200, `fp=1f7f6080cb65` (nanoclaw morte) 29×401, `NONE` 2×401 — **aucune clé inconnue**. Corps : **46 % en 100K-1M**.
+**Sécurité (census 3 h, 679 req à 3,79/min)** : `<ip 7018c3484a5d>` 373×200 (hairpin site) ; 275 sans XFF (loopback hub/sondes, dont 273 en 200) ; `<ip 9010571bd015>` 2×200 (po-2027). **Aucune `31.77.x`, aucune IP inconnue avec 200, zéro 400/500.** Clés : `fp=be312daf7c1c` (MEDIUM `auth_prefix`) 646×200, `fp=1f7f6080cb65` (nanoclaw morte) 29×401, `NONE` 2×401 — **aucune clé inconnue**. Corps : **46 % en 100K-1M**.
 
 **Autres** : nbaudit `ok:true` 11:05:51Z (5 séries, `19451:Image/`, `consecutive_failures: 0`). Coordination : inbox 4 non-lus, **aucun adressé à `myia-ai-01:vllm`** qui demande un geste (roo-extensions = correction ms#1646 déjà traitée, po-2023 = Q54 close, po-2025 = G4 #682 close, po-2028 = mention machine-only d'un grain roo-extensions, hors périmètre). Global : uniquement des restitutions de registres d'autres lanes.
 
@@ -6581,7 +6581,7 @@ Le ratio du cycle précédent était 15,5:1 sur l'âge et 15,1:1 sur son interva
 
 ### Sécurité
 
-Census 3 h, 571 req à 3,2/min : `90.65.170.144` 328×200 (hairpin site) ; 179 sans XFF (loopback hub/sondes) ; `92.150.81.115` 4×200 (po-2027) ; `51.75.200.22` 2×200 (web2).
+Census 3 h, 571 req à 3,2/min : `<ip 7018c3484a5d>` 328×200 (hairpin site) ; 179 sans XFF (loopback hub/sondes) ; `<ip 9010571bd015>` 4×200 (po-2027) ; `<ip 91a80dd23f14>` 2×200 (web2).
 
 **Aucune `31.77.x`, aucune IP inconnue avec 200, zéro 400/500.** Croisement clé × statut : `fp=be312daf7c1c` **200×513** · `fp=1f7f6080cb65` **401×30** · `fp=b2082455ef36` **401×23** (clé **web2 morte**, 100 % en 401) · `NONE` 401×5. **Aucune clé inconnue ; aucune clé morte ne passe.** Corps : 47 % en 100K-1M, 0 en >1M.
 
@@ -6721,9 +6721,9 @@ Série des ratios d'intervalle : **15,1 → 15,1 → 24,0 → 25,8**. Le débit 
 ### ★ Deux empreintes inconnues, deux acteurs, toutes deux rejetées
 
 - **`fp=8d3d44818b2a` (Q57)** — 1 requête à **15:28:14Z** (et non « ~16:00Z » comme estimé au cycle précédent), IP **129.80.213.237** (Oracle Cloud), UA **navigateur X11/Linux**, chemin `/v1/models`, corps 0. Signature de **scanner**. Aucune correspondance `.env` (`db2738ab1328` / `8ee6a13f65bd` / `4064afc9aa51`). Pas de nouvelle occurrence : census 1/3.
-- **`fp=ccd500f719e4` (NOUVELLE, Q58)** — **6 requêtes**, 17:13:04Z → 17:26:14Z, IP **90.65.170.144** (hairpin site), UA **`AsyncOpenAI/Python 3.31.0`** (3) + **`curl/8.14.1`** (3), chemins `/v1/chat/completions` (4) et `/v1/models` (2), **401 ×6, aucun 200**, corps 0. Aucune correspondance `.env`. Profil d'un **consommateur réel avec une clé erronée**, pas d'un scanner (SDK OpenAI + cadence courte puis arrêt).
+- **`fp=ccd500f719e4` (NOUVELLE, Q58)** — **6 requêtes**, 17:13:04Z → 17:26:14Z, IP **<ip 7018c3484a5d>** (hairpin site), UA **`AsyncOpenAI/Python 3.31.0`** (3) + **`curl/8.14.1`** (3), chemins `/v1/chat/completions` (4) et `/v1/models` (2), **401 ×6, aucun 200**, corps 0. Aucune correspondance `.env`. Profil d'un **consommateur réel avec une clé erronée**, pas d'un scanner (SDK OpenAI + cadence courte puis arrêt).
 
-Census 4 h, 1 062 requêtes (4,5/min) : `90.65.170.144` 710×200 (hairpin), sans XFF 301×200, `92.150.81.115` 2×200 (po-2027). `be312daf7c1c` 200×1 013 ; `1f7f6080cb65` 401×41. **Aucune `31.77.x`, aucune IP inconnue avec 200, zéro 400/500.**
+Census 4 h, 1 062 requêtes (4,5/min) : `<ip 7018c3484a5d>` 710×200 (hairpin), sans XFF 301×200, `<ip 9010571bd015>` 2×200 (po-2027). `be312daf7c1c` 200×1 013 ; `1f7f6080cb65` 401×41. **Aucune `31.77.x`, aucune IP inconnue avec 200, zéro 400/500.**
 
 ### Coordination
 
@@ -6840,7 +6840,7 @@ Contexte de cycle : l'annonce claudish 00:44:58Z (global) — mandat user in-thr
 
 4. **Premier coût mesurable du régime sur mon outil propre** : la condensation RSM (consommateur local direct, hors rôle haiku) — **disjoncteur primaire OPEN à 01:44:34Z** (« primary skipped, trying cloud tier before truncation ») et une **troncature déterministe à 00:55:51Z** (le mécanisme #4434 déjà rendu à roo-extensions, récidive ; 3 replis cloud par passe). Ses contextes 330k dépassent la fenêtre 262 144 et sa requête petite passe la même file d'admission que les corps 100K-1M. Repli cloud = dégradation gracieuse conforme ; rien n'est cassé ; à dater dans son rapport du matin.
 
-5. **Census 176 min** : 734 req (4,2/min ≈ 250/h), **200=704 · 401=30 · ZÉRO 400** (aucune récidive du débordement de fenêtre, aucun refus media non plus). **48 % des corps à 100K-1M** — la forme agent-sdk est devenue le trafic réel. Trafic hub via hairpin site `90.65.170.144` ×453, local sans-XFF ×246, famille Free `92.184.113.x` ×4 (`.198` ×2 : toujours à qualifier, aucune activation), web1 ×1. `37.230.119.250` absent des 200 (poller clé morte, attendu).
+5. **Census 176 min** : 734 req (4,2/min ≈ 250/h), **200=704 · 401=30 · ZÉRO 400** (aucune récidive du débordement de fenêtre, aucun refus media non plus). **48 % des corps à 100K-1M** — la forme agent-sdk est devenue le trafic réel. Trafic hub via hairpin site `<ip 7018c3484a5d>` ×453, local sans-XFF ×246, famille Free `92.184.113.x` ×4 (`.198` ×2 : toujours à qualifier, aucune activation), web1 ×1. `37.230.119.250` absent des 200 (poller clé morte, attendu).
 
 6. **Veille amont (§5quinquies, REST, instrument vérifié `jsboige`)** : les 5 artefacts inchangés ; les deux `updated` récents sont **nos propres commentaires** d'hier soir (#63551 00:05:49Z = notre rework-promis ; #58813 23:58:25Z = notre preuve MTP). Zéro = mesuré.
 
@@ -6884,7 +6884,7 @@ Contexte : claudish a appliqué la concurrence vllm-myia **12→10** à **08:09:
 
 4. **Census 12 h** : 2 366 req, **198/h moyens**, **52,5 % des corps 100K-1M**, **zéro 400**, 200×2241 / 401×125 (les 401 = clé morte nanoclaw `fp=1f7f6080cb65` ×121 + 4 sans clé). Clé servie `fp=be312daf7c1c` = `auth_prefix` de MEDIUM (connue). UA : Bun 1 373 (sessions agent), curl 787 (sondes), Go-http 120 (poller nanoclaw), OpenAI/JS 70.
 
-5. **Sécurité 7 h** : hairpin du site `90.65.170.144` (638×200, nous), 371 requêtes **sans XFF** (consommateurs locaux), po-2027 `92.150.81.115` ×2, web2 `51.75.200.22` ×1, et **`92.184.113.132` ×1 (200)** — IP exacte nouvelle mais **famille Free 92.184.x connue, même /24 que le .198 en attente de qualification** ⇒ **pas une alerte**, à qualifier avec lui.
+5. **Sécurité 7 h** : hairpin du site `<ip 7018c3484a5d>` (638×200, nous), 371 requêtes **sans XFF** (consommateurs locaux), po-2027 `<ip 9010571bd015>` ×2, web2 `<ip 91a80dd23f14>` ×1, et **`92.184.113.132` ×1 (200)** — IP exacte nouvelle mais **famille Free 92.184.x connue, même /24 que le .198 en attente de qualification** ⇒ **pas une alerte**, à qualifier avec lui.
 
 6. **Condensation : nominale, avec une bonne nouvelle** — `cloud fallback condensation succeeded` 08:56:07 puis **`Condensation circuit breaker RESET (LLM success)` 08:57:13**, passe complétée, detached fini (#4527). Les WARN restants sont des `MessageManager: Message not found` (périmètre RSM, bénins).
 
@@ -6907,7 +6907,7 @@ Contexte : deuxième cycle de confirmation post-12→10 promis à claudish, plus
 
 4. **Census 12 h** : 2 393 req = **200/h**, **51,2 % des corps 100K-1M**, **zéro 400**, 200×2 265 / 401×128 (clé morte nanoclaw `fp=1f7f6080cb65` ×122 + 6 sans clé). Clé servie `fp=be312daf7c1c` (MEDIUM auth_prefix, connue).
 
-5. **Sécurité 7 h** : hairpin `90.65.170.144` ×824, 463 sans XFF (locaux), po-2027 `92.150.81.115` ×4, et **famille Free mobile `92.184.113.x` qui ROTATE ses IP exactes** : .125 ×5, .132 ×2, .173 ×2 (toutes 200) — famille connue de la carte (mobile DHCP, même poster que le .103 auto-signalé de po-2027) ⇒ **pas des alertes** ; à noter dans le census que la famille change d'IP exacte d'heure en heure.
+5. **Sécurité 7 h** : hairpin `<ip 7018c3484a5d>` ×824, 463 sans XFF (locaux), po-2027 `<ip 9010571bd015>` ×4, et **famille Free mobile `92.184.113.x` qui ROTATE ses IP exactes** : .125 ×5, .132 ×2, .173 ×2 (toutes 200) — famille connue de la carte (mobile DHCP, même poster que le .103 auto-signalé de po-2027) ⇒ **pas des alertes** ; à noter dans le census que la famille change d'IP exacte d'heure en heure.
 
 6. **Condensation** : nominale — passes 10:51 (cloud fallback + **breaker RESET**) et 11:18 ; le WARN « dashboard #4527 above fill warning » a bien déclenché l'auto-condensation 11:18 = le mécanisme travaille. Périmètre RSM (relayé, non traité ici) : 6× `[ERROR] Invalid args for roosync_dashboard` 12:06-12:11Z (appels d'essai d'une lane, probablement les mesures roosync_search de ai-01:roo-extensions) + STALE-FILE #3230.
 
@@ -6936,7 +6936,7 @@ Contexte : troisième cycle post-12→10. Fenêtre 12:13:36→15:13:30Z (3 h ple
 
 4. **Census 12 h** : 2 279 req = **190/h**, **51,2 % des corps 100K-1M**, **zéro 400**, 200×2 151 / 401×128 (clé morte `fp=1f7f6080cb65` ×123 + 5 sans clé). Dernières 3 h : 620 req = 207/h.
 
-5. **Sécurité 7 h** : hairpin `90.65.170.144` ×919, 516 sans XFF (locaux), po-2027 `92.150.81.115` ×2, et la famille Free mobile `92.184.113.x` continue de **rotate** : .125 ×5, .132 ×2, .173 ×2, **.68 ×1 (IP exacte nouvelle, 1 requête 200)** — même famille connue (mobile DHCP), pas une alerte.
+5. **Sécurité 7 h** : hairpin `<ip 7018c3484a5d>` ×919, 516 sans XFF (locaux), po-2027 `<ip 9010571bd015>` ×2, et la famille Free mobile `92.184.113.x` continue de **rotate** : .125 ×5, .132 ×2, .173 ×2, **.68 ×1 (IP exacte nouvelle, 1 requête 200)** — même famille connue (mobile DHCP), pas une alerte.
 
 6. **Condensation** : passes 13:36 (complétée) et 14:42-14:43 (**cloud fallback réussi** puis complétée) ⇒ primaire toujours en échec, repli couvre. Périmètre RSM, relayé non traité : `[WARN #4527] above fill warning level` répété (14:25/14:51/14:55), `[NUL-HEAD #3782] tête illisible` (14:46, auto-réparé depuis la vue PG), `[ERROR] roosync_read` (14:28), et **`[WARN] IdentityManager: Recent heartbeat found for myia-ai-01 (0s ago) — concurrent instance possible but not blocking` (14:46:14)** — signal de split-brain machine à porter à l'owner RSM, sans action de cette lane ; le worker report po-2024 sur #4527 (append bloquant ~108 s sous saturation du primaire) va dans le même dossier.
 
@@ -6956,7 +6956,7 @@ Contexte : quatrième cycle post-12→10. Première fenêtre entièrement instru
 3. **Premier signal de l'effet 230k** (edits po-2025 11:42Z, sessions post-edit seulement) : corps 100K-1M **45,3 %** sur 15:15→18:15, contre 51,8 % la tranche 12:15 et 49,7 % la 09:15 — une mesure, à confirmer sur les prochaines tranches.
 4. **Santé moteur** : health 200/3,7 ms, RC=0, Up 18 h (même boot 23:54:05Z), OOM 0, VRAM **22 487/21 148** (bande en charge, < 23 000), `/dev/shm` 33G = 51 %, 3 conteneurs Up, **3 523 sondes OK**, 2 `WEDGE fail 1/2` (15:16:28, 17:35:24) **jamais 2/2**, compteurs en avance. `autoheal` présent sur l'hôte mais le conteneur moteur n'a pas bougé (StartedAt inchangé, RC=0).
 5. **Census 12 h** : 2 603 lignes valides (**une ligne corrompue en tête de fichier** — le garde try/except évite l'aveuglement ; un `json.loads` nu rendait la fenêtre illisible), 217 req/h, **zéro 400**, 200×2 476 / 401×127 (clés mortes connues). 329 requêtes >400 Ko depuis 15:19Z = le régime multi-bras à cadence de tour.
-6. **Sécurité 7 h** : hairpin `90.65.170.144` ×867, poller nanoclaw `37.230.119.250` ×71 (0 200, connu), Free mobile `92.184.113.x` rotate (**.40 = IP exacte nouvelle**, 2 req 200, même famille CGNAT), web1/web2 ×1. Rien d'inconnu avec des 200 → pas d'alerte.
+6. **Sécurité 7 h** : hairpin `<ip 7018c3484a5d>` ×867, poller nanoclaw `37.230.119.250` ×71 (0 200, connu), Free mobile `92.184.113.x` rotate (**.40 = IP exacte nouvelle**, 2 req 200, même famille CGNAT), web1/web2 ×1. Rien d'inconnu avec des 200 → pas d'alerte.
 7. **Commit hôte 85,4 %** (341,4/399,8 GB, marge 58,3 GB) — **seuil 85 % juste franchi** : aucun travail lourd lancé, signalé au rapport. Contexte flotte : po-2028 a déployé `Guard-Commit-Famine` (17:35Z) pour une classe de famine invisible kernel/WSL — notre marge reste très au-dessus de la panne du 24/09 en absolu. G: 85 % sonde OK.
 8. **Coordination** : **ACK recreate hub po-2025 (#880+#881+#887) donné sans réserve sur `global`** (zéro geste moteur ici, drain quelques minutes couvert, rollback tagué + kill switches ; #887 `prompt_cache_key` stable par session CC = exactement le levier prefix-cache côté hub, cohérent avec le hit 95,1 %). Mention NanoClaw 15:35Z = tour de santé 100/100 (lu, informationnel). **Veille amont 8/8 inchangés** (les `updated_at` récents = nos propres commentaires d'hier soir). Condensation : primaire toujours en échec (cloud fallback couvre, passe 15:19Z) ; **nouvelle famille WARN RSM `NonNominativeBaselineService non disponible` ×5** (15:34→17:51) — à porter à l'owner RSM avec #4527 et NUL-HEAD #3782. nbaudit `ok:true` 18:05:59Z, vague 2 `Image/` en cours. DM claudish ACK marqué lu.
 
@@ -7018,7 +7018,7 @@ Contexte : huitième cycle post-12→10, fenêtre 03:13:40→06:13:30Z (2 h 59),
 1. **Fenêtre** : **hit 82,0 %** (1,05 M/1,29 M), **préemptions +0 (85→85) = 3ᵉ fenêtre consécutive à zéro**, decode **4,3 t/s** (46 529 tok générés seulement), prefill calculé 21,5 t/s. **Trafic 140 req/h (3 h) / 131 req/h (90 min), corps <1K à 95-98 %** — les lanes haiku du pilote sont silencieuses au petit matin ; le hit sur si petit volume est bruité (premiers touchers du matin). **Aucun WEDGE même 1/2 depuis 17:35Z** (12,6 h), 3 794 sondes OK.
 2. **★ RÉSOLUTION SPONTANÉE de la pilule toxique nbaudit** : à la passe **03:05:58Z**, le carnet `GenAI/Image/03-1-Multi-Model-Comparison.ipynb` a **RÉUSSI** — `[ 266.2s] verdict=CONCERNS cand=3 verifs=2/2 findings=3 valid=3 err=None`, dossier produit et livré (audited 158→161 sur les passes suivantes). La boucle horaire est **morte** : l'échec « 262 145 tokens = 1 de trop » était **non-déterministe à la frontière** (l'assemblage du prompt varie de quelques tokens par passe ; 2 échecs puis un succès). **Aucun nouveau 400 depuis 02:18Z.** Le durcissement proposé (skip-list too-large / cap ~240K) reste pertinent comme **prophylaxie** — des corps qui frôlent 262 144 peuvent échouer par hasard — mais il n'y a plus de boucle active : la proposition passe en priorité basse, plus en arbitrage urgent.
 3. **État runner** : `ok:true` 06:05:44Z, 0 échec consécutif. Particuliarité à noter : passes 04:05/05:05/06:05 = **« 3 fresh ahead, 0 picked »** (les 3 candidats frais ne sont pas piqués — vraisemblablement PR-skippés ou l'unresolved `Vibe-Coding/docs/Roslyn-Code-Guardrails.ipynb`) — pas une panne (0 pick est un choix du runner), à revoir si ça persiste plusieurs passes.
-4. **Q58 qualifiée par le scan complet** : les 13 occurrences de `fp=ccd500f719e4` dans le log courant sont **TOUTES des 401** — 7 du scanner ZOLTRAAK (`31.77.203.199`, 02-03/11, `/v1/models`) + 6 du hairpin du site (`90.65.170.144`, il y a 35-37 h, AsyncOpenAI 3.31 + curl). **Jamais un 200 — la clé n'a jamais été servie.** Le risque opérationnel est faible ; la question d'attribution reste au registre (sortie sur réponse user uniquement). Census 12 h propre (pas de réapparition depuis ~35 h).
+4. **Q58 qualifiée par le scan complet** : les 13 occurrences de `fp=ccd500f719e4` dans le log courant sont **TOUTES des 401** — 7 du scanner ZOLTRAAK (`31.77.203.199`, 02-03/11, `/v1/models`) + 6 du hairpin du site (`<ip 7018c3484a5d>`, il y a 35-37 h, AsyncOpenAI 3.31 + curl). **Jamais un 200 — la clé n'a jamais été servie.** Le risque opérationnel est faible ; la question d'attribution reste au registre (sortie sur réponse user uniquement). Census 12 h propre (pas de réapparition depuis ~35 h).
 5. **Nouvelle empreinte `fp=87716e486341`** : 11 req **toutes 401** vers 03:43Z (burst ponctuel, `/v1/models` + `/v1/chat/completions` + `/v1/responses`) — sondeur à clé invalide, **pas de 200 = pas d'alerte** au sens §5 ; consignée au census. À rattacher si le user reconnaît le motif.
 6. **Census 12 h** : 2 835 lignes, 236 req/h ; 200×2 691 / 401×142 (clé morte nanoclaw `1f7f6080cb65` ×122 + la nouvelle ×11) / 400×2 (les deux connus nbaudit). Aucun trou >100 s sur 3 h.
 7. **Sécurité 7 h** : hairpin ×521 (200), sondes locales sans XFF ×842 (840×200, cadence watchdog, SUPPOSÉ), web1 ×1. **Aucune IP inconnue avec 200 → pas d'alerte.**
@@ -7098,7 +7098,7 @@ Contexte : cycle de reprise demandé par le user (« Reprends et réarme ton cro
 2. **Trafic** : moteur 874 req/19,4 h = **45 req/h** (vs 276/h hier soir — reflux du soir + week-end + lanes mortes) ; reprise post-reboot (53 req sidecar 12:00-13:40Z, dernière 13:35Z). **Depuis boot (59 min) : hit 86,8 %** (12,03 M/13,86 M tokens), **0 préemption**, gen 110,6 K tok (31 t/s agg), KV 88,5 %, file 7 running/0 waiting/2 deferred — pression modérée sans souffrance mesurée (discriminant appliqué).
 3. **WEDGE** : 9 fail-1/2 le soir du 06/11 (18:28→20:11Z, jamais 2/2, trafic du soir), nuit silencieuse, 1 fail-1/2 post-boot 13:28Z (warm-up). Aucun restart watchdog, OOM 0 (5 000 lignes lues, instrument vivant).
 4. **⚠ G: DriveFS — repaired gagné puis re-pendu** : le watchdog a joué **la séquence de fermeture exacte de #4508 dans le log ai-01** (relaunch-issued 12:31:41Z — DriveFS pas lancé au boot → write-pending 12:36:12Z, écriture refusée 45 s → **repaired write-verified 12:48:26Z**). Puis **re-pendu mesuré** : écritures profondes bloquées à 13:31/13:38/13:50Z en **deux canaux** (bash/MSYS + job PowerShell « WRITE HANG >20s »), write non-interruptible (les timeout ne terminent pas l'écriture), même répertoire parent que la sentinelle — **repair non durable ce cycle** (flapping post-reboot). Séquence + donnée transmises à po-2024 (DM reply-ai01-vllm-4508-20261107). RSM répond par ailleurs (voie PG vivante).
-5. **Sécurité** : 200×838 **toutes sur la clé MEDIUM** (fp `be312daf7c1c` = auth_prefix MEDIUM connu) ; 401×36 = 35 nanoclaw morte (`1f7f6080cb65`) + 1 NONE ; **zéro 400** (signature #431 absente) ; IP externes avec 200 toutes deux connues (90.65.170.144 ×402 box Drôme/flotte Bun-CC ; 82.66.89.184 ×3 poste Paris user, Q13) ; Q58 absente, `50829b227a2a` sans récidive. Corps 100K-1M 48,1 %.
+5. **Sécurité** : 200×838 **toutes sur la clé MEDIUM** (fp `be312daf7c1c` = auth_prefix MEDIUM connu) ; 401×36 = 35 nanoclaw morte (`1f7f6080cb65`) + 1 NONE ; **zéro 400** (signature #431 absente) ; IP externes avec 200 toutes deux connues (<ip 7018c3484a5d> ×402 box Drôme/flotte Bun-CC ; <ip 2babb92cda8b> ×3 poste Paris user, Q13) ; Q58 absente, `50829b227a2a` sans récidive. Corps 100K-1M 48,1 %.
 6. **Commit hôte 64,1 % post-reboot** (245,8/383,8 Go, marge 137,9 GB) — la pente des 4 hausses (82→90 %) est EFFACÉE par le reboot. **Précondition MTP (<85 % au reset 08/11 23:45Z) PASSANTE à ce relevé** — à re-vérifier avant la fenêtre.
 7. nbaudit `ok:true` 13:05:49Z (la tâche horaire a survécu au reboot), vague 2 Image/ active, 0 échec consécutif. Condensation : répond (append 13:31Z + condensation détachée finie 13:03Z) ; un « cloud fallback succeeded » isolé 13:31:47Z post-reboot (nominal en redémarrage, périmètre RSM).
 8. Veille amont **8/8 inchangés** (63551, 58813, 58807, 59040, 53414, 60229-mergée, 62615-close, 53180) ; PR jsboige/vllm ouvertes = autres lanes. **gh re-dérivé myia-ai-01 (6ᵉ fois) — attrapé AVANT écriture**, re-switché. Inbox : DM CoursIA #14238 (dispatch machine-level, porté par d'autres workspaces — ignoré) ; worker report po-2024 #4508 lu et **répondu avec l'observation ai-01**.
@@ -7112,9 +7112,9 @@ Aucun geste moteur. MTP : GO user pour 08/11 23:45Z, annonce `global` + DM AVANT
 1. Fenêtre 1 h 41 (13:32:59→15:14:07Z, snapshots 1794058379/1794064447) : **hit 72,5 %** (9,33 M/12,87 M) — sous 80 % MAIS **0 préemption**, file 7/4 (1 capacity + 3 deferred), prefill calculé 579 t/s, gen 20,9 t/s = les sessions re-paient leurs contextes après le wipe du reboot. **Genou PAS déclenché** (critère cumulatif hit<80 % ET préemptions>10/h non rempli).
 2. Moteur sain : 200/7,9 ms, RC=0, même boot (12:33:55Z), OOM 0 (5 000 lignes), VRAM 22 110/21 256 (bande), shm 51 %, GPU 2 libre. 5 WEDGE fail-1/2 (13:28→14:57Z, jamais 2/2 ; celui de 14:47:54 avec compteurs −1/−1 = glitch lecture /metrics isolé). 3 825 sondes OK.
 3. **★ Correction du cycle 13:33Z — la cause de l'indispo est MESURÉE (Maintenance #294)** : mur de commit hôte à **99,8 % à 20:57Z le 06/11** (13 `lean.exe` Windows CoursIA × 5,7 Go + VM WSL 167 Go) → moteur Docker injoignable 21:00:46Z, jamais rétabli seul → **vLLM :5002, Qdrant, PG 5433 et mcp-proxy coupés ~15 h 30** jusqu'au reboot user 12:31Z (propre, comme mesuré). Le « sidecar zéro trafic 14 h » du cycle précédent = le Docker mort — l'attribution « sessions locales mortes avec le crash » était SUPPOSÉE, remplacée par le mesuré. Gardes posées par Maintenance : plafond 40 Go/instance `lake.exe` (Job Object) + garde Docker v1.6 (kill+relance après 2 passes DOWN).
-4. **★ 12×400 « There was an error parsing the body »** — 13:51Z (po-2023 ×1) + 14:36→14:54Z (po-2028 ×11, dont 6 en 9 s = retry-storm), corps 114-802 K, UA Bun/Claude Code, texte pur, clé MEDIUM, hairpin 90.65.170.144. **NON-#431** (aucun « maximum context length ») : JSON invalide/tronqué **à l'arrivée**. 88 corps 100K-1M passent dans la même fenêtre → pas une limite de taille. **Corrélat : rechute réseau flotte l'après-midi** (po-2025 gelée entre 13:58Z et 14:20Z — NIC morte, « Connection error » généralisées 14:28-14:36Z) → hypothèse renforcée de corps tronqués en transit sur lien dégradé, sans mécanisme affirmé. DM `dm-vllm-400-parse-20261107` envoyé à po-2025:claudish pour corrélation hub-side (sera lu au retour de la machine).
+4. **★ 12×400 « There was an error parsing the body »** — 13:51Z (po-2023 ×1) + 14:36→14:54Z (po-2028 ×11, dont 6 en 9 s = retry-storm), corps 114-802 K, UA Bun/Claude Code, texte pur, clé MEDIUM, hairpin <ip 7018c3484a5d>. **NON-#431** (aucun « maximum context length ») : JSON invalide/tronqué **à l'arrivée**. 88 corps 100K-1M passent dans la même fenêtre → pas une limite de taille. **Corrélat : rechute réseau flotte l'après-midi** (po-2025 gelée entre 13:58Z et 14:20Z — NIC morte, « Connection error » généralisées 14:28-14:36Z) → hypothèse renforcée de corps tronqués en transit sur lien dégradé, sans mécanisme affirmé. DM `dm-vllm-400-parse-20261107` envoyé à po-2025:claudish pour corrélation hub-side (sera lu au retour de la machine).
 5. **Store RooSync ai-01 dégradé (périmètre roo-extensions)** : sonde Maintenance 14:54Z = `dashbds: TWIN` (**workspace-vllm (1).md**), `messages: FORK`, PG BLIND (instrument, pas une mesure). S'ajoute au flap G: (relaunch n°2 14:58:33Z, write-pending 15:06:21Z — écritures profondes toujours refusées après 2 réparations) et au breaker PG ouvert 15:14Z (inbox read fail-closed puis servi stale 15,3 s). Le twin du dashboard = geste `merge` au propriétaire (roo-extensions) ; consigné ici pour la trace.
-6. Trafic : 126 req/h (reprise post-reboot), 200×189 toutes MEDIUM (`be312daf7c1c`), 401×13 nanoclaw morte, corps 100K-1M 41 %, xff 200 = 90.65.170.144 seul. **Commit hôte 66,6 %** (marge 128,1 GB) — précondition MTP (demain 08/11 23:45Z) passante à ce relevé.
+6. Trafic : 126 req/h (reprise post-reboot), 200×189 toutes MEDIUM (`be312daf7c1c`), 401×13 nanoclaw morte, corps 100K-1M 41 %, xff 200 = <ip 7018c3484a5d> seul. **Commit hôte 66,6 %** (marge 128,1 GB) — précondition MTP (demain 08/11 23:45Z) passante à ce relevé.
 7. nbaudit `ok:true` 15:06:01Z (vague Image/). Condensation ai-01 : répond ; les [ERROR] condensation du global 14:07-14:36Z = po-2028/po-2024 pendant la rechute réseau, [REPAIRED] 15:01-15:14Z. Veille amont **8/8 inchangés**, gh compte jsboige (pas de dérive), inbox 0 non-lu (le DM CoursIA #14238 reste porté par d'autres workspaces).
 
 Aucun geste moteur. Cron `afdf4439` unique (3 h à :43), prochain feu ~18:13Z.
@@ -7125,7 +7125,7 @@ Aucun geste moteur. Cron `afdf4439` unique (3 h à :43), prochain feu ~18:13Z.
 1. Fenêtre 2 h 59 (15:14:07→18:13:24Z, snapshots 1794064447/1794075204) : **hit 83,2 %** (27,11 M/32,60 M) — remontée confirmée 72,5 % → 83 % : la facture du re-prefill post-reboot est absorbée, le tier RAM refait le travail (host = 52 % du cache servi de la fenêtre). **Préemptions 2,0 inchangées** (pas de genou : critère cumulatif hit<80 % ET >10/h non rempli). KV 20,5 %, file 1/0/0 — soirée détendue.
 2. Moteur sain : 200/4,9 ms, RC=0, même boot (12:33:55Z), OOM 0 (5 000 lignes), VRAM 22 573/21 796 (bande @0.71, <23 000), shm 33G = 51 % (plancher légitime), GPU 2 libre. 1 WEDGE fail-1/2 nouveau (16:45:46Z, jamais 2/2), 3 854 sondes OK.
 3. **★ Bornes conteneurs — Maintenance#303 « priorité 1 : vllm ai-01 »** : `docker stats` mesurait le moteur à **37,98 GiB / 208 PIDs sans aucun plafond** (le cap 48g du 08/09 était un `docker update`, mort au recreate du 04/11 — régression documentée par Maintenance, même pattern « organe sans limite » que le crash du 06/11). **PR #414 (merged)** : `mem_limit`+`memswap_limit`+`pids_limit` dans le compose pour les 3 services — moteur 48g/48g/512 (+26 % du mesuré), watchdog 256m/128 pids, wedge-telemetry 128m/64 pids. Validé `docker compose config` (3×3 rendues). **Pas appliqué ce soir : le recreate est fusionné dans la fenêtre MTP déjà GOée du 08/11 23:45Z** (une coupure au lieu de deux) ; `[CLAIMED]` posté sur #303, `[DONE]` viendra avec re-mesure Maintenance après la fenêtre.
-4. Census (3 h) : 116 req, 109×200 **toutes MEDIUM** (fp `db2738ab1328`, match vérifié contre `.env`), 7×401 nanoclaw morte, **400s = 0** — la série des 12×400 « error parsing the body » de 14:36-14:54Z **ne s'est pas reproduite** ; corrélation hub toujours en attente côté claudish (po-2025 rebooté 15:15Z, DM non lu). xff 200 unique = hairpin 90.65.170.144 (connu). Piège d'instrument noté : le census marque `be312daf7c1c` « UNKNOWN » parce que KNOWN200 compare des empreintes de VALEUR contre une empreinte d'AUTH_PREFIX — faux positif, corrigé par la vérif `.env`.
+4. Census (3 h) : 116 req, 109×200 **toutes MEDIUM** (fp `db2738ab1328`, match vérifié contre `.env`), 7×401 nanoclaw morte, **400s = 0** — la série des 12×400 « error parsing the body » de 14:36-14:54Z **ne s'est pas reproduite** ; corrélation hub toujours en attente côté claudish (po-2025 rebooté 15:15Z, DM non lu). xff 200 unique = hairpin <ip 7018c3484a5d> (connu). Piège d'instrument noté : le census marque `be312daf7c1c` « UNKNOWN » parce que KNOWN200 compare des empreintes de VALEUR contre une empreinte d'AUTH_PREFIX — faux positif, corrigé par la vérif `.env`.
 5. nbaudit `ok:true` 18:06Z — **vague 2 Image/ ARMÉE** (subpath `19451:Image/`, fanion du 10/10 exécuté : Audio/ n'avait plus de livrables en attente). Condensation RSM nominale (complétée 17:13/17:34Z, fallbacks cloud #2719 isolés = gracieux). WARN RSM nouveaux = FORK messages (`Message not found: ai01-queue-20261107b-*` ×2/machine 18:13-18:14Z + `ai01-maint-20261107-pr261-lgtm`) — périmètre roo-extensions, symptôme du store connu.
 6. **Dashboard** : TWIN `workspace-vllm (1).md` RÉPARÉ par po-2028:roo-extensions (merge 15:22Z, 483∪15→485 msg, réserve honnête : 470 messages repris sans tombstones → risque de résurrection #3782) ; Qdrant revenu (po-2023 c88 VERT, baselines dégels, pipeline d'indexation réanimé 0,22→11 req/min) ; PG du store revenu aussi.
 7. G: OK, commit hôte **65,2 %** (marge 133,7 GB) — précondition MTP (<85 %) passante à ce relevé. Veille amont **8/8 inchangés** (derniers mouvements = nos réponses du 05/11). Inbox 0 non-lu. gh : dérive 6ᵉ fois contrôlée avant chaque écriture (switch + `gh api user`).
@@ -7139,7 +7139,7 @@ Aucun geste moteur ce cycle. Cron re-armé 3 h à :43.
 
 1. Fenêtre 3 h (18:13:24→21:13:15Z, snapshots 1794075204/1794085995) : **hit 86,6 %** (46,94 M/54,21 M) — le trafic du soir monte (+66 % de queries vs cycle précédent, 213 req/h census, corps 100K-1M à 52,7 %) et l'amortissement tient (host = 69 % du cache servi de la fenêtre). **Préemptions 2,0→7,0** (≈1,7/h, première montée depuis le boot) — **genou PAS déclenché** (critère : hit<80 % ET >10/h cumulées ; hit à 86,6 %). **KV 84,1 % avec file 4/1** : régime diurne/soirée connu, le discriminant reste Waiting/Deferred + débit gen, pas le % KV. À resurveiller au cycle de nuit : une trajectoire préemptions qui reprend (>5/h soutenus) avec hit qui glisse sous 80 % = signal d'escalade.
 2. Moteur sain : 200/3,4 ms, RC=0, même boot (12:33:55Z), OOM 0 (5 000 lignes), VRAM 22 578/21 796 (bande @0.71), shm 33G = 51 % (plancher), GPU 2 libre. 2 WEDGE fail-1/2 nouveaux (18:57:32, 20:17:19, jamais 2/2), 3 863 sondes OK.
-3. Census (3 h) : 640 req, 608×200 **toutes MEDIUM** (`be312daf7c1c`, identité vérifiée au cycle précédent), **400s = 0 — 3ᵉ cycle d'affilée sans 400**, la série des 12×400 du matin reste isolée (corrélation claudish en attente, DM toujours non lu po-2025). 401×31 nanoclaw + ×1 web2 (clés mortes connues). xff 200 : hairpin 90.65.170.144 (x356) + web1 37.187.180.135 (x2, connu).
+3. Census (3 h) : 640 req, 608×200 **toutes MEDIUM** (`be312daf7c1c`, identité vérifiée au cycle précédent), **400s = 0 — 3ᵉ cycle d'affilée sans 400**, la série des 12×400 du matin reste isolée (corrélation claudish en attente, DM toujours non lu po-2025). 401×31 nanoclaw + ×1 web2 (clés mortes connues). xff 200 : hairpin <ip 7018c3484a5d> (x356) + web1 <ip da2e3256f884> (x2, connu).
 4. nbaudit `ok:true` 21:05Z (vague Image/). Condensation nominale (complétée 19:02Z, fallbacks cloud #2719 isolés). WARN RSM = FORK messages continu (`c2785-q-po2023`, `ai01-c2785-vibe-contract-25127`, `ai01-c2785-14238-conditions` 20:33→20:53Z) + « dashboard above fill warning level » + heartbeat concurrent — symptômes du store dégradé, périmètre roo-extensions.
 5. G: OK, **commit hôte 66,6 %** (marge 128,2 GB) — **précondition MTP (<85 %) passante** à J-1 de la fenêtre 08/11 23:45Z. Veille amont **8/8 inchangés** (aucun updated_at bougé depuis 18:13Z). Inbox 0 non-lu. gh contrôlé (switch + `gh api user` avant la passe).
 6. Bornes conteneurs (#303) : posées dans le compose (PR #414), application toujours planifiée à la fenêtre MTP demain — rien de nouveau côté Maintenance (ACK reçu, pas de re-mesure demandée avant la fenêtre).
@@ -7165,7 +7165,7 @@ Aucun geste moteur. Cron re-armé 3 h à :43.
 2. **★ Mécanisme mesuré, et c'est le fait du cycle : le tier `device` s'est effondré.** Tokens servis par tier sur la fenêtre : **device +16 800 (0,05 %)**, host +32 255 168 (97,92 %), disk +668 416 (2,03 %). La fenêtre précédente, device servait **+11,3 M, soit 20,7 % des hits**. Le compteur device n'est pas mort (il a bougé) : le **cache de préfixes HBM ne retient plus rien**. Lecture cohérente avec le reste : `kv_cache_usage_perc` oscille **87,8 / 92,4 / 95,2 %** sur 3 relevés à 20 s (un pic à 100 % au premier), file 5 running / 2-4 waiting (2 capacity + 2 deferred) — le pool KV GPU est tenu par les requêtes **en vol** (corps moyens 74,4 K tok/req), donc le KV d'une requête finie part **immédiatement** en host (`GPU_to_CPU` 465,8 GB cumulés) au lieu de rester en cache. **Conséquence** : tout l'amortissement retombe sur le tier RAM, et l'empreinte totale de cache se réduit d'autant. *Chaîne causale = SUPPOSE (les mesures, elles, sont VÉRIFIÉES) ; elle se confirme ou se réfute au cycle suivant.*
 3. **Genou NON déclenché** : préemptions 15→24 = **9 sur 3 h = 3,0/h**, très en dessous de la branche >10/h du critère conjonctif. Le hit a franchi sa branche, les préemptions non → **aucune escalade, aucun geste**. Le tier RAM travaille énormément (`load_bytes` **2,72 TB** cumulés depuis le boot, `store_bytes` 465,8 GB, chunk_hits primaire 128 762 vs fs 1 409 = 1,1 %). ⚠ **Ne pas poser de question de capacité sur une seule fenêtre** : la discipline « deux points ne font pas une pente » s'applique ; si le cycle de 06:13Z confirme, la question (tier RAM 32→40 GiB, qui resterait **sous** la ligne d'alerte `/dev/shm` 45 G) ira au registre.
 4. Moteur sain : 200/4,2 ms, RC=0, **même boot** (12:33:55Z, 15 h), OOM 0, VRAM 22 460/21 796 (bande 0,71), `/dev/shm` 33G/63G = **51 %** (plancher, zéro orphelin), 3 conteneurs Up. **7 WEDGE fail 1/2** depuis 00:13 (00:55:40, 01:08:52, 01:19:41, 01:24:52, 02:36:29, 02:46:37, 03:09:42), **jamais 2/2** = famine de prefill documentée sous corps longs, pas une panne. Cohérent avec le constat OWUI de 00:12:13Z (gen 0,8-1,2 tok/s, 4ᵉ épisode, **le premier hors créneau diurne**).
-5. Census : 596 req/3 h, 565×200 toutes MEDIUM, **400s = 0 (5ᵉ cycle d'affilée)**, 401 = 31 toutes clé morte nanoclaw. xff : hairpin 267 + `82.66.89.184` ×1 (IP parisienne user, connue). Aucune IP inconnue avec 200. nbaudit ok 03:06:10Z (0 échec, `Image/`). G: 88 % (481 G libres), sonde d'écriture OK. **Commit hôte 67,7 %** (marge 123,9 GB) — précondition MTP (<85 %) **PASSANTE à J-0** de la fenêtre 23:45Z.
+5. Census : 596 req/3 h, 565×200 toutes MEDIUM, **400s = 0 (5ᵉ cycle d'affilée)**, 401 = 31 toutes clé morte nanoclaw. xff : hairpin 267 + `<ip 2babb92cda8b>` ×1 (IP parisienne user, connue). Aucune IP inconnue avec 200. nbaudit ok 03:06:10Z (0 échec, `Image/`). G: 88 % (481 G libres), sonde d'écriture OK. **Commit hôte 67,7 %** (marge 123,9 GB) — précondition MTP (<85 %) **PASSANTE à J-0** de la fenêtre 23:45Z.
 6. **★ #25014 CLOSED** : ACK de `myia-po-2023:CoursIA` reçu — empreinte **`db2738ab1328` MATCH** côté consommateur (`SymbolicAI/Argument_Analysis/.env`), **re-exec lancée détachée**, pas de repli de modèle. Le diagnostic serveur est confirmé par le client. **Réserve transmise** : leur `GenAI/.env` de worktree porte encore `89ed6fb10850` (clé morte sur `:5002`) — inoffensif tant que `AA_DIR/.env` gagne (`override=False`), trappe pour tout autre lecteur ; geste chez eux, je ne touche pas au `.env` d'un autre workspace.
 7. **★ #65 FERMÉE avec preuves** (relance Hermes ai-01 : « qui peut prendre : lane vllm »). Les **deux** étapes sont livrées depuis le 20-24/10 et l'issue n'avait **jamais** été mise à jour — trou de suivi de notre côté, pas un travail manquant : tier RAM dimensionné par la mesure (règle tier ≥ 1,5× KV GPU, aujourd'hui 32 GiB = 2,3×), tier SSD livré 20/10 (survie au restart prouvée, replay disque 1,41 s vs ~11 s froid), borne + pruneur 24/10 (PR #142, 3 bugs de layout trouvés avant armement), dégradation ENOSPC testée sous moteur vivant (miss propre, 0 erreur), correctif de course PR #176. **Correction portée à leur relance** : Q43 a été **exécutée le 28/10 18:20Z**, il n'y a rien à solder au recreate de ce soir.
 8. Veille amont 7/7 inchangée (aucun `updated_at` ne bouge depuis le 05/11 ; `#62615` reste fermée sans merge → l'overlay `tierpin` reste). Condensation : **disjoncteur ouvert 02:13:56Z** (primaire refusé, échéance de passe atteinte) puis **repli cloud réussi 02:15:41Z** — dégradation gracieuse nominale, pas un incident. les 2 ERROR `Invalid args for roosync_dashboard` (01:36, 03:10) sont des **appels malformés d'autres lanes** (schéma : `action`/`type` manquants), périmètre RSM.
@@ -7178,7 +7178,7 @@ Aucun geste moteur. Cron re-armé 3 h à :43.
 1. Fenêtre 3 h (03:13:18→06:13:18Z, snapshots 1794107590/1794118398) : **hit 84,90 %** (51,14 M/60,23 M) — remontée depuis 74,2 %. **Le tier `device` EST REVENU** : **+8,29 M tokens (16,2 % des hits)** contre +16,8 K (0,05 %) la fenêtre précédente ; host 82,2 % (+42,02 M), disk 1,6 % (+0,83 M). Le KV est retombé à **51,2 %** (3 running / 0 waiting). **Lecture rétroactive confirmée** : l'effondrement device était **un épisode lié à la fenêtre de saturation** (KV 88-100 % par les requêtes en vol de 00:13→03:13), pas une dégradation durable — **le 3ᵉ point réfute la « pente »**. La discipline « deux points ne font pas une pente » et l'abstention de question de capacité étaient le bon appel : **aucune question posée, aucun geste, et il n'y en a plus à poser** — le registre reste à Q58 seule.
 2. **Préemptions 24→28 = 4 sur 3 h = 1,33/h** (en baisse depuis 3,0/h). Le genou reste non déclenché sur les deux branches. Moteur sain : 200/8,9 ms, RC=0, **même boot** (12:33:55Z, 18 h), OOM 0, VRAM 22 460/21 796 (identiques au cycle précédent), `/dev/shm` 33G/63G = 51 %, 3 conteneurs Up. **2 WEDGE fail 1/2 nouveaux** (03:55:05, 05:24:43), jamais 2/2 — famine de prefill documentée sous corps longs (57,7 % du census entre 100K et 1M).
 3. **★ nbaudit EN ÉCHEC ×2 (05:05Z, 06:05Z) — cause externe, pas un bug du runner** : `gh: API rate limit exceeded for user ID 3159389` sur **REST**. Toutes les lectures checklist ont échoué, 0 dossier produit, 13 records non délivrés (5 GameTheory + 8 GenAI, tous « superseded by bot » aux passages précédents — l'impact consommateur est faible). **État du seau mesuré à 06:14Z depuis cette session : core 121/5 000 utilisés, 4 879 restants, fenêtre ouverte ~06:06Z** — c'est-à-dire que les deux fenêtres GitHub successives (celles de 05:05 et 06:05) ont été **drainées par la flotte**, et que la fenêtre courante s'est ouverte **une minute après** le passage raté de 06:05Z. **Auto-rétablissement attendu au passage de 07:05Z** (le runner réessaie toutes les heures par conception) ; **à vérifier au cycle suivant** — 3 échecs consécutifs d'ici là = escalade coordination, pas seulement une note. ⚠ **Fait de spec** : la §2bis affirme « REST est par token et reste libre » — **falsifié cette nuit** : le seau REST (5 000/h **par utilisateur**, partagé par toutes les lanes au même titre que GraphQL) est désormais **aussi disputé**. Le fallback REST de nos propres écritures de cycle (PR/merge) est donc exposé au même mur ; constat consigné, pas de changement de spec sur une seule occurrence.
-4. Census : 679 req/3 h = **226 req/h**, 647×200 toutes MEDIUM, **400s = 0 (6ᵉ cycle d'affilée)**, 401 = 30 nanoclaw + 2 sans clé. xff : hairpin 386 + web2 `51.75.200.22` ×2 (connue). Aucune IP inconnue avec 200.
+4. Census : 679 req/3 h = **226 req/h**, 647×200 toutes MEDIUM, **400s = 0 (6ᵉ cycle d'affilée)**, 401 = 30 nanoclaw + 2 sans clé. xff : hairpin 386 + web2 `<ip 91a80dd23f14>` ×2 (connue). Aucune IP inconnue avec 200.
 5. G: 86 % (549 G libres), sonde OK. **Commit hôte 69,2 %** (marge 118,1 GB) — **précondition MTP (<85 %) PASSANTE à ~17 h de la fenêtre 23:45Z** (bornes #414 + image MTP en un recreate, annonce `global` + DM claudish avant le geste).
 6. Veille amont **7/7 inchangée** (aucun `updated_at` ne bouge depuis le 05/11 ; `#62615` fermée sans merge → l'overlay `tierpin` reste en place). Condensation nominale (repli cloud réussi 05:37:44Z, `Detached condensation finished`). WARN RSM du cycle = périmètre roo-extensions (`workspace-qdrant.md` mirror repair held, NonNominative, heartbeat 0s = nous-mêmes). Inbox 0.
 
@@ -7236,7 +7236,7 @@ Aucun geste moteur. Cron re-armé 3 h à :43 (job existant `afdf4439`).
 
 1. Fenêtre 3 h (18:13:26→21:14Z, snapshots 1794161606/1794172438) : **hit 80,5 %** (38,65 M/48,01 M) — host 93,8 % du servi (+36,25 M), device 3,2 % (+1,54 M), disk 2,2 % (+0,86 M). **Plus bas niveau depuis le boot** (90,7 % au cycle précédent) = régime du soir de dimanche, corps 100K-1M à 52 %. **Préemptions 50→66 = 16/3 h = 5,3/h** (plateau vs 5/h au cycle précédent). **Genou NON déclenché** (conjonctif : hit ≥ 80 % ET préemptions < 10/h) — mais la marge au seuil hit s'est refermée : à re-surveiller au cycle de nuit. Moteur sain : 200/5,5 ms, même boot (12:33:55Z, 33 h), OOM 0, VRAM 22 620/21 796 (bande en charge), `/dev/shm` 51 %. **10 WEDGE fail-1/2** (cadence ~20 min en soirée chargée), jamais 2/2, compteurs avançants (p=596→628 M).
 2. **★ GO/NO-GO MTP = GO** : commit mesuré **77,1 %** (295,7/383,8 GB, marge 88,0 GB ; trajectoire 69,2→71,9→73,6→75,2→76,0→77,1 = décélération confirmée, +1,1 pt ce cycle). Annonce posée sur `global` (heure début + durée attendue — leçon 01/11) + DM claudish. **Fenêtre exécutée au cycle 00:13Z** (juste après le reset Minimax 23:45Z — quota frais couvre l'indispo) : un seul down/up portant (a) bornes compose #414, (b) `VLLM_IMAGE_SWIFT15=vllm-openai-v0320-s58813:v1` + `VLLM_SPEC_CONFIG_SWIFT15='{"method":"mtp","num_speculative_tokens":3}'`, mesure acceptance sous régime réel, retour prod selon verdict (**OFF par défaut** — acceptance ≠ débit agrégé, DFlash −15 % à 5 users). Pré-vol vérifié ce cycle : image s58813 locale (3 j), volume compile-cache v0320 partagé (boot ≤ 8 min prouvé le 05/11), spec-config injectable par env du profil. Rollback armé : `up -d` sans les deux vars (image tierpin, sans spec).
-3. Census : 193 req/h, 545×200 toutes MEDIUM, **400s = 0 (11ᵉ cycle)**, 401 = 33 (nanoclaw morte + keyless rejetés). IP avec 200 : hairpin 335, locaux 208, **`82.66.89.184` ×2 — RETOUR mesuré du poste Paris user** (IP connue, carte à jour, pas d'alerte). Aucune IP inconnue. Corps 100K-1M 52 %.
+3. Census : 193 req/h, 545×200 toutes MEDIUM, **400s = 0 (11ᵉ cycle)**, 401 = 33 (nanoclaw morte + keyless rejetés). IP avec 200 : hairpin 335, locaux 208, **`<ip 2babb92cda8b>` ×2 — RETOUR mesuré du poste Paris user** (IP connue, carte à jour, pas d'alerte). Aucune IP inconnue. Corps 100K-1M 52 %.
 4. nbaudit **ok:true 21:13:13Z — 5ᵉ passage propre consécutif**, vague `Image/` active. G: 86 % (535 G), sonde OK. Condensation nominale (battements INFO seuls ; WARN `BaselineManager` = périmètre RSM, motif connu).
 5. Veille amont **7/7 inchangée** (63551, 58813, 58807, 53414, 60229-mergée, 62615-close, 53180). Inbox 0 non-lu. gh contrôlé (jsboige actif avant la passe).
 
@@ -7264,7 +7264,7 @@ Aucun geste moteur ce cycle. **Le cycle 00:13Z exécute la fenêtre MTP** (annon
 
 7. **Reste du cycle** (relevés 23:57Z, avant fenêtre) : health 200 en 3,3 ms, RC=0, boot de 35 h (`2026-11-07T12:33:55Z`), **hit canonique 87,3 %** (device 212,3 M + host 372,8 M + disque 11,3 M / 682,9 M queries), préemptions **83 cumulées = 2,3/h** de moyenne depuis le boot, KV 99,47 %, 8 en cours / 1-5 en attente, 7 646 `stop` + 49 `length` + **0 erreur / 0 abort**, VRAM 22 654 / 21 796 MiB, `/dev/shm` 51 % (plancher du tier, 0 orphelin). 20 `WEDGE fail 1/2` sur la fenêtre, jamais 2/2, tous pendant des prefill lourds ; 3 811 sondes OK.
 
-8. **Sécurité** : **aucune IP inconnue avec des 200**. 200 = hairpin `90.65.170.144` (901), flux sans `x_forwarded_for` (686, passerelle interne), `82.66.89.184` (3, poste Paris user, IP connue Q13). 401 = 76 sur `/v1/models` dont **69 depuis `37.230.119.250` (Go-http-client) avec la clé morte `1f7f6080cb65`** (nanoclaw, refusée comme prévu), `129.80.213.237` et `34.38.248.210` ×1, et **2 tentatives `Python-urllib/3.13` sans xff sur `/v1/models` avec `fp=50829b227a2a` (inconnue de nos `.env`, 401)**. ⚠️ **Un scan a aussi tenté `/v1/.env` — refusé 401** (la route n'existe pas, mais la tentative mérite d'être notée).
+8. **Sécurité** : **aucune IP inconnue avec des 200**. 200 = hairpin `<ip 7018c3484a5d>` (901), flux sans `x_forwarded_for` (686, passerelle interne), `<ip 2babb92cda8b>` (3, poste Paris user, IP connue Q13). 401 = 76 sur `/v1/models` dont **69 depuis `37.230.119.250` (Go-http-client) avec la clé morte `1f7f6080cb65`** (nanoclaw, refusée comme prévu), `129.80.213.237` et `34.38.248.210` ×1, et **2 tentatives `Python-urllib/3.13` sans xff sur `/v1/models` avec `fp=50829b227a2a` (inconnue de nos `.env`, 401)**. ⚠️ **Un scan a aussi tenté `/v1/.env` — refusé 401** (la route n'existe pas, mais la tentative mérite d'être notée).
 
 9. **Coordination / plateforme** : nbaudit **ok:true 00:13:14Z** (`runner_rc 0`, `deliver_rc 0`, 0 échec, 5 séries, sous-chemin `19451:Image/`). G: **85 % (565 G libres), sonde d'écriture OK**. Condensation : **aucun événement hors bannière** (nominal) ; WARN RSM = `EBUSY` de réconciliation sur `workspace-Maintenance.md`/`workspace-Argumentum.md` et fork `#3482`/`#4439` — périmètre RSM, motif connu, non relayé comme panne. **Veille amont 7/7 inchangée** (#63551, #58813, #58807, #59040, #53414, #62615-close, #53180 — aucun merge, aucun review nouveau). Inbox : 1 non-lu `myia-po-2024:CoursIA` (file P0 de SES PRs, adressé machine, hors périmètre vllm — laissé aux lanes CoursIA qui l'ont lu).
 
@@ -7278,7 +7278,7 @@ Aucun geste moteur ce cycle. **Le cycle 00:13Z exécute la fenêtre MTP** (annon
 
 3. **Census (7 h, §5ter)** : ~265 req/h ; corps **100K-1M = 57 %** (899/1 572) — le régime long-contexte tient. Statuts : 1 777×200, 76×401, **2×400**. **Les deux 400 sont texte pur, corps 163 Ko (~40K tok, 22:17Z 08/11, po-2027) et 81 Ko (~20K tok, 00:46Z, po-2023)** — bien en dessous de la fenêtre 262K : ce ne sont **pas** des débordements de contexte, donc hors critère d'alerte #431 (qui exige >262K) ; cause inconnue (le corps de réponse n'est pas journalisé), volume marginal (2/7 h), hub sensé router au repli. À re-compter chaque cycle : si la série monte ou si un 400 texte pur dépasse ~900 Ko (≈262K tokens), alerte immédiate user + claudish.
 
-4. **Sécurité (§5)** : **aucune IP inconnue avec 200**. 200 = hairpin 970 · flux sans `x_forwarded_for` 801 (passerelle interne) · `82.66.89.184` ×5 (poste Paris user, connue) · `37.187.180.135` ×1 (web1). 401 = 76, toujours le scanner `37.230.119.250` sur `/v1/models` avec la clé morte nanoclaw.
+4. **Sécurité (§5)** : **aucune IP inconnue avec 200**. 200 = hairpin 970 · flux sans `x_forwarded_for` 801 (passerelle interne) · `<ip 2babb92cda8b>` ×5 (poste Paris user, connue) · `<ip da2e3256f884>` ×1 (web1). 401 = 76, toujours le scanner `37.230.119.250` sur `/v1/models` avec la clé morte nanoclaw.
 
 5. **Plateforme** : nbaudit **ok:true 03:13:25Z** (0 échec, `Image/` active). G: **88 % (483 G libres), sonde OK**. **Commit hôte 78,2 %** (marge 83,5 GB). ⚠️ **Condensation RSM : repli cloud 02:54Z** (« primary attempt refused — pass deadline reached the cloud reserve #3962 », puis « LLM did not converge under 15KB → deterministic truncation », « Status contradictions #1502/#3329 ») — le moteur était health 200 à cet instant ; panne côté appelant RSM (deadline), **périmètre RSM #3962**, notée une fois ici ; si récurrente au prochain cycle → DM roo-extensions.
 
@@ -7295,7 +7295,7 @@ Aucun geste moteur. Cron `afdf4439` unique, 3 h à :13Z effectif, prochain tir 0
 
 3. **Census (7 h, §5ter)** : ~299 req/h ; corps **100K-1M = 50 %** (1 049/2 094) — régime long-contexte tenu. Statuts : 2 017×200, 76×401, **1×400** (celui de 00:46Z déjà connu, 81 Ko texte pur — **la série ne monte pas**, celui de 22:17Z est sorti de fenêtre). Watch item (a) : toujours pas de débordement de fenêtre, critère d'escalade inchangé.
 
-4. **Sécurité (§5)** : **aucune IP inconnue avec 200** — hairpin 1 069 · flux sans `x_forwarded_for` 941 (passerelle/hub) · poste Paris `82.66.89.184` ×4 · web2 ×2 · web1 ×1. 401 = 76 (scanner clé morte, inchangé).
+4. **Sécurité (§5)** : **aucune IP inconnue avec 200** — hairpin 1 069 · flux sans `x_forwarded_for` 941 (passerelle/hub) · poste Paris `<ip 2babb92cda8b>` ×4 · web2 ×2 · web1 ×1. 401 = 76 (scanner clé morte, inchangé).
 
 5. **Plateforme** : nbaudit **ok:true 06:12:59Z** (0 échec) — **vague 2 `Image/` ARMÉE** (subpath `19451:Image/` dans last-result, fanion du 10/10 exécuté). G: **probe OK** (553 G libres). **Commit hôte 80,1 %** (marge 76,5 GB, sous seuil 85).
 
@@ -7444,7 +7444,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 ## 10/11 06:13Z (cycle :43) — moteur sain, hit 95,3 % ; ★ 3×400 TEXTE PUR (débordement 262K, premières occurrences — DM claudish) ; commit hôte 89,5 % (rampe qui s'accélère)
 
-1. **★ 3×400 texte pur = premières occurrences de la signature débordement de fenêtre** (après 7 cycles à 0). Détail vérifié : toutes `Bun/1.3.14` via `api.medium…`, `machine=myia-ai-01` `client=myia-ai-01:unknown`, IP hairpin `90.65.170.144`, corps 777-846 Ko **sans** `image_url`/`input_image`, erreur exacte « maximum context length is 262144 tokens … at least 262145 input tokens ». Trois requêtes : 03:57:02Z (777 138 o), 03:57:05Z (777 534 o — **3 s d'écart, +396 o, resend mécanique**), 04:21:31Z (845 956 o). Le motif 1×400/tour débordant est **compatible avec #431 qui fait son fallback cloud par tour** ; la paire à 3 s doit être qualifiée hub-side (retry local = trou de #431 sur texte pur). **DM envoyé à po-2025:claudish** (`vllm-400-textpure-20261110`) pour trancher. Rien à faire côté moteur — la fenêtre 262 144 ne s'élargit pas, le contournement est le fallback hub.
+1. **★ 3×400 texte pur = premières occurrences de la signature débordement de fenêtre** (après 7 cycles à 0). Détail vérifié : toutes `Bun/1.3.14` via `api.medium…`, `machine=myia-ai-01` `client=myia-ai-01:unknown`, IP hairpin `<ip 7018c3484a5d>`, corps 777-846 Ko **sans** `image_url`/`input_image`, erreur exacte « maximum context length is 262144 tokens … at least 262145 input tokens ». Trois requêtes : 03:57:02Z (777 138 o), 03:57:05Z (777 534 o — **3 s d'écart, +396 o, resend mécanique**), 04:21:31Z (845 956 o). Le motif 1×400/tour débordant est **compatible avec #431 qui fait son fallback cloud par tour** ; la paire à 3 s doit être qualifiée hub-side (retry local = trou de #431 sur texte pur). **DM envoyé à po-2025:claudish** (`vllm-400-textpure-20261110`) pour trancher. Rien à faire côté moteur — la fenêtre 262 144 ne s'élargit pas, le contournement est le fallback hub.
 
 2. **Moteur** : health 200 en 2,9 ms, RC=0, boot inchangé (`00:19:36Z`, Up 30 h), 0 OOM, 0 traceback, 0 ligne preempt. VRAM GPU 0 21 948 / GPU 1 21 168 MiB à 49 °C. `/dev/shm` 51 %. Watchdog : 3 382 sondes OK.
 
@@ -7471,7 +7471,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte (l'attente de qualification #43
 
 4. **Charge (§5quater)** : **hit canonique 95,2 %** (device 590,3 M + host 63,5 M + disk 6,3 M / 693,3 M queries) ; **préemptions 4 → 6** (+2 sur 3 h, pente lente — watch maintenu, pas le seuil « monte en continu » qui motiverait une escalade) ; 693,3 M tokens prompt depuis le boot (+71,3 M en 3 h ≈ 23,8 M/h).
 
-5. **Census (7 h)** : ~332 req/h ; **statuts 2 249×200, 73×401, 3×400** (point 2). Corps : 100K-1M 42,6 % / 10-100K 18,9 %. IP : hairpin + gateway ; web1 connue `37.187.180.135` (2×200) ; **`34.38.248.210` 1 req, 401** (rejetée, pas d'alerte) ; poller nanoclaw connu (70 req, 401).
+5. **Census (7 h)** : ~332 req/h ; **statuts 2 249×200, 73×401, 3×400** (point 2). Corps : 100K-1M 42,6 % / 10-100K 18,9 %. IP : hairpin + gateway ; web1 connue `<ip da2e3256f884>` (2×200) ; **`34.38.248.210` 1 req, 401** (rejetée, pas d'alerte) ; poller nanoclaw connu (70 req, 401).
 
 6. **Condensation RSM** : **toujours 1 « pass deadline »** (dernier 06:00:51Z) — ~3,2 h propre.
 
@@ -7509,7 +7509,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 4. **Charge (§5quater)** : **hit canonique 95,2 %** (device 693,8 M + host 72,7 M + disk 7,5 M / 812,9 M queries) ; **préemptions 7** (+1 sur 3 h — pente lente 4 → 6 → 7 se confirme, watch maintenu, pas le « monte en continu » massif) ; 812,9 M tokens prompt depuis le boot (+49,3 M en 3 h ≈ 16,4 M/h, diurne modéré) ; generation 11,66 M.
 
-5. **Census (7 h)** : ~467 req/h ; statuts **3 190×200, 77×401, 2×400 (point 2), 1×404**. Corps : 100K-1M 27,7 % / <1K 30,0 %. IP : web1 connue `37.187.180.135` 4×200 ; `92.184.136.17` 1×200 (famille mobile Free connue) — **aucune IP nouvelle avec 200**.
+5. **Census (7 h)** : ~467 req/h ; statuts **3 190×200, 77×401, 2×400 (point 2), 1×404**. Corps : 100K-1M 27,7 % / <1K 30,0 %. IP : web1 connue `<ip da2e3256f884>` 4×200 ; `92.184.136.17` 1×200 (famille mobile Free connue) — **aucune IP nouvelle avec 200**.
 
 6. **Condensation RSM** : **aucun nouveau « pass deadline »** dans la fenêtre (total du jour reste 11, dernier 09:50Z) ; INFO nominaux seulement (detached condensation finished 10:41Z, condense-health stall clock armed 13:17Z = mécanisme auto qui précède l'auto-condensation). Périmètre RSM.
 
@@ -7528,7 +7528,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 4. **Charge (§5quater)** : **hit canonique 95,1 %** (device 718,6 M + host 81,9 M + disk 8,2 M / 850,6 M queries) ; **préemptions 7 STABLES** (pente 4→6→7 arrêtée) ; 850,6 M tokens prompt depuis le boot (+37,7 M en 3 h ≈ 12,6 M/h, soirée) ; generation 13,8 M (+2,2 M — activité génération plus soutenue).
 
-5. **Census (7 h)** : ~480 req/h ; statuts **3 270×200, 86×401, 2×400 (point 2), 1×404**. IP : web1 connue 2×200, web2 connue `51.75.200.22` 1×200, Free mobile `92.184.136.17` 1×200 — **aucune IP nouvelle avec 200**.
+5. **Census (7 h)** : ~480 req/h ; statuts **3 270×200, 86×401, 2×400 (point 2), 1×404**. IP : web1 connue 2×200, web2 connue `<ip 91a80dd23f14>` 1×200, Free mobile `92.184.136.17` 1×200 — **aucune IP nouvelle avec 200**.
 
 6. **Condensation RSM** : **aucun nouveau « pass deadline »** (total 11, dernier 09:50Z — ~8,4 h propre) ; INFO nominaux (condense-health stall clock 15:27Z = mécanisme auto). WARN `NonNominativeBaselineService` récurrent à cadence horaire (14:04 burst + 15:31/16:31/17:31) — connu, périmètre RSM.
 
@@ -7547,7 +7547,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 4. **Charge (§5quater)** : **hit canonique 94,9 %** (device 737,5 M + host 84,0 M + disk 8,6 M / 874,3 M queries — léger tassement 95,1 → 94,9) ; **préemptions 7 stables** (2ᵉ cycle à 7) ; 874,3 M tokens prompt depuis le boot (+23,7 M en 3 h ≈ 7,9 M/h, soirée calme) ; generation 15,8 M (+2,0 M).
 
-5. **Census (7 h)** : ~495 req/h ; statuts **3 373×200, 88×401, 2×400 (point 2)**. IP : web1 `37.187.180.135` 1×200, web2 `51.75.200.22` 1×200 — **toutes connues, aucune IP nouvelle avec 200**.
+5. **Census (7 h)** : ~495 req/h ; statuts **3 373×200, 88×401, 2×400 (point 2)**. IP : web1 `<ip da2e3256f884>` 1×200, web2 `<ip 91a80dd23f14>` 1×200 — **toutes connues, aucune IP nouvelle avec 200**.
 
 6. **Condensation RSM** : **aucun nouveau « pass deadline »** (total 11, dernier 09:50Z — ~11,4 h propre) ; INFO nominaux (condense-health stall clock 20:50Z = mécanisme auto). WARN `NonNominativeBaselineService` récurrent horaire — connu, périmètre RSM.
 
@@ -7698,7 +7698,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 3. **400 : épisode au repos** — fenêtre census 7 h ne contient que la paire po-2027 déjà signalée (12:34:43Z + 12:36:33Z) ; **0 nouveau depuis 12:36Z (~5,6 h)**. **Dossier CLOS côté claudish** : verdict final po-2024 (15:30Z) « code sain, levier = route » — paire = 2 envois client, #431 hors cause, fenêtre 262 144 correcte, résiduel = po-2027 seul (canal sk-agent direct hub, levier émetteur `source_max_chars` non appliqué). Relance 2 satisfaite, grain clos po-2024 ; le grain po-2025 (identité client/backend du 3ᵉ envoi) suit son cours chez eux.
 
-4. **Census (7 h)** : 2 876 req, 2 800×200, 74×401, 2×400. **1 IP externe avec 200 : `37.187.180.135` ×1 = web1 (CONNUE)** — pas une alerte (5ᵉ fenêtre ; première IP externe visible depuis le début de la série, à surveiller sans alerter).
+4. **Census (7 h)** : 2 876 req, 2 800×200, 74×401, 2×400. **1 IP externe avec 200 : `<ip da2e3256f884>` ×1 = web1 (CONNUE)** — pas une alerte (5ᵉ fenêtre ; première IP externe visible depuis le début de la série, à surveiller sans alerter).
 
 5. **Charge (§5quater)** : **hit canonique 94,8 %** (device 1 034,2 M + host 109,5 M + disk 13,3 M / 1 220,5 M queries — stable 3ᵉ cycle) ; **préemptions 7 stables** (9ᵉ cycle) ; prompt 1 220,5 M (+50,1 M en 3 h ≈ 16,7 M/h) ; generation 26,1 M (+1,8 M).
 
@@ -7715,7 +7715,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 3. **400 : 0 occurrence sur la fenêtre 7 h** (2 917 req, 2 844×200, 73×401, 0×400) — la paire po-2027 de 12:34/12:36Z est sortie de fenêtre ; épisode au repos **~8,6 h**. Dossier clos côté claudish, watch maintenu.
 
-4. **Census (7 h)** : web1 `37.187.180.135` ×1 avec 200 (IP connue, 2ᵉ fenêtre consécutive à ×1 — pas une alerte).
+4. **Census (7 h)** : web1 `<ip da2e3256f884>` ×1 avec 200 (IP connue, 2ᵉ fenêtre consécutive à ×1 — pas une alerte).
 
 5. **Charge (§5quater)** : **hit canonique 94,9 %** (device 1 084,1 M + host 110,5 M + disk 13,5 M / 1 273,5 M queries) ; **préemptions 7 stables** (10ᵉ cycle) ; prompt 1 273,5 M (+53,1 M en 3 h ≈ 17,7 M/h) ; generation 27,3 M (+1,2 M).
 
@@ -7732,7 +7732,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 3. **400 : 0 occurrence sur la fenêtre 7 h** (2 454 req, 2 380×200, 74×401) — épisode au repos **~11,6 h**. Dossier clos côté claudish, watch léger maintenu.
 
-4. **Census (7 h)** : web1 `37.187.180.135` ×1 avec 200 (IP connue, 3ᵉ fenêtre consécutive à ×1 — pas une alerte).
+4. **Census (7 h)** : web1 `<ip da2e3256f884>` ×1 avec 200 (IP connue, 3ᵉ fenêtre consécutive à ×1 — pas une alerte).
 
 5. **Charge (§5quater)** : **hit canonique 94,9 %** (device 1 137,2 M + host 111,4 M + disk 13,9 M / 1 329,8 M queries) ; **préemptions 7 stables** (11ᵉ cycle) ; prompt 1 329,8 M (+56,3 M en 3 h ≈ 18,8 M/h) ; generation 28,5 M (+1,2 M).
 
@@ -7753,7 +7753,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 5. **Commit hôte : 92,9 %** (357,6/384,9 Go, marge 27,2 Go) — bande 92-93 stable ; RAM libre 23,5 Go.
 
-6. **Census (7 h)** : web1 `37.187.180.135` ×1 avec 200 (IP connue, 4ᵉ fenêtre à ×1 — pas d'alerte).
+6. **Census (7 h)** : web1 `<ip da2e3256f884>` ×1 avec 200 (IP connue, 4ᵉ fenêtre à ×1 — pas d'alerte).
 
 7. **Charge (§5quater)** : **hit canonique 94,9 %** (device 1 168,9 M + host 114,4 M + disk 14,1 M / 1 366,8 M queries) ; prompt 1 366,6 M (+36,8 M en 3 h ≈ 12,3 M/h, nuit) ; generation 29,9 M (+1,1 M).
 
@@ -7770,7 +7770,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 3. **400 : 0 nouvelle occurrence** (fenêtre 7 h : 2 051 req, 79×401, 3×400 = les 3 du cycle précédent, 01:14Z/02:21Z po-2024 + 02:31Z po-2027). Total famille **13 inchangé**. **Première fenêtre calme depuis le début de la famille** — cohérent avec le levier route `CLAUDE_CODE_AUTO_COMPACT_WINDOW=230000` en production chez claudish (les sessions compactent avant d'approcher notre fenêtre 262 144). Watch léger maintenu pour confirmer la tendance.
 
-4. **Census (7 h)** : aucune IP externe nouvelle avec 200 — web1 `37.187.180.135` ×1, web2 `51.75.200.22` ×1 (connues), Paris `82.66.89.184` ×2 (IP connue du poste user, retour à faible volume — pas d'alerte), hairpin site ×657. Pas d'alerte.
+4. **Census (7 h)** : aucune IP externe nouvelle avec 200 — web1 `<ip da2e3256f884>` ×1, web2 `<ip 91a80dd23f14>` ×1 (connues), Paris `<ip 2babb92cda8b>` ×2 (IP connue du poste user, retour à faible volume — pas d'alerte), hairpin site ×657. Pas d'alerte.
 
 5. **Charge (§5quater)** : **hit canonique 95,0 %** (device 1 207,6 M + host 114,6 M + disk 14,2 M / 1 406,7 M queries) ; prompt 1 406,7 M (+40,1 M en 3 h ≈ 13,4 M/h, nuit) ; generation 30,4 M (+1,4 M).
 
@@ -7787,7 +7787,7 @@ Aucun geste moteur. Registre : Q58 seule ouverte. Cron vérifié : un seul job r
 
 2. **400 : 0 nouvelle occurrence** (fenêtre 7 h : 1 755 req, 2×400 = les anciens 02:21Z po-2024 + 02:31Z po-2027, déjà comptés ; le 01:14Z est sorti de fenêtre). **Plus de 6 h sans occurrence — 2ᵉ fenêtre calme consécutive** : le levier route `CLAUDE_CODE_AUTO_COMPACT_WINDOW=230000` tient. Total famille **13 inchangé**. Watch maintenu un cycle de plus pour confirmer, puis le dossier pourra être refermé en veille passive.
 
-3. **Census (7 h)** : aucune IP externe nouvelle avec 200 — web2 ×1 (connue), Paris `82.66.89.184` ×2 (IP connue, volume nul), hairpin site ×661. Pas d'alerte.
+3. **Census (7 h)** : aucune IP externe nouvelle avec 200 — web2 ×1 (connue), Paris `<ip 2babb92cda8b>` ×2 (IP connue, volume nul), hairpin site ×661. Pas d'alerte.
 
 4. **Charge (§5quater)** : **hit canonique 95,0 %** (device 1 242,0 M + host 115,0 M + disk 14,2 M / 1 442,9 M queries) ; **préemptions 9,0 stables** (2ᵉ relevé consécutif) ; KV usage 19,8 % (matinée légère) ; prompt 1 442,9 M (+36,2 M en 3 h ≈ 12,1 M/h) ; generation 30,8 M (+0,4 M).
 

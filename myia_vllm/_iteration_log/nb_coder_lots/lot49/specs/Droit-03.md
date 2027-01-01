@@ -49,8 +49,8 @@ silencieuse **imprime quand même**. Les règles suivantes sont **impératives**
 
 - **Cellule silencieuse = sortie VIDE.** Une cellule listée ci-dessous ne contient
   **aucune** instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni
-  `dbg!`, ni `format!` destiné à être affiché. Sa sortie est **vide, à l'identique** de la
-  cellule source dont elle reprend la place — zéro caractère, pas une ligne de plus.
+  `dbg!`, ni `format!` destiné à être affiché. Sa sortie est **vide** — zéro caractère, pas une ligne
+  de plus — alors que la cellule source affiche des données : elles sont citées dans la note qui précède.
 - **La note markdown qui précède la cellule silencieuse porte les données.** Tout ce que
   la source AFFICHE dans une cellule silencieuse est cité — **en entier** — dans la note
   markdown immédiatement précédente : tous les nombres, l'empreinte, la liste complète des
@@ -75,7 +75,7 @@ Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, lig
 
 | Cellule (source) | Grandeur comparée | Tolérance | Comparé à |
 |---|---|---|---|
-| 3 | localisation de l'organe natif `argumentation_lib/_atms_core.py` dans le dépôt | cellule non comparable cote Rust : le jumeau Rust ne lit pas le depot | non comparee : le jumeau Rust cite l'organe dans la note markdown qui precede la cellule et n imprime rien |
+| 3 | localisation de l'organe natif `argumentation_lib/_atms_core.py` dans le dépôt | cellule à contrat d'invariants côté Rust : le jumeau Rust ne lit pas le dépôt | invariants, pas le commité : la cellule Rust garde une sortie vide (zéro caractère) ; l'organe (`_atms_core.py`) est cité dans la note markdown qui précède la cellule |
 Dépendances mesurées : sys, pathlib, fractions (organe `_atms_core.py` de la serie ArgumentAnalysis)
 
 ---

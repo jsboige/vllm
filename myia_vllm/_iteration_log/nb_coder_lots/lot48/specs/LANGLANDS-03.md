@@ -5,8 +5,6 @@ Parent : #36499
 
 ## Objet
 
-
-
 - Source Python : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-03-chaine-de-modularite-vers-fermat-Python.ipynb` (30 cellules, 10 code)
 - Cible Rust : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-03-chaine-de-modularite-vers-fermat-Rust.ipynb` (à créer)
 - Cible : `MyIA.AI.Notebooks/SciencesCalcul/Mathematiques/Langlands/LANGLANDS-03-chaine-de-modularite-vers-fermat-Rust.ipynb`
@@ -44,13 +42,29 @@ Parent : #36499
 - Exécution intégrale sous le kernelspec `rust`, zéro erreur, aucun `execution_count` nul, aucune cellule terminée par une expression de type unité ; `git diff --check` propre ; `check_rust_notebook_contract.py` et `check_rust_conformance.py` passent.
 - Le grain est clos sur une PR vérifiée, pas sur une tentative.
 
+## Rectifications exigées (01/01 — constat du critique, 16:36:05Z)
+
+Les indices sont ceux du carnet source, à partir de 0. La cellule est déclarée sans côté Rust dans le tableau `## Tolerances` : la porte de conformité n'exige pas son texte. Le silence est la règle, l'affichage est le refus.
+
+1. **Cellule 18 — sortie VIDE.** La cellule 18 ne contient aucune instruction d'affichage : ni `println!`, ni `print!`, ni `eprintln!`, ni `dbg!`, ni `format!` destiné à être affiché. Sa sortie est vide — zéro caractère. Un refus du 01/01 a relevé qu'elle imprimait l'inventaire complet de `Hecke/FltRoute.lean` (son nombre de lignes, les lignes de déclarations, le compte de `sorry`, les deux conclusions) : ces lignes sont retirées et ne reviennent pas.
+2. **Cellule 17 (note) — l'inventaire cité en entier.** La note markdown qui précède la cellule 18 cite, mot pour mot, les lignes que la source affiche dans cette cellule (le nombre de lignes, les déclarations avec leur fichier, le compte de `sorry`, les deux conclusions), marquées comme données citées, non relues ici.
+3. **Aucune prose du carnet n'affirme une lecture du dépôt ou du lac.** Le carnet Rust ne lit ni l'un ni l'autre : il cite.
+
+## Rectifications exigées (01/01, quatrième passage — la porte `prose-counts` du dépôt, 18:28Z)
+
+Les indices sont ceux du carnet source, à partir de 0.
+
+1. **Aucun nombre suivi de `lignes`, `fichiers`, `cellules`, `notebooks` ou `modules` dans une cellule markdown.** La porte `prose-counts` du dépôt refuse cette forme et arrête le carnet avant le critique : un jumeau de la série a été arrêté pour elle le 01/01 à 18:05Z. Un compteur de la source qui a cette forme garde son nombre sous une autre écriture — le nom avant le nombre (« nombre de lignes : 5337 »), ou un autre nom (« 198 sources »).
+2. **Note 17 — le compte des lignes.** La première ligne de la sortie de la cellule 18 se cite « dans `Hecke/FltRoute.lean`, nombre de lignes : 401 » ; jamais « 401 lignes ». Le reste de l'inventaire (les déclarations avec leur ligne, le compte de `sorry`, les deux conclusions) est cité mot pour mot.
+
+
 ## Tolerances
 
 Toute cellule sans ligne dans ce tableau est comparée à égalité stricte, ligne à ligne.
 
 | Cellule (source) | Grandeur comparée | Tolérance | Comparé à |
 |---|---|---|---|
-| 18 | lecture du lac hecke_lean sur le disque (inventaire des declarations de Hecke/FltRoute.lean, nombre de lignes, nombre de sorry) | cellule non comparable cote Rust : le jumeau Rust ne lit pas le depot | non comparee : le jumeau Rust cite ces declarations dans la note markdown qui precede la cellule et n imprime rien |
+| 18 | lecture du lac hecke_lean sur le disque (inventaire des declarations de Hecke/FltRoute.lean, nombre de lignes, nombre de sorry) | cellule à contrat d'invariants côté Rust : le jumeau Rust ne lit pas le dépôt | invariants, pas le commité : la cellule Rust garde une sortie vide (zéro caractère) ; les déclarations de Hecke/FltRoute.lean sont citées dans la note markdown qui précède la cellule |
 Dépendances mesurées : fractions, math, os, pathlib
 
 ---

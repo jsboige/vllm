@@ -1,0 +1,9 @@
+=== the four lines deposited at 18:42:25Z (pending.jsonl)
+no line to read
+exit=2
+=== the line deposited at 18:31:12Z (wrong donor), read by the same tool
+scheduler loader: 1/1 line(s) accepted, sha256=a6bba1f6af97
+tree: D:/CoursIA origin/main = 8b9ce39eb4
+REFUS #36458 RAG-04b-Tokenisateurs-Compares-Rust.ipynb: meta-from-not-found: --meta-from MyIA.AI.Notebooks/SemanticKernel/SemanticKernel-00-Environnement-Rust.ipynb is absent from origin/main (the created notebook inherits its kernelspec and language_info)
+0/1 line(s) pass, 1 refusal(s)
+exit=1
