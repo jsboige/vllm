@@ -264,7 +264,11 @@ def main():
                 break
             time.sleep(10)
         sides[name] = state
-    rc, wtxt = docker("logs", "--tail", "4000", a.watchdog)  # the banner is the first line of the run
+    # The banner is printed once, at the start of the watchdog run: a tail of 4000 lines
+    # covers about five hours of probes, so it misses it on a container up for more than
+    # a day (measured 01/01 16:51Z: 20 672 lines, banner out of the window, gate FAIL
+    # while both sidecars were running and the watchdog was probing OK). Search wide.
+    rc, wtxt = docker("logs", "--tail", "200000", a.watchdog)
     banner = next((l for l in wtxt.splitlines() if "Watchdog v" in l), "") if rc == 0 else ""
     g["sidecars"] = {"pass": all(v == "running" for v in sides.values()) and any(f"Watchdog v6.{n} for Muse Glimmer" in banner for n in (3, 4)),
                      "states": sides, "watchdog_banner": banner[:110]}

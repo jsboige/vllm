@@ -117,6 +117,8 @@ Rust d'abord ; le gel des carnets C# neufs est levé depuis le 25/12 (≈ 09:57Z
 
 Avant toute fenêtre : `bash -n` seul ; essai avec le drapeau `DRY` ; filet de restauration planifié **armé et vérifié** (un `TaskStop` tue le `trap`) ; marge mémoire mesurée **avant** d'abaisser la prod ; annonce avec un départ ≥ 15 min plus tard. Un gros téléchargement s'annonce (coût réseau pour le site) et passe par le garde du téléchargeur. GPU 2 : annonce à CoursIA, puis vérifier que la réservation est bien libérée. Un conteneur jetable de pré-vol tourne avec `--pull never` : `docker run` tire une image absente, même depuis un essai à sec (25/12, 10:42Z). (A23 l.411, l.419-426, l.460-464)
 
+**Une fenêtre qui coupe la prod se prend avec le TAPIS VIDE** (0 grain en cours) : les grains en vol appellent le moteur et meurent avec lui. Mesuré le 01/01 : coupe de 2 min 22 s avec six grains en vol → cinq grains perdus (GROTH-09/10/12, RAG-04b, NLP-10). Attendre que le tapis soit vide — donc que la file d'attente soit vide — et ré-offrir ensuite ; annoncer la fenêtre au siège 10 min avant, garde de bascule désarmée puis réarmée après les neuf portes au vert.
+
 ## Heures
 
 La machine est à l'heure de Paris ; conteneurs et journaux sont en UTC. `Get-Date -Format u` rend l'heure locale suffixée `Z` : prendre `date -u`. Ne jamais convertir de tête, ne jamais citer une heure sans son `Z`. (A23 l.55-59)
