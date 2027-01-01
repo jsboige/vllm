@@ -72,3 +72,22 @@ Les quatre verdicts tombés au second passage sont lus (`live/runs/issue-36458-*
 Les six lignes ont été relues avec les fonctions du harnais épinglé (`parse_spec_tolerance_rows`, `spec_row_kind`, `stale_declared_rows`) : toutes classées `non_comparable`, aucune ligne périmée. La même règle de notation scientifique a été ajoutée aux cinq specs du lot n°48 **avant** le départ de leurs grains.
 
 **Ce qui n'est pas mesuré** : l'effet de ces corrections sur le verdict du passage suivant (les grains du second passage tournent encore ; ils seront relancés avec `retry: 2` s'ils finissent en refus).
+
+## 9. Troisième passage — deux grains lus, et la leçon d'ordonnancement (16:31Z)
+
+Deux grains du second passage sont tombés en refus, et **leurs constats sont mesurables** (`live/runs/issue-36458-*/prior-36458.json`) :
+
+| grain | parti à | verdict | cellule | cause mesurée |
+|---|---|---|---|---|
+| Echelles-01 | 15:16:42Z | `verify-reject` (16:13Z) | 23 | **une ligne de trop** : le jumeau Rust imprime «  3 parties, 4 niveaux de preuve », absente de la sortie Python — la parité stricte (texte EXACT) n'est pas satisfaite |
+| RAG-04b | 15:20:54Z | `verify-reject` (16:09Z) | 20 | **porte `rust-conformance` en échec** : la sortie de la cellule Rust doit être le texte EXACT de la sortie de la même cellule du jumeau Python |
+
+**La cause n'est pas dans la spec : elle est dans l'ordre des gestes.** Les deux grains sont partis à 15:16Z et 15:20Z, soit **avant** la republication de leur spec (16:07:06Z pour Echelles-01, 16:07:21Z pour RAG-04b) : ils ont lu l'ancienne spec, celle qui ne portait pas les règles. Les specs republiées portent bien ce qu'il faut — Echelles-01 §« Cellule 23 — axe en échelle logarithmique » (« aucune ligne ajoutée, retirée ou raccourcie ») et RAG-04b lignes 20, 22 et 25 déclarées « non comparable » avec le vocabulaire que la porte lit.
+
+> **Leçon mesurée (ordre des gestes)** : republicer une spec ne sert à rien si le grain est déjà parti. La republication doit précéder la re-offre, sinon le grain lit l'ancienne spec et le refus se reproduit à l'identique. Ici les deux grains sont partis 47 minutes avant la republication.
+
+Les trois grains qui tournaient encore (SERRE-01, RAG-04, Infer-07b) n'ont pas de verdict : leur passe n'est pas finie.
+
+**Ce qui est fait** : les deux grains refusés sont re-offerts avec `"retry": 2` (le compteur enregistré était 1) — deposited dans le pending du feeder à 16:31:09-10Z, pris par le nourrisseur à 16:31:09-10Z (« retried 36458 retry=2 » ×2). Ils repartiront avec la spec republished comme source de vérité.
+
+**Ce qui n'est pas mesuré** : l'effet de la re-offre (les verdicts du troisième passage ne sont pas tombés) ; le sort de SERRE-01, RAG-04 et Infer-07b, toujours en course.

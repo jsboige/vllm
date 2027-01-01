@@ -50,3 +50,20 @@ Réservation posée sur l'issue (commentaire `[CLAIMED]` 8285043158, 16:03:08Z) 
 2. **Le générateur de spec à blanc exige un `parent` non nul** : `parent: 0` est *falsy* et le générateur refuse toutes les entrées (« missing keys parent ») — l'issue du lot doit exister **avant** la génération des specs.
 3. **Le vocabulaire des lignes de tolérance est strict** : `non comparable` (sans accent dans « cote ») est reconnu ; « absentes côté Rust » ne l'est pas et la porte retombe en égalité stricte (`spec_rows_kind` est fail-closed).
 4. **Une page dont le contenu vient d'une bibliothèque externe n'est pas un portage std-only** : le jelain cite, la porte compare.
+
+## 7. Premier verdict — NLP-10 refusé, et la spec amendée (16:31Z)
+
+Le premier grain du lot à tomber est **NLP-10** : `verify-reject` à 16:25:44Z (21 minutes de course, `failure_class: content`). Les deux constats du critique sont lus (`live/runs/issue-36499-a288d3a3/prior-36499.json`) :
+
+| cellule | gravité | cause mesurée |
+|---|---|---|
+| 13 | majeur | **la prose attribue à `sklearn` une validation qui n'a pas été exécutée** : la cellule 12 est une RÉIMPLÉMENTATION Rust manuscrite de `CountVectorizer`/`MultinomialNB` — elle n'appelle ni scikit-learn ni une implémentation indépendante extérieure, et réutilise le même tokenizer et le même vocabulaire. « Deux implémentations écrites indépendamment », « le même verdict sur chacun des huit documents », « coïncide avec `sklearn` », « `sklearn` rend le même compte » : tous ces énoncés présentent à tort la réimplémentation comme le témoin externe décrit par la source. Les nombres peuvent être comparés aux résultats Python, mais pas présentés comme un sklearn réellement exécuté. Les cellules à corriger sont les notes **0, 11, 13, 21 et 24** (source) — et la note markdown doit PRÉCÉDER la cellule concernée |
+| 15 | mineur | **l'indice de l'exercice 2 reste en Python** (`[ (w, log_word_probs[categorie][w]) for w in ... ]`) alors que les conventions imposent que les indices d'exercice soient exprimés en Rust : le commenter dans une syntaxe Rust équivalente conserve l'indice de la source |
+
+**Ce qui est fait** : la spec publiée (comment `8285130885`, 16:07:39Z) est amendée — une section « Rectifications exigées (01/01 — constats du critique sur le premier passage) » est insérée avant `## Tolerances`, avec les deux points ci-dessus, la liste des formulations interdites et la consigne « la note markdown qui PRÉCÈDE chaque cellule concernée ». La spec amendée est publiée (comment **`8285596275`**, 16:29:48Z) ; le pilote prend la **dernière** spec d'une cible : c'est donc elle qui fera foi au prochain passage. La ligne « Cible : `…-Rust.ipynb` » est relue et reconnue par le motif du pilote.
+
+Le grain est re-offert avec `"retry": 1` (première génération enregistrée : 0) — déposé dans le pending du feeder à 16:31:08Z, pris par le nourrisseur à 16:31:08Z (« retried 36499 retry=1 »).
+
+> **Leçon (ordre des gestes, mesurée sur le lot 47 le même jour)** : republicer une spec ne sert à rien si le grain est déjà parti. Ici l'ordre a été respecté — spec amendée **à 16:29:48Z**, re-offre **à 16:31:08Z** — le grain repartira donc avec la spec amendée sous les yeux.
+
+**Ce qui n'est pas mesuré** : l'effet de l'amendement sur le verdict du second passage de NLP-10 ; les verdicts des quatre autres grains du lot (toujours en course à 16:31Z) ; la livraison (PR de série `Refs #36499`, `[DELIVERED]`).
