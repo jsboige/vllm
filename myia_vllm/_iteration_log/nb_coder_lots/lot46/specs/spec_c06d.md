@@ -3,7 +3,7 @@
 Grain: portage-rust/Informatique -- lane myia-ai-01:vllm
 Cible : `MyIA.AI.Notebooks/SciencesCalcul/Informatique/Compression/Compression-06d-Predire-TroisSens-Rust.ipynb`
 
-Parent : 36437
+Parent : #__LOT__
 
 ## Objet
 
@@ -26,7 +26,7 @@ Jumeau Rust de la page « Prédire, en trois sens » : sur une **classe finie de
 | 16 | `# Exercice 2 : proposer une paire d'histoires de longueurs differentes et` | ébauche d'exercice | `h1`, `h2` (deux options sans valeur) ; la branche **n'est pas prise** et la cellule n'imprime rien (la source n'imprime rien non plus) |
 | 18 | `# Exercice 3 : distribution sur les 2 bits suivants pour x = "101".` | ébauche d'exercice | `x = "101"` et les deux lignes imprimées |
 
-Les seize cellules markdown sont reprises telles quelles, à deux exceptions documentées (« Prose »).
+Les seize cellules markdown sont reprises telles quelles, à trois exceptions documentées (« Prose »).
 
 ## Les règles, mesurées
 
@@ -101,12 +101,14 @@ L'entrée désignée par cette spec est **la liste des longueurs maximales `L` d
   - le nombre d'histoires de longueur au plus 4 et le nombre de distributions distinctes à `k = 24` sont égaux à **une constante nommée et documentée** (`const HISTOIRES_L4: usize = 30;`, avec le commentaire qui dit pourquoi : mesuré sur la classe de la page) — **jamais un littéral figé dans l'assertion** ; c'est la forme qui a répondu au refus du lot 43 (cellule 4 : « l'assertion fige `SEEDS` à `[0, 1, 7, 42, 99]` ») ;
   - le suffixe commun d'un groupe confondu n'est jamais vide.
   Aucune assertion ne compare une expression à elle-même ; aucune ne reproduit un nombre imprimé.
-- **Prose.** Les seize cellules markdown sont reprises **intégralement**, à deux exceptions documentées :
+- **Prose.** Les seize cellules markdown sont reprises **intégralement**, à trois exceptions documentées :
   1. la **cellule 19** de la source porte la phrase « *Pas de jumeau C# ni Rust : le carnet est un témoin fini, en Python, n'utilise que la bibliothèque standard.* » — elle devient fausse dès qu'un jumeau Rust existe. Dans la **source** : « *Pas de jumeau C# : le carnet est un témoin fini, en Python, n'utilise que la bibliothèque standard. Son jumeau Rust : [Compression-06d-Predire-TroisSens-Rust](Compression-06d-Predire-TroisSens-Rust.ipynb).* » ; dans le **jumeau** : « *Pas de jumeau C# : le carnet est un témoin fini, en Rust, n'utilise que la bibliothèque standard et la crate `num-rational`. Son jumeau Python : [Compression-06d-Predire-TroisSens-Python](Compression-06d-Predire-TroisSens-Python.ipynb).* » ;
   2. dans le `README.md` du dossier, la ligne 138 (prose) se termine par « Le carnet est un témoin fini, en Python, bibliothèque standard seule, **sans jumeau C# ni Rust**. » — le lien de la page reçoit ` · [jumeau Rust](Compression-06d-Predire-TroisSens-Rust.ipynb)` (forme mesurée sur la ligne du 06c dans le même README : `[page](…-Python.ipynb) · [jumeau Rust](…-Rust.ipynb) · [jumeau C#](…)`, le lien Rust se place **entre** le lien de la page et le lien C#) et la phrase devient « … bibliothèque standard seule, **sans jumeau C#**. » (le README décrit la page source, qui reste en Python).
+  3. la **cellule 13** (énoncé d'exercice) : la source demande « Que devient la borne `None` de la section 1 » ; le **jumeau** l'écrit « la borne `Option::None` » (énoncé en Rust, où `None` est la variante d'`Option` ; la cellule 5, elle, garde `None` tel quel, comme la source). Le reste de la cellule 13 est repris mot pour mot. La ligne du **noyau**, à la fin de la cellule 0, n'est **pas** une exception : les deux carnets gardent la ligne de la source, « **Noyau** : `python3` » — le kernelspec d'exécution du jumeau (`rust`) est une métadonnée du carnet, pas une ligne de prose.
+  Toute autre ligne est reprise **mot pour mot** : en particulier « Les deux ne se réduisent pas l'un à l'autre dans ce qui suit. » reste « Les deux » dans le jumeau comme dans la source.
   Aucune autre reformulation ; aucune API Python dans la prose ni dans un commentaire.
 - **Registre des jumeaux Rust (règle du coordinateur du 30/12).** La PR de livraison crée la **fiche de paire** qui déclare ce carnet par la clé `rust:` — `python scripts/notebook_tools/rust_twin_registry.py write --rust MyIA.AI.Notebooks/SciencesCalcul/Informatique/Compression/Compression-06d-Predire-TroisSens-Rust.ipynb --note "<phrase mesurée>"` (mesuré : **aucune** fiche de paire n'existe pour cette page) — puis l'**attestation de parité** première main (`scripts/notebook_tools/check_twin_parity.py --update --pair "<nom>" --by <lane>`), **après** le commit du carnet (l'outil compare au blob de HEAD), puis l'entrée `rust_conformance.d/compression-06d-predire-trois-sens.yaml` avec **une mesure par cellule comparée** (sept). Sans fiche, la garde est rouge.
-- **Lien entrant.** La ligne de navigation de la cellule markdown 0 de la **source** — `**Navigation** : [Index de la série](README.md) | [Compression-06c — Le prior universel, calculé](Compression-06c-Prior-Universel-Melange-Bayesien-Python.ipynb) | [Compression-12 — AIXI, induction de Solomonoff](Compression-12-AIXI-Induction-Solomonoff-Python.ipynb) | [Probas-03 — Cohérence et pari hollandais](../../../Probas/Fondations/Probas-03-Coherence-Pari-Hollandais-Python.ipynb) | [Hub Information et calcul](../README.md)` — reçoit le lien du jumeau à la fin de la ligne : ` | [jumeau Rust](Compression-06d-Predire-TroisSens-Rust.ipynb)` (forme mesurée sur la source du 06c, même dossier : `… | [jumeau C#](…) | [jumeau Rust](…)`). La cellule markdown 0 du **jumeau** reprend celle de la source, navigation comprise, en remplaçant le lien du jumeau Rust par celui du jumeau Python — cette page n'a pas de jumeau C# : `… | [Hub Information et calcul](../README.md) | [jumeau Python](Compression-06d-Predire-TroisSens-Python.ipynb)` (forme mesurée sur `Compression-06c-Prior-Universel-Melange-Bayesien-Rust.ipynb`, dont la navigation se termine par `| [jumeau Python](…) | [jumeau C#](…)`) ; le reste de la cellule 0 (titre, paragraphes numérotés) est repris à l'identique.
+- **Lien entrant.** La ligne de navigation de la cellule markdown 0 de la **source** — `**Navigation** : [Index de la série](README.md) | [Compression-06c — Le prior universel, calculé](Compression-06c-Prior-Universel-Melange-Bayesien-Python.ipynb) | [Compression-12 — AIXI, induction de Solomonoff](Compression-12-AIXI-Induction-Solomonoff-Python.ipynb) | [Probas-03 — Cohérence et pari hollandais](../../../Probas/Fondations/Probas-03-Coherence-Pari-Hollandais-Python.ipynb) | [Hub Information et calcul](../README.md)` — reçoit le lien du jumeau à la fin de la ligne : ` | [jumeau Rust](Compression-06d-Predire-TroisSens-Rust.ipynb)` (forme mesurée sur la source du 06c, même dossier : `… | [jumeau C#](…) | [jumeau Rust](…)`). La cellule markdown 0 du **jumeau** reprend celle de la source, navigation comprise, en remplaçant le lien du jumeau Rust par celui du jumeau Python — cette page n'a pas de jumeau C# : `… | [Hub Information et calcul](../README.md) | [jumeau Python](Compression-06d-Predire-TroisSens-Python.ipynb)` (forme mesurée sur `Compression-06c-Prior-Universel-Melange-Bayesien-Rust.ipynb`, dont la navigation se termine par `| [jumeau Python](…) | [jumeau C#](…)`) ; le reste de la cellule 0 (titre, paragraphes numérotés et ligne « **Noyau** : `python3` ») est repris à l'identique (voir « Prose »).
 - **Exécution intégrale** sous le kernelspec `rust`, zéro erreur, aucun `execution_count` nul, aucune cellule terminée par une expression de type unité ; `git diff --check` propre ; `check_rust_notebook_contract.py` et `check_rust_conformance.py` passent. Aucun `panic!`, `todo!`, `unimplemented!`, `unreachable!`, `#[allow]`, ni `unwrap()`/`expect()`. Le grain est clos sur une PR vérifiée, pas sur une tentative.
 
 ## Tolerances
@@ -123,7 +125,7 @@ La page n'imprime que des rationnels exacts, des entiers et des chaînes : **auc
 | 16 | aucune sortie | aucune | la cellule 16 de la source (aucune sortie) |
 | 18 | deux lignes — 90 caractères | aucune | la sortie committée de la cellule 18, à l'octet près |
 
-Les seize cellules markdown sont reprises **intégralement**, aux deux exceptions documentées dans « Prose » ; elles ne sont pas des cellules de code et ne portent donc aucune tolérance.
+Les seize cellules markdown sont reprises **intégralement**, aux trois exceptions documentées dans « Prose » ; elles ne sont pas des cellules de code et ne portent donc aucune tolérance.
 
 ## Interdits
 
@@ -135,7 +137,7 @@ Les seize cellules markdown sont reprises **intégralement**, aux deux exception
 - **Parité.** Le carnet ne parle pas de sa vérification : ni numéro de cellule de la source, ni « comme en Python ». Au plus une phrase de conclusion sur sa fidélité au jumeau.
 - **Annexes de vérification.** Le carnet livré ne porte aucun élément de sa propre vérification : ni tableau d'empreintes par cellule, ni section « source / livrable », ni liste de conformité. Le script de comparaison des données est dans la PR, pas dans le carnet.
 - **Emphase.** Les lignes imprimées portent leurs accents à l'octet : le tiret cadratin « — » des trois dernières lignes de la cellule 10 (« le prochain signe seul ne distingue pas. », « l'avenir entier distingue encore. », « toujours sur les signes les plus anciens. »). Le reste des sorties de cette page est sans accent, comme la source.
-- **Prose.** Reprise intégrale, aux deux exceptions documentées ; aucune autre reformulation.
+- **Prose.** Reprise intégrale, aux trois exceptions documentées ; aucune autre reformulation.
 
 ---
 
