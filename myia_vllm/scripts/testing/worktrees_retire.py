@@ -4,7 +4,8 @@
 usage:
   worktrees_retire.py audit  <repo> <out.jsonl> [--keep-prefix P]... [--skip-regex RE] [--pr-heads <json>]
   worktrees_retire.py remove <candidates.json> <repo> <journal.out> [--keep-prefix P]... [--pr-heads <json>]
-                             [--allow-dirty "<p1;p2>" --preserve-dir <dir>] [--allow-ignored "<p1;p2>"] [--dry]
+                             [--allow-dirty "<p1;p2>" --preserve-dir <dir>] [--allow-ignored "<p1;p2>"]
+                             [--bundle-dir <dir>] [--allow-kept "<p1;p2>"] [--dry]
 
 Proof per worktree, written to the journal BEFORE the gesture:
   - directory exists;
@@ -17,10 +18,13 @@ Gesture: `git -C <repo> worktree remove <path>` (no --force), then `git worktree
 Nothing is deleted outside the worktree directory; the branch and its commits stay on origin.
 
 Never: `--force`; a dirty tree (unless copied under --preserve-dir and named in --allow-dirty); a tree
-holding a junction; a tree whose head is on no remote branch; a tree with an open PR; a worktree of the
-harness (--harness-root) or under a --keep-prefix. Free space is measured on the drive of <repo>, before and after.
+holding a junction; a tree whose head is on no remote branch (unless a verified bundle of its commits is
+written under --bundle-dir first: measured 2027-01-02, cycle 21); a tree with an open PR; a worktree of the
+harness (--harness-root) or under a --keep-prefix (unless named in --allow-kept: the operator then proves
+by the belt's own state that no grain uses it). Free space is measured on the drive of <repo>, before and after.
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -78,6 +82,37 @@ def harmless(ignored: list[str]) -> tuple[bool, list[str]]:
             continue
         bad.append(entry)
     return (not bad), bad
+
+
+def make_bundle(repo: str, head: str, bundle_dir: str, name: str, basis: str = "origin/main") -> dict:
+    """Verified bundle of the commits of <head> absent from <basis>, with its sha256 -- the preservation
+    proof of a head that is on no remote branch. Written before any gesture.
+    A bundle takes named refs only (a raw sha gives "Refusing to create empty bundle", git 2.50):
+    the head gets a private ref for the time of the write, removed afterwards."""
+    os.makedirs(bundle_dir, exist_ok=True)
+    path = os.path.join(bundle_dir, f"{name}-{head[:12]}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.bundle")
+    ref = f"refs/vllm-lane/bundle/{name}-{head[:12]}"
+    rc, out = git(repo, "update-ref", ref, head)
+    if rc != 0:
+        return {"path": norm(path), "error": "update-ref: " + out.strip()[:300]}
+    try:
+        rc, out = git(repo, "bundle", "create", path, f"{basis}..{ref}")
+        if rc != 0:
+            return {"path": norm(path), "error": "create: " + out.strip()[:300]}
+        rc, out = git(repo, "bundle", "verify", path)
+        if rc != 0:
+            return {"path": norm(path), "error": "verify: " + out.strip()[:300]}
+        rc, out = git(repo, "bundle", "list-heads", path)
+        if rc != 0 or head not in out:
+            return {"path": norm(path), "error": "list-heads: head absent"}
+    finally:
+        git(repo, "update-ref", "-d", ref)
+    digest = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(chunk)
+    return {"path": norm(path), "bytes": os.path.getsize(path), "sha256": digest.hexdigest(),
+            "range": f"{basis}..{head}"}
 
 
 def read_worktrees(repo: str) -> list[dict]:
@@ -176,6 +211,7 @@ def remove(candidates_path: str, repo: str, journal_path: str, pr_heads: dict | 
     keep_prefixes = tuple(norm(p) for p in a.keep_prefix) + (norm(a.harness_root),)
     allow_dirty = set(filter(None, (a.allow_dirty or "").replace("\\", "/").split(";")))
     allow_ignored = set(filter(None, (a.allow_ignored or "").replace("\\", "/").split(";")))
+    allow_kept = set(filter(None, (a.allow_kept or "").replace("\\", "/").split(";")))
     if (allow_dirty or allow_ignored) and not a.preserve_dir:
         print("REFUSED: --allow-dirty / --allow-ignored need --preserve-dir (copies made beforehand)")
         return 2
@@ -200,9 +236,13 @@ def remove(candidates_path: str, repo: str, journal_path: str, pr_heads: dict | 
         pr = (pr_heads or {}).get(c.get("branch") or "")
         entry.update({"dirty": dirty[:10], "ignored": ignored[:10], "ignored_unexpected": bad_ign,
                       "junctions": jl, "remotes": remotes, "open_pr": pr["number"] if pr else None})
+        if c.get("note"):
+            entry["note"] = c["note"]
         n = norm(path)
         if n in allow_dirty or n in allow_ignored:
             entry["preserved"] = norm(a.preserve_dir) + "/" + n.rstrip("/").split("/")[-1]
+        if n in allow_kept:
+            entry["operator_allowed"] = "keep-prefix ou harnais"
         blocked = []
         if dirty and n not in allow_dirty:
             blocked.append("modifications ou fichiers non suivis")
@@ -211,10 +251,15 @@ def remove(candidates_path: str, repo: str, journal_path: str, pr_heads: dict | 
         if jl:
             blocked.append("jonctions ou liens a l'interieur")
         if not remotes:
-            blocked.append("tete absente des branches distantes")
+            if a.bundle_dir:
+                entry["bundle"] = make_bundle(repo, head, a.bundle_dir, n.rstrip("/").split("/")[-1])
+                if "error" in entry["bundle"]:
+                    blocked.append("tete absente des branches distantes ; paquet echoue : " + entry["bundle"]["error"])
+            else:
+                blocked.append("tete absente des branches distantes")
         if pr is not None:
             blocked.append(f"PR ouverte #{pr['number']}")
-        if n.startswith(keep_prefixes):
+        if n.startswith(keep_prefixes) and n not in allow_kept:
             blocked.append("worktree garde (keep-prefix ou harnais)")
         if blocked:
             refused += 1
@@ -268,6 +313,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-dirty", help='remove: ";"-separated worktrees whose dirty files were preserved')
     ap.add_argument("--allow-ignored", help='remove: ";"-separated worktrees whose ignored files were preserved')
     ap.add_argument("--preserve-dir", help="remove: directory holding the copies made beforehand")
+    ap.add_argument("--bundle-dir", help="remove: a head on no remote branch gets a verified bundle of its commits here first")
+    ap.add_argument("--allow-kept", help='remove: ";"-separated guarded worktrees (keep-prefix, harness root) the operator declares stale')
     ap.add_argument("--dry", action="store_true", help="remove: write the proof, do not remove")
     a = ap.parse_args(argv)
     pr_heads = None

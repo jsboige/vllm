@@ -137,3 +137,50 @@ def test_une_jonction_interdit_le_retrait(tmp_path: Path):
         assert wt.is_dir() and cible.is_dir()
     finally:
         os.rmdir(str(wt / "jonction"))  # retire le lien, jamais sa cible
+
+
+def test_une_tete_hors_origin_est_refusee_puis_preservee_par_paquet(tmp_path: Path):
+    repo, wt, candidat = depot_avec_worktree(tmp_path)
+    (wt / "local.txt").write_text("non pousse\n", encoding="utf-8")
+    git(wt, "add", "local.txt")
+    git(wt, "commit", "-q", "-m", "commit local")
+    candidat["head"] = git(repo, "rev-parse", "side").strip()
+    plan, journal = tmp_path / "c.json", tmp_path / "j.out"
+    plan.write_text(json.dumps([candidat]), encoding="utf-8")
+    # sans --bundle-dir, une tete sur aucune branche distante reste refusee
+    assert mod.main(["remove", str(plan), str(repo), str(journal)]) == 0
+    assert lignes(journal)[0]["verdict"].startswith("REFUSE : tete absente des branches distantes")
+    assert wt.is_dir()
+    # avec --bundle-dir : paquet verifie et empreinte avant le geste, puis retrait
+    journal2, paquets = tmp_path / "j2.out", tmp_path / "paquets"
+    assert mod.main(["remove", str(plan), str(repo), str(journal2), "--bundle-dir", str(paquets)]) == 0
+    ecrit = lignes(journal2)
+    assert [e["verdict"].split(" (")[0] for e in ecrit] == ["preuve ecrite ; retrait", "retire"]
+    paquet = ecrit[0]["bundle"]
+    assert "error" not in paquet and len(paquet["sha256"]) == 64 and paquet["bytes"] > 0
+    assert Path(paquet["path"]).is_file() and paquet["range"].startswith("origin/main..")
+    # le commit local tient dans le paquet seul ; le ref prive du paquet a ete retire
+    assert git(repo, "bundle", "verify", paquet["path"]).strip() != ""
+    assert candidat["head"] in git(repo, "bundle", "list-heads", paquet["path"])
+    assert git(repo, "for-each-ref", "refs/vllm-lane/").strip() == ""
+    assert not wt.exists()
+
+
+def test_allow_kept_ne_leve_que_la_garde_demandee(tmp_path: Path):
+    repo, wt, candidat = depot_avec_worktree(tmp_path)
+    plan, journal = tmp_path / "c.json", tmp_path / "j.out"
+    plan.write_text(json.dumps([candidat]), encoding="utf-8")
+    args = ["remove", str(plan), str(repo), str(journal), "--keep-prefix", str(tmp_path / "wt")]
+    assert mod.main(args) == 0
+    assert lignes(journal)[0]["verdict"].endswith("worktree garde (keep-prefix ou harnais)")
+    assert wt.is_dir()
+    # --allow-kept ne dispense d'aucune autre preuve : un arbre sale reste refuse
+    (wt / "brouillon.txt").write_text("a garder", encoding="utf-8")
+    assert mod.main(args + ["--allow-kept", str(wt)]) == 0
+    assert lignes(journal)[1]["verdict"].startswith("REFUSE : modifications ou fichiers non suivis")
+    assert wt.is_dir() and (wt / "brouillon.txt").is_file()
+    os.remove(str(wt / "brouillon.txt"))
+    assert mod.main(args + ["--allow-kept", str(wt)]) == 0
+    ecrit = lignes(journal)
+    assert len(ecrit) == 4 and ecrit[2]["operator_allowed"] == "keep-prefix ou harnais"
+    assert ecrit[3]["gone"] is True and not wt.exists()
