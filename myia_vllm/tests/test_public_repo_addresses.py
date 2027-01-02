@@ -20,6 +20,13 @@ Three readings, because the repository holds three different situations (measure
    docs, profiles, iteration logs of several lanes, tests). Emptying them is each owner's decision.
 
 An entry of a baseline that no longer offends may be removed from it.
+
+**A masked banner is not a banner** (measured 2027-01-02 08:00Z). The rule reads addresses, not
+words : a line that quotes the shape of the banner with a **placeholder** for the host
+(`` Now listening on: http://<adresse LAN du poste>:2054 ``) carries no address, and it made the
+guard red on `main` on a line another lane had added the same day in
+`docs/history/current-state-history.md`. The host must not be a ``<`` placeholder for the banner
+to count ; the real addresses are caught by the two other readings whatever the wording.
 """
 import hashlib
 import re
@@ -32,7 +39,7 @@ PREFIX = "myia_vllm/"
 # most common router address) : it is the one file its own scan skips.
 SELF = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
-BANNER = re.compile(r"Now listening on:\s*https?://")
+BANNER = re.compile(r"Now listening on:\s*https?://(?!<)")
 IPV6_ADDRESS = re.compile(r"(?<![0-9A-Fa-f:.])(?!2001:db8:)(?:[23][0-9A-Fa-f]{3}|(?:fc|fd)[0-9A-Fa-f]{2}|fe80):"
                           r"(?:[0-9A-Fa-f]{0,4}:){1,6}[0-9A-Fa-f]{0,4}(?![0-9A-Fa-f])")
 IPV4_PRIVATE = re.compile(r"(?<![\d.])(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}"
@@ -168,6 +175,10 @@ def test_the_patterns_see_what_they_must_and_nothing_else():
     seat = ("info: Microsoft.Hosting.Lifetime[14]\n      Now listening on: http://[3fff:db14:11a:e100:5491:790b:f363:94fe]:2054\n"
             "      Now listening on: http://192.168.0.1:2054\n      Now listening on: http://[fe80::1%4]:2054\n")
     assert all(rx.search(seat) for rx in (BANNER, IPV6_ADDRESS, IPV4_PRIVATE))
+    masked = "la bannière `Now listening on: http://<adresse LAN du poste>:2054`"
+    assert not BANNER.search(masked), masked
+    assert not IPV6_ADDRESS.search(masked) and not IPV4_PRIVATE.search(masked), masked
+    assert BANNER.search("Now listening on: http://[fe80::1%4]:2054")
     for text in ("version 10.2 and 192.0.2.1 and 203.0.113.4 and 198.51.100.7 and 172.32.0.1",
                  "0000:01:00.0 and ::1 and 2001:db8::1 is documentation", "12:30:45 and 23:59:59",
                  'assert mod.parse_ip("[2001:db8::1]:8080") == "2001:db8::1"'):
