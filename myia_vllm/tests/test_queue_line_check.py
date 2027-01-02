@@ -60,20 +60,23 @@ def _git(repo, *a):
     return subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
 
 
-@pytest.fixture
-def repo(tmp_path):
-    r = tmp_path / "repo"
-    r.mkdir()
-    _git(r, "init", "-q")
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "root")
-    for rel in ("P/T-Python.ipynb", "D/Donor-Rust.ipynb"):
-        p = r / rel
+def _make_repo(root, rels):
+    root.mkdir(parents=True, exist_ok=True)
+    _git(root, "init", "-q")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "--allow-empty", "-m", "root")
+    for rel in rels:
+        p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text("{}", encoding="utf-8")
-    _git(r, "add", ".")
-    _git(r, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "tree")
-    _git(r, "branch", "-q", "origin/main")
-    return r
+    _git(root, "add", ".")
+    _git(root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "tree")
+    _git(root, "branch", "-q", "origin/main")
+    return root
+
+
+@pytest.fixture
+def repo(tmp_path):
+    return _make_repo(tmp_path / "repo", ("P/T-Python.ipynb", "D/Donor-Rust.ipynb"))
 
 
 def test_tree_has_reads_the_ref_and_never_refuses_on_an_unreadable_one(repo):
@@ -96,3 +99,75 @@ def test_main_answers_by_exit_code(repo, tmp_path, capsys):
     q.write_text(good + "\n", encoding="utf-8")
     assert qlc.main(["--queue", str(q), "--repo", str(repo), "--no-loader"]) == 0
     assert qlc.main(["--line", "not json", "--repo", str(repo), "--no-loader"]) == 2
+
+
+# --- the feeder's own gate, read on the LOT issue body ---------------------------------------------
+# 2027-01-02 06:30:49Z: a line accepted by the loader above was dropped by the feeder (`no-target`)
+# because the body of its lot issue named no port path. The leaf check is the harness's own.
+needs_leaf = pytest.mark.skipif(
+    not (qlc.DEFAULT_HARNESS / "nb_coder_leaf_check.py").is_file(),
+    reason="pinned harness leaf check not on this machine")
+
+NB = "MyIA.AI.Notebooks/P/T-Rust.ipynb"
+SRC = "MyIA.AI.Notebooks/P/T-Python.ipynb"
+OTHER = "MyIA.AI.Notebooks/P/U-Rust.ipynb"
+FEED_LINE = {"issue": 1, "notebook": NB, "source_nb": SRC, "meta_from": "MyIA.AI.Notebooks/D/Donor-Rust.ipynb"}
+GOOD_BODY = f"Grain: portage-rust -- lane x\n\nCible : `{NB}`\nSource Python : `{SRC}`\n"
+
+
+@needs_leaf
+def test_a_lot_body_that_names_no_port_path_is_dropped_by_the_feeder():
+    # the body of lot #35258: its grains and specs live in comments only
+    body = "## Lot « Rust std »\n\nUne spec par carnet, en commentaire `[SPEC-DRAFT]` ; les grains sont dans les commentaires.\n"
+    rs = qlc.feeder_refusals(body, fake_has({SRC}), FEED_LINE)
+    assert [r.split(":")[0] for r in rs] == ["feeder-no-target"]
+
+
+@needs_leaf
+def test_a_body_that_declares_the_target_and_its_source_passes_the_feeder():
+    assert qlc.feeder_refusals(GOOD_BODY, fake_has({SRC}), FEED_LINE) == []
+
+
+@needs_leaf
+def test_the_feeder_reads_the_target_and_the_source_in_the_body():
+    rs = qlc.feeder_refusals(GOOD_BODY, fake_has({"MyIA.AI.Notebooks/P/T-Rust.ipynb", SRC}), FEED_LINE)
+    assert [r.split(":")[0] for r in rs] == ["feeder-target-on-main"]
+    # the harness's order: the target is asked before the source
+    rs = qlc.feeder_refusals(GOOD_BODY, fake_has({"MyIA.AI.Notebooks/D/Donor-Rust.ipynb"}), FEED_LINE)
+    assert [r.split(":")[0] for r in rs] == ["feeder-source-absent"]
+
+
+@needs_leaf
+def test_a_lot_judged_on_another_notebook_is_said_not_refused():
+    # lot n°53: three lines, one body; the feeder reads its first « Cible » for the three
+    body = f"Cible : `{OTHER}`\nSource Python : `MyIA.AI.Notebooks/P/U-Python.ipynb`\n\nCible : `{NB}`\n"
+    rs = qlc.feeder_refusals(body, fake_has({"MyIA.AI.Notebooks/P/U-Python.ipynb", SRC}), FEED_LINE)
+    assert len(rs) == 1 and rs[0].startswith("NOTE feeder-gate-on-another-target: the lot body's first "
+                                             "target is MyIA.AI.Notebooks/P/U-Rust.ipynb")
+    assert rs[0].split(":")[0] == "NOTE feeder-gate-on-another-target"
+
+
+@needs_leaf
+def test_the_feeder_reading_refuses_nothing_when_git_cannot_answer():
+    assert qlc.feeder_refusals(GOOD_BODY, lambda path: None, FEED_LINE) == []
+
+
+@needs_leaf
+def test_main_reads_the_lot_body_when_given(tmp_path, capsys):
+    repo_nb = _make_repo(tmp_path / "repo-nb",
+                         ("MyIA.AI.Notebooks/P/T-Python.ipynb", "MyIA.AI.Notebooks/D/Donor-Rust.ipynb"))
+    q = tmp_path / "q.jsonl"
+    q.write_text('{"issue": 1, "notebook": "%s", "source_nb": "%s", "meta_from": "MyIA.AI.Notebooks/D/Donor-Rust.ipynb"}\n'
+                 % (NB, SRC), encoding="utf-8")
+    empty = tmp_path / "lot.md"
+    empty.write_text("## Lot sans chemin\n", encoding="utf-8")
+    # the loader and the driver's four questions accept this line; the feeder alone drops it
+    assert qlc.main(["--queue", str(q), "--repo", str(repo_nb), "--no-loader"]) == 0
+    assert qlc.main(["--queue", str(q), "--repo", str(repo_nb), "--no-loader",
+                     "--lot-body", str(empty)]) == 1
+    out = capsys.readouterr().out
+    assert "REFUS #1 T-Rust.ipynb: feeder-no-target" in out and "0/1 line(s) pass, 1 refusal(s)" in out
+    good = tmp_path / "lot-good.md"
+    good.write_text(GOOD_BODY, encoding="utf-8")
+    assert qlc.main(["--queue", str(q), "--repo", str(repo_nb), "--no-loader", "--lot-body", str(good)]) == 0
+    assert "feeder: lot body" in capsys.readouterr().out
