@@ -11,10 +11,15 @@ donor that never existed on ``origin/main`` were refused one by one (31 s each, 
 This script asks the same four questions on a clone that is read only (``git ls-tree``, no fetch), in the
 driver's own order, and never refuses when git cannot answer -- as the driver does.
 
+A second gate stands before them, in the feeder: with ``--lot-body <file>`` (the body of the LOT issue as the
+feeder will read it) the script also plays ``nb_coder_leaf_check.py`` of the pinned harness, imported by path,
+on that body -- see ``feeder_refusals``.
+
 usage:
     python queue_line_check.py --queue <file.jsonl> [--repo D:/CoursIA] [--ref origin/main]
     python queue_line_check.py --line '<json object>' [--repo ...] [--ref ...]
     python queue_line_check.py --line '<json object>' --line '<json object>' ...
+    python queue_line_check.py --queue <file.jsonl> --lot-body <lot issue body.md>
 
 exit 0 : every line passes ; 1 : at least one refusal ; 2 : the instrument itself failed
          (unreadable file or line, harness loader unavailable when asked for).
@@ -90,6 +95,59 @@ def line_refusals(item, has, ref="origin/main"):
     return out
 
 
+def feeder_refusals(body, has, item, harness=DEFAULT_HARNESS):
+    """The feeder's pre-feed DROP reasons, read on the BODY of the line's lot issue.
+
+    Measured 2027-01-02 06:30:49Z: a line the scheduler's loader accepts is still dropped by the
+    feeder when the body of its lot issue names no port path (``no-target``). The feeder reads
+    the target in the body -- its first « Cible » line that carries one, else its first port
+    path -- and the source beside it; never in the spec comments, never in the line. So a lot
+    whose grains live in comments only cannot be fed from, whatever the line says.
+
+    The verdict is the harness's own (``nb_coder_leaf_check.py``, imported by path, never
+    edited). Three of its six reasons are read here, from the ref: ``no-target``,
+    ``target-on-main``, ``source-absent``. The other three (``closed``, ``delivered``,
+    ``held-by-another-lane``) are live facts of the thread: not read offline, and the feeder
+    still answers them. Nothing is refused when git cannot answer.
+
+    The feeder judges a LOT by the first target of its body: when that is not this line's
+    notebook, the line passes or drops on that other one. Said as a ``NOTE``, not refused.
+    """
+    path = Path(harness) / "nb_coder_leaf_check.py"
+    if not path.is_file():
+        raise FileNotFoundError(f"harness leaf check not found: {path}")
+    spec = importlib.util.spec_from_file_location("nb_coder_leaf_check", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["nb_coder_leaf_check"] = mod
+    spec.loader.exec_module(mod)
+    target = mod.target_path(body)
+    source = mod.source_path(body, target)
+    twin = mod.csharp_twin(target)
+    v = {"issue": item.get("issue"), "state": "open", "delivered_marker": False, "held_by": None,
+         "target": target,
+         "rust_on_main": has(target) if target else None,
+         "source_on_main": has(source) if source else None,
+         "csharp_on_main": has(twin) if twin else None}
+    v["target_on_main"] = mod.target_on_main(v)
+    reason = mod.reject_reason(v, item)
+    out = []
+    if reason == "no-target":
+        out.append("feeder-no-target: the lot issue body names no port path -- the feeder reads the target "
+                   "in the BODY (a « Cible : `…-Rust.ipynb` » line, else the first port path), not in the "
+                   "spec comments nor in the line: the line is dropped, whatever the loader says. Republish "
+                   "the spec in an open lot whose body declares this notebook")
+    elif reason == "target-on-main":
+        out.append(f"feeder-target-on-main: the lot body declares {target}, which is on the ref")
+    elif reason == "source-absent":
+        out.append(f"feeder-source-absent: the lot body declares the source {source}, absent from the ref")
+    elif reason:
+        out.append(f"feeder-{reason}: {reason}")
+    if target and _norm(target) != _norm(item.get("notebook")):
+        out.append(f"NOTE feeder-gate-on-another-target: the lot body's first target is {target}, not this "
+                   "line's notebook -- the feeder passes or drops this line on that one")
+    return out
+
+
 def loader_items(lines, harness=DEFAULT_HARNESS):
     """The lines as the scheduler's `load_queue` reads them: (items, digest)."""
     path = Path(harness) / "nb_coder_scheduler.py"
@@ -121,6 +179,8 @@ def main(argv=None) -> int:
     ap.add_argument("--repo", default="D:/CoursIA", help="a clone carrying the ref (read only, no fetch)")
     ap.add_argument("--ref", default="origin/main")
     ap.add_argument("--no-loader", action="store_true", help="skip the scheduler's own reading of the line")
+    ap.add_argument("--lot-body", help="a file holding the LOT issue body as the feeder will read it: "
+                    "adds the feeder's own admission reading (offline reasons)")
     args = ap.parse_args(argv)
     try:
         lines = read_lines(args)
@@ -137,6 +197,14 @@ def main(argv=None) -> int:
         if not args.no_loader:
             loaded, digest = loader_items([l if l.endswith("\n") else l + "\n" for l in lines])
             print(f"scheduler loader: {len(loaded)}/{len(lines)} line(s) accepted, sha256={digest[:12]}")
+        lot_body = None
+        if args.lot_body:
+            lot_body = Path(args.lot_body).read_text(encoding="utf-8-sig")
+            if not (DEFAULT_HARNESS / "nb_coder_leaf_check.py").is_file():
+                raise FileNotFoundError(f"harness leaf check not found under {DEFAULT_HARNESS}")
+            print(f"feeder: lot body {args.lot_body} read with the harness's own leaf check -- read here: "
+                  "no-target, target-on-main, source-absent ; live only, not read: closed, delivered, "
+                  "held-by-another-lane")
     except Exception as e:  # noqa: BLE001 -- the instrument failed, say it and stop
         print(f"INSTRUMENT: {type(e).__name__}: {e}")
         return 2
@@ -149,13 +217,19 @@ def main(argv=None) -> int:
     refused = 0
     for n, it in enumerate(items, 1):
         rs = line_refusals(it, has, args.ref)
+        if lot_body is not None:
+            rs += feeder_refusals(lot_body, has, it)
         name = _norm(it.get("notebook")).rsplit("/", 1)[-1] or "?"
+        notes = [r for r in rs if r.startswith("NOTE ")]
+        rs = [r for r in rs if not r.startswith("NOTE ")]
         if rs:
             refused += 1
             for r in rs:
                 print(f"REFUS #{it.get('issue')} {name}: {r}")
         else:
             print(f"OK    #{it.get('issue')} {name}")
+        for r in notes:
+            print(f"      #{it.get('issue')} {name}: {r[5:]}")
     print(f"{len(items) - refused}/{len(items)} line(s) pass, {refused} refusal(s)")
     return 1 if refused else 0
 
