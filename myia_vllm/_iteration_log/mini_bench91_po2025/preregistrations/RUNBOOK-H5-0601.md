@@ -2,7 +2,8 @@
 
 Ce document est une **procédure d'exploitation**, pas une règle : il ne déplace aucune barre du
 pré-enregistrement (`PREREGISTRATION-H5-quiz-socratique.md`, enregistré le 31/12 12:39Z) et ne
-modifie pas le lanceur. Écrit le 02/01 07:40Z, avant tout appel.
+modifie pas le lanceur. Écrit le 02/01 07:40Z, avant tout appel ; complété le 02/01 12:55Z des
+réponses de claudish (10:52Z), po-2026 (09:07Z) et ai-01 (08:49Z).
 
 Le lanceur reste celui dont le sha256 est écrit dans l'addendum A1 :
 `../scripts/h5_quiz_live.py`, sha256 `5b47abe7e6b5a8d2e86b1c82452aacfddc8f3ff52a66d142f702a576d092dcea`.
@@ -16,9 +17,17 @@ Le lanceur reste celui dont le sha256 est écrit dans l'addendum A1 :
    `swift_capacity_gate.py`. `"red"` attend 15 minutes au plus puis la passe est « non joué » ; un
    verdict absent ou `unknown` n'est pas un go. **L'original du verdict est conservé dans le
    journal de la passe** (le `GO.json` local est une transcription, pas une décision).
-3. Mémoire disponible **> 8 Gio** (règle de lane) et moteur mini `:5003` à 200.
-4. **Dossier de sortie neuf** — jamais un dossier d'une autre passe.
-5. Le corpus est lu dans `D:/dev/CoursIA` (lecture seule) au commit épinglé
+   Réponse d'ai-01:vllm (02/01 08:49Z) : il **annonce la passe sur `workspace-vllm` et publie le
+   verdict de la porte (`GO.json`, `green` ou `yellow`) avant le premier appel** ; si le verdict
+   n'est ni `green` ni `yellow`, il le dit dans l'annonce ⇒ pas de go.
+3. **Clé enseignante** — la clé de ce siège n'atteint **pas encore** `swift-1.5-27b` : claudish
+   l'y ajoute au redémarrage drainé du hub de la nuit du 2 au 3/01 et écrit quand c'est en
+   service (réponse du 02/01 10:52Z). Tant que la clé ne l'atteint pas, `teacher` sort 2 :
+   fenêtre non ouverte. **Jamais plus de 2 appels simultanés pour H5** (la clé en permet 4 ;
+   claudish demande 2 pour H5, le moteur servant aussi le Haiku de huit machines).
+4. Mémoire disponible **> 8 Gio** (règle de lane) et moteur mini `:5003` à 200.
+5. **Dossier de sortie neuf** — jamais un dossier d'une autre passe.
+6. Le corpus est lu dans `D:/dev/CoursIA` (lecture seule) au commit épinglé
    `b19711be8399e1e5813fe7bc7e05dbdc8040f781` ; les quatre blobs sont épinglés dans le lanceur et
    vérifiés par la commande `corpus`.
 
@@ -47,7 +56,11 @@ python -I h5_quiz_live.py grade --questions OUT/H5-questions.json \
         --journal OUT/journal.json --out OUT/RESULTS-H5.json
 ```
 
-S3 non joué (pas de réponse de po-2026, refus du relais) ⇒ **ces deux lignes sont omises** et
+S3 n'est joué que sur **admission explicite de po-2026:vllm donnée le jour même** (borne et
+créneau : il mesure la marge de son siège avant de s'engager ; réponse du 02/01 09:07Z — pas
+d'engagement de disponibilité à l'avance, 5,21 Gio disponibles ce jour-là, et il veut vérifier
+avant tout engagement le plafond 1 536/2 048 et la capacité effective pour les prompts longs).
+Sans cette admission (ou refus du relais) S3 est **non joué** : **ces deux lignes sont omises** et
 `--records` ne cite que S1 et S2 ; le rapport le dit (« S3 non joué »), la règle de lecture le
 prévoit déjà.
 
