@@ -1,0 +1,126 @@
+{
+ "clock": "2027-01-02T05:57:07Z",
+ "r1": [
+  "minicpm5hub46.jsonl",
+  "minicpm5hub47.jsonl"
+ ],
+ "r2": [
+  "sense46.jsonl",
+  "sense47.jsonl"
+ ],
+ "registered": {
+  "primary": {
+   "class_equal": 75,
+   "route_changes": [],
+   "defaulted": 4,
+   "L": 0,
+   "word1": "holds",
+   "G": 0.75,
+   "word2": "no gain",
+   "routed_mean": 86.5,
+   "routed_min": 83,
+   "routed_max": 90,
+   "pairings_above_0": 3,
+   "pairings": 4
+  }
+ },
+ "alone_r1": [
+  83,
+  80
+ ],
+ "alone_r2": [
+  82,
+  89
+ ],
+ "pairings": [
+  {
+   "pairing": "r2 seed 46 / r1 seed 46",
+   "r2": "sense46.jsonl",
+   "r1": "minicpm5hub46.jsonl",
+   "routed": 83,
+   "routed_on_the_83": 75,
+   "routed_with_stand_in": 83,
+   "best_member_alone": 83,
+   "gain": 0,
+   "gain_with_stand_in": 0,
+   "trio_completion_tokens": 58739,
+   "trio_item_seconds": 1225.2,
+   "trio_calls": null
+  },
+  {
+   "pairing": "r2 seed 46 / r1 seed 47",
+   "r2": "sense46.jsonl",
+   "r1": "minicpm5hub47.jsonl",
+   "routed": 83,
+   "routed_on_the_83": 75,
+   "routed_with_stand_in": 83,
+   "best_member_alone": 82,
+   "gain": 1,
+   "gain_with_stand_in": 1,
+   "trio_completion_tokens": 61425,
+   "trio_item_seconds": 1292.2,
+   "trio_calls": null
+  },
+  {
+   "pairing": "r2 seed 47 / r1 seed 46",
+   "r2": "sense47.jsonl",
+   "r1": "minicpm5hub46.jsonl",
+   "routed": 90,
+   "routed_on_the_83": 82,
+   "routed_with_stand_in": 90,
+   "best_member_alone": 89,
+   "gain": 1,
+   "gain_with_stand_in": 1,
+   "trio_completion_tokens": 56947,
+   "trio_item_seconds": 1196.6,
+   "trio_calls": null
+  },
+  {
+   "pairing": "r2 seed 47 / r1 seed 47",
+   "r2": "sense47.jsonl",
+   "r1": "minicpm5hub47.jsonl",
+   "routed": 90,
+   "routed_on_the_83": 82,
+   "routed_with_stand_in": 90,
+   "best_member_alone": 89,
+   "gain": 1,
+   "gain_with_stand_in": 1,
+   "trio_completion_tokens": 59633,
+   "trio_item_seconds": 1263.5,
+   "trio_calls": null
+  }
+ ],
+ "triggers": [],
+ "lost": [],
+ "r2_arm_without_verdict": [
+  {
+   "pairing": "r2 seed 46 / r1 seed 46",
+   "item": "f07",
+   "cause": "length"
+  },
+  {
+   "pairing": "r2 seed 46 / r1 seed 46",
+   "item": "f11",
+   "cause": "length"
+  },
+  {
+   "pairing": "r2 seed 46 / r1 seed 47",
+   "item": "f07",
+   "cause": "length"
+  },
+  {
+   "pairing": "r2 seed 46 / r1 seed 47",
+   "item": "f11",
+   "cause": "length"
+  }
+ ],
+ "trio_on_the_83": 78.5,
+ "fault": {
+  "verdicts_returned": 5,
+  "of": 5,
+  "triggers": 1,
+  "dry": false
+ },
+ "big_model_alone_on_the_83": 82,
+ "verdict": "INCONCLUSIF"
+}

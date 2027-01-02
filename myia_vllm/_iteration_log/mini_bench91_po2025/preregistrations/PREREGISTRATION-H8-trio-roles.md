@@ -135,6 +135,63 @@ The served profile (2 048) is the only ceiling of this pass.
 The trio on a real task, a second member absent in accuracy (it is R2 alone, by construction),
 R1 after 03/01, the verifier form (a selector that reads the answers), stability beyond two seeds.
 
-## Addendum A1 — (empty; written before the first call of the live stage)
+## Addendum A1 — written before the passes (2027-01-02T05:28Z)
 
-R1's route as played, the harness's sha256, the clock of the first call.
+**The order, as it happened.** The heading above announced this addendum « written before the first
+call of the live stage ». It was not: the probe came first, and it is what gave two of the three
+things this addendum holds (R1's route as played, the clock of the first call). Nothing of 2b, 2c or
+2d was played before this addendum was committed; every call made before it is listed below.
+
+**The clock of the first call**: 2027-01-02T05:22:02Z (R2, the probe). R1's first call: 05:22:06Z.
+The time-box of 90 minutes therefore closes at 06:52:02Z.
+
+**The harness**, `../scripts/h8_trio_live.py`, committed before any call: `83384d9bf9e6` (pushed
+05:19Z), sha256 `69dba73922a5afaa3b57ea14b7039015fa4b9a4843fd50b78a63b2888fa37586`. The probe played
+under it. It was then corrected by one name (second bullet below) and committed again before the
+passes: sha256 `a5163e52a1d446b69e645b33068d4fae21c9bffac2fdb94698653650d2bc1004`. The bench, the
+scorer and the oracle keep the hashes pinned at registration; the bench runs unmodified, from a
+byte-identical copy placed so that it finds the seat's key file (measured 2027-01-02, no call: at
+its versioned path it finds none, and every item would be recorded with an error).
+
+**R1's route as played** (VÉRIFIÉ on this seat unless written):
+
+- po-2026 did not answer the ask below: no comment on #1086 after its reply of 31/12 00:15Z, no
+  export of seed 46 or 47 on `main` at 05:25Z, no message in this seat's inbox. 2b's fallback applies:
+  R1's two fresh passes are played by this seat, through the hub, with the same frozen bench.
+- **The hub refuses the registered alias.** The first call to `minicpm5-jusko-q3km` answered HTTP 403:
+  `[InboundKey] key 'po2025-vllm' is not permitted to use model 'minicpm5-jusko-q3km' — allowed
+  models: frognano@sensenova-9b, minicpm5@minicpm5-jusko-q3km, voltron-harness@voltron-harness`. The
+  hub's `/v1/models` lists the bare alias: a listing is not a permission.
+- Under the name the hub allows, **`minicpm5@minicpm5-jusko-q3km`**, the same call answered 200; the
+  hub's reply carries `x-claudish-served-model: minicpm5-jusko-q3km` and names the model
+  `minicpm5-jusko-q3km`. The harness sends that name; a fresh pass of R1 therefore carries
+  `served: minicpm5@minicpm5-jusko-q3km` where its published passes carry the alias.
+- **Stop condition 1 is not applied as a stop**: R1 is reachable. Its letter (« 403 at the first
+  call ») was met under the registered alias; the cause is a name, not an absence, a refused key or a
+  dead engine. This is a departure from the registered alias, written as such: read by the letter,
+  the stage ends with « R1's fresh passes not played ».
+- The route differs from R1's published passes (hub against direct). Not measured from this seat:
+  what the hub forwards to the engine (seed, sampling, `chat_template_kwargs`), its timeout on a long
+  generation, and the load on R1's engine, which other callers share. A cut or a refused call on an
+  item is read as it is recorded.
+
+**Calls before this addendum** — the probe twice and three readings of the hub; none is an item of
+the bench. R2: two short calls (05:22:02Z and 05:25:23Z; 163 completion tokens each). R1: five
+requests to the hub between 05:22:06Z and 05:25:23Z, two refused by it (403, no generation), three
+answered (51, 50 and 48 completion tokens).
+
+**Fixed before the passes**:
+
+- The order of the passes: R2 seed 46, R2 seed 47, R1 seed 46, R1 seed 47. R2 direct on `:5003`
+  (`sensenova-9b`, `sense_fleet`, 2 048 / 2 048); R1 through the hub (8 192 / 4 096), as its
+  published passes.
+- The harness starts no pass under 8 GiB available on the host (the lane's own rule, not this
+  registration's: a starved host has already taken the engine down), nor while the conveyor runs.
+- 2c's five items are the first of each section: `c01`, `t01`, `f01`, `q01`, `n01`. On an item of
+  R1's arm a failed call (transport error, HTTP other than 200) is made twice; a cut
+  (`finish_reason: "length"`) is made once. A cut at R2's ceiling is no verdict: the bar of 5
+  verdicts is applied as registered.
+- R-a's word is the registered function's line on the plain pairings; the line with the stand-in is
+  reported beside it.
+- The third condition of PROMOTE is read against `--big-model-alone-83 82` (Swift, 07/12, RAPPORTÉ):
+  no Muse pass on the 83 items is published on `main` at 05:25Z.

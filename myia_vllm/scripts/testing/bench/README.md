@@ -25,7 +25,9 @@ python -I myia_vllm/scripts/testing/bench/mech_bench_v3c_20261203.py \
 
 The engine is read from `BENCH_HTTP_URL` (default `http://127.0.0.1:5023/v1/chat/completions`). For an authenticated engine, `BENCH_API_KEY_ENV` names the variable of `myia_vllm/.env` that holds the bearer: the key is never passed on the command line.
 
-The output is JSONL: one line per item (`id`, `section`, `profile`, `ok`, `finish`, `completion_tokens`, `prompt_tokens`, `seconds`, …), then one `summary` line. There is no `meta` line and no model text. A reader needs only `id`, `section` and `ok is True`. A record with `ok: null` is neither a pass nor a fail: the item was skipped for budget, or truncated.
+**Where that file is looked up (measured 2027-01-02, no call): two levels above the bench file.** The bench reads `<two levels up>/myia_vllm/.env`. Run from this folder, it looks for `scripts/testing/myia_vllm/.env`, which does not exist: `auth_headers()` raises `FileNotFoundError` and every item is recorded with an error. For an authenticated engine, run a byte-identical copy of the file (same sha256, checked by `bench91_wrap_v3c.py`) placed directly under a folder of the clone's root — the seat's `.tmp/` — as `h8_trio_live.py` does (`myia_vllm/_iteration_log/mini_bench91_po2025/scripts/`). The bench is not edited: its identity is its fingerprint.
+
+The output of a pass is JSONL: one `meta` line (profile, served name, sampling, chat-template arguments, seed, ceilings), one line per item (`id`, `section`, `profile`, `ok`, `finish`, `completion_tokens`, `prompt_tokens`, `seconds`, …, and the first 4 000 characters of the model's answer), then one `summary` line. **A pass file therefore holds model text: it stays in a seat's scratch.** What is versioned is its export by `bench_pass_export.py` (`myia_vllm/scripts/testing/`): a header, the verdicts and counts, no model text. A reader needs only `id`, `section` and `ok is True`. A record with `ok: null` is neither a pass nor a fail: the item was skipped for budget, truncated, or its call failed.
 
 ## Two things to know
 
