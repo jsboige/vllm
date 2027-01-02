@@ -178,7 +178,93 @@ Real learners and any learning gain, the scheduler of C3, the other folders of t
 to F6, a grade given by a model, the quality of the questions beyond the control's rate, R1 as
 student.
 
-## Addendum A1 — (empty; written before the first teacher call)
+## Addendum A1 — written 02/01 06:39Z, before the first teacher call
 
 Sha256 of the launcher and of the gate's reading, the announcement on `workspace-vllm`, the clock
 of the first call; then the sha256 of `H5-questions.json`, committed before the first student call.
+
+**Launcher.** `../scripts/h5_quiz_live.py`, sha256
+`5b47abe7e6b5a8d2e86b1c82452aacfddc8f3ff52a66d142f702a576d092dcea`, 74 732 bytes, 1 384 lines, LF
+only. It carries the schema of the teacher's answer, the prompts, the grader and the journal's
+reading. `python -I h5_quiz_live.py selfcheck` runs 61 checks without a call — the schema, the
+reading of an answer, the hint loop, the grader on synthetic passes (PROMOTE, INCONCLUSIF, REJET,
+one mini, two minis, the hub's refusals): **61 ok, 0 failed** (02/01 06:38Z).
+
+**The gate's reading.** The capacity gate of the engine is read by ai-01, the seat that serves it;
+this seat reads the verdict ai-01 records (`GO.json`, `green` or `yellow`). Red waits 15 minutes
+at most, then « not played » (stop condition 2). The go file and the announcement of the pass are
+posted on `workspace-vllm` before the first call — ai-01's rule (#1086, 30/12 16:29Z).
+
+**The clock of the first call.** Written here on 06/01, before the first call: this addendum is
+completed, not amended.
+
+### Amendments declared before the first call (three, with their reason)
+
+1. **The control's F1 questions are asked in a call that carries the notebook's text.** The
+   registration asks for the same context rule as the students (no notebook for F1) *and* for 4
+   control calls; one call cannot carry the text for F2 and F5 and withhold it for F1. The control
+   is therefore told, in the same call, to answer the F1 questions from its own knowledge. The bias
+   is on the control's side: its F1 share is a floor, its F2 share (uncontaminated) is reported
+   apart. The budget is unchanged: 4 calls.
+2. **The control's fallback is applied to what is missing, not to every question.** The
+   registration writes « if the control's answer does not follow the format on two notebooks or
+   more, the control is replayed one question per call (52 calls) ». The harness replays, one
+   question per call, only the answers the first call did not give; the replayed answers are kept
+   apart from the first ones and Reading 1 (ii) reads the control « at first answer ».
+3. **A question the hub's admission refuses is not an answer.** Lesson of H8 (02/01): the hub
+   refuses a prompt whose estimate exceeds the context it declares for the target model and returns
+   the refusal as an ordinary HTTP 200 — the model never saw the question. The records carry the
+   clock of the call, `journal-check` reads the hub's journal, and the refusals are matched to the
+   answers of the students asked through the hub (S3). A refused answer is « not measured ». An arm
+   the hub refuses more than half of its questions with the notebook's text is « not played » (S3
+   only) and the rule is then again « one mini fails ». A refusal of the teacher is a « window not
+   opened » (stop condition 1).
+
+### Budget, ceilings, corpus, key
+
+- **Budget** unchanged on the normal path: 4 teacher writes + 4 retries + 4 control = **12 big
+  calls**, **300 000 big tokens** at most. The teacher writes at most 8 calls; the control at most
+  56 (4 + the registered fallback of 52).
+- **Ceilings**: S1 4 096 and S2 512 as registered; **S3 1 536** (not registered: chosen so that
+  the prompt plus the ceiling may stay under the context the hub declares for
+  `minicpm5-jusko-q3km` — a bigger ceiling is refused, a smaller one cuts the answer).
+- **Corpus**, read again 02/01 06:36Z: the four blobs of the pinned commit are the pinned ones and
+  the texts are **41 189 / 47 651 / 47 580 / 51 935** characters — the figures of the table above
+  (VÉRIFIÉ).
+- **The key of this seat**: the hub's catalogue (`GET /v1/models` with this seat's key, 02/01
+  06:36Z, no generation) lists `swift-1.5-27b` (the teacher) and `minicpm5-jusko-q3km` (S3). A
+  listing is not a permission: the call of 06/01 is what proves it.
+
+### To be completed on 06/01, before the first student call
+
+- sha256 of `H5-questions.json`, the file committed;
+- the clock of the first teacher call;
+- the announcement of the pass on `workspace-vllm` and the go of ai-01.
+
+## Addendum A2 — rehearsal of 02/01 07:08Z, without a call
+
+The launcher was executed end to end against a fake OpenAI-shaped server held by the rehearsal
+script itself: no model, no hub, no key read. The pinned file is imported unchanged — its sha256 is
+checked first and the run stops if it differs. Only three things are replaced in memory: the
+endpoints, the reader of the seat's `.env` and, in two sub-scenarios, the 15-minute wait.
+
+Command, from the root of the repository:
+
+    python -I myia_vllm/_iteration_log/mini_bench91_po2025/scripts/h5_rehearsal.py \
+        myia_vllm/_iteration_log/mini_bench91_po2025/scripts/h5_quiz_live.py <output directory>
+
+`../scripts/h5_rehearsal.py` — **48 checks, 0 failed** (02/01 07:08Z, 561 calls to the fake
+server, 48 s). It plays the whole chain on the real corpus at its pins — corpus, teacher, student
+S1/S2/S3 over two passes, control, `journal-check`, `grade` — and then the ways out: the bare name
+refused under 403 (the alias is asked instead), the two names refused (exit 2), the line cut twice
+(exit 6), the big budget reached (exit 4), four answers off the schema (exit 5), a red gate and a
+missing gate (exit 3), a member not ready (exit 3), the big budget reached inside the control
+(stopped with its count), and an arm the route refuses, matched to the hub's journal by the clock
+of the calls (the arm is then dropped as « not played »).
+
+What it establishes: the plumbing of the pinned launcher — argparse, the files, the JSON shapes
+between the four commands, the HTTP client, the exit codes, the matching of a refused answer to
+the hub's journal, the rule that drops an arm. What it does not establish: anything about a model.
+
+**No defect was found.** The pinned file stays byte for byte the one whose sha256 is written in A1;
+this addendum declares no new rule and changes none.
