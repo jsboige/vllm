@@ -1,9 +1,11 @@
 # H8 — the trio with roles: result
 
 Played on 2027-01-02, seat clock (`date -u`), lane `myia-po-2025:vllm`, as pre-registered in
-`PREREGISTRATION-H8-trio-roles.md` (registered 2026-12-31 12:37Z, on `main` since #1112). Addendum
-A1 (R1's route as played, the harness hash, the clock of the first call) was written and committed
-**before the first call**. Chantier of the Plan Marshall (`jsboige/vllm#1086`).
+`PREREGISTRATION-H8-trio-roles.md` (registered 2026-12-31 12:37Z, on `main` since #1112). The harness
+was committed **before the first call** (`83384d9bf9`, 05:19:19Z; first call 05:22:02Z); its
+addendum A1 (R1's route as played, the harness hash, the clock of the first call — `0dc97a6da3`,
+05:27:37Z) was written after the first probe showed the hub's key permission, and **before the
+first pass** (05:28:13Z). Chantier of the Plan Marshall (`jsboige/vllm#1086`).
 
 Qualifiers: **VÉRIFIÉ** = measured here or read in the files of this repository;
 **RAPPORTÉ** = another seat's figure, not re-measured; **SUPPOSÉ** = inference.
