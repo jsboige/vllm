@@ -17,8 +17,13 @@ addendum A1 of that registration, before the first call.
 Members, as registered (rule R: `code` -> R1; `tools`, `fr`, `qa`, `niah` -> R2; an item without a
 usable class -> R2):
 
-- R1 = MiniCPM5-JuskoDynamic Q3_K_M, reached from this seat through the hub as `minicpm5-jusko-q3km`
-  (seeds 46, 47; ceiling 8 192, 4 096 on the long-context items, as on its published passes);
+- R1 = MiniCPM5-JuskoDynamic Q3_K_M, reached from this seat through the hub (seeds 46, 47; ceiling
+  8 192, 4 096 on the long-context items, as on its published passes). The hub of this seat accepts it
+  for this seat's key only as `minicpm5@minicpm5-jusko-q3km` (measured 2027-01-02T05:22Z: the registered
+  alias `minicpm5-jusko-q3km` was refused, HTTP 403, `[InboundKey] ... allowed models: ...`; the same
+  call under the other name answered 200). The bench sends one name, the one given by `--served-name`,
+  so a pass of R1 records `served: minicpm5@minicpm5-jusko-q3km`; the engine's own reply names the
+  model `minicpm5-jusko-q3km`. Both names are kept in the run record (`served`, `model`).
 - R2 = SenseNova-Loop-9B AWQ, this seat's engine, the served profile (ceiling 2 048).
 
 Where the bench sits. The frozen bench reads its key file two levels above its own file
@@ -77,12 +82,13 @@ FAULT_ITEMS = ["c01", "t01", "f01", "q01", "n01"]  # the first item of each sect
 H2_READING_1 = "holds"  # RESULTS-H2.md: L = +0 on the 16 published pairings, by reference
 
 MEMBERS = {
-    "r1": dict(served="minicpm5-jusko-q3km", base="http://127.0.0.1:3000", key_env="MT_HUB_API_KEY",
-               max_tokens=8192, niah_max_tokens=4096),
+    "r1": dict(served="minicpm5-jusko-q3km", model="minicpm5@minicpm5-jusko-q3km",  # the name the hub accepts
+               base="http://127.0.0.1:3000", key_env="MT_HUB_API_KEY", max_tokens=8192, niah_max_tokens=4096),
     "r2": dict(served="sensenova-9b", base="http://127.0.0.1:5003", key_env="VLLM_API_KEY_MINI",
                max_tokens=2048, niah_max_tokens=2048),
 }
 for _member in MEMBERS.values():
+    _member.setdefault("model", _member["served"])  # the name sent to the route
     _member["url"] = _member["base"] + "/v1/chat/completions"
 CLOSED_URL = "http://127.0.0.1:9/v1/chat/completions"  # R1's address, closed on purpose (nothing listens)
 
@@ -176,7 +182,11 @@ def http_status(url, headers=None, timeout=30):
 
 
 def hub_lists(member):
-    """GET <base>/v1/models with the member's key: is the served name listed? No generation."""
+    """GET <base>/v1/models with the member's key: is the served name listed? No generation.
+
+    A listing is not a permission: the hub lists `minicpm5-jusko-q3km` to a key that may only call it as
+    `minicpm5@minicpm5-jusko-q3km`. What a key may call is read from a call, not from this listing.
+    """
     status, body = http_status(member["base"] + "/v1/models",
                                {"Authorization": "Bearer " + env_value(member["key_env"]), "User-Agent": UA})
     if status != 200:
@@ -209,7 +219,7 @@ def point(bench, member, url=None):
     bench.HTTP_URL = url or member["url"]
     bench.profile_key = "sense_fleet"
     bench.PROFILE = dict(bench.PROFILES["sense_fleet"])
-    bench.PROFILE["served"] = member["served"]
+    bench.PROFILE["served"] = member["model"]
     bench.ARGS = argparse.Namespace(seed=46, max_tokens=member["max_tokens"],
                                     niah_max_tokens=member["niah_max_tokens"])
     os.environ["BENCH_API_KEY_ENV"] = member["key_env"] if url is None else ""
@@ -475,7 +485,7 @@ def one_probe(bench, name):
     """One short call to one member, through the bench's own `ask`: the same route and headers as a pass."""
     member = MEMBERS[name]
     point(bench, member)
-    entry = dict(member=name, served=member["served"], route=member["url"], clock=utc(),
+    entry = dict(member=name, served=member["served"], model=member["model"], route=member["url"], clock=utc(),
                  prompt=PROBE_PROMPT, max_tokens=256, seed=46)
     started = time.time()
     try:
@@ -553,11 +563,12 @@ def run_pass(args):
         return 4
     environment = dict(os.environ, BENCH_HTTP_URL=member["url"], BENCH_API_KEY_ENV=member["key_env"],
                        PYTHONIOENCODING="utf-8")
-    command = [sys.executable, "-I", WRAP, args.bench_dir, "--profile", "sense_fleet", "--served-name", member["served"],
+    command = [sys.executable, "-I", WRAP, args.bench_dir, "--profile", "sense_fleet", "--served-name", member["model"],
                "--out", args.out, "--sections", "code,tools,fr,qa,niah", "--seed", str(args.seed),
                "--max-tokens", str(member["max_tokens"]), "--niah-max-tokens", str(member["niah_max_tokens"]),
                "--workers", "4", "--budget-minutes", "75"]
-    run = dict(step="pass", member=args.member, served=member["served"], route=member["url"], seed=args.seed,
+    run = dict(step="pass", member=args.member, served=member["served"], model=member["model"], route=member["url"],
+               seed=args.seed,
                max_tokens=member["max_tokens"], niah_max_tokens=member["niah_max_tokens"], harness_sha256=sha256(os.path.abspath(__file__)),
                bench_sha256=BENCH_FROZEN, host_commit_pct=round(commit, 1), host_available_gib=round(available, 2),
                conveyors=0, reachable=detail, started=utc())
