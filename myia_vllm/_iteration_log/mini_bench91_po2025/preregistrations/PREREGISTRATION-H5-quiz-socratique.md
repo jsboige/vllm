@@ -240,3 +240,31 @@ completed, not amended.
 - sha256 of `H5-questions.json`, the file committed;
 - the clock of the first teacher call;
 - the announcement of the pass on `workspace-vllm` and the go of ai-01.
+
+## Addendum A2 — rehearsal of 02/01 07:08Z, without a call
+
+The launcher was executed end to end against a fake OpenAI-shaped server held by the rehearsal
+script itself: no model, no hub, no key read. The pinned file is imported unchanged — its sha256 is
+checked first and the run stops if it differs. Only three things are replaced in memory: the
+endpoints, the reader of the seat's `.env` and, in two sub-scenarios, the 15-minute wait.
+
+Command, from the root of the repository:
+
+    python -I myia_vllm/_iteration_log/mini_bench91_po2025/scripts/h5_rehearsal.py \
+        myia_vllm/_iteration_log/mini_bench91_po2025/scripts/h5_quiz_live.py <output directory>
+
+`../scripts/h5_rehearsal.py` — **48 checks, 0 failed** (02/01 07:08Z, 561 calls to the fake
+server, 48 s). It plays the whole chain on the real corpus at its pins — corpus, teacher, student
+S1/S2/S3 over two passes, control, `journal-check`, `grade` — and then the ways out: the bare name
+refused under 403 (the alias is asked instead), the two names refused (exit 2), the line cut twice
+(exit 6), the big budget reached (exit 4), four answers off the schema (exit 5), a red gate and a
+missing gate (exit 3), a member not ready (exit 3), the big budget reached inside the control
+(stopped with its count), and an arm the route refuses, matched to the hub's journal by the clock
+of the calls (the arm is then dropped as « not played »).
+
+What it establishes: the plumbing of the pinned launcher — argparse, the files, the JSON shapes
+between the four commands, the HTTP client, the exit codes, the matching of a refused answer to
+the hub's journal, the rule that drops an arm. What it does not establish: anything about a model.
+
+**No defect was found.** The pinned file stays byte for byte the one whose sha256 is written in A1;
+this addendum declares no new rule and changes none.
