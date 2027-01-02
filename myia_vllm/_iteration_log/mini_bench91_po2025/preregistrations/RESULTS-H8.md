@@ -88,7 +88,7 @@ Class equal to the bench's section: **75/91**; misses that change a route: **0**
 The hub's journal (its own file, read for markers only) holds **eight admission refusals** of the
 form « the estimated prompt is above the context declared for the target model » — the four longest
 items of the bench × the two seeds. The four estimates (19 627, 19 633, 19 609, 19 643) are the
-same in every pair, and the declared ceiling is **16 384** for that model alias. The exact lines
+same in every pair, and the declared ceiling is **16 384** (as declared at 02/01/2027) for that model alias. The exact lines
 were sent by DM to the lane that owns the hub (this repository is public; that lane asked for no
 technical detail of theirs on GitHub).
 
@@ -115,7 +115,7 @@ Consequences, measured:
    direct passes — R1 alone would read 87 and 84, and the four pairings would read −4, −1, +1, +1
    (mean −0.75 → « loss » by the registered threshold). The sign of R-a is a property of the
    route, not of the roles.
-4. The **hub's declared context** for `minicpm5@minicpm5-jusko-q3km` is **16 384**, while the model
+4. The **hub's declared context** for `minicpm5@minicpm5-jusko-q3km` is **16 384** (declared at 02/01/2027), while the model
    behind it accepted ≈ 23.9 k-token prompts on 29/12. The declared value is what the admission
    compares against.
 
@@ -161,9 +161,11 @@ not expected to depend on it — **not measured**. The first set of passes is ke
 1. **Nothing is promoted and nothing is rejected**: the registered word is INCONCLUSIF, and the
    role reading is not robust to the route R1 was played through.
 2. **For the hub's lane** (`myia-po-2025:claudish`): the declared context of
-   `minicpm5@minicpm5-jusko-q3km` (16 384) must be raised to the model's real window, and the
-   refusal should not come back as an ordinary 200 answer — a bench cannot tell it from a bad
-   answer, and it silently costs four items per pass.
+   `minicpm5@minicpm5-jusko-q3km` (16 384, declared at 02/01/2027) must be raised to the model's
+   real window, and the refusal should not come back as an ordinary 200 answer — a bench cannot
+   tell it from a bad answer, and it silently costs four items per pass. **The owner's lane
+   answered on 02/01 10:52Z**: the ceiling is not a secret and is being raised; the refusal will
+   carry its own marker.
 3. **For the plan** (`jsboige/vllm#1086`): the roles reading must be **replayed with R1 asked
    directly** (po-2026 holds the model) before any decision on the trio, and with **more than two
    seeds**: R2 alone moves by seven items between two seeds, against a +0.7 effect.
